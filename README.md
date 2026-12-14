@@ -39,7 +39,7 @@ Release signing lewat `-PlocalPropertiesFilePath=...`; tanpa itu build tetap uns
 - `app/` — aplikasi, DI graph, fitur (library, reader, translation, settings, updates)
 - `feature-reader/`, `feature-tts/`, `ui-kit/`, `translator/` — modul
 - `mirutime-core/`, `mirutime-data/` — core dan persistensi (nama modul dipertahankan)
-- `docs/` — riset pasar dan panduan provider
+- `docs/` — riset pasar dan panduan provider (lokal, di-ignore upstream, tidak ikut build)
 
 ## Lisensi
 

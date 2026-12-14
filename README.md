@@ -32,6 +32,10 @@ Butuh JDK 21 dan Android SDK 37 (compile/target). minSdk 26.
 ./gradlew :app:installDebug
 ```
 
+AGP mengunduh NDK 28.2 dan CMake sendiri saat build pertama. Dua flavor: `plain` (default) dan `manga` (APK terpisah, butuh NDK).
+
+Output: `app/build/outputs/apk/plain/debug/` dan `app/build/outputs/apk/manga/debug/`.
+
 Release signing lewat `-PlocalPropertiesFilePath=...`; tanpa itu build tetap unsigned.
 
 ## Struktur

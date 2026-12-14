@@ -25,11 +25,13 @@ Provider translate: OpenAI-compatible (OpenRouter, DeepSeek, Mistral, Ollama, en
 
 ## Build
 
-Butuh JDK 21 dan Android SDK 37 (compile/target). minSdk 26.
+Butuh JDK 21 dan Android SDK 37 (compile/target). minSdk 26. Android Studio atau `sdkmanager` sama-sama jalan.
 
 ```
-./gradlew :app:assembleDebug
-./gradlew :app:installDebug
+git clone https://github.com/rickyond/ei-reader && cd ei-reader
+git remote add upstream https://github.com/HnDK0/MiruTime
+./gradlew :app:assembleDebug          # pertama kali ~25 menit
+./gradlew :app:installDebug           # device/emulator terhubung
 ```
 
 AGP mengunduh NDK 28.2 dan CMake sendiri saat build pertama. Dua flavor: `plain` (default) dan `manga` (APK terpisah, butuh NDK).
@@ -37,6 +39,22 @@ AGP mengunduh NDK 28.2 dan CMake sendiri saat build pertama. Dua flavor: `plain`
 Output: `app/build/outputs/apk/plain/debug/` dan `app/build/outputs/apk/manga/debug/`.
 
 Release signing lewat `-PlocalPropertiesFilePath=...`; tanpa itu build tetap unsigned.
+
+## Test
+
+```
+./gradlew :translator:jvmTest :core-reader-model:test :mirutime-core:jvmTest
+./gradlew :ui-kit:testDebugUnitTest :feature-reader:testDebugUnitTest
+```
+
+Lint per modul: `./gradlew :<module>:lintDebug`.
+
+## Troubleshooting
+
+- `SDK location not found` → isi `local.properties` dengan `sdk.dir=<path>` atau set `ANDROID_HOME`.
+- Platform terinstal sebagai `platforms/android-37.0`; AGP 9.4 memetakan `compileSdk = 37` ke situ, tidak perlu symlink.
+- Build pertama lama karena Gradle 9.6, NDK, CMake dan cache kosong. Setelah itu pakai daemon dan configuration cache.
+- `:app:assembleDebug` tanpa device hanya menghasilkan APK; `installDebug` butuh `adb devices` tidak kosong.
 
 ## Struktur
 

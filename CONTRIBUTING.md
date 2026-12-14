@@ -1,11 +1,13 @@
-# Contributing to MiruTime
+# Contributing to EI Reader
 
 Thanks for taking the time to help. The project is an Android app written in Kotlin with Jetpack Compose.
 
+EI Reader is a GPL-3.0 fork of [MiruTime](https://github.com/HnDK0/MiruTime). Everything below applies to work in this repo.
+
 ## Before you start
 
-- **Product decisions** (screens, options, defaults, texts, navigation, new modules) are made by the maintainer. Open an issue and get an agreement before implementing a feature.
-- **Plugin and source requests** go to [`HnDK0/external-sources`](https://github.com/HnDK0/external-sources), not here.
+- **Fork scope** is decided here: EPUB/FB2 reading, in-reader LLM translation, per-book glossary consistency, TTS. Manga, video and plugin-source expansion stay with upstream — do not grow them in this fork.
+- **Upstream features** (screens, options, defaults, new modules) are decided by the MiruTime maintainer. If the change belongs upstream, open an issue at [HnDK0/MiruTime](https://github.com/HnDK0/MiruTime) first and send the PR there.
 - **Security issues** must be reported privately — see [SECURITY.md](SECURITY.md).
 
 ## Requirements
@@ -17,10 +19,20 @@ Thanks for taking the time to help. The project is an Android app written in Kot
 ## Build and run
 
 ```bash
-git clone https://github.com/HnDK0/MiruTime
+git clone https://github.com/rickyond/ei-reader
+cd ei-reader
+git remote add upstream https://github.com/HnDK0/MiruTime
 ./gradlew :app:assembleDebug
 ./gradlew :app:installDebug   # device or emulator connected
 ```
+
+AGP installs the matching NDK and CMake on the first build. Point Gradle at the SDK with `local.properties` (`sdk.dir=...`) or `ANDROID_HOME`.
+
+## Fork specifics
+
+- Branding lives in `app/src/main/res/values*/strings.xml` (`app_name`, `header_app_icon`) and in `app/build.gradle.kts` (`applicationId = dev.eireader.app`, debug label).
+- Kotlin packages (`dev.mirutime.*`), Gradle module names (`:mirutime-core`, `:mirutime-data`), log tags and the `mirutime.db` database name are deliberately **not** renamed: the first costs a 1000-file refactor, the second breaks restore of existing backups.
+- `docs/`, `AGENTS.md`, `local.properties` are gitignored by upstream convention and stay local.
 
 ## Tests
 

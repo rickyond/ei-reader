@@ -47,7 +47,7 @@ import org.json.JSONObject
 // preset folder mirrors the listing and loses pictures that left it, so a
 // renamed or replaced file never lingers.
 object PresetBackgroundSource {
-    const val Repo = "HnDK0/MiruTime"
+    const val Repo = "rickyond/ei-reader"
     const val Branch = "main"
     const val Folder = "testBackgrounds"
     const val ApiList = "https://api.github.com/repos/$Repo/contents/$Folder?ref=$Branch"

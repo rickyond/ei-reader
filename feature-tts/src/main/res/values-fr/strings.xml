@@ -86,7 +86,7 @@
     <string name="rd_tts_overlay_optin">Aussi au-dessus des autres applications</string>
     <string name="rd_tts_overlay_optin_desc">Garder le même lecteur visible après avoir quitté l\'application. Nécessite l\'autorisation système de superposition.</string>
     <string name="rd_tts_overlay_permission_title">Lecteur flottant au-dessus des autres applications</string>
-    <string name="rd_tts_overlay_permission_desc">Autorisez MiruTime à dessiner au-dessus des autres applications pour que le lecteur reste visible pendant la lecture TTS. Sans cela, le lecteur ne fonctionne qu\'à l\'intérieur du lecteur de livres.</string>
+    <string name="rd_tts_overlay_permission_desc">Autorisez EI Reader à dessiner au-dessus des autres applications pour que le lecteur reste visible pendant la lecture TTS. Sans cela, le lecteur ne fonctionne qu\'à l\'intérieur du lecteur de livres.</string>
     <string name="rd_tts_overlay_permission_open">Ouvrir les paramètres</string>
     <string name="rd_tts_floating_opacity">Opacité</string>
     <string name="rd_tts_floating_width">Largeur</string>

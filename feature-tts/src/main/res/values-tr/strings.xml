@@ -86,7 +86,7 @@
     <string name="rd_tts_overlay_optin">Diğer uygulamaların üzerinde de</string>
     <string name="rd_tts_overlay_optin_desc">Uygulamadan çıktıktan sonra aynı oynatıcıyı görünür tut. Sistem üstte gösterme izni gerektirir.</string>
     <string name="rd_tts_overlay_permission_title">Diğer uygulamaların üzerinde yüzen oynatıcı</string>
-    <string name="rd_tts_overlay_permission_desc">TTS okurken oynatıcının görünür kalması için MiruTime\'ın diğer uygulamaların üzerine çizmesine izin verin. Bu izin olmadan oynatıcı yalnızca okuyucu içinde çalışır.</string>
+    <string name="rd_tts_overlay_permission_desc">TTS okurken oynatıcının görünür kalması için EI Reader\'ın diğer uygulamaların üzerine çizmesine izin verin. Bu izin olmadan oynatıcı yalnızca okuyucu içinde çalışır.</string>
     <string name="rd_tts_overlay_permission_open">Ayarları aç</string>
     <string name="rd_tts_floating_opacity">Saydamlık</string>
     <string name="rd_tts_floating_width">Genişlik</string>

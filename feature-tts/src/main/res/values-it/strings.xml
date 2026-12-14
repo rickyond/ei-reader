@@ -86,7 +86,7 @@
     <string name="rd_tts_overlay_optin">Anche sopra le altre app</string>
     <string name="rd_tts_overlay_optin_desc">Mantieni lo stesso lettore visibile dopo aver lasciato l\'app. Richiede il permesso di sovrapposizione di sistema.</string>
     <string name="rd_tts_overlay_permission_title">Lettore flottante sopra le altre app</string>
-    <string name="rd_tts_overlay_permission_desc">Consenti a MiruTime di disegnare sopra le altre app così il lettore resta visibile mentre il TTS legge. Senza il permesso il lettore funziona solo dentro il lettore di libri.</string>
+    <string name="rd_tts_overlay_permission_desc">Consenti a EI Reader di disegnare sopra le altre app così il lettore resta visibile mentre il TTS legge. Senza il permesso il lettore funziona solo dentro il lettore di libri.</string>
     <string name="rd_tts_overlay_permission_open">Apri impostazioni</string>
     <string name="rd_tts_floating_opacity">Opacità</string>
     <string name="rd_tts_floating_width">Larghezza</string>

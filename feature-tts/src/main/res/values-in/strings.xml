@@ -86,7 +86,7 @@
     <string name="rd_tts_overlay_optin">Juga di atas aplikasi lain</string>
     <string name="rd_tts_overlay_optin_desc">Biarkan pemutar yang sama tetap terlihat setelah keluar dari aplikasi. Memerlukan izin overlay sistem.</string>
     <string name="rd_tts_overlay_permission_title">Pemutar melayang di atas aplikasi lain</string>
-    <string name="rd_tts_overlay_permission_desc">Izinkan MiruTime menggambar di atas aplikasi lain agar pemutar tetap terlihat saat TTS membaca. Tanpa izin ini, pemutar hanya bekerja di dalam pembaca.</string>
+    <string name="rd_tts_overlay_permission_desc">Izinkan EI Reader menggambar di atas aplikasi lain agar pemutar tetap terlihat saat TTS membaca. Tanpa izin ini, pemutar hanya bekerja di dalam pembaca.</string>
     <string name="rd_tts_overlay_permission_open">Buka pengaturan</string>
     <string name="rd_tts_floating_opacity">Opasitas</string>
     <string name="rd_tts_floating_width">Lebar</string>

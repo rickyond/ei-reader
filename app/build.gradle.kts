@@ -38,7 +38,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "dev.mirutime.app"
+        applicationId = "dev.eireader.app"
         minSdk = 26
         targetSdk = 37
         versionCode = appVersionCode
@@ -102,7 +102,7 @@ android {
             // release package must not replace each other.
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
-            resValue("string", "app_name", "MiruTime Debug")
+            resValue("string", "app_name", "EI Reader Debug")
         }
         release {
             signingConfigs.findByName("release")?.let { signingConfig = it }

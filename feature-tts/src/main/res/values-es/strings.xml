@@ -86,7 +86,7 @@
     <string name="rd_tts_overlay_optin">También sobre otras apps</string>
     <string name="rd_tts_overlay_optin_desc">Mantener el mismo reproductor visible al salir de la app. Requiere el permiso de superposición del sistema.</string>
     <string name="rd_tts_overlay_permission_title">Reproductor flotante sobre otras apps</string>
-    <string name="rd_tts_overlay_permission_desc">Permite que MiruTime dibuje sobre otras apps para que el reproductor siga visible mientras el TTS lee. Sin esto, el reproductor solo funciona dentro del lector.</string>
+    <string name="rd_tts_overlay_permission_desc">Permite que EI Reader dibuje sobre otras apps para que el reproductor siga visible mientras el TTS lee. Sin esto, el reproductor solo funciona dentro del lector.</string>
     <string name="rd_tts_overlay_permission_open">Abrir ajustes</string>
     <string name="rd_tts_floating_opacity">Opacidad</string>
     <string name="rd_tts_floating_width">Ancho</string>

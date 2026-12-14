@@ -86,7 +86,7 @@
     <string name="rd_tts_overlay_optin">Cả trên ứng dụng khác</string>
     <string name="rd_tts_overlay_optin_desc">Giữ cùng trình phát hiển thị sau khi rời ứng dụng. Cần quyền phủ trên của hệ thống.</string>
     <string name="rd_tts_overlay_permission_title">Trình phát nổi trên ứng dụng khác</string>
-    <string name="rd_tts_overlay_permission_desc">Cho phép MiruTime vẽ trên ứng dụng khác để trình phát vẫn hiển thị khi TTS đọc. Nếu không có, trình phát chỉ hoạt động trong trình đọc.</string>
+    <string name="rd_tts_overlay_permission_desc">Cho phép EI Reader vẽ trên ứng dụng khác để trình phát vẫn hiển thị khi TTS đọc. Nếu không có, trình phát chỉ hoạt động trong trình đọc.</string>
     <string name="rd_tts_overlay_permission_open">Mở cài đặt</string>
     <string name="rd_tts_floating_opacity">Độ mờ</string>
     <string name="rd_tts_floating_width">Chiều rộng</string>

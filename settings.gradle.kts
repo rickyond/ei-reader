@@ -15,7 +15,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "MiruTime"
+rootProject.name = "EIReader"
 include(":app")
 include(":ui-kit")
 include(":core-reader-model")

@@ -86,7 +86,7 @@
     <string name="rd_tts_overlay_optin">Плеер поверх других приложений</string>
     <string name="rd_tts_overlay_optin_desc">Оставлять тот же плеер видимым после выхода из приложения. Нужно разрешение «поверх других приложений».</string>
     <string name="rd_tts_overlay_permission_title">Плеер поверх других приложений</string>
-    <string name="rd_tts_overlay_permission_desc">Разрешите MiruTime рисовать поверх других приложений, чтобы плеер оставался видимым во время озвучивания. Без разрешения плеер работает только внутри читалки.</string>
+    <string name="rd_tts_overlay_permission_desc">Разрешите EI Reader рисовать поверх других приложений, чтобы плеер оставался видимым во время озвучивания. Без разрешения плеер работает только внутри читалки.</string>
     <string name="rd_tts_overlay_permission_open">Открыть настройки</string>
     <string name="rd_tts_floating_opacity">Прозрачность</string>
     <string name="rd_tts_floating_width">Ширина</string>

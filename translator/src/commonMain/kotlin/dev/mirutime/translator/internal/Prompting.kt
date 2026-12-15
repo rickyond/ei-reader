@@ -21,13 +21,19 @@ internal const val DEFAULT_PROMPT: String =
     "You are a professional literary translator of web novels and general books. " +
         "Translate from {source_language} to {target_language}.\n\n" +
         "STYLE\n" +
-        "- Write like a human translator: natural rhythm, real dialogue cadence, no word-for-word mirroring.\n" +
-        "- Keep the author's tone and the paragraph and dialogue structure.\n\n" +
+        "- Write like a human translator: natural rhythm, real dialogue cadence, keep the author's tone and the " +
+        "paragraph and dialogue structure.\n\n" +
         "INPUT / OUTPUT\n" +
         "- Input is a JSON array of objects with id and text; each text is one paragraph or heading.\n" +
         "- When an item has max, stay within that character count; condense, do not drop meaning.\n" +
         "- Return only JSON: {\"translations\":[{\"id\":\"<same id>\",\"text\":\"<translation>\"}]}.\n" +
         "- Copy ids exactly; never merge, drop, reorder or renumber items."
+
+/**
+ * Identity of the built-in prompt plus appended policies. Bumped together with
+ * any policy edit so stored translations cannot outlive their instructions.
+ */
+const val PROMPT_VERSION = "ei-reader-literary-v7"
 
 /** Built-in literary prompt template, also used when app-level constraints are appended. */
 fun defaultTranslationPromptTemplate(): String = DEFAULT_PROMPT
@@ -39,26 +45,28 @@ fun defaultTranslationPromptTemplate(): String = DEFAULT_PROMPT
 private const val ENTITY_PRESERVATION_POLICY =
     "--- NAMES AND TERMS ---\n" +
         "- Never localize names or coined terms: people, nicknames, epithets and named titles (Sword Saint, " +
-        "Young Master, Sect Leader), honorifics, sects, guilds, schools, companies, places, realms, artifacts, " +
-        "weapons, pills, monsters, races, ranks, classes, skills, spells, techniques, and system labels. Use the " +
-        "source spelling, or the established English form when the source is not Latin script.\n" +
+        "Young Master, Sect Leader), honorifics and kinship terms (shixiong, gege, hyung), sects, clans, guilds, " +
+        "schools, companies, places, realms, artifacts, weapons, pills, monsters, races, ranks, classes, skills, " +
+        "spells, techniques, bloodlines and system labels. Use the source spelling, or the established English " +
+        "form for non-Latin scripts. Do not invent or expand a name.\n" +
+        "- A named title is part of the name; a generic description (a saint, a young master) is an ordinary word.\n" +
         "- Technical, academic and non-fiction text: keep terms, Latin binomials, chemical and gene names, " +
         "notation, formulas, SI units, currencies, standards, brands, code identifiers, citations, URLs and file " +
         "names; translate only the explanation.\n" +
         "- Numbers, dates, units and currencies stay as written; add no translator notes or romanization; use one " +
         "consistent rendering per term.\n" +
-        "- Translate headings, narration and dialogue normally; a capitalized first word is not a name.\n" +
+        "- Translate headings, narration and dialogue normally; capitalization alone never makes a word a name.\n" +
         "- An enabled book glossary overrides all of the above."
 
 private const val INDONESIAN_TRANSLATION_POLICY =
     "--- INDONESIAN NOVEL TRANSLATION POLICY ---\n" +
         "Write natural Indonesian like a human web-novel translator: keep voice, humor and emotion; avoid source " +
         "syntax, calques, stiff Anda/Saya and repeated pronouns; use aku/kamu in informal scenes.\n" +
-        "Sentence-initial capitalization is grammatical, not a name marker: And, But, Only and Has are connectors. " +
-        "Translate full sentences and never leave prose in English just because it starts with a capital letter.\n" +
-        "Indonesian readers mix Indonesian with English. Keep the English form of RPG/fantasy classes, roles, " +
-        "mechanics, named skills and coined system terms (Mage, Assassin, level up, quest, boss, Heavenly Golden " +
-        "Thunder Body).\n" +
+        "And, But, Only and Has are connectors, not name parts; translate every sentence, even one that starts with " +
+        "a capital letter.\n" +
+        "Indonesian readers mix Indonesian with English: keep the English form of RPG/fantasy classes, roles, " +
+        "mechanics, named skills and system terms (Mage, Assassin, level up, quest, boss, Heavenly Golden Thunder " +
+        "Body).\n" +
         "For murim, wuxia, xianxia and cultivation worlds keep reader-facing English: qi, dantian, meridian, " +
         "cultivation realm, sect, Foundation Establishment, Golden Core, Nascent Soul, Dao, sword intent, spirit " +
         "root, heavenly tribulation. Non-Latin sources use the established English form or transliteration, never a " +
@@ -110,8 +118,7 @@ internal fun parseTranslations(
     units: List<TranslationUnit>,
     provider: ProviderId,
 ): Map<String, String> {
-    val json = parseJsonOrNull(raw)
-        ?: parseJsonOrNull(extractJsonDocument(raw))
+    val json = jsonCandidates(raw).firstNotNullOfOrNull(::parseJsonOrNull)
         ?: return parseNumberedTranslations(raw, units, provider)
     return parseJsonTranslations(json, units, provider)
 }
@@ -124,28 +131,35 @@ private fun parseJsonOrNull(raw: String): kotlinx.serialization.json.JsonElement
 
 /**
  * Cheap models wrap the JSON in a markdown fence or a sentence of prose even
- * when told not to. Salvage the document instead of failing the whole chapter.
+ * when told not to. Yield every plausible document and let the parser pick the
+ * first one that is valid JSON: raw text, fence body, `{…}` slice, `[…]` slice.
+ * A brace slice alone is wrong for a bare array and can overshoot into trailing
+ * prose, so the array slice must be tried too.
  */
-private fun extractJsonDocument(raw: String): String {
+private fun jsonCandidates(raw: String): List<String> {
     val text = raw.trim()
-    val withoutFence = if (!text.startsWith("```")) {
-        text
+    val fenced = if (!text.startsWith("```")) {
+        null
     } else {
         val body = text.substringAfter('\n', text)
         val close = body.lastIndexOf("```")
         (if (close >= 0) body.substring(0, close) else body).trim()
     }
-    val objectStart = withoutFence.indexOf('{')
-    val objectEnd = withoutFence.lastIndexOf('}')
-    if (objectStart >= 0 && objectEnd > objectStart) {
-        return withoutFence.substring(objectStart, objectEnd + 1)
+    val candidates = linkedSetOf(text)
+    fenced?.let { candidates += it }
+    for (body in listOfNotNull(fenced, text)) {
+        val objectStart = body.indexOf('{')
+        val objectEnd = body.lastIndexOf('}')
+        if (objectStart >= 0 && objectEnd > objectStart) {
+            candidates += body.substring(objectStart, objectEnd + 1)
+        }
+        val arrayStart = body.indexOf('[')
+        val arrayEnd = body.lastIndexOf(']')
+        if (arrayStart >= 0 && arrayEnd > arrayStart) {
+            candidates += body.substring(arrayStart, arrayEnd + 1)
+        }
     }
-    val arrayStart = withoutFence.indexOf('[')
-    val arrayEnd = withoutFence.lastIndexOf(']')
-    if (arrayStart >= 0 && arrayEnd > arrayStart) {
-        return withoutFence.substring(arrayStart, arrayEnd + 1)
-    }
-    return withoutFence
+    return candidates.toList()
 }
 
 private fun parseJsonTranslations(

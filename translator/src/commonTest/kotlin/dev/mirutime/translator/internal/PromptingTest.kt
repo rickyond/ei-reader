@@ -26,7 +26,7 @@ class PromptingTest {
         assertContains(defaultRendered, "Heavenly Golden Thunder Body")
         assertContains(customRendered, "Use concise prose.")
         assertContains(customRendered, "established English form or transliteration")
-        assertContains(customRendered, "Sentence-initial capitalization is grammatical")
+        assertContains(customRendered, "translate every sentence")
         assertContains(customRendered, "murim, wuxia, xianxia")
         assertContains(customRendered, "Foundation Establishment")
         assertEquals(1, defaultRendered.windowed(policyMarker.length).count { it == policyMarker })
@@ -54,6 +54,8 @@ class PromptingTest {
         assertContains(rendered, "Latin binomials")
         assertContains(rendered, "SI units")
         assertContains(rendered, "add no translator notes")
+        assertContains(rendered, "capitalization alone never makes a word a name")
+        assertContains(rendered, "Do not invent or expand a name")
         // The policy sits after the user's prompt, so a custom instruction keeps priority.
         assertTrue(rendered.startsWith("Translate normally."))
         // And it is appended once, not duplicated by renderPrompt.

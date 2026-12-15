@@ -8,6 +8,7 @@ import dev.mirutime.core.api.Outcome
 import dev.mirutime.translator.PromptSpec
 import dev.mirutime.translator.TranslationError
 import dev.mirutime.translator.TranslationUnit
+import dev.mirutime.translator.internal.PROMPT_VERSION
 import dev.mirutime.translator.internal.defaultTranslationPromptTemplate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -782,8 +783,8 @@ internal fun composePrompt(
     val isIndonesianTarget =
         targetLanguage?.substringBefore('-')?.equals("id", ignoreCase = true) == true
     return when {
-        completeText.isNotBlank() -> PromptSpec(text = completeText, version = "ei-reader-literary-v6")
-        isIndonesianTarget -> PromptSpec(text = "", version = "ei-reader-literary-v6")
+        completeText.isNotBlank() -> PromptSpec(text = completeText, version = PROMPT_VERSION)
+        isIndonesianTarget -> PromptSpec(text = "", version = PROMPT_VERSION)
         else -> null
     }
 }

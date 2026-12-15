@@ -38,4 +38,31 @@ class PromptParsingTest {
 
         assertEquals(expected, parseTranslations(raw, units, ProviderId.OPENAI_COMPATIBLE))
     }
+
+    @Test
+    fun parsesFencedJsonArray() {
+        val raw = """
+            ```json
+            [{"id":"a","text":"Halo dunia"},{"id":"b","text":"Selamat tinggal"}]
+            ```
+        """.trimIndent()
+
+        assertEquals(expected, parseTranslations(raw, units, ProviderId.OPENAI_COMPATIBLE))
+    }
+
+    @Test
+    fun parsesJsonFollowedByProseWithBraces() {
+        val raw = """{"translations":[{"id":"a","text":"Halo dunia"},{"id":"b","text":"Selamat tinggal"}]}
+            Note: keep {curly} braces out of the JSON."""
+
+        assertEquals(expected, parseTranslations(raw, units, ProviderId.OPENAI_COMPATIBLE))
+    }
+
+    @Test
+    fun fallsBackToNumberedLinesWhenJsonIsBroken() {
+        val raw = """1. Halo dunia
+            2. Selamat tinggal"""
+
+        assertEquals(expected, parseTranslations(raw.trimIndent(), units, ProviderId.OPENAI_COMPATIBLE))
+    }
 }

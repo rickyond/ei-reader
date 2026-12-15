@@ -890,6 +890,9 @@
     <string name="st_regex">Term replacement</string>
     <string name="st_regex_header_desc">Replace terms and clean chapter text</string>
     <string name="st_regex_summary_fmt">%1$d of %2$d rules on</string>
+    <string name="st_glossary">Glossary</string>
+    <string name="st_glossary_summary_on">On: terms sent with the prompt, new terms detected automatically</string>
+    <string name="st_glossary_summary_off">Off: no terms sent, no detection, no auto-activation</string>
     <string name="st_network">Network</string>
     <string name="st_network_header_desc">Requests, delays and background work</string>
     <string name="st_network_summary_on">Cloudflare bypass on</string>
@@ -1879,6 +1882,8 @@
     <string name="glossary_target">Translation</string>
     <string name="glossary_note">Note (optional)</string>
     <string name="glossary_auto_enable_title">Auto-activate detected terms</string>
+    <string name="glossary_master_off_title">Glossary is off</string>
+    <string name="glossary_master_off_hint">Terms below are kept but ignored. Turn the glossary on in Settings → Reading → Glossary.</string>
     <string name="glossary_auto_enable_summary">Newly detected terms are added to the glossary and used immediately. Turn off to review them first.</string>
     <string name="st_edit">Edit</string>
     <string name="glossary_manage">Manage terms</string>

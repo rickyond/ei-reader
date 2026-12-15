@@ -107,6 +107,19 @@ fun GlossaryEditorScreen(
                 .fillMaxSize()
                 .padding(padding),
         ) {
+            if (!AppSettings.glossaryEnabled) {
+                // Terms stay editable, but nothing is applied while the master
+                // switch is off. Say so instead of a silently inert list.
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.glossary_master_off_title)) },
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.glossary_master_off_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                )
+            }
             ListItem(
                 headlineContent = { Text(stringResource(R.string.glossary_auto_enable_title)) },
                 supportingContent = {

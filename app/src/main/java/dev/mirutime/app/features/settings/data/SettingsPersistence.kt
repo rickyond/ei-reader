@@ -97,6 +97,8 @@ data class PersistedSettings(
     val novelTranslation: Map<String, NovelTranslation> = emptyMap(),
     val novelGlossaries: Map<String, List<GlossaryTerm>> = emptyMap(),
     val autoEnableGlossaryTerms: Boolean = true,
+    // Master switch: off drops glossary injection, auto-harvest and auto-activate.
+    val glossaryEnabled: Boolean = true,
     val translationFavorites: List<String> = emptyList(),
     val translationRecentPairs: List<TranslationPair> = emptyList(),
     val globalRegexRules: List<RegexRule> = emptyList(),
@@ -358,6 +360,8 @@ class SettingsStore(private val values: KeyValueStore) {
                 ?: defaults.novelGlossaries,
             autoEnableGlossaryTerms = values.getBoolean(KEY_GLOSSARY_AUTO_ENABLE)
                 ?: defaults.autoEnableGlossaryTerms,
+            glossaryEnabled = values.getBoolean(KEY_GLOSSARY_ENABLED)
+                ?: defaults.glossaryEnabled,
             translationFavorites = values.getString(KEY_TRANSLATION_FAVORITES)
                 ?.let(::decodeStringList)
                 ?: defaults.translationFavorites,
@@ -482,6 +486,7 @@ class SettingsStore(private val values: KeyValueStore) {
                 KEY_NOVEL_TRANSLATION to encodeTranslationMap(settings.novelTranslation),
                 KEY_NOVEL_GLOSSARIES to encodeGlossaryMap(settings.novelGlossaries),
                 KEY_GLOSSARY_AUTO_ENABLE to settings.autoEnableGlossaryTerms,
+                KEY_GLOSSARY_ENABLED to settings.glossaryEnabled,
                 KEY_TRANSLATION_FAVORITES to encodeStringList(settings.translationFavorites),
                 KEY_TRANSLATION_RECENT_PAIRS to encodePairs(settings.translationRecentPairs),
                 KEY_GLOBAL_REGEX_RULES to encodeRules(settings.globalRegexRules),
@@ -583,6 +588,7 @@ class SettingsStore(private val values: KeyValueStore) {
         private const val KEY_NOVEL_TRANSLATION = "TRANSLATION_BOOK_ENABLED_MAP"
         private const val KEY_NOVEL_GLOSSARIES = "TRANSLATION_BOOK_GLOSSARIES"
         private const val KEY_GLOSSARY_AUTO_ENABLE = "TRANSLATION_GLOSSARY_AUTO_ENABLE_TERMS"
+        private const val KEY_GLOSSARY_ENABLED = "TRANSLATION_GLOSSARY_ENABLED"
         private const val KEY_TRANSLATION_FAVORITES = "TRANSLATION_FAVORITE_LANGUAGES"
         private const val KEY_TRANSLATION_RECENT_PAIRS = "TRANSLATION_RECENT_PAIRS"
         private const val KEY_GLOBAL_REGEX_RULES = "USER_REGEX_CLEANUP_RULES"

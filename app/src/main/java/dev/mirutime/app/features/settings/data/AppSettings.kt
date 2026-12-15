@@ -258,6 +258,8 @@ object AppSettings {
     val novelGlossaries = mutableStateMapOf<String, List<GlossaryTerm>>()
     // Auto-activate safe harvested glossary candidates by default; users can switch to review mode.
     var autoEnableGlossaryTerms by mutableStateOf(true)
+    // Master switch for the whole glossary path (injection, harvest, auto-activate).
+    var glossaryEnabled by mutableStateOf(true)
 
     // TRANSLATION_FAVORITE_LANGUAGES / TRANSLATION_RECENT_PAIRS:
     // pinned ISO codes and up to five recent pairs, newest first. Both are user
@@ -502,6 +504,7 @@ object AppSettings {
         novelTranslation = novelTranslation.toMap(),
         novelGlossaries = novelGlossaries.mapValues { (_, terms) -> terms.toList() },
         autoEnableGlossaryTerms = autoEnableGlossaryTerms,
+        glossaryEnabled = glossaryEnabled,
         translationFavorites = translationFavorites.toList(),
         translationRecentPairs = translationRecentPairs.toList(),
         globalRegexRules = globalRegexRules.toList(),
@@ -616,6 +619,7 @@ object AppSettings {
         novelGlossaries.clear()
         novelGlossaries.putAll(migrateLegacyAutoGlossaries(settings.novelGlossaries))
         autoEnableGlossaryTerms = settings.autoEnableGlossaryTerms
+        glossaryEnabled = settings.glossaryEnabled
         translationFavorites.clear()
         translationFavorites.addAll(settings.translationFavorites)
         translationRecentPairs.clear()

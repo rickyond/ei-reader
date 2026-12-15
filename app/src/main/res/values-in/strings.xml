@@ -867,6 +867,9 @@
     <string name="st_regex">Penggantian istilah</string>
     <string name="st_regex_header_desc">Ganti istilah dan bersihkan teks</string>
     <string name="st_regex_summary_fmt">%1$d dari %2$d aturan aktif</string>
+    <string name="st_glossary">Glossary</string>
+    <string name="st_glossary_summary_on">Aktif: istilah ikut prompt, istilah baru dideteksi otomatis</string>
+    <string name="st_glossary_summary_off">Mati: tidak ada istilah, tidak ada deteksi, tidak ada aktivasi otomatis</string>
     <string name="st_network">Jaringan</string>
     <string name="st_network_header_desc">Permintaan, jeda, dan pekerjaan latar belakang</string>
     <string name="st_network_summary_on">Pemintasan Cloudflare aktif</string>
@@ -1859,6 +1862,8 @@
     <string name="glossary_target">Terjemahan</string>
     <string name="glossary_note">Catatan (opsional)</string>
     <string name="glossary_auto_enable_title">Aktifkan istilah terdeteksi otomatis</string>
+    <string name="glossary_master_off_title">Glossary mati</string>
+    <string name="glossary_master_off_hint">Istilah di bawah tetap disimpan tapi tidak dipakai. Aktifkan glossary di Pengaturan → Membaca → Glossary.</string>
     <string name="glossary_auto_enable_summary">Istilah baru yang ditemukan saat menerjemahkan langsung dipakai. Matikan untuk meninjau dulu.</string>
     <string name="st_edit">Edit</string>
     <string name="glossary_manage">Kelola istilah</string>

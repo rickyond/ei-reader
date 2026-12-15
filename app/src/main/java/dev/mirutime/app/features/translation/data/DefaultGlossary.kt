@@ -33,12 +33,15 @@ fun glossaryStorageKey(bookUrl: String): String {
 
 /** Read defaults without writing user settings from translation identity/read paths. */
 fun effectiveBookGlossary(bookUrl: String, sourceLanguage: String?): List<GlossaryTerm> {
+    // Master switch off: no term reaches the prompt, the panel count reads 0.
+    if (!AppSettings.glossaryEnabled) return emptyList()
     val key = glossaryStorageKey(bookUrl)
     return AppSettings.novelGlossaries[key] ?: defaultGlossaryForSource(sourceLanguage)
 }
 
 /** Seed only when this English-source book has no glossary; user edits are never replaced. */
 fun ensureDefaultGlossary(bookUrl: String, sourceLanguage: String?) {
+    if (!AppSettings.glossaryEnabled) return
     val defaults = defaultGlossaryForSource(sourceLanguage)
     if (defaults.isEmpty()) return
     synchronized(AppSettings) {

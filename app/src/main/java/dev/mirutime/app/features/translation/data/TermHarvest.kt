@@ -28,6 +28,8 @@ fun harvestTerms(
     texts: List<String>,
     maxNewTerms: Int = 20,
 ) {
+    // Master switch off: no candidate is collected or auto-activated.
+    if (!AppSettings.glossaryEnabled) return
     val counts = linkedMapOf<String, Int>()
     val midSentenceCounts = linkedMapOf<String, Int>()
     val quotedTerms = HashSet<String>()

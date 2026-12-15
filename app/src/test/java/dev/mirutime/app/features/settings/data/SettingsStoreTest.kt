@@ -56,6 +56,16 @@ class SettingsStoreTest {
     }
 
     @Test
+    fun glossaryMasterSwitchDefaultsOnAndRoundTrips() {
+        val values = InMemoryKeyValueStore()
+        assertTrue(SettingsStore(values).load().glossaryEnabled)
+
+        SettingsStore(values).save(PersistedSettings(glossaryEnabled = false))
+
+        assertFalse(SettingsStore(values).load().glossaryEnabled)
+    }
+
+    @Test
     fun missingKeysKeepDefaultsAndPresentKeysWin() {
         val values = InMemoryKeyValueStore()
         values.put(mapOf("TRANSLATION_PROVIDER" to "GEMINI", "BACKUP_MAX_COUNT" to 2))

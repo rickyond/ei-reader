@@ -28,6 +28,7 @@ import dev.mirutime.uikit.MiruActionRow
 import dev.mirutime.uikit.MiruRowDivider
 import dev.mirutime.uikit.MiruSectionCard
 import dev.mirutime.uikit.SettingsPage
+import dev.mirutime.uikit.SettingsSwitchRow
 import dev.mirutime.feature.reader.ReaderStyle
 import dev.mirutime.app.features.settings.data.AppSettings
 import dev.mirutime.app.features.settings.data.StorageBucket
@@ -141,6 +142,21 @@ fun SettingsScreen(
                         settings.globalRegexRules.size,
                     ),
                     onClick = { onOpen(SettingsRoutes.Regex) },
+                )
+                MiruRowDivider()
+                // Master glossary switch. Off also stops auto-detection and
+                // auto-activation, so the reader translates without term hints.
+                SettingsSwitchRow(
+                    title = stringResource(R.string.st_glossary),
+                    subtitle = stringResource(
+                        if (settings.glossaryEnabled) {
+                            R.string.st_glossary_summary_on
+                        } else {
+                            R.string.st_glossary_summary_off
+                        },
+                    ),
+                    checked = settings.glossaryEnabled,
+                    onChange = { AppSettings.glossaryEnabled = it },
                 )
             }
         }

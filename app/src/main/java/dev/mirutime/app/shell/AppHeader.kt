@@ -55,7 +55,7 @@ fun AppHeader(
             }
         } else {
             Image(
-                painter = painterResource(R.drawable.miru_logo),
+                painter = painterResource(R.drawable.ic_ei_logo),
                 contentDescription = stringResource(R.string.header_app_icon),
                 contentScale = ContentScale.Fit,
                 modifier = Modifier

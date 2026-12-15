@@ -3,8 +3,11 @@
 /app/build
 /.idea
 /app/release
-# Keystore written into the workspace by CI (secrets -> file)
+# Keystore written into the workspace by CI (secrets -> file), plus the
+# signing properties file it generates (store/key passwords in clear text).
 /app/storeFile.jks
+/custom.properties
+*.jks
 /build
 /mirutime-core/build
 /translator/build

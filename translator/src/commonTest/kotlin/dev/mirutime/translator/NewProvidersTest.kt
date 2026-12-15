@@ -5,7 +5,6 @@ import dev.mirutime.core.api.Outcome
 import dev.mirutime.translator.internal.KtorTranslationHttpClient
 import dev.mirutime.translator.internal.ProviderRequest
 import dev.mirutime.translator.provider.AnthropicProvider
-import dev.mirutime.translator.provider.DEFAULT_GOOGLE_PA_API_KEY
 import dev.mirutime.translator.provider.DeepLProvider
 import dev.mirutime.translator.provider.YandexCloudProvider
 import dev.mirutime.translator.provider.YandexFreeProvider
@@ -59,10 +58,8 @@ class NewProvidersTest {
     }
 
     @Test
-    fun googlePaFallsBackToPublicKeyWhenNoneConfigured() = networkTest {
-        var usedKey: String? = null
-        val engine = MockEngine { request ->
-            usedKey = request.headers["X-Goog-Api-Key"]
+    fun googlePaWithoutAKeyFailsWithAuthInsteadOfBorrowingOne() = networkTest {
+        val engine = MockEngine {
             respond(
                 content = """[["Hola"]]""",
                 status = HttpStatusCode.OK,
@@ -78,10 +75,9 @@ class NewProvidersTest {
             ),
         )
 
-        val result = manager.translateBatch(request(ProviderId.GOOGLE_PA, "Hello")).requireOk()
+        val error = manager.translateBatch(request(ProviderId.GOOGLE_PA, "Hello")).requireErr()
 
-        assertEquals("Hola", result.translations["1"])
-        assertEquals(DEFAULT_GOOGLE_PA_API_KEY, usedKey)
+        assertIs<TranslationError.Auth>(error)
     }
 
     @Test

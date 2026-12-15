@@ -58,4 +58,16 @@ class GlossaryTransferTest {
 
         assertTrue(importGlossary(file, emptySet()).isFailure)
     }
+
+    @Test
+    fun `an oversized picked file is read capped and rejected`() {
+        val huge = ByteArray(MaxGlossaryFileChars * 4 + 1_000) { 'a'.code.toByte() }
+
+        val text = readGlossaryText(huge.inputStream())
+
+        // The stream is cut at the cap instead of buffered whole, and the
+        // ordinary size check then refuses it.
+        assertEquals(MaxGlossaryFileChars * 4 + 1, text.length)
+        assertTrue(importGlossary(text, emptySet()).isFailure)
+    }
 }

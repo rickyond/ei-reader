@@ -64,6 +64,7 @@ import dev.mirutime.app.features.translation.data.glossaryStorageKey
 import dev.mirutime.app.features.translation.data.importGlossary
 import dev.mirutime.app.features.translation.data.isBookGlossaryEnabled
 import dev.mirutime.app.features.translation.data.normalizeHarvestedGlossary
+import dev.mirutime.app.features.translation.data.readGlossaryText
 import dev.mirutime.app.features.translation.data.setBookGlossaryEnabled
 import dev.mirutime.app.features.translation.data.updateBookGlossary
 import kotlinx.coroutines.CancellationException
@@ -133,9 +134,10 @@ fun GlossaryEditorScreen(
         coroutines.launch {
             val imported = withContext(Dispatchers.IO) {
                 try {
-                    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    val text = context.contentResolver.openInputStream(uri)
+                        ?.use(::readGlossaryText)
                         ?: error("No input stream")
-                    importGlossary(bytes.toString(Charsets.UTF_8), existingSources)
+                    importGlossary(text, existingSources)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {

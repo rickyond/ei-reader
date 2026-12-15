@@ -32,30 +32,6 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.time.TimeSource
 
-// Obfuscated at rest only: a client-side key is still recoverable at runtime.
-// It is not a secret; app-configured keys are tried first and this is the fallback.
-private const val ENCODED_GOOGLE_PA_API_KEY =
-    "0c20081407102c311219535a444c1c2526311c2c3c07333143007b5e285904221021002a657302"
-
-private val GOOGLE_PA_KEY_MASK = byteArrayOf(
-    0x4D, 0x69, 0x72, 0x75, 0x54, 0x69, 0x6D,
-    0x65, 0x50, 0x41, 0x32, 0x30, 0x32, 0x36,
-)
-
-internal val DEFAULT_GOOGLE_PA_API_KEY: String = decodeGooglePaKey()
-
-private fun decodeGooglePaKey(): String {
-    val encoded = ByteArray(ENCODED_GOOGLE_PA_API_KEY.length / 2)
-    for (index in encoded.indices) {
-        val high = ENCODED_GOOGLE_PA_API_KEY[index * 2].digitToInt(16)
-        val low = ENCODED_GOOGLE_PA_API_KEY[index * 2 + 1].digitToInt(16)
-        encoded[index] = ((high shl 4) or low).toByte()
-    }
-    return ByteArray(encoded.size) { index ->
-        (encoded[index].toInt() xor GOOGLE_PA_KEY_MASK[index % GOOGLE_PA_KEY_MASK.size].toInt()).toByte()
-    }.decodeToString()
-}
-
 /**
  * Paragraph boundary of a translateHtml response. The endpoint keeps `<p>`
  * blocks but drops `<br>` and raw newlines (verified for CJK), so blocks are
@@ -81,10 +57,9 @@ internal class GooglePaProvider(
     private val maxChars = cappedMaxChars(config.maxCharsPerRequest, MAX_CHARS)
     private val concurrency = config.chunkConcurrency.coerceIn(1, 32)
     private val configuredKeys = config.apiKeys.map { it.trim() }.filter { it.isNotEmpty() }
-    private val keys = KeyRotator(
-        configuredKeys + DEFAULT_GOOGLE_PA_API_KEY,
-        timeSource = timeSource,
-    )
+    // BYO key: the fork ships no shared Google key, so an unconfigured
+    // GOOGLE_PA provider reports an auth error instead of borrowing one.
+    private val keys = KeyRotator(configuredKeys, timeSource = timeSource)
     private val executor = KeyedHttpExecutor(keys, id, config.maxAttempts)
 
     override suspend fun translate(request: ProviderRequest): ProviderResult {

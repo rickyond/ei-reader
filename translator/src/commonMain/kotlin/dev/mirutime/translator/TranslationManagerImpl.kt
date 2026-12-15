@@ -194,6 +194,10 @@ class TranslationManagerImpl(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
+                // Never swallow VM errors (OOM, stack overflow); everything
+                // else on this endpoint is treated as a transport failure and
+                // falls through to the next saved profile.
+                if (e is Error) throw e
                 lastError = TranslationError.Network(candidate.id, e.message)
             }
         }

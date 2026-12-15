@@ -53,9 +53,12 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Short commit + build type are shown in About so a tester can name
         // the exact build. Release CI has a clean checkout; local builds too.
-        val gitCommit = providers.exec {
-            commandLine("git", "rev-parse", "--short", "HEAD")
-        }.standardOutput.asText.get().trim().ifBlank { "dev" }
+        // A source tarball has no git, so configuration must not abort there.
+        val gitCommit = runCatching {
+            providers.exec {
+                commandLine("git", "rev-parse", "--short", "HEAD")
+            }.standardOutput.asText.get().trim()
+        }.getOrNull().orEmpty().ifBlank { "dev" }
         buildConfigField("String", "GIT_COMMIT", "\"$gitCommit\"")
     }
 

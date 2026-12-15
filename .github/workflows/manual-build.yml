@@ -25,21 +25,22 @@ jobs:
     timeout-minutes: 60
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # Full history is required for the changelog (git log between tags)
           # and for force-moving the nightly tag.
           fetch-depth: 0
           fetch-tags: true
+          persist-credentials: false
 
       - name: Set up JDK
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: '21'
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6.3.0
+        uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
         with:
           cache-read-only: ${{ github.event_name == 'pull_request' }}
           gradle-home-cache-cleanup: true
@@ -64,7 +65,7 @@ jobs:
       - name: Set build metadata
         run: |
           set -euo pipefail
-          APP_VERSION=$(sed -n 's/^[[:space:]]*versionName = "\(.*\)"$/\1/p' app/build.gradle.kts | head -n 1)
+          APP_VERSION=$(sed -n 's/^val appVersionName = "\(.*\)"$/\1/p' app/build.gradle.kts | head -n 1)
           if [ -z "$APP_VERSION" ]; then
             echo "::warning::versionName not found in app/build.gradle.kts; using 'dev'"
             APP_VERSION=dev
@@ -108,11 +109,11 @@ jobs:
           set -euo pipefail
           mkdir -p release-artifacts
           cp app/build/outputs/apk/plain/release/app-plain-arm64-v8a-release.apk \
-            "release-artifacts/MiruTime-${SHORT_SHA}-arm64-v8a.apk"
+            "release-artifacts/EIReader-${SHORT_SHA}-arm64-v8a.apk"
           cp app/build/outputs/apk/plain/release/app-plain-universal-release.apk \
-            "release-artifacts/MiruTime-${SHORT_SHA}-universal.apk"
+            "release-artifacts/EIReader-${SHORT_SHA}-universal.apk"
           cp app/build/outputs/apk/manga/release/app-manga-release.apk \
-            "release-artifacts/MiruTime-${SHORT_SHA}-experimental-manga-universal.apk"
+            "release-artifacts/EIReader-${SHORT_SHA}-experimental-manga-universal.apk"
           mapping=app/build/outputs/mapping/plainRelease/mapping.txt
           if [ ! -f "$mapping" ]; then
             echo "::error::R8 mapping.txt is missing; nightly cannot ship without deobfuscation mapping"
@@ -147,15 +148,15 @@ jobs:
           # Release build-tools only: an installed rc/preview sorts above the
           # stable version and would otherwise be picked here.
           build_tools=$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -mindepth 1 -maxdepth 1 -type d | grep -vE -- '-(rc|beta|alpha|preview)' | sort -V | tail -1)
-          test "$(find release-artifacts -maxdepth 1 -name 'MiruTime-*.apk' | wc -l)" -eq 3
-          # Pinned release certificate (DN O=Haokin Code) behind SIGNING_KEY;
+          test "$(find release-artifacts -maxdepth 1 -name 'EIReader-*.apk' | wc -l)" -eq 3
+          # Pinned release certificate (DN O=EI Reader) behind SIGNING_KEY;
           # do not rotate it silently: a re-signed app cannot update an
           # installed one.
-          expected_sha256=d7a5a988519c725e61fcad57c2b3c969f8277c8ce58893f61559c489691ed21d
+          expected_sha256=6ca0e1404859acdc1db82a82e8dd6f53cc961a41f4211bb86524551f948a9a99
           for spec in \
-            "MiruTime-${SHORT_SHA}-arm64-v8a.apk:arm64-v8a" \
-            "MiruTime-${SHORT_SHA}-universal.apk:arm64-v8a armeabi-v7a x86 x86_64" \
-            "MiruTime-${SHORT_SHA}-experimental-manga-universal.apk:arm64-v8a armeabi-v7a x86 x86_64"; do
+            "EIReader-${SHORT_SHA}-arm64-v8a.apk:arm64-v8a" \
+            "EIReader-${SHORT_SHA}-universal.apk:arm64-v8a armeabi-v7a x86 x86_64" \
+            "EIReader-${SHORT_SHA}-experimental-manga-universal.apk:arm64-v8a armeabi-v7a x86 x86_64"; do
             apk="release-artifacts/${spec%%:*}"
             expected_abis=${spec#*:}
             test -f "$apk"
@@ -183,9 +184,9 @@ jobs:
           done
 
       - name: Upload manual artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: MiruTime-nightly-${{ github.sha }}
+          name: EIReader-nightly-${{ github.sha }}
           path: release-artifacts/
           retention-days: 14
 
@@ -223,9 +224,9 @@ jobs:
             echo "⚠️ A Room migration may happen: back up the library before updating;"
             echo "rolling back to an older version may not work."
             echo ""
-            echo "- \`MiruTime-${SHORT_SHA}-arm64-v8a.apk\` — for modern 64-bit devices (most phones); this is the normal download."
-            echo "- \`MiruTime-${SHORT_SHA}-universal.apk\` — for x86_64 targets (Android emulators, Chromebooks, Windows Subsystem for Android) and 32-bit-only devices; it contains all four ABIs, so it is larger."
-            echo "- \`MiruTime-${SHORT_SHA}-experimental-manga-universal.apk\` — experimental build with on-device manga translation; all four ABIs (NCNN fast path on arm64, ONNX Runtime elsewhere)."
+            echo "- \`EIReader-${SHORT_SHA}-arm64-v8a.apk\` — for modern 64-bit devices (most phones); this is the normal download."
+            echo "- \`EIReader-${SHORT_SHA}-universal.apk\` — for x86_64 targets (Android emulators, Chromebooks, Windows Subsystem for Android) and 32-bit-only devices; it contains all four ABIs, so it is larger."
+            echo "- \`EIReader-${SHORT_SHA}-experimental-manga-universal.apk\` — experimental build with on-device manga translation; all four ABIs (NCNN fast path on arm64, ONNX Runtime elsewhere)."
             echo "- \`mirutime-core-maven-${CORE_VERSION}.zip\` — Maven repository with the core JVM JAR and Android AAR for the plugin tester (it fetches this automatically)."
             echo "- \`mirutime-core-jvm-${CORE_VERSION}.jar\`, \`mirutime-core-android-${CORE_VERSION}.aar\` — raw core artifacts."
             echo ""
@@ -274,11 +275,11 @@ jobs:
           fi
 
       - name: Create nightly release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3
         with:
           # Publish the assets first; the tag is moved in the next step only
           # after this succeeds.
-          name: MiruTime nightly v${{ env.APP_VERSION }} (${{ env.SHORT_SHA }})
+          name: EI Reader nightly v${{ env.APP_VERSION }} (${{ env.SHORT_SHA }})
           tag_name: nightly
           target_commitish: ${{ github.sha }}
           prerelease: true

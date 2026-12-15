@@ -10,6 +10,16 @@ Catatan terbuka. Urut prioritas; centang saat selesai.
 - [ ] **Nol verifikasi runtime di device.** Tidak ada device/emulator: TTS, OPDS, backup/restore, manga belum diuji fork ini.
 - [ ] **Sinkronisasi upstream** (HnDK0/MiruTime) belum punya prosedur merge/triage.
 
+### Sisa temuan audit 2026-12-16 (belum dikerjakan, urut risiko)
+
+- [ ] `network_security_config.xml` mengizinkan cleartext global (sengaja: Ollama/LM Studio HTTP + sumber plugin HTTP). Batasi ke `domain-config` localhost/LAN kalau bukan lagi syarat.
+- [ ] Backup manual default `includeApiKeys = true` (keputusan awal: jaga perilaku lama). Zip berisi kunci API polos — pertimbangkan default `false`.
+- [ ] `BackupService.resolve()` memakai path absolut dari DB apa adanya: plugin yang menulis `copyPath` aneh bisa menarik file di luar `filesDir` ke zip. Perlu containment + test.
+- [ ] `TranslationController.lookupTranslationMemory` jalan di thread pemanggil (main saat reader); TM 5k entri bisa jank/ANR. Pindah ke `Dispatchers.IO`.
+- [ ] Glossary editor: row di-key pakai index dan term dicari via `indexOf` (data class equality) — dua term identik saling menimpa. Perlu id stabil.
+- [ ] Glossary tidak masuk `translationConfigKey`: edit/import term tidak menyegarkan chapter yang sudah diterjemahkan.
+- [ ] OPDS credential plaintext JSON; nama folder cover NoveLA tidak dibatasi panjang; flavor plain/manga berbagi `applicationId` + `versionCode`.
+
 ## Selesai
 
 - [x] Ikon launcher adaptive (v0.1.12).

@@ -26,8 +26,12 @@ import kotlinx.coroutines.withTimeout
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/** Hard cap for one provider call; a hung request must never leave Loading forever. */
-internal val DefaultChapterTimeout = 120.seconds
+/**
+ * Hard cap for one chapter; a hung request must never leave Loading forever.
+ * Must stay above the provider request timeout (180 s by default) or a single
+ * slow chunk kills the whole chapter before the provider can time out.
+ */
+internal val DefaultChapterTimeout = 300.seconds
 
 enum class ChapterTranslationStatus { Loading, Ready, Failed }
 
@@ -425,6 +429,7 @@ class TranslationController(
                 }
             }
             if (forgotten()) return
+            var exceptionReason: String? = null
             val outcome = try {
                 withTimeout(chapterTimeout) {
                     MiruLog.event(
@@ -455,6 +460,14 @@ class TranslationController(
                         "provider=${request.provider.name} " +
                         "timeoutMs=${chapterTimeout.inWholeMilliseconds}",
                 )
+                // The same shape as every other failure so one grep finds it.
+                MiruLog.event(
+                    "translation",
+                    "chapter-result",
+                    "ok" to false,
+                    "chapter" to chapterHash(request.chapterUrl),
+                    "error" to "timeout ${chapterTimeout.inWholeMilliseconds}ms",
+                )
                 handleFailure(entry, key, null)
                 return
             } catch (cancellation: CancellationException) {
@@ -462,6 +475,8 @@ class TranslationController(
                 return
             } catch (error: Exception) {
                 MiruLog.e("translation", "chapter translation failed", error)
+                exceptionReason =
+                    "exception ${error::class.simpleName.orEmpty()} ${error.message.orEmpty().take(160)}"
                 null
             }
             when (outcome) {
@@ -472,6 +487,7 @@ class TranslationController(
                         "chapter-result",
                         "ok" to false,
                         "chapter" to chapterHash(request.chapterUrl),
+                        "error" to (exceptionReason ?: "unknown"),
                     )
                     handleFailure(entry, key, null)
                 }

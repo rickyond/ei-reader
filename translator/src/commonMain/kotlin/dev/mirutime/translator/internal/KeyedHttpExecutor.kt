@@ -92,7 +92,7 @@ internal class KeyedHttpExecutor(
             when (response.status.value) {
                 400 -> {
                     if (isInvalidKey(rawBody)) {
-                        if (keyCooldown) keys.coolDown(key, AUTH_COOLDOWN)
+                        coolDownIfReplaceable(key)
                         lastError = TranslationError.Auth(provider, body)
                     } else {
                         throw TranslationFailure(
@@ -108,7 +108,7 @@ internal class KeyedHttpExecutor(
                     if (isQuotaBody(rawBody)) {
                         throw TranslationFailure(TranslationError.Quota(provider, body))
                     }
-                    if (keyCooldown) keys.coolDown(key, AUTH_COOLDOWN)
+                    coolDownIfReplaceable(key)
                     lastError = TranslationError.Auth(provider, body)
                 }
 
@@ -169,6 +169,15 @@ internal class KeyedHttpExecutor(
                 error.retryAfter?.coerceAtMost(MAX_RETRY_DELAY) ?: backoff(attempt)
             else -> backoff(attempt)
         }
+
+    /**
+     * A rejected key is parked for an hour only when another key can take over.
+     * With a single key that hour becomes "no usable API key" for every request,
+     * so one bad gateway reply turned every chapter into an instant failure.
+     */
+    private suspend fun coolDownIfReplaceable(key: String) {
+        if (keyCooldown && keys.availableCount() > 1) keys.coolDown(key, AUTH_COOLDOWN)
+    }
 
     private fun isInvalidKey(body: String): Boolean =
         INVALID_KEY_MARKERS.any { body.contains(it, ignoreCase = true) }

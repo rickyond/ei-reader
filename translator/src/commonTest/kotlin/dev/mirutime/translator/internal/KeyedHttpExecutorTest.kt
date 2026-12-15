@@ -8,6 +8,7 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.get
 import io.ktor.client.statement.HttpResponse
+import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -63,6 +64,32 @@ class KeyedHttpExecutorTest {
 
         assertEquals(3, calls)
         assertIs<TranslationError.Network>(failure.error)
+    }
+
+    @Test
+    fun `a single rejected key is retried instead of parked for an hour`() = runTest {
+        var calls = 0
+        val client = HttpClient(
+            MockEngine {
+                calls++
+                respond("""{"error":{"code":"invalid_api_key"}}""", status = HttpStatusCode.Unauthorized)
+            },
+        )
+        val executor = KeyedHttpExecutor(
+            keys = KeyRotator(listOf("only")),
+            provider = ProviderId.OPENAI_COMPATIBLE,
+            maxAttempts = 3,
+        )
+
+        val failure = assertFailsWith<TranslationFailure> {
+            executor.execute<Unit>(
+                request = { client.get("https://test/") },
+                parse = { error("unreachable") },
+            )
+        }
+
+        assertEquals(3, calls)
+        assertIs<TranslationError.Auth>(failure.error)
     }
 
     @Test

@@ -496,6 +496,42 @@ class NewProvidersTest {
     }
 
     @Test
+    fun openAiCompatibleBisectsAChunkThatHitTheOutputCap() = networkTest {
+        var calls = 0
+        val engine = MockEngine { request ->
+            calls++
+            val input = userContent(jsonBody(request))
+            val units = Json.parseToJsonElement(input).jsonArray
+            respond(
+                content = if (units.size > 1) {
+                    chatResponse("{}", finishReason = "length")
+                } else {
+                    chatResponse(translateInput(input))
+                },
+                status = HttpStatusCode.OK,
+                headers = jsonHeaders,
+            )
+        }
+        val manager = manager(
+            engine,
+            config(
+                ProviderId.OPENAI_COMPATIBLE,
+                baseUrl = "https://llm.test",
+                model = "local-model",
+                maxCharsPerRequest = 10_000,
+            ),
+        )
+        val units = (0 until 4).map { TranslationUnit("p$it", "Paragraph $it") }
+
+        val result = manager.translateBatch(request(ProviderId.OPENAI_COMPATIBLE, units)).requireOk()
+
+        assertEquals(7, calls)
+        units.forEach { unit ->
+            assertEquals("T:${unit.text}", result.translations[unit.id])
+        }
+    }
+
+    @Test
     fun openAiCompatibleSplitsLongUnitAndRestoresOriginalId() = networkTest {
         var calls = 0
         val engine = MockEngine { request ->

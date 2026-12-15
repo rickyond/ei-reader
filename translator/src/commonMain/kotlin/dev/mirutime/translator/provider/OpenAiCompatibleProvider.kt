@@ -95,6 +95,22 @@ internal class OpenAiCompatibleProvider(
         prompt: String,
         model: String,
         url: String,
+    ): Map<String, String> = try {
+        translateGroupOnce(group, prompt, model, url)
+    } catch (failure: TranslationFailure) {
+        // The model hit its output cap (finish_reason=length) or dropped ids:
+        // replaying the identical body would fail again, so halve the group.
+        if (failure.error !is TranslationError.Truncated || group.size < 2) throw failure
+        val mid = group.size / 2
+        translateGroup(group.subList(0, mid), prompt, model, url) +
+            translateGroup(group.subList(mid, group.size), prompt, model, url)
+    }
+
+    private suspend fun translateGroupOnce(
+        group: List<TranslationUnit>,
+        prompt: String,
+        model: String,
+        url: String,
     ): Map<String, String> = executor.execute(
         request = { key ->
             withProviderTimeout(id, timeout) {
@@ -111,6 +127,8 @@ internal class OpenAiCompatibleProvider(
         parse = { response ->
             parseTranslations(parseContent(response.bodyAsText(), group.size), group, id)
         },
+        // The caller bisects, so a retry here would only repeat the same body.
+        retryTruncated = false,
     )
 
     private fun body(model: String, prompt: String, input: String): String = buildJsonObject {

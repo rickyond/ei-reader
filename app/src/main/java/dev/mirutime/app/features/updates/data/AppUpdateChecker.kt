@@ -95,24 +95,28 @@ class AppVersion private constructor(
         }
 
         fun isNewer(latest: String, current: String): Boolean {
-            val latestVersion = parse(stripMangaSuffix(latest)) ?: return false
-            val currentVersion = parse(stripMangaSuffix(current)) ?: return false
+            val latestVersion = parse(stripBuildSuffix(latest)) ?: return false
+            val currentVersion = parse(stripBuildSuffix(current)) ?: return false
             return latestVersion > currentVersion
         }
 
-        // The manga flavor appends "-manga" to versionName. That is a build
-        // marker, not a prerelease: 0.x.y-manga must compare equal to 0.x.y so
-        // the experimental build does not offer a phantom update of itself.
-        private fun stripMangaSuffix(raw: String): String {
-            val trimmed = raw.trim()
-            return if (trimmed.endsWith(MANGA_SUFFIX, ignoreCase = true)) {
-                trimmed.dropLast(MANGA_SUFFIX.length)
-            } else {
-                trimmed
-            }
-        }
+        // Release tags and debug builds append a channel marker ("-plain-debug",
+        // "-manga"). That is a build marker, not a prerelease: 0.1.17-plain-debug
+        // must compare equal to 0.1.17-debug, or the installed build reports
+        // itself as an available update. A semver prerelease ("-rc1") stays.
+        private val buildSuffixes = listOf(
+            "-plain-debug",
+            "-manga-debug",
+            "-debug",
+            "-manga",
+            "-plain",
+        )
 
-        private const val MANGA_SUFFIX = "-manga"
+        private fun stripBuildSuffix(raw: String): String {
+            val trimmed = raw.trim()
+            val suffix = buildSuffixes.firstOrNull { trimmed.endsWith(it, ignoreCase = true) }
+            return if (suffix == null) trimmed else trimmed.dropLast(suffix.length)
+        }
     }
 }
 

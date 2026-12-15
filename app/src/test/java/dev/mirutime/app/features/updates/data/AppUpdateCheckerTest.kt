@@ -84,7 +84,7 @@ class AppUpdateCheckerTest {
 
         assertEquals(AppRelease.LatestReleaseApi, seenUrl)
         assertEquals("application/vnd.github+json", seenHeaders?.get("Accept"))
-        assertEquals("MiruTime/0.1.0", seenHeaders?.get("User-Agent"))
+        assertEquals("EI Reader/0.1.0", seenHeaders?.get("User-Agent"))
         assertEquals(15_000L, seenTimeout)
     }
     @Test
@@ -241,6 +241,15 @@ class AppUpdateCheckerTest {
         assertFalse(AppVersion.isNewer("v0.2.0", "0.2.0-manga"))
         assertFalse(AppVersion.isNewer("v0.2.0-manga", "0.2.0"))
         assertTrue(AppVersion.isNewer("v0.2.1", "0.2.0-manga"))
+    }
+
+    @Test
+    fun `debug release tag matches the installed debug build`() {
+        // The plain-debug release asset carries the tag suffix while the APK
+        // reports a "-debug" versionName: the same build must not offer itself.
+        assertFalse(AppVersion.isNewer("v0.1.17-plain-debug", "0.1.17-debug"))
+        assertFalse(AppVersion.isNewer("v0.1.17", "0.1.17-debug"))
+        assertTrue(AppVersion.isNewer("v0.1.18-plain-debug", "0.1.17-debug"))
     }
 
     @Test

@@ -4,7 +4,7 @@ Catatan terbuka. Urut prioritas; centang saat selesai.
 
 ## Belum dikerjakan
 
-- [ ] **Build release bertanda tangan.** `.github/workflows/release.yml` sudah membangun `assemblePlainRelease` + R8 saat tag `v*` di-push, tapi butuh secret `SIGNING_KEY`/`KEY_STORE_PASSWORD`/`ALIAS`/`KEY_PASSWORD` yang belum diisi. Yang dirilis manual masih `plainDebug`. Perlu: buat keystore, isi secret, dan jalur rilis lewat workflow (bukan `gh release create` APK debug).
+- [ ] **Push tag `v*` belum memicu `release.yml`.** Tag `v0.1.17` di-push tapi nol run Actions (workflow aktif, CI manual jalan). Rilis v0.1.17 dibangun lokal dengan keystore `C:\Users\Sunless\WorkSpace AI\.keystores\ei-reader`. Perlu dicek di tab Actions apakah perlu approve/enable workflow fork, lalu uji dengan tag percobaan (guard versi menolak tag yang tidak cocok, jadi aman).
 - [ ] **Flavor `manga` belum pernah dibangun/dirilis.** `app/src/manga/`, `MangaModels/*.onnx` (~247 MB). Kode OCR/terjemahan manga sudah ada.
 - [ ] **README masih "tahap rebranding"** (`README.md:12`); belum ada CHANGELOG di repo.
 - [ ] **Nol verifikasi runtime di device.** Tidak ada device/emulator: TTS, OPDS, backup/restore, manga belum diuji fork ini.
@@ -38,3 +38,5 @@ Catatan terbuka. Urut prioritas; centang saat selesai.
 - [x] Export/import glossary per buku (JSON, additive, dedupe case-insensitive) lewat menu di layar glossary.
 - [x] Switch glossary per buku: matikan pemakaian term untuk satu buku tanpa menghapusnya; flag tersimpan di settings dan ikut backup.
 - [x] Layar kelola translation memory: jumlah entri, cari teks terjemahan, hapus per entri, dan "Hapus semua" dengan konfirmasi (route Settings → Translation → Translation memory).
+- [x] Rilis bertanda tangan `v0.1.17`: keystore RSA 4096 + secret repo, `assemblePlainRelease` (R8), APK `dev.eireader.app` universal ditandatangani fingerprint `6ca0e140…a9a99`, dipublikasikan di `rickyond/ei-reader` (release non-draft supaya cek update melihatnya).
+- [x] Audit keamanan/CI: action dipin ke commit SHA, `persist-credentials: false`, guard tag vs `appVersionName`, kunci Google PA bawaan dihapus (BYO key), import glossary dibatasi ukurannya, `custom.properties`/`*.jks` di-gitignore.

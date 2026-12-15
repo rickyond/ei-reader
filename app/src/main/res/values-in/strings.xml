@@ -1878,5 +1878,17 @@
     <string name="glossary_export_failed">Gagal mengekspor glosarium</string>
     <string name="glossary_imported_fmt">%1$d istilah diimpor; %2$d dilewati</string>
     <string name="glossary_import_failed">Gagal mengimpor glosarium</string>
+    <string name="st_tm_title">Memori terjemahan</string>
+    <string name="st_tm_header_desc">Blok terjemahan tersimpan yang dipakai ulang antar-chapter di buku yang sama.</string>
+    <string name="st_tm_row_desc">Tinjau atau hapus hasil terjemahan yang sudah tersimpan di perangkat</string>
+    <string name="st_tm_desc">Blok yang sudah diterjemahkan dipakai ulang tanpa memanggil provider lagi. Cache menyimpan 5.000 blok terbaru.</string>
+    <string name="st_tm_search">Cari teks terjemahan</string>
+    <string name="st_tm_empty">Belum ada yang tersimpan. Chapter yang diterjemahkan akan mengisinya otomatis.</string>
+    <string name="st_tm_no_match">Tidak ada blok tersimpan yang memuat teks itu.</string>
+    <string name="st_tm_count_fmt">%1$d entri</string>
+    <string name="st_tm_chapters_fmt">dipakai di %1$d chapter</string>
+    <string name="st_tm_clear">Hapus semua</string>
+    <string name="st_tm_clear_title">Hapus memori terjemahan?</string>
+    <string name="st_tm_clear_message">Semua blok tersimpan dihapus. Chapter akan diterjemahkan ulang saat dibuka lagi.</string>
     <string name="glossary_terms_count_fmt">%1$d istilah</string>
 </resources>

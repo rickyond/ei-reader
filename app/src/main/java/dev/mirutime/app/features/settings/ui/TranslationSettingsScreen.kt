@@ -45,6 +45,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalContext
 import dev.mirutime.app.features.manga.MangaFeature
 import dev.mirutime.app.features.settings.data.AppSettings
+import dev.mirutime.app.features.translation.data.TranslationMemory
 import dev.mirutime.translator.ProviderId
 import dev.mirutime.uikit.MiruTextField
 
@@ -444,6 +445,16 @@ fun TranslationSettingsScreen(
                         subtitle = stringResource(R.string.st_tr_novel_prompts_desc),
                         value = stringResource(R.string.st_tr_novel_prompts_count_fmt, s.novelPrompts.size),
                         onClick = { onOpen(SettingsRoutes.NovelPrompts) },
+                    )
+                    MiruRowDivider()
+                    SettingsValueRow(
+                        title = stringResource(R.string.st_tm_title),
+                        subtitle = stringResource(R.string.st_tm_row_desc),
+                        value = stringResource(
+                            R.string.st_tm_count_fmt,
+                            TranslationMemory.count(),
+                        ),
+                        onClick = { onOpen(SettingsRoutes.TranslationMemory) },
                     )
                 }
             }

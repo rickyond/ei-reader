@@ -7,6 +7,9 @@ import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.util.Base64
 
+/** One stored block for the management screen; the key is a hash, not text. */
+data class MemoryRecord(val key: String, val value: String, val chapters: List<String>)
+
 /** Small bounded, on-device block memory shared by chapters of the same book. */
 object TranslationMemory {
     private const val MAX_ENTRIES = 5_000
@@ -113,6 +116,32 @@ object TranslationMemory {
             }
         }
         if (changed) rewriteFile()
+    }
+
+    @Synchronized
+    fun count(): Int = entries.size
+
+    /** Least recently used first, matching the trim order. */
+    @Synchronized
+    fun records(): List<MemoryRecord> = entries.map { (key, entry) ->
+        MemoryRecord(key = key, value = entry.value, chapters = entry.chapters.toList())
+    }
+
+    /** Drop one stored block; false when the key was already gone. */
+    @Synchronized
+    fun remove(key: String): Boolean {
+        if (entries.remove(key) == null) return false
+        pendingOwnerRecords.removeAll { it.first == key }
+        rewriteFile()
+        return true
+    }
+
+    /** Drop every block. The file is deleted, so the next run starts clean. */
+    @Synchronized
+    fun clearAll() {
+        entries.clear()
+        pendingOwnerRecords.clear()
+        backingFile?.delete()
     }
 
     @Synchronized

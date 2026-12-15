@@ -138,6 +138,7 @@ import dev.mirutime.app.features.settings.ui.ReaderSettingsScreen
 import dev.mirutime.app.features.settings.ui.RegexRulesScreen
 import dev.mirutime.app.features.settings.ui.SettingsRoutes
 import dev.mirutime.app.features.settings.ui.SettingsScreen
+import dev.mirutime.app.features.settings.ui.TranslationMemoryScreen
 import dev.mirutime.app.features.settings.ui.TranslationSettingsScreen
 import dev.mirutime.app.features.settings.ui.UpdatesSettingsScreen
 import dev.mirutime.app.features.settings.ui.settingsHeaderRes
@@ -767,6 +768,9 @@ fun MiruShell(
                 )
             }
             composable(SettingsRoutes.NovelPrompts) { NovelPromptsScreen(contentPadding = padding) }
+            composable(SettingsRoutes.TranslationMemory) {
+                TranslationMemoryScreen(contentPadding = padding)
+            }
             composable(SettingsRoutes.NovelTranslation) {
                 NovelTranslationScreen(contentPadding = padding, provider = libraryProvider)
             }

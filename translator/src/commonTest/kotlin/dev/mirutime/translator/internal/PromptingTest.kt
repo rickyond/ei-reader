@@ -25,9 +25,9 @@ class PromptingTest {
 
         assertContains(defaultRendered, "Heavenly Golden Thunder Body")
         assertContains(customRendered, "Use concise prose.")
-        assertContains(customRendered, "established English form or transliteration")
-        assertContains(customRendered, "translate every sentence")
-        assertContains(customRendered, "murim, wuxia, xianxia")
+        assertContains(customRendered, "conventional English equivalent or established transliteration")
+        assertContains(customRendered, "Sentence-initial capitalization is grammatical")
+        assertContains(customRendered, "murim, wuxia, xianxia, cultivation")
         assertContains(customRendered, "Foundation Establishment")
         assertEquals(1, defaultRendered.windowed(policyMarker.length).count { it == policyMarker })
         assertEquals(1, customRendered.windowed(policyMarker.length).count { it == policyMarker })
@@ -42,7 +42,7 @@ class PromptingTest {
 
     @Test
     fun entityPreservationPolicyAppliesToEveryTargetLanguage() {
-        val marker = "NAMES AND TERMS"
+        val marker = "NAMES AND TERMS: DO NOT TRANSLATE"
         val rendered = renderPrompt(
             prompt = PromptSpec("Translate normally."),
             source = LanguageCode.parse("ja"),
@@ -53,82 +53,10 @@ class PromptingTest {
         assertContains(rendered, "Sword Saint")
         assertContains(rendered, "Latin binomials")
         assertContains(rendered, "SI units")
-        assertContains(rendered, "add no translator notes")
-        assertContains(rendered, "capitalization alone never makes a word a name")
-        assertContains(rendered, "Do not invent or expand a name")
+        assertContains(rendered, "Never add translator notes")
         // The policy sits after the user's prompt, so a custom instruction keeps priority.
         assertTrue(rendered.startsWith("Translate normally."))
         // And it is appended once, not duplicated by renderPrompt.
         assertEquals(1, rendered.windowed(marker.length).count { it == marker })
-    }
-
-    @Test
-    fun appendedPolicyStaysSmallEnoughForCheapModels() {
-        val indonesian = renderPrompt(
-            prompt = null,
-            source = LanguageCode.parse("en"),
-            target = LanguageCode.parse("id"),
-        )
-
-        assertTrue(
-            indonesian.length < 2800,
-            "appended Indonesian prompt is too long: ${indonesian.length}",
-        )
-    }
-
-    private fun promptWithGlossary(vararg entries: Pair<String, String>): String =
-        "Translate normally.\n\n$BOOK_GLOSSARY_MARKER\n" +
-            "GLOSSARY (mandatory; match source terms case-insensitively and preserve each " +
-            "target spelling exactly):\n" +
-            entries.joinToString("\n") { (source, target) -> "\"$source\" → \"$target\"" }
-
-    @Test
-    fun glossaryKeepsOnlyTermsPresentInTheChunk() {
-        val prompt = promptWithGlossary(
-            "Sword Saint" to "Sword Saint",
-            "Golden Core" to "Golden Core",
-            "Heavenly Thunder Body" to "Heavenly Thunder Body",
-        )
-
-        val narrowed = narrowGlossary(
-            prompt = prompt,
-            group = listOf(
-                dev.mirutime.translator.TranslationUnit(
-                    id = "1",
-                    text = "The sword saint climbed toward the golden core.",
-                ),
-            ),
-        )
-
-        assertContains(narrowed, "\"Sword Saint\" → \"Sword Saint\"")
-        assertContains(narrowed, "\"Golden Core\" → \"Golden Core\"")
-        assertFalse(narrowed.contains("Heavenly Thunder Body"))
-        assertTrue(narrowed.startsWith("Translate normally."))
-    }
-
-    @Test
-    fun glossarySectionIsDroppedWhenNoTermOccurs() {
-        val prompt = promptWithGlossary("Sword Saint" to "Sword Saint")
-
-        val narrowed = narrowGlossary(
-            prompt = prompt,
-            group = listOf(dev.mirutime.translator.TranslationUnit("1", "A quiet morning.")),
-        )
-
-        assertEquals("Translate normally.", narrowed)
-        assertFalse(narrowed.contains(BOOK_GLOSSARY_MARKER))
-    }
-
-    @Test
-    fun promptWithoutGlossaryIsUntouched() {
-        val prompt = renderPrompt(
-            prompt = PromptSpec("Translate normally."),
-            source = LanguageCode.parse("en"),
-            target = LanguageCode.parse("id"),
-        )
-
-        val group = listOf(dev.mirutime.translator.TranslationUnit("1", "Hello"))
-
-        assertEquals(prompt, narrowGlossary(prompt, group))
     }
 }

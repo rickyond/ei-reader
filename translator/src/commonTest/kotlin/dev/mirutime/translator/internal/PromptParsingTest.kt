@@ -51,6 +51,21 @@ class PromptParsingTest {
     }
 
     @Test
+    fun proseWrappedSingleItemArraySkipsTheLoneObject() {
+        val raw = """Here it is:
+            [{"id":"a","text":"Halo dunia"}]
+            Done."""
+
+        val parsed = parseTranslations(
+            raw = raw.trimIndent(),
+            units = listOf(TranslationUnit("a", "Hello world")),
+            provider = ProviderId.OPENAI_COMPATIBLE,
+        )
+
+        assertEquals(mapOf("a" to "Halo dunia"), parsed)
+    }
+
+    @Test
     fun parsesJsonFollowedByProseWithBraces() {
         val raw = """{"translations":[{"id":"a","text":"Halo dunia"},{"id":"b","text":"Selamat tinggal"}]}
             Note: keep {curly} braces out of the JSON."""

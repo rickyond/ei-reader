@@ -118,9 +118,16 @@ internal fun parseTranslations(
     units: List<TranslationUnit>,
     provider: ProviderId,
 ): Map<String, String> {
-    val json = jsonCandidates(raw).firstNotNullOfOrNull(::parseJsonOrNull)
-        ?: return parseNumberedTranslations(raw, units, provider)
-    return parseJsonTranslations(json, units, provider)
+    for (candidate in jsonCandidates(raw)) {
+        val json = parseJsonOrNull(candidate) ?: continue
+        try {
+            return parseJsonTranslations(json, units, provider)
+        } catch (_: TranslationFailure) {
+            // A valid but unrelated document (e.g. one item out of an array that
+            // prose wrapped). Try the next candidate before giving up.
+        }
+    }
+    return parseNumberedTranslations(raw, units, provider)
 }
 
 private fun parseJsonOrNull(raw: String): kotlinx.serialization.json.JsonElement? = try {

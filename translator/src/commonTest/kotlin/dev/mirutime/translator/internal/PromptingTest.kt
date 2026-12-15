@@ -59,4 +59,19 @@ class PromptingTest {
         // And it is appended once, not duplicated by renderPrompt.
         assertEquals(1, rendered.windowed(marker.length).count { it == marker })
     }
+
+    @Test
+    fun gameTerminologyStaysEnglishForEveryTargetLanguage() {
+        val rendered = renderPrompt(
+            prompt = PromptSpec("Translate normally."),
+            source = LanguageCode.parse("zh"),
+            target = LanguageCode.parse("ru"),
+        )
+
+        assertContains(rendered, "Game and system terminology stays in English")
+        assertContains(rendered, "VRMMORPG")
+        assertContains(rendered, "never a localized equivalent")
+        // A CJK term must land on the English fandom form, not the target language.
+        assertContains(rendered, "技能 → Skill")
+    }
 }

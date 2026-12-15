@@ -5,10 +5,16 @@ import dev.mirutime.app.features.settings.data.GlossaryTerm
 import dev.mirutime.data.library.bookKeyUrl
 
 /** RPG classes with a stable Indonesian-reader convention of keeping the English term. */
+private const val DEFAULT_NOTE = "Kept in English in RPG context"
+
 val DEFAULT_GLOSSARY_TERMS: List<GlossaryTerm> = listOf(
     "mage", "wizard", "sorcerer", "warlock", "necromancer", "assassin", "rogue",
-    "knight", "paladin", "ranger", "bard", "druid",
-).map { GlossaryTerm(source = it, target = it, note = "Kept in English in RPG context") }
+    "knight", "paladin", "ranger", "bard", "druid", "cleric", "shaman", "berserker",
+    "summoner", "tamer", "spellblade", "swordmaster",
+    // LitRPG / VRMMORPG labels a translator would otherwise localize.
+    "LitRPG", "VRMMORPG", "MMORPG", "NPC", "PvP", "PvE", "HP", "MP", "XP",
+    "level up", "status window", "skill tree", "cooldown", "respawn",
+).map { GlossaryTerm(source = it, target = it, note = DEFAULT_NOTE) }
 
 fun defaultGlossaryForSource(sourceLanguage: String?): List<GlossaryTerm> =
     if (sourceLanguage?.substringBefore('-')?.equals("en", ignoreCase = true) == true) {
@@ -37,8 +43,19 @@ fun ensureDefaultGlossary(bookUrl: String, sourceLanguage: String?) {
     if (defaults.isEmpty()) return
     synchronized(AppSettings) {
         val key = glossaryStorageKey(bookUrl)
-        if (key in AppSettings.novelGlossaries) return
-        AppSettings.novelGlossaries[key] = defaults
+        val current = AppSettings.novelGlossaries[key]
+        if (current == null) {
+            AppSettings.novelGlossaries[key] = defaults
+            return
+        }
+        // An untouched default set (plus its harvested terms) gains the terms
+        // added by a later app version; a glossary the user curated or cleared
+        // is left alone.
+        if (current.isEmpty()) return
+        if (current.any { it.note != DEFAULT_NOTE && !it.note.startsWith("auto ") }) return
+        val known = current.mapTo(HashSet()) { it.source.trim().lowercase() }
+        val missing = defaults.filter { it.source.trim().lowercase() !in known }
+        if (missing.isNotEmpty()) AppSettings.novelGlossaries[key] = current + missing
     }
 }
 

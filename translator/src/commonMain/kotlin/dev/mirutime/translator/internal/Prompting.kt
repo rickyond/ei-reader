@@ -54,6 +54,15 @@ private const val ENTITY_PRESERVATION_POLICY =
         "- An epithet or title is part of the name: keep \"Sword Saint\" as written, do not replace it with a " +
         "translated label. Generic descriptions (a saint, a young master) are ordinary words and are translated " +
         "normally.\n" +
+        "- Game and system terminology stays in English for every target language: LitRPG and VRMMORPG " +
+        "classes and roles, levels, ranks, stats and stat points, experience, skills, talents, achievements, " +
+        "quests, dungeons, raids, bosses, mobs, loot, items, inventory, cooldowns, buffs, debuffs, status " +
+        "windows, and system messages. Use the standard English fandom term (Level, Skill, Quest, Dungeon, " +
+        "Guild, Stats, Status Window, Cooldown, Respawn, HP, MP, XP, NPC, PvP, PvE, VRMMORPG), never a " +
+        "localized equivalent.\n" +
+        "- If the source names such a term in another language, translate it to that English form first " +
+        "(等级 → Level, 技能 → Skill, 副本 → Dungeon, 公会 → Guild, 任务 → Quest, 属性 → Stats), not to the " +
+        "target language.\n" +
         "- Non-fiction, academic, and technical text: keep technical terms, Latin binomials, chemical, gene and " +
         "protein names, mathematical notation, formulas, symbols, SI units, currency and ticker codes, standard and " +
         "protocol names, brand and product names, software and code identifiers, author names, publication titles, " +

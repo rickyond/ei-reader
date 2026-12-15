@@ -65,7 +65,7 @@ object ChapterTranslationPlanner {
     const val GLOSSARY_MARKER = "\n\n--- EI READER BOOK GLOSSARY ---"
 
     /** Assembled literary prompt version; bump to re-translate every chapter. */
-    const val PROMPT_VERSION = "ei-reader-literary-v5"
+    const val PROMPT_VERSION = "ei-reader-literary-v6"
 
     /**
      * Cache identity of a prompt: the glossary section is content, not identity.

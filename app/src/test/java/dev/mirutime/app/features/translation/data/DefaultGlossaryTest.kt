@@ -22,6 +22,7 @@ class DefaultGlossaryTest {
 
             val seeded = AppSettings.novelGlossaries.getValue(seededBook)
             assertTrue(seeded.any { it.source == "mage" && it.target == "mage" })
+            assertTrue(seeded.any { it.source == "VRMMORPG" && it.target == "VRMMORPG" })
             assertEquals("Kept in English in RPG context", seeded.first { it.source == "mage" }.note)
             assertTrue(AppSettings.novelGlossaries.getValue(emptyBook).isEmpty())
 
@@ -45,6 +46,32 @@ class DefaultGlossaryTest {
             assertTrue(bookUrl !in AppSettings.novelGlossaries)
         } finally {
             AppSettings.novelGlossaries.remove(bookUrl)
+        }
+    }
+
+    @Test
+    fun anUntouchedDefaultSetGainsNewDefaultTermsButACuratedOneDoesNot() {
+        val stale = "https://test.invalid/default-glossary-stale"
+        val curated = "https://test.invalid/default-glossary-curated"
+        try {
+            AppSettings.novelGlossaries[stale] =
+                listOf(GlossaryTerm("mage", "mage", "Kept in English in RPG context"))
+            AppSettings.novelGlossaries[curated] =
+                listOf(GlossaryTerm("mage", "penyihir", "my own mapping"))
+
+            ensureDefaultGlossary(stale, "en")
+            ensureDefaultGlossary(curated, "en")
+
+            val upgraded = AppSettings.novelGlossaries.getValue(stale)
+            assertTrue(upgraded.any { it.source == "VRMMORPG" })
+            assertEquals(1, upgraded.count { it.source == "mage" })
+            assertEquals(
+                listOf(GlossaryTerm("mage", "penyihir", "my own mapping")),
+                AppSettings.novelGlossaries.getValue(curated),
+            )
+        } finally {
+            AppSettings.novelGlossaries.remove(stale)
+            AppSettings.novelGlossaries.remove(curated)
         }
     }
 

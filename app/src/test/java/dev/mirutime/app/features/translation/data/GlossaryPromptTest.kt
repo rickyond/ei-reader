@@ -45,7 +45,7 @@ class GlossaryPromptTest {
 
         assertNotNull(prompt)
         assertEquals("", prompt!!.text)
-        assertEquals("ei-reader-literary-v5", prompt.version)
+        assertEquals("ei-reader-literary-v6", prompt.version)
         assertNull(
             composePrompt(base = "", override = "", append = false, targetLanguage = "en"),
         )

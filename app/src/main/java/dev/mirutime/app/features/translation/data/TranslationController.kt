@@ -501,10 +501,35 @@ class TranslationController(
                 }
                 is Outcome.Ok -> {
                     if (forgotten()) return
-                    harvestTerms(request.bookUrl, request.source?.value, request.units.map { it.text })
                     val completeResult = outcome.value.copy(
                         translations = entry.translationMemoryHits + outcome.value.translations,
                     )
+                    // A chunk can come back intact yet untranslated (the model
+                    // echoed the source). Saving it would caption source text as
+                    // a translation, so a mostly untranslated run fails here and
+                    // can be retried; a partial leak is saved and only logged.
+                    val quality = assessTranslationQuality(
+                        units = request.units,
+                        translations = completeResult.translations,
+                    )
+                    if (quality.mostlyUntranslated) {
+                        MiruLog.event(
+                            "translation",
+                            "chapter-result",
+                            "ok" to false,
+                            "chapter" to chapterHash(request.chapterUrl),
+                            "error" to "untranslated ${quality.untranslated}/${quality.total}",
+                        )
+                        handleFailure(
+                            entry = entry,
+                            key = key,
+                            error = null,
+                            detail = "still in source language; " +
+                                "${quality.untranslated} of ${quality.total} blocks untranslated",
+                        )
+                        return
+                    }
+                    harvestTerms(request.bookUrl, request.source?.value, request.units.map { it.text })
                     rememberTranslationMemory(request, completeResult.translations)
                     // An orphan write (the chapter url no longer resolves to a
                     // row) is logged by the cache itself; here only a missing L2
@@ -517,6 +542,7 @@ class TranslationController(
                         "ok" to true,
                         "chapter" to chapterHash(request.chapterUrl),
                         "blocks" to completeResult.translations.size,
+                        "quality" to "${quality.passed}/${quality.total}",
                         // A cache exists here, not "the row was written": an
                         // unresolvable chapter url logs event=chapter-url-miss.
                         "dbCache" to hasCache,

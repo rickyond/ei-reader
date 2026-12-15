@@ -213,6 +213,39 @@ class TranslationControllerTest {
     }
 
     @Test
+    fun `mostly untranslated result fails instead of caching source text`() = runTest {
+        val source = "他走进宗门，看见师父。"
+        val engine = FakeEngine {
+            Outcome.Ok(
+                ChapterTranslationResult(
+                    translations = mapOf(1 to source),
+                    provider = ProviderId.GEMINI,
+                    model = null,
+                ),
+            )
+        }
+        val controller = TranslationController(engine, this)
+        val req = TranslationRequest(
+            bookId = 1L,
+            bookUrl = "https://example.com/book",
+            chapterUrl = CHAPTER_URL,
+            units = listOf(TranslationUnit(id = "1", text = source)),
+            source = LanguageCode.parse("zh"),
+            target = LanguageCode.parse("en"),
+            provider = ProviderId.GEMINI,
+            prompt = null,
+            revision = TranslationRevision(sourceHash = "a", pipelineVersion = "test"),
+        )
+
+        controller.submit(req)
+        advanceUntilIdle()
+
+        val entry = controller.state.value[CHAPTER_URL]
+        assertEquals(ChapterTranslationStatus.Failed, entry?.status)
+        assertTrue(entry?.failureDetail?.contains("source language") == true)
+    }
+
+    @Test
     fun `timeout fails the chapter and the worker continues`() = runTest {
         val nextUrl = "https://example.com/book/chapter-2"
         val engine = FakeEngine { request ->

@@ -23,3 +23,4 @@ Catatan terbuka. Urut prioritas; centang saat selesai.
 - [x] Auto-detect istilah masuk Term replacement sebagai rule nonaktif (v0.1.16).
 - [x] Alasan gagal chapter tampil di reader (toast sekali per chapter) + retry lewat tombol retranslate.
 - [x] Versi app selaras tag rilis: `appVersionName` 0.1.17, `versionCode` di-offset di atas 1.0.9 upstream, dan perbandingan tag mengabaikan suffix build (`-plain-debug`, `-debug`, `-manga`).
+- [x] Quality gate hasil terjemahan: blok yang masih beraksara sumber (mayoritas) menggagalkan chapter dengan alasan jelas, bukan menyimpan teks sumber sebagai terjemahan. Sisa minoritas dicatat di log (`quality=passed/total`).

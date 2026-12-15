@@ -300,8 +300,9 @@ class PresetBackgroundsTest {
         val items = parsePresetFolderHtml(html)
 
         assertEquals(listOf("01.jpg", "cover ART.png"), items.map { it.name })
+        // The listing points at this fork's own testBackgrounds folder.
         assertEquals(
-            "https://raw.githubusercontent.com/HnDK0/MiruTime/main/testBackgrounds/cover%20ART.png",
+            "${PresetBackgroundSource.RawBase}/cover%20ART.png",
             items[1].url,
         )
     }

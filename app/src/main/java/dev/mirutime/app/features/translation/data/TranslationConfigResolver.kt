@@ -2,8 +2,10 @@ package dev.mirutime.app.features.translation.data
 
 import dev.mirutime.app.features.book.data.PluginBookIndex
 
+import dev.mirutime.app.features.settings.data.CompatibleProfile
 import dev.mirutime.app.features.settings.data.TranslationConfig
 import dev.mirutime.app.features.settings.data.TranslationPair
+import dev.mirutime.app.features.settings.data.activeCompatibleProfile
 import dev.mirutime.translator.ProviderId
 import dev.mirutime.translator.TranslationProviderConfig
 import kotlin.time.Duration.Companion.seconds
@@ -22,6 +24,8 @@ data class TranslationSettingsSnapshot(
     val openAiCompatibleKeys: String = "",
     val openAiCompatibleModel: String = "",
     val openAiCompatibleBaseUrl: String = "",
+    val compatibleProfiles: List<CompatibleProfile> = emptyList(),
+    val compatibleProfileId: String = "",
     val anthropicKeys: String = "",
     val anthropicModel: String = "",
     val deeplKeys: String = "",
@@ -45,61 +49,79 @@ private fun parseApiKeys(raw: String): List<String> =
 fun resolveProviderConfigs(
     settings: TranslationSettingsSnapshot,
 ): List<TranslationProviderConfig> {
-    val maxOutputTokens = settings.maxOutputTokens.takeIf { it > 0 }
-    val maxCharsPerRequest = settings.maxCharsPerRequest.takeIf { it > 0 }
-    val timeout = settings.timeoutSeconds.coerceAtLeast(1).seconds
-    val maxAttempts = settings.maxAttempts.coerceAtLeast(1)
-
-    fun config(
-        provider: ProviderId,
-        apiKeys: String = "",
-        model: String? = null,
-        baseUrl: String? = null,
-        folderId: String? = null,
-    ): TranslationProviderConfig {
-        val cap = if (provider == ProviderId.YANDEX_PA) 16 else 32
-        return TranslationProviderConfig(
-            provider = provider,
-            apiKeys = parseApiKeys(apiKeys),
-            model = model?.trimmedOrNull(),
-            baseUrl = baseUrl?.trimmedOrNull(),
-            maxOutputTokens = maxOutputTokens,
-            timeout = timeout,
-            maxAttempts = maxAttempts,
-            maxCharsPerRequest = maxCharsPerRequest,
-            folderId = folderId?.trimmedOrNull(),
-            useJsonSchema = false,
-            chunkConcurrency = settings.chunkConcurrency.coerceIn(1, cap),
-        )
-    }
-
+    // The active saved endpoint wins over the pre-profile single config, which
+    // is only a migration seed and a fallback for installs that never saved one.
+    val compatible = activeCompatibleProfile(
+        profiles = settings.compatibleProfiles,
+        activeId = settings.compatibleProfileId,
+    )
     return listOf(
-        config(ProviderId.GOOGLE_PA, apiKeys = settings.googlePaKeys),
-        config(ProviderId.GOOGLE_FREE),
-        config(ProviderId.GEMINI, apiKeys = settings.geminiKeys, model = settings.geminiModel),
-        config(
+        resolveProviderConfig(settings, ProviderId.GOOGLE_PA, settings.googlePaKeys),
+        resolveProviderConfig(settings, ProviderId.GOOGLE_FREE, ""),
+        resolveProviderConfig(settings, ProviderId.GEMINI, settings.geminiKeys, settings.geminiModel),
+        resolveProviderConfig(
+            settings,
             ProviderId.OPENAI,
             apiKeys = settings.openAiKeys,
             model = settings.openAiModel,
             baseUrl = settings.openAiBaseUrl.trim().ifBlank { OPENAI_DEFAULT_BASE_URL },
         ),
-        config(
+        resolveProviderConfig(
+            settings,
             ProviderId.OPENAI_COMPATIBLE,
-            apiKeys = settings.openAiCompatibleKeys,
-            model = settings.openAiCompatibleModel,
-            baseUrl = settings.openAiCompatibleBaseUrl,
+            apiKeys = compatible?.keys ?: settings.openAiCompatibleKeys,
+            model = compatible?.model ?: settings.openAiCompatibleModel,
+            baseUrl = compatible?.baseUrl ?: settings.openAiCompatibleBaseUrl,
         ),
-        config(ProviderId.ANTHROPIC, apiKeys = settings.anthropicKeys, model = settings.anthropicModel),
-        config(ProviderId.DEEPL, apiKeys = settings.deeplKeys),
-        config(
+        resolveProviderConfig(settings, ProviderId.ANTHROPIC, settings.anthropicKeys, settings.anthropicModel),
+        resolveProviderConfig(settings, ProviderId.DEEPL, settings.deeplKeys),
+        resolveProviderConfig(
+            settings,
             ProviderId.YANDEX_CLOUD,
-            apiKeys = settings.yandexCloudKeys,
+            settings.yandexCloudKeys,
             folderId = settings.yandexCloudFolderId,
         ),
-        config(ProviderId.YANDEX_FREE),
-        config(ProviderId.YANDEX_PA),
+        resolveProviderConfig(settings, ProviderId.YANDEX_FREE, ""),
+        resolveProviderConfig(settings, ProviderId.YANDEX_PA, ""),
     )
 }
+
+/** One provider config from the shared limits; callers pass the endpoint fields. */
+fun resolveProviderConfig(
+    settings: TranslationSettingsSnapshot,
+    provider: ProviderId,
+    apiKeys: String,
+    model: String? = null,
+    baseUrl: String? = null,
+    folderId: String? = null,
+): TranslationProviderConfig {
+    val cap = if (provider == ProviderId.YANDEX_PA) 16 else 32
+    return TranslationProviderConfig(
+        provider = provider,
+        apiKeys = parseApiKeys(apiKeys),
+        model = model?.trimmedOrNull(),
+        baseUrl = baseUrl?.trimmedOrNull(),
+        maxOutputTokens = settings.maxOutputTokens.takeIf { it > 0 },
+        timeout = settings.timeoutSeconds.coerceAtLeast(1).seconds,
+        maxAttempts = settings.maxAttempts.coerceAtLeast(1),
+        maxCharsPerRequest = settings.maxCharsPerRequest.takeIf { it > 0 },
+        folderId = folderId?.trimmedOrNull(),
+        useJsonSchema = false,
+        chunkConcurrency = settings.chunkConcurrency.coerceIn(1, cap),
+    )
+}
+
+/** Config for the OpenAI-compatible endpoint the user is testing or editing. */
+fun resolveCompatibleProfileConfig(
+    settings: TranslationSettingsSnapshot,
+    profile: CompatibleProfile,
+): TranslationProviderConfig = resolveProviderConfig(
+    settings = settings,
+    provider = ProviderId.OPENAI_COMPATIBLE,
+    apiKeys = profile.keys,
+    model = profile.model,
+    baseUrl = profile.baseUrl,
+)
 
 /** Translation is on when any of the three levels agrees. */
 fun resolveTranslationEnabled(

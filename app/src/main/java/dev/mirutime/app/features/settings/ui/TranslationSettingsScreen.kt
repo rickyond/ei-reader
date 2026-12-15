@@ -84,7 +84,10 @@ fun TranslationSettingsScreen(
     }
     val endpointBaseUrl = when (providerOption) {
         TranslationProviderOption.OpenAi -> s.openAiBaseUrl
-        TranslationProviderOption.OpenAiCompatible -> s.openAiCompatibleBaseUrl
+        TranslationProviderOption.OpenAiCompatible ->
+            s.compatibleProfiles.firstOrNull { it.id == s.compatibleProfileId }?.baseUrl
+                ?: s.compatibleProfiles.firstOrNull()?.baseUrl
+                ?: s.openAiCompatibleBaseUrl
         else -> ""
     }
     val localNetwork = rememberLocalNetworkPermission(
@@ -263,19 +266,12 @@ fun TranslationSettingsScreen(
                 }
             }
             TranslationProviderOption.OpenAiCompatible -> item(key = "openai_compatible") {
-                MiruSectionCard(
-                    title = stringResource(R.string.st_provider_openai_compatible),
-                    contentPadding = PaddingValues(0.dp),
-                ) {
-                    SettingsTextField(
-                        label = stringResource(R.string.st_tr_openai_url),
-                        value = s.openAiCompatibleBaseUrl,
-                        onChange = { s.openAiCompatibleBaseUrl = it },
-                        tip = stringResource(R.string.st_tr_openai_compatible_url_tip),
-                        error = localNetwork.errorRes?.let { stringResource(it) },
-                    )
-                    if (localNetwork.required) {
-                        MiruRowDivider()
+                CompatibleProfilesSection()
+                if (localNetwork.required) {
+                    MiruSectionCard(
+                        title = stringResource(R.string.st_provider_openai_compatible),
+                        contentPadding = PaddingValues(0.dp),
+                    ) {
                         SettingsValueRow(
                             title = stringResource(R.string.st_tr_local_network_allow),
                             subtitle = stringResource(
@@ -289,24 +285,6 @@ fun TranslationSettingsScreen(
                             onClick = localNetwork.request,
                         )
                     }
-                    MiruRowDivider()
-                    SettingsTextField(
-                        label = stringResource(R.string.st_tr_openai_keys),
-                        value = s.openAiCompatibleKeys,
-                        onChange = { s.openAiCompatibleKeys = it },
-                        placeholder = "sk-…\nsk-…",
-                        tip = stringResource(R.string.st_tr_openai_keys_tip),
-                        singleLine = false,
-                        minLines = 2,
-                        maxLines = 5,
-                    )
-                    MiruRowDivider()
-                    SettingsTextField(
-                        label = stringResource(R.string.st_tr_model),
-                        value = s.openAiCompatibleModel,
-                        onChange = { s.openAiCompatibleModel = it },
-                        tip = stringResource(R.string.st_tr_openai_compatible_model_tip),
-                    )
                 }
             }
             TranslationProviderOption.Anthropic -> item(key = "anthropic") {

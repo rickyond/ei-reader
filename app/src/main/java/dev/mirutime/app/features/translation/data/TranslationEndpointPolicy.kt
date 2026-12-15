@@ -44,14 +44,12 @@ fun translationEndpointError(
 fun translationUrlError(
     url: String,
     openAiBaseUrl: String,
-    compatibleBaseUrl: String,
+    compatibleBaseUrls: List<String>,
     sdkInt: Int,
     granted: Boolean,
 ): TranslationError? {
-    val candidates = listOf(
-        ProviderId.OPENAI to openAiBaseUrl,
-        ProviderId.OPENAI_COMPATIBLE to compatibleBaseUrl,
-    )
+    val candidates = listOf(ProviderId.OPENAI to openAiBaseUrl) +
+        compatibleBaseUrls.map { ProviderId.OPENAI_COMPATIBLE to it }
     for ((provider, rawBaseUrl) in candidates) {
         val base = rawBaseUrl.trim().trimEnd('/')
         if (base.isEmpty()) continue

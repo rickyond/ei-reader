@@ -214,6 +214,10 @@ object AppSettings {
     var openAiCompatibleKeys by mutableStateOf("")
     var openAiCompatibleModel by mutableStateOf("")
     var openAiCompatibleBaseUrl by mutableStateOf("")
+    // Saved OpenAI-compatible endpoints (fork feature). Empty means the legacy
+    // single config above is still the active endpoint.
+    var compatibleProfiles by mutableStateOf<List<CompatibleProfile>>(emptyList())
+    var compatibleProfileId by mutableStateOf("")
     var anthropicKeys by mutableStateOf("")
     var anthropicModel by mutableStateOf("claude-sonnet-5-5")
     var deeplKeys by mutableStateOf("")
@@ -474,6 +478,8 @@ object AppSettings {
         openAiCompatibleKeys = openAiCompatibleKeys,
         openAiCompatibleModel = openAiCompatibleModel,
         openAiCompatibleBaseUrl = openAiCompatibleBaseUrl,
+        compatibleProfiles = compatibleProfiles.toList(),
+        compatibleProfileId = compatibleProfileId,
         anthropicKeys = anthropicKeys,
         anthropicModel = anthropicModel,
         deeplKeys = deeplKeys,
@@ -572,6 +578,17 @@ object AppSettings {
         openAiCompatibleKeys = settings.openAiCompatibleKeys
         openAiCompatibleModel = settings.openAiCompatibleModel
         openAiCompatibleBaseUrl = settings.openAiCompatibleBaseUrl
+        // Seed a profile from the legacy single config once, so an install that
+        // predates profiles keeps the endpoint it was using.
+        val (profiles, activeProfileId) = normalizeCompatibleProfiles(
+            profiles = settings.compatibleProfiles,
+            activeId = settings.compatibleProfileId,
+            legacyBaseUrl = settings.openAiCompatibleBaseUrl,
+            legacyModel = settings.openAiCompatibleModel,
+            legacyKeys = settings.openAiCompatibleKeys,
+        )
+        compatibleProfiles = profiles
+        compatibleProfileId = activeProfileId
         anthropicKeys = settings.anthropicKeys
         anthropicModel = settings.anthropicModel
         deeplKeys = settings.deeplKeys

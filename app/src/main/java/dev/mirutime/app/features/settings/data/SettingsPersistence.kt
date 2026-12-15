@@ -73,6 +73,8 @@ data class PersistedSettings(
     val openAiCompatibleKeys: String = "",
     val openAiCompatibleModel: String = "",
     val openAiCompatibleBaseUrl: String = "",
+    val compatibleProfiles: List<CompatibleProfile> = emptyList(),
+    val compatibleProfileId: String = "",
     val anthropicKeys: String = "",
     val anthropicModel: String = "claude-sonnet-5-5",
     val deeplKeys: String = "",
@@ -311,6 +313,11 @@ class SettingsStore(private val values: KeyValueStore) {
                 ?: defaults.openAiCompatibleModel,
             openAiCompatibleBaseUrl = values.getString(KEY_OPENAI_COMPATIBLE_BASE_URL)
                 ?: defaults.openAiCompatibleBaseUrl,
+            compatibleProfiles = values.getString(KEY_COMPATIBLE_PROFILES)
+                ?.let(::decodeCompatibleProfiles)
+                ?: defaults.compatibleProfiles,
+            compatibleProfileId = values.getString(KEY_COMPATIBLE_PROFILE_ID)
+                ?: defaults.compatibleProfileId,
             anthropicKeys = values.getString(KEY_ANTHROPIC_KEYS) ?: defaults.anthropicKeys,
             anthropicModel = values.getString(KEY_ANTHROPIC_MODEL) ?: defaults.anthropicModel,
             deeplKeys = values.getString(KEY_DEEPL_KEYS) ?: defaults.deeplKeys,
@@ -451,6 +458,8 @@ class SettingsStore(private val values: KeyValueStore) {
                 KEY_OPENAI_COMPATIBLE_KEYS to settings.openAiCompatibleKeys,
                 KEY_OPENAI_COMPATIBLE_MODEL to settings.openAiCompatibleModel,
                 KEY_OPENAI_COMPATIBLE_BASE_URL to settings.openAiCompatibleBaseUrl,
+                KEY_COMPATIBLE_PROFILES to encodeCompatibleProfiles(settings.compatibleProfiles),
+                KEY_COMPATIBLE_PROFILE_ID to settings.compatibleProfileId,
                 KEY_ANTHROPIC_KEYS to settings.anthropicKeys,
                 KEY_ANTHROPIC_MODEL to settings.anthropicModel,
                 KEY_DEEPL_KEYS to settings.deeplKeys,
@@ -550,6 +559,8 @@ class SettingsStore(private val values: KeyValueStore) {
         private const val KEY_OPENAI_COMPATIBLE_KEYS = "TRANSLATION_OPENAI_COMPATIBLE_KEYS"
         private const val KEY_OPENAI_COMPATIBLE_MODEL = "TRANSLATION_OPENAI_COMPATIBLE_MODEL"
         private const val KEY_OPENAI_COMPATIBLE_BASE_URL = "TRANSLATION_OPENAI_COMPATIBLE_BASE_URL"
+        private const val KEY_COMPATIBLE_PROFILES = "TRANSLATION_COMPATIBLE_PROFILES"
+        private const val KEY_COMPATIBLE_PROFILE_ID = "TRANSLATION_COMPATIBLE_PROFILE_ID"
         private const val KEY_ANTHROPIC_KEYS = "TRANSLATION_ANTHROPIC_KEYS"
         private const val KEY_ANTHROPIC_MODEL = "TRANSLATION_ANTHROPIC_MODEL"
         private const val KEY_DEEPL_KEYS = "TRANSLATION_DEEPL_KEYS"
@@ -717,6 +728,26 @@ class SettingsStore(private val values: KeyValueStore) {
             }
             return result.mapValues { (_, terms) -> terms.toList() }
         }
+
+        internal fun encodeCompatibleProfiles(profiles: List<CompatibleProfile>): String =
+            encodeRecords(
+                profiles.map { listOf(it.id, it.name, it.baseUrl, it.model, it.keys) },
+            )
+
+        internal fun decodeCompatibleProfiles(raw: String): List<CompatibleProfile> =
+            decodeRecords(raw).mapNotNull { fields ->
+                if (fields.size < 5 || fields[0].isBlank()) {
+                    null
+                } else {
+                    CompatibleProfile(
+                        id = fields[0],
+                        name = fields[1],
+                        baseUrl = fields[2],
+                        model = fields[3],
+                        keys = fields[4],
+                    )
+                }
+            }
 
         internal fun encodeNovelRules(map: Map<String, List<RegexRule>>): String =
             encodeRecords(

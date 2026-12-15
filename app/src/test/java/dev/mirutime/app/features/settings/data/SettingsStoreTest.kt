@@ -149,6 +149,17 @@ class SettingsStoreTest {
             openAiCompatibleKeys = "compatible-key",
             openAiCompatibleModel = "local-model",
             openAiCompatibleBaseUrl = "http://localhost:8080/v1",
+            compatibleProfiles = listOf(
+                CompatibleProfile(
+                    id = "p1",
+                    name = "Gateway; with: punctuation",
+                    baseUrl = "http://192.168.1.10:20128/v1",
+                    model = "Free-Smart",
+                    keys = "key-one\nkey-two",
+                ),
+                CompatibleProfile(id = "p2", name = "Local", baseUrl = "http://10.0.2.2:11434/v1", model = "qwen"),
+            ),
+            compatibleProfileId = "p2",
             anthropicKeys = "anthropic-key",
             anthropicModel = "claude-test",
             deeplKeys = "deepl-key",

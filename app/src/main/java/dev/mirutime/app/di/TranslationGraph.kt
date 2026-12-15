@@ -6,18 +6,26 @@ import dev.mirutime.app.di.host.AndroidSystemInfo
 import dev.mirutime.app.di.host.AppCookieStore
 import dev.mirutime.app.di.host.MiruCoreLogger
 import dev.mirutime.app.features.settings.data.AppSettings
+import dev.mirutime.app.features.settings.data.CompatibleProfile
 import dev.mirutime.app.features.translation.data.LocalNetworkAccess
 import dev.mirutime.app.features.translation.data.TranslationSettingsSnapshot
+import dev.mirutime.app.features.translation.data.resolveCompatibleProfileConfig
 import dev.mirutime.app.features.translation.data.resolveProviderConfigs
 import dev.mirutime.app.features.translation.data.translationUrlError
 import dev.mirutime.core.api.ContentType
+import dev.mirutime.core.api.Outcome
 import dev.mirutime.core.api.PluginMetadata
 import dev.mirutime.core.api.SUPPORTED_PLUGIN_API
 import dev.mirutime.core.network.PluginHttpClient
 import dev.mirutime.core.network.cf.CfGate
+import dev.mirutime.translator.BatchTranslationRequest
+import dev.mirutime.translator.BatchTranslationResult
 import dev.mirutime.translator.CoreTranslationHttpClient
+import dev.mirutime.translator.LanguageCode
 import dev.mirutime.translator.TranslationManager
 import dev.mirutime.translator.TranslationManagerImpl
+import dev.mirutime.translator.TranslationProviderConfig
+import dev.mirutime.translator.TranslationUnit
 import io.ktor.client.engine.HttpClientEngine
 
 private const val SOURCE_ID = "translation"
@@ -57,10 +65,37 @@ class TranslationGraph(context: Context, gate: CfGate, engine: HttpClientEngine)
     private fun endpointError(url: String) = translationUrlError(
         url = url,
         openAiBaseUrl = AppSettings.openAiBaseUrl,
-        compatibleBaseUrl = AppSettings.openAiCompatibleBaseUrl,
+        // Every saved endpoint, not only the active one: the settings screen can
+        // test a profile before it is selected, and the guard must still run.
+        compatibleBaseUrls = AppSettings.compatibleProfiles.map { it.baseUrl } +
+            AppSettings.openAiCompatibleBaseUrl,
         sdkInt = Build.VERSION.SDK_INT,
         granted = LocalNetworkAccess.isGranted(appContext),
     )
+
+    /**
+     * Sends one short unit through [config] and returns the engine outcome, so the
+     * settings screen can prove a provider answers before the user relies on it.
+     * A throwaway manager keeps the cached provider of the live settings untouched.
+     */
+    suspend fun testProvider(config: TranslationProviderConfig): Outcome<BatchTranslationResult> =
+        TranslationManagerImpl(
+            http = http,
+            configs = listOf(config),
+        ).translateBatch(
+            BatchTranslationRequest(
+                bookId = 0L,
+                chapterKey = "provider-test",
+                units = listOf(TranslationUnit("1", "Hello, this is a connection test.")),
+                source = LanguageCode.parse("en"),
+                target = LanguageCode.parse("es"),
+                provider = config.provider,
+            ),
+        )
+
+    /** Test a saved OpenAI-compatible endpoint with the current limits. */
+    suspend fun testCompatibleProfile(profile: CompatibleProfile): Outcome<BatchTranslationResult> =
+        testProvider(resolveCompatibleProfileConfig(settingsSnapshot(), profile))
 
     private data class Cached(
         val snapshot: TranslationSettingsSnapshot,
@@ -106,6 +141,8 @@ private fun settingsSnapshot() = TranslationSettingsSnapshot(
     openAiCompatibleKeys = AppSettings.openAiCompatibleKeys,
     openAiCompatibleModel = AppSettings.openAiCompatibleModel,
     openAiCompatibleBaseUrl = AppSettings.openAiCompatibleBaseUrl,
+    compatibleProfiles = AppSettings.compatibleProfiles,
+    compatibleProfileId = AppSettings.compatibleProfileId,
     anthropicKeys = AppSettings.anthropicKeys,
     anthropicModel = AppSettings.anthropicModel,
     deeplKeys = AppSettings.deeplKeys,

@@ -71,7 +71,7 @@ class TranslationEndpointPolicyTest {
             translationUrlError(
                 url = "http://api.example.com/v1/v1/responses",
                 openAiBaseUrl = "http://api.example.com/v1",
-                compatibleBaseUrl = "",
+                compatibleBaseUrls = listOf(""),
                 sdkInt = 37,
                 granted = true,
             ),
@@ -81,7 +81,7 @@ class TranslationEndpointPolicyTest {
             translationUrlError(
                 url = "http://192.168.1.10:11434/v1/chat/completions",
                 openAiBaseUrl = "https://api.openai.com",
-                compatibleBaseUrl = "http://192.168.1.10:11434/v1",
+                compatibleBaseUrls = listOf("http://192.168.1.10:11434/v1"),
                 sdkInt = 37,
                 granted = false,
             ),
@@ -90,7 +90,7 @@ class TranslationEndpointPolicyTest {
             translationUrlError(
                 url = "https://translate.googleapis.com/translate_a/single",
                 openAiBaseUrl = "https://api.openai.com",
-                compatibleBaseUrl = "http://192.168.1.10:11434/v1",
+                compatibleBaseUrls = listOf("http://192.168.1.10:11434/v1"),
                 sdkInt = 37,
                 granted = false,
             ),
@@ -130,7 +130,7 @@ class TranslationEndpointPolicyTest {
             translationUrlError(
                 url = "http://192.168.1.10:11434/v1/chat/completions",
                 openAiBaseUrl = "https://api.openai.com",
-                compatibleBaseUrl = "http://192.168.1.10:11434/v1/chat/completions/",
+                compatibleBaseUrls = listOf("http://192.168.1.10:11434/v1/chat/completions/"),
                 sdkInt = 37,
                 granted = false,
             ),
@@ -140,7 +140,7 @@ class TranslationEndpointPolicyTest {
             translationUrlError(
                 url = "192.168.1.10:11434/v1/chat/completions",
                 openAiBaseUrl = "",
-                compatibleBaseUrl = "192.168.1.10:11434/v1",
+                compatibleBaseUrls = listOf("192.168.1.10:11434/v1"),
                 sdkInt = 37,
                 granted = true,
             ),
@@ -149,7 +149,7 @@ class TranslationEndpointPolicyTest {
             translationUrlError(
                 url = "http://192.168.1.10:11434/v1/chat/completions",
                 openAiBaseUrl = "",
-                compatibleBaseUrl = "http://192.168.1.10:11434/v1/chat/completions",
+                compatibleBaseUrls = listOf("http://192.168.1.10:11434/v1/chat/completions"),
                 sdkInt = 37,
                 granted = true,
             ),

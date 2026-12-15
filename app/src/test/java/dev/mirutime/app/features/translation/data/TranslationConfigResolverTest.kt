@@ -1,5 +1,6 @@
 package dev.mirutime.app.features.translation.data
 
+import dev.mirutime.app.features.settings.data.CompatibleProfile
 import dev.mirutime.app.features.settings.data.TranslationConfig
 import dev.mirutime.app.features.settings.data.TranslationPair
 import dev.mirutime.translator.ProviderId
@@ -93,6 +94,69 @@ class TranslationConfigResolverTest {
     @Test
     fun `json schema stays off`() {
         assertTrue(configs().none { it.useJsonSchema })
+    }
+
+    @Test
+    fun `active compatible profile overrides the legacy endpoint`() {
+        val snapshot = TranslationSettingsSnapshot(
+            openAiCompatibleKeys = "legacy-key",
+            openAiCompatibleModel = "legacy-model",
+            openAiCompatibleBaseUrl = "https://legacy.example/v1",
+            compatibleProfiles = listOf(
+                CompatibleProfile(
+                    id = "p1",
+                    name = "Gateway",
+                    baseUrl = "http://192.168.1.10:20128/v1",
+                    model = "Free-Smart",
+                    keys = "gw-key\n",
+                ),
+                CompatibleProfile(id = "p2", baseUrl = "https://other.example/v1", model = "other", keys = "other-key"),
+            ),
+            compatibleProfileId = "p1",
+        )
+
+        val compatible = config(ProviderId.OPENAI_COMPATIBLE, snapshot)
+        assertEquals("http://192.168.1.10:20128/v1", compatible.baseUrl)
+        assertEquals("Free-Smart", compatible.model)
+        assertEquals(listOf("gw-key"), compatible.apiKeys)
+
+        val second = config(
+            ProviderId.OPENAI_COMPATIBLE,
+            snapshot.copy(compatibleProfileId = "p2"),
+        )
+        assertEquals("https://other.example/v1", second.baseUrl)
+        assertEquals(listOf("other-key"), second.apiKeys)
+    }
+
+    @Test
+    fun `without saved profiles the legacy compatible endpoint still works`() {
+        val snapshot = TranslationSettingsSnapshot(
+            openAiCompatibleKeys = "legacy-key",
+            openAiCompatibleModel = "legacy-model",
+            openAiCompatibleBaseUrl = "https://legacy.example/v1",
+        )
+
+        val compatible = config(ProviderId.OPENAI_COMPATIBLE, snapshot)
+        assertEquals("https://legacy.example/v1", compatible.baseUrl)
+        assertEquals("legacy-model", compatible.model)
+    }
+
+    @Test
+    fun `profile config reuses the shared limits`() {
+        val snapshot = TranslationSettingsSnapshot(
+            timeoutSeconds = 45,
+            maxAttempts = 2,
+            maxCharsPerRequest = 700,
+            chunkConcurrency = 3,
+        )
+        val profile = CompatibleProfile(id = "p9", baseUrl = "https://x.example/v1", model = "m", keys = "k")
+
+        val compatible = resolveCompatibleProfileConfig(snapshot, profile)
+        assertEquals(45.seconds, compatible.timeout)
+        assertEquals(2, compatible.maxAttempts)
+        assertEquals(700, compatible.maxCharsPerRequest)
+        assertEquals(3, compatible.chunkConcurrency)
+        assertEquals(ProviderId.OPENAI_COMPATIBLE, compatible.provider)
     }
 
     @Test

@@ -39,6 +39,12 @@ const val PROMPT_VERSION = "ei-reader-literary-v7"
 fun defaultTranslationPromptTemplate(): String = DEFAULT_PROMPT
 
 /**
+ * Start of the per-book glossary block that the app appends to the prompt.
+ * Shared so the transport layer can trim the block per chunk.
+ */
+const val BOOK_GLOSSARY_MARKER = "--- EI READER BOOK GLOSSARY ---"
+
+/**
  * Applies to every target language: which words are names/terms and must not be
  * localized. Kept compact on purpose: a long prompt slows or breaks cheap models.
  */
@@ -91,6 +97,39 @@ internal fun renderPrompt(
     } else {
         withEntities
     }
+}
+
+/**
+ * A book glossary can hold hundreds of harvested terms while a chunk mentions a
+ * handful. Sending every entry with every request costs input tokens and dilutes
+ * the instruction, so each chunk only carries the entries whose source occurs in
+ * it. Lines for terms the chunk never mentions cannot change its translation.
+ */
+internal fun narrowGlossary(prompt: String, group: List<TranslationUnit>): String {
+    val start = prompt.indexOf(BOOK_GLOSSARY_MARKER)
+    if (start < 0) return prompt
+    val section = prompt.substring(start)
+    val headerEnd = section.indexOf('\n')
+    if (headerEnd < 0) return prompt
+    val head = section.substring(0, headerEnd + 1)
+    val haystack = group.joinToString("\n") { it.text }.lowercase()
+    val kept = section.lineSequence()
+        .drop(1)
+        .filter { line ->
+            val source = glossarySourceOf(line)
+            source == null || haystack.contains(source.lowercase())
+        }
+        .toList()
+    if (kept.none { glossarySourceOf(it) != null }) return prompt.substring(0, start).trimEnd()
+    return prompt.substring(0, start) + head + kept.joinToString("\n")
+}
+
+/** Source term of a `"source" → "target"` line, or null for prose lines. */
+private fun glossarySourceOf(line: String): String? {
+    if (!line.startsWith('"')) return null
+    val close = line.indexOf("\" →")
+    if (close <= 1) return null
+    return line.substring(1, close)
 }
 
 internal fun jsonInput(units: List<TranslationUnit>): String = buildJsonArray {

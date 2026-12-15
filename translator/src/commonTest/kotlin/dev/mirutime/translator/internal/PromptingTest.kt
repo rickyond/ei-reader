@@ -75,4 +75,60 @@ class PromptingTest {
             "appended Indonesian prompt is too long: ${indonesian.length}",
         )
     }
+
+    private fun promptWithGlossary(vararg entries: Pair<String, String>): String =
+        "Translate normally.\n\n$BOOK_GLOSSARY_MARKER\n" +
+            "GLOSSARY (mandatory; match source terms case-insensitively and preserve each " +
+            "target spelling exactly):\n" +
+            entries.joinToString("\n") { (source, target) -> "\"$source\" → \"$target\"" }
+
+    @Test
+    fun glossaryKeepsOnlyTermsPresentInTheChunk() {
+        val prompt = promptWithGlossary(
+            "Sword Saint" to "Sword Saint",
+            "Golden Core" to "Golden Core",
+            "Heavenly Thunder Body" to "Heavenly Thunder Body",
+        )
+
+        val narrowed = narrowGlossary(
+            prompt = prompt,
+            group = listOf(
+                dev.mirutime.translator.TranslationUnit(
+                    id = "1",
+                    text = "The sword saint climbed toward the golden core.",
+                ),
+            ),
+        )
+
+        assertContains(narrowed, "\"Sword Saint\" → \"Sword Saint\"")
+        assertContains(narrowed, "\"Golden Core\" → \"Golden Core\"")
+        assertFalse(narrowed.contains("Heavenly Thunder Body"))
+        assertTrue(narrowed.startsWith("Translate normally."))
+    }
+
+    @Test
+    fun glossarySectionIsDroppedWhenNoTermOccurs() {
+        val prompt = promptWithGlossary("Sword Saint" to "Sword Saint")
+
+        val narrowed = narrowGlossary(
+            prompt = prompt,
+            group = listOf(dev.mirutime.translator.TranslationUnit("1", "A quiet morning.")),
+        )
+
+        assertEquals("Translate normally.", narrowed)
+        assertFalse(narrowed.contains(BOOK_GLOSSARY_MARKER))
+    }
+
+    @Test
+    fun promptWithoutGlossaryIsUntouched() {
+        val prompt = renderPrompt(
+            prompt = PromptSpec("Translate normally."),
+            source = LanguageCode.parse("en"),
+            target = LanguageCode.parse("id"),
+        )
+
+        val group = listOf(dev.mirutime.translator.TranslationUnit("1", "Hello"))
+
+        assertEquals(prompt, narrowGlossary(prompt, group))
+    }
 }

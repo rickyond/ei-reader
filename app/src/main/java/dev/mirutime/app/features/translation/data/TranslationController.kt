@@ -8,6 +8,7 @@ import dev.mirutime.core.api.Outcome
 import dev.mirutime.translator.PromptSpec
 import dev.mirutime.translator.TranslationError
 import dev.mirutime.translator.TranslationUnit
+import dev.mirutime.translator.internal.BOOK_GLOSSARY_MARKER
 import dev.mirutime.translator.internal.PROMPT_VERSION
 import dev.mirutime.translator.internal.defaultTranslationPromptTemplate
 import kotlinx.coroutines.CancellationException
@@ -765,7 +766,7 @@ internal fun composePrompt(
 ): PromptSpec? {
     val activeGlossary = glossary.filter { it.enabled && it.source.isNotBlank() && it.target.isNotBlank() }
     val glossarySection = if (activeGlossary.isNotEmpty()) {
-        "\n\n--- EI READER BOOK GLOSSARY ---\n" +
+        "\n\n$BOOK_GLOSSARY_MARKER\n" +
             "GLOSSARY (mandatory; match source terms case-insensitively and preserve each target spelling exactly):\n" +
             activeGlossary.joinToString("\n") { "\"${it.source}\" → \"${it.target}\"" }
     } else ""

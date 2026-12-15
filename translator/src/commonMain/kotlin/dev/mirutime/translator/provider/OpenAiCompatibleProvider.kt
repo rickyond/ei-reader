@@ -16,6 +16,7 @@ import dev.mirutime.translator.internal.boundedMap
 import dev.mirutime.translator.internal.chunkUnitGroups
 import dev.mirutime.translator.internal.jsonInput
 import dev.mirutime.translator.internal.llmMaxChars
+import dev.mirutime.translator.internal.narrowGlossary
 import dev.mirutime.translator.internal.parseTranslations
 import dev.mirutime.translator.internal.renderPrompt
 import dev.mirutime.translator.internal.splitToBudget
@@ -100,7 +101,7 @@ internal class OpenAiCompatibleProvider(
             withProviderTimeout(id, timeout) {
                 http.post(
                     url = url,
-                    body = body(model, prompt, jsonInput(group)),
+                    body = body(model, narrowGlossary(prompt, group), jsonInput(group)),
                     contentType = ContentType.Application.Json.toString(),
                     headers = mapOf(
                         HttpHeaders.Authorization to "Bearer ${key.orEmpty()}",

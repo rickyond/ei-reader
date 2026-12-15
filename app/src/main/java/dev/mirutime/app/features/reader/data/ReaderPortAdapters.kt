@@ -104,6 +104,7 @@ internal class AppReaderTranslationPort(
                             ReaderTranslationFailure.CleartextNotAllowed
                         null -> null
                     },
+                    failureDetail = value.failureDetail,
                 )
             }
         }

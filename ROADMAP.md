@@ -22,3 +22,4 @@ Catatan terbuka. Urut prioritas; centang saat selesai.
 - [x] Logo dalam app (header) memakai mark yang sama dengan ikon launcher.
 - [x] Toggle master glossary di Settings → Reading (v0.1.16).
 - [x] Auto-detect istilah masuk Term replacement sebagai rule nonaktif (v0.1.16).
+- [x] Alasan gagal chapter tampil di reader (toast sekali per chapter) + retry lewat tombol retranslate.

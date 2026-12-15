@@ -198,6 +198,21 @@ class TranslationControllerTest {
     }
 
     @Test
+    fun `auth failure carries a one-line cause for the reader`() = runTest {
+        val engine = FakeEngine {
+            Outcome.Err(TranslationError.Auth(ProviderId.OPENAI_COMPATIBLE, "invalid key"))
+        }
+        val controller = TranslationController(engine, this)
+
+        controller.submit(request())
+        advanceUntilIdle()
+
+        val entry = controller.state.value[CHAPTER_URL]
+        assertEquals(ChapterTranslationStatus.Failed, entry?.status)
+        assertEquals("auth invalid key", entry?.failureDetail)
+    }
+
+    @Test
     fun `timeout fails the chapter and the worker continues`() = runTest {
         val nextUrl = "https://example.com/book/chapter-2"
         val engine = FakeEngine { request ->
@@ -221,6 +236,9 @@ class TranslationControllerTest {
 
         assertEquals(ChapterTranslationStatus.Failed, controller.state.value[CHAPTER_URL]?.status)
         assertEquals(ChapterTranslationStatus.Ready, controller.state.value[nextUrl]?.status)
+        assertTrue(
+            controller.state.value[CHAPTER_URL]?.failureDetail?.startsWith("timeout") == true,
+        )
         assertEquals(2, engine.requests.size)
         assertEquals(1, cache.failures)
         // The timed-out queue key was released. The duplicate block from the

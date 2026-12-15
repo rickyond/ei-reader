@@ -957,6 +957,19 @@ fun ReaderScreen(
             }
         }
     }
+    // A failed chapter explains itself once. The badge stays a short label, so
+    // an auth/quota/timeout cause would otherwise live only in the exported log.
+    var failureToastShown by remember { mutableStateOf(emptyMap<String, String>()) }
+    val activeTranslation = visibleTranslations[activeChapterUrl]
+    LaunchedEffect(activeChapterUrl, activeTranslation?.status, activeTranslation?.failureDetail) {
+        val detail = activeTranslation
+            ?.takeIf { it.status == ReaderTranslationStatus.Failed }
+            ?.failureDetail
+            ?: return@LaunchedEffect
+        if (failureToastShown[activeChapterUrl] == detail) return@LaunchedEffect
+        failureToastShown = failureToastShown + (activeChapterUrl to detail)
+        Toast.makeText(context, "$failedSuffix: $detail", Toast.LENGTH_LONG).show()
+    }
     val pagedTranslations: Map<BlockId, String> = remember(activeDocument, visibleTranslations) {
         activeDocument?.let { document ->
             visibleTranslations[document.chapterUrl]?.translations

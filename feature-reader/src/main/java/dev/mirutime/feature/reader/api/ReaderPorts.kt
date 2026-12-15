@@ -90,6 +90,8 @@ data class ReaderChapterTranslation(
     // Owning book: the reader must never show another book's translation.
     val bookUrl: String,
     val failure: ReaderTranslationFailure? = null,
+    // One-line cause for the toast; the badge stays a short label.
+    val failureDetail: String? = null,
 )
 
 /** The resolved translation pair of a book; null when translation is off. */

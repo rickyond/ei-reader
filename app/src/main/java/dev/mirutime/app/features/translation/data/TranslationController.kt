@@ -45,6 +45,9 @@ data class ChapterTranslation(
     // Owning book: per-novel cleanup rules are resolved from it at read time.
     val bookUrl: String = "",
     val failure: ChapterTranslationFailure? = null,
+    // One-line cause from describeTranslationFailure(): the reader shows it so a
+    // failed chapter is actionable without exporting the log.
+    val failureDetail: String? = null,
 )
 
 /**
@@ -468,7 +471,12 @@ class TranslationController(
                     "chapter" to chapterHash(request.chapterUrl),
                     "error" to "timeout ${chapterTimeout.inWholeMilliseconds}ms",
                 )
-                handleFailure(entry, key, null)
+                handleFailure(
+                    entry = entry,
+                    key = key,
+                    error = null,
+                    detail = "timeout ${chapterTimeout.inWholeMilliseconds}ms",
+                )
                 return
             } catch (cancellation: CancellationException) {
                 handleInnerCancellation(cancellation)
@@ -489,7 +497,7 @@ class TranslationController(
                         "chapter" to chapterHash(request.chapterUrl),
                         "error" to (exceptionReason ?: "unknown"),
                     )
-                    handleFailure(entry, key, null)
+                    handleFailure(entry, key, null, detail = exceptionReason)
                 }
                 is Outcome.Ok -> {
                     if (forgotten()) return
@@ -560,6 +568,7 @@ class TranslationController(
         entry: PendingRequest,
         key: String,
         error: MiruError?,
+        detail: String? = null,
     ) {
         val request = entry.request
         if (entry.force) {
@@ -586,7 +595,7 @@ class TranslationController(
                 }
                 return
             }
-            fail(request.chapterUrl, key, request.bookUrl, error)
+            fail(request.chapterUrl, key, request.bookUrl, error, detail)
             return
         }
         // A regular retry may fail because the source changed. Keep the usable
@@ -596,7 +605,7 @@ class TranslationController(
         val previous = cacheRead { cache?.loadSameConfig(request) }
         if (previous == null) {
             cacheWrite { cache?.markFailed(request) }
-            fail(request.chapterUrl, key, request.bookUrl, error)
+            fail(request.chapterUrl, key, request.bookUrl, error, detail)
         } else if (isCurrent(request.chapterUrl, key)) {
             _state.update {
                 it + (request.chapterUrl to ChapterTranslation(
@@ -605,6 +614,7 @@ class TranslationController(
                     configKey = key,
                     bookUrl = request.bookUrl,
                     failure = failureFor(error),
+                    failureDetail = detail ?: error?.let(::describeFailure),
                 ))
             }
         }
@@ -650,6 +660,7 @@ class TranslationController(
         key: String,
         bookUrl: String,
         error: MiruError? = null,
+        detail: String? = null,
     ) {
         if (!isCurrent(chapterUrl, key)) return
         val failure = when (error) {
@@ -664,6 +675,7 @@ class TranslationController(
                 configKey = key,
                 bookUrl = bookUrl,
                 failure = failure,
+                failureDetail = detail ?: error?.let(::describeFailure),
             ))
         }
     }

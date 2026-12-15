@@ -782,8 +782,8 @@ internal fun composePrompt(
     val isIndonesianTarget =
         targetLanguage?.substringBefore('-')?.equals("id", ignoreCase = true) == true
     return when {
-        completeText.isNotBlank() -> PromptSpec(text = completeText, version = "ei-reader-literary-v5")
-        isIndonesianTarget -> PromptSpec(text = "", version = "ei-reader-literary-v5")
+        completeText.isNotBlank() -> PromptSpec(text = completeText, version = "ei-reader-literary-v6")
+        isIndonesianTarget -> PromptSpec(text = "", version = "ei-reader-literary-v6")
         else -> null
     }
 }

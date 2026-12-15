@@ -25,9 +25,9 @@ class PromptingTest {
 
         assertContains(defaultRendered, "Heavenly Golden Thunder Body")
         assertContains(customRendered, "Use concise prose.")
-        assertContains(customRendered, "conventional English equivalent or established transliteration")
+        assertContains(customRendered, "established English form or transliteration")
         assertContains(customRendered, "Sentence-initial capitalization is grammatical")
-        assertContains(customRendered, "murim, wuxia, xianxia, cultivation")
+        assertContains(customRendered, "murim, wuxia, xianxia")
         assertContains(customRendered, "Foundation Establishment")
         assertEquals(1, defaultRendered.windowed(policyMarker.length).count { it == policyMarker })
         assertEquals(1, customRendered.windowed(policyMarker.length).count { it == policyMarker })
@@ -42,7 +42,7 @@ class PromptingTest {
 
     @Test
     fun entityPreservationPolicyAppliesToEveryTargetLanguage() {
-        val marker = "NAMES AND TERMS: DO NOT TRANSLATE"
+        val marker = "NAMES AND TERMS"
         val rendered = renderPrompt(
             prompt = PromptSpec("Translate normally."),
             source = LanguageCode.parse("ja"),
@@ -53,10 +53,24 @@ class PromptingTest {
         assertContains(rendered, "Sword Saint")
         assertContains(rendered, "Latin binomials")
         assertContains(rendered, "SI units")
-        assertContains(rendered, "Never add translator notes")
+        assertContains(rendered, "add no translator notes")
         // The policy sits after the user's prompt, so a custom instruction keeps priority.
         assertTrue(rendered.startsWith("Translate normally."))
         // And it is appended once, not duplicated by renderPrompt.
         assertEquals(1, rendered.windowed(marker.length).count { it == marker })
+    }
+
+    @Test
+    fun appendedPolicyStaysSmallEnoughForCheapModels() {
+        val indonesian = renderPrompt(
+            prompt = null,
+            source = LanguageCode.parse("en"),
+            target = LanguageCode.parse("id"),
+        )
+
+        assertTrue(
+            indonesian.length < 2800,
+            "appended Indonesian prompt is too long: ${indonesian.length}",
+        )
     }
 }

@@ -118,6 +118,7 @@ data class PersistedSettings(
     val backupIntervalMinutes: Int = 1440,
     val backupIncludeImages: Boolean = true,
     val backupIncludeSettings: Boolean = true,
+    val backupIncludeApiKeys: Boolean = true,
     val backupIncludePlugins: Boolean = true,
     val backupIncludeHistoryOnly: Boolean = false,
     val backupLastTimestamp: Long = 0L,
@@ -127,6 +128,20 @@ data class PersistedSettings(
     // index predates genres in `books.genresJson`, so startup backfills it.
     val searchIndexVersion: Int = 0,
 ) {
+    /** Copy with every API key blank, for a backup that may leave the device. */
+    fun withoutApiKeys(): PersistedSettings = copy(
+        googlePaKeys = "",
+        geminiKeys = "",
+        openAiKeys = "",
+        openAiCompatibleKeys = "",
+        anthropicKeys = "",
+        deeplKeys = "",
+        yandexCloudKeys = "",
+        // Profiles carry their own key: wiping the legacy fields alone would
+        // still leak the active endpoint's credential.
+        compatibleProfiles = compatibleProfiles.map { it.copy(keys = "") },
+    )
+
     // API keys must never reach a log line. The generated data-class toString
     // would print every field, so keep only non-secret values here.
     override fun toString(): String =
@@ -145,6 +160,7 @@ data class PersistedSettings(
             "backupIntervalMinutes=$backupIntervalMinutes, " +
             "backupIncludeImages=$backupIncludeImages, " +
             "backupIncludeSettings=$backupIncludeSettings, " +
+            "backupIncludeApiKeys=$backupIncludeApiKeys, " +
             "backupIncludePlugins=$backupIncludePlugins, " +
             "backupIncludeHistoryOnly=$backupIncludeHistoryOnly, " +
             "backupLastTimestamp=$backupLastTimestamp, " +
@@ -397,6 +413,8 @@ class SettingsStore(private val values: KeyValueStore) {
                 ?: defaults.backupIncludeImages,
             backupIncludeSettings = values.getBoolean(KEY_BACKUP_INCLUDE_SETTINGS)
                 ?: defaults.backupIncludeSettings,
+            backupIncludeApiKeys = values.getBoolean(KEY_BACKUP_INCLUDE_API_KEYS)
+                ?: defaults.backupIncludeApiKeys,
             backupIncludePlugins = values.getBoolean(KEY_BACKUP_INCLUDE_PLUGINS)
                 ?: defaults.backupIncludePlugins,
             backupIncludeHistoryOnly = values.getBoolean(KEY_BACKUP_INCLUDE_HISTORY_ONLY)
@@ -505,6 +523,7 @@ class SettingsStore(private val values: KeyValueStore) {
                 KEY_BACKUP_INTERVAL_MINUTES to settings.backupIntervalMinutes,
                 KEY_BACKUP_INCLUDE_IMAGES to settings.backupIncludeImages,
                 KEY_BACKUP_INCLUDE_SETTINGS to settings.backupIncludeSettings,
+                KEY_BACKUP_INCLUDE_API_KEYS to settings.backupIncludeApiKeys,
                 KEY_BACKUP_INCLUDE_PLUGINS to settings.backupIncludePlugins,
                 KEY_BACKUP_INCLUDE_HISTORY_ONLY to settings.backupIncludeHistoryOnly,
                 KEY_BACKUP_LAST_TIMESTAMP to settings.backupLastTimestamp,
@@ -607,6 +626,7 @@ class SettingsStore(private val values: KeyValueStore) {
         private const val KEY_BACKUP_INTERVAL_MINUTES = "BACKUP_INTERVAL_MINUTES"
         private const val KEY_BACKUP_INCLUDE_IMAGES = "BACKUP_INCLUDE_IMAGES"
         private const val KEY_BACKUP_INCLUDE_SETTINGS = "BACKUP_INCLUDE_SETTINGS"
+        private const val KEY_BACKUP_INCLUDE_API_KEYS = "BACKUP_INCLUDE_API_KEYS"
         private const val KEY_BACKUP_INCLUDE_PLUGINS = "BACKUP_INCLUDE_PLUGINS"
         private const val KEY_BACKUP_INCLUDE_HISTORY_ONLY = "BACKUP_INCLUDE_HISTORY_ONLY"
         private const val KEY_BACKUP_LAST_TIMESTAMP = "BACKUP_LAST_TIMESTAMP"

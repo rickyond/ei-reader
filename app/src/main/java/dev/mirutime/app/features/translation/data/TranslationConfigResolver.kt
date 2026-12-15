@@ -49,41 +49,62 @@ private fun parseApiKeys(raw: String): List<String> =
 fun resolveProviderConfigs(
     settings: TranslationSettingsSnapshot,
 ): List<TranslationProviderConfig> {
-    // The active saved endpoint wins over the pre-profile single config, which
-    // is only a migration seed and a fallback for installs that never saved one.
-    val compatible = activeCompatibleProfile(
+    // Active saved endpoint first, then the other saved profiles as fallbacks:
+    // a dead key/quota on the active one is retried on the next. The pre-profile
+    // single config is only a seed/fallback for installs that never saved one.
+    val activeCompatible = activeCompatibleProfile(
         profiles = settings.compatibleProfiles,
         activeId = settings.compatibleProfileId,
     )
-    return listOf(
-        resolveProviderConfig(settings, ProviderId.GOOGLE_PA, settings.googlePaKeys),
-        resolveProviderConfig(settings, ProviderId.GOOGLE_FREE, ""),
-        resolveProviderConfig(settings, ProviderId.GEMINI, settings.geminiKeys, settings.geminiModel),
-        resolveProviderConfig(
-            settings,
-            ProviderId.OPENAI,
-            apiKeys = settings.openAiKeys,
-            model = settings.openAiModel,
-            baseUrl = settings.openAiBaseUrl.trim().ifBlank { OPENAI_DEFAULT_BASE_URL },
-        ),
-        resolveProviderConfig(
-            settings,
-            ProviderId.OPENAI_COMPATIBLE,
-            apiKeys = compatible?.keys ?: settings.openAiCompatibleKeys,
-            model = compatible?.model ?: settings.openAiCompatibleModel,
-            baseUrl = compatible?.baseUrl ?: settings.openAiCompatibleBaseUrl,
-        ),
-        resolveProviderConfig(settings, ProviderId.ANTHROPIC, settings.anthropicKeys, settings.anthropicModel),
-        resolveProviderConfig(settings, ProviderId.DEEPL, settings.deeplKeys),
-        resolveProviderConfig(
-            settings,
-            ProviderId.YANDEX_CLOUD,
-            settings.yandexCloudKeys,
-            folderId = settings.yandexCloudFolderId,
-        ),
-        resolveProviderConfig(settings, ProviderId.YANDEX_FREE, ""),
-        resolveProviderConfig(settings, ProviderId.YANDEX_PA, ""),
-    )
+    val compatible = if (activeCompatible != null) {
+        (listOf(activeCompatible) + settings.compatibleProfiles.filter { it.id != activeCompatible.id })
+            .map { profile ->
+                resolveProviderConfig(
+                    settings,
+                    ProviderId.OPENAI_COMPATIBLE,
+                    apiKeys = profile.keys,
+                    model = profile.model,
+                    baseUrl = profile.baseUrl,
+                )
+            }
+    } else {
+        listOf(
+            resolveProviderConfig(
+                settings,
+                ProviderId.OPENAI_COMPATIBLE,
+                apiKeys = settings.openAiCompatibleKeys,
+                model = settings.openAiCompatibleModel,
+                baseUrl = settings.openAiCompatibleBaseUrl,
+            ),
+        )
+    }
+    return buildList {
+        add(resolveProviderConfig(settings, ProviderId.GOOGLE_PA, settings.googlePaKeys))
+        add(resolveProviderConfig(settings, ProviderId.GOOGLE_FREE, ""))
+        add(resolveProviderConfig(settings, ProviderId.GEMINI, settings.geminiKeys, settings.geminiModel))
+        add(
+            resolveProviderConfig(
+                settings,
+                ProviderId.OPENAI,
+                apiKeys = settings.openAiKeys,
+                model = settings.openAiModel,
+                baseUrl = settings.openAiBaseUrl.trim().ifBlank { OPENAI_DEFAULT_BASE_URL },
+            ),
+        )
+        addAll(compatible)
+        add(resolveProviderConfig(settings, ProviderId.ANTHROPIC, settings.anthropicKeys, settings.anthropicModel))
+        add(resolveProviderConfig(settings, ProviderId.DEEPL, settings.deeplKeys))
+        add(
+            resolveProviderConfig(
+                settings,
+                ProviderId.YANDEX_CLOUD,
+                settings.yandexCloudKeys,
+                folderId = settings.yandexCloudFolderId,
+            ),
+        )
+        add(resolveProviderConfig(settings, ProviderId.YANDEX_FREE, ""))
+        add(resolveProviderConfig(settings, ProviderId.YANDEX_PA, ""))
+    }
 }
 
 /** One provider config from the shared limits; callers pass the endpoint fields. */

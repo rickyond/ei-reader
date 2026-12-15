@@ -433,6 +433,13 @@ fun BackupSettingsScreen(contentPadding: PaddingValues) {
                 )
                 MiruRowDivider()
                 SettingsSwitchRow(
+                    title = stringResource(R.string.st_backup_api_keys),
+                    subtitle = stringResource(R.string.st_backup_api_keys_desc),
+                    checked = settings.backupIncludeApiKeys,
+                    onChange = { settings.backupIncludeApiKeys = it },
+                )
+                MiruRowDivider()
+                SettingsSwitchRow(
                     title = stringResource(R.string.st_backup_images),
                     subtitle = stringResource(R.string.st_backup_images_desc),
                     checked = settings.backupIncludeImages,

@@ -287,6 +287,48 @@ class TranslationManagerTest {
     }
 
     @Test
+    fun savedCompatibleProfilesFailOverOnAuth() = networkTest {
+        val seenHosts = mutableListOf<String>()
+        val inner = """{"translations":[{"id":"1","text":"Hola"}]}"""
+        val engine = MockEngine { request ->
+            seenHosts += request.url.host
+            if (request.url.host == "primary.example") {
+                respond(content = "", status = HttpStatusCode.Unauthorized)
+            } else {
+                respond(
+                    content = """{"choices":[{"finish_reason":"stop","message":{"content":${JsonPrimitive(inner)}}}]}""",
+                    status = HttpStatusCode.OK,
+                    headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                )
+            }
+        }
+        val manager = TranslationManagerImpl(
+            client = HttpClient(engine),
+            configs = listOf(
+                TranslationProviderConfig(
+                    provider = ProviderId.OPENAI_COMPATIBLE,
+                    apiKeys = listOf("primary-key"),
+                    baseUrl = "https://primary.example/v1",
+                    model = "m",
+                    maxAttempts = 1,
+                ),
+                TranslationProviderConfig(
+                    provider = ProviderId.OPENAI_COMPATIBLE,
+                    apiKeys = listOf("backup-key"),
+                    baseUrl = "https://backup.example/v1",
+                    model = "m",
+                    maxAttempts = 1,
+                ),
+            ),
+        )
+
+        val result = manager.translateBatch(request(ProviderId.OPENAI_COMPATIBLE, "Hello")).requireOk()
+
+        assertEquals("Hola", result.translations["1"])
+        assertEquals(listOf("primary.example", "backup.example"), seenHosts)
+    }
+
+    @Test
     fun paMalformedResponseIsInvalidResponse() = networkTest {
         val manager = managerFor(
             body = "not-json",

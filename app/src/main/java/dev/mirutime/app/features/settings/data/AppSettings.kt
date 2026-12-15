@@ -314,6 +314,7 @@ object AppSettings {
     var backupIntervalMinutes by mutableIntStateOf(1440)
     var backupIncludeImages by mutableStateOf(true)
     var backupIncludeSettings by mutableStateOf(true)
+    var backupIncludeApiKeys by mutableStateOf(true)
     var backupIncludePlugins by mutableStateOf(true)
     var backupIncludeHistoryOnly by mutableStateOf(false)
     var backupLastTimestamp by mutableLongStateOf(0L)
@@ -522,6 +523,7 @@ object AppSettings {
         backupIntervalMinutes = backupIntervalMinutes,
         backupIncludeImages = backupIncludeImages,
         backupIncludeSettings = backupIncludeSettings,
+        backupIncludeApiKeys = backupIncludeApiKeys,
         backupIncludePlugins = backupIncludePlugins,
         backupIncludeHistoryOnly = backupIncludeHistoryOnly,
         backupLastTimestamp = backupLastTimestamp,
@@ -652,6 +654,7 @@ object AppSettings {
         backupIntervalMinutes = settings.backupIntervalMinutes
         backupIncludeImages = settings.backupIncludeImages
         backupIncludeSettings = settings.backupIncludeSettings
+        backupIncludeApiKeys = settings.backupIncludeApiKeys
         backupIncludePlugins = settings.backupIncludePlugins
         backupIncludeHistoryOnly = settings.backupIncludeHistoryOnly
         backupLastTimestamp = settings.backupLastTimestamp

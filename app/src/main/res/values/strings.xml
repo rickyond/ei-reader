@@ -1338,7 +1338,9 @@
     <string name="st_backup_images">Include covers</string>
     <string name="st_backup_images_desc">Save downloaded covers so the library does not fetch them again. On by default. Manga pages and video files are never included.</string>
     <string name="st_backup_settings">Include settings</string>
-    <string name="st_backup_settings_desc">Include API keys and preferences</string>
+    <string name="st_backup_settings_desc">Include preferences and translation settings</string>
+    <string name="st_backup_api_keys">Include API keys</string>
+    <string name="st_backup_api_keys_desc">The backup stores raw API keys. Turn off before sharing the zip; a restore on another device then starts without keys.</string>
     <string name="st_backup_plugins">Include plugins</string>
     <string name="st_backup_plugins_desc">Include Lua scraper plugins</string>
     <string name="st_backup_history_only">History-only books</string>

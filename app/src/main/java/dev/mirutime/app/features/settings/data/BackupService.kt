@@ -114,6 +114,9 @@ data class BackupOptions(
     val includePlugins: Boolean = false,
     // Default is library-only: history-only rows are not user library content.
     val includeHistoryOnly: Boolean = false,
+    // The settings snapshot carries API keys. Off keeps them out of a shared zip;
+    // restore then leaves the keys empty on the other device.
+    val includeApiKeys: Boolean = true,
 ) {
     companion object {
         fun fromSettings(): BackupOptions = BackupOptions(
@@ -121,6 +124,7 @@ data class BackupOptions(
             includeImages = AppSettings.backupIncludeImages,
             includePlugins = AppSettings.backupIncludePlugins,
             includeHistoryOnly = AppSettings.backupIncludeHistoryOnly,
+            includeApiKeys = AppSettings.backupIncludeApiKeys,
         )
     }
 }
@@ -324,11 +328,11 @@ class BackupService(
             onProgress(0.30f)
 
             val settingsBytes = if (options.includeSettings) {
+                val settings = settingsSnapshot()
+                    .withDeviceLocalPathsFrom(current = null)
+                    .let { if (options.includeApiKeys) it else it.withoutApiKeys() }
                 BackupJson
-                    .encodeToString(
-                        PersistedSettings.serializer(),
-                        settingsSnapshot().withDeviceLocalPathsFrom(current = null),
-                    )
+                    .encodeToString(PersistedSettings.serializer(), settings)
                     .encodeToByteArray()
             } else {
                 null

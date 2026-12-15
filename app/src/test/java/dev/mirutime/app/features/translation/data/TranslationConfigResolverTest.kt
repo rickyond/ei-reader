@@ -19,7 +19,7 @@ class TranslationConfigResolverTest {
     private fun config(
         provider: ProviderId,
         snapshot: TranslationSettingsSnapshot = TranslationSettingsSnapshot(),
-    ) = configs(snapshot).single { it.provider == provider }
+    ) = configs(snapshot).first { it.provider == provider }
 
     @Test
     fun `all ten providers are mapped exactly once`() {
@@ -126,6 +126,25 @@ class TranslationConfigResolverTest {
         )
         assertEquals("https://other.example/v1", second.baseUrl)
         assertEquals(listOf("other-key"), second.apiKeys)
+    }
+
+    @Test
+    fun `saved profiles are ordered fallbacks behind the active one`() {
+        val snapshot = TranslationSettingsSnapshot(
+            compatibleProfiles = listOf(
+                CompatibleProfile(id = "p1", baseUrl = "https://one/v1", model = "one", keys = "k1"),
+                CompatibleProfile(id = "p2", baseUrl = "https://two/v1", model = "two", keys = "k2"),
+                CompatibleProfile(id = "p3", baseUrl = "https://three/v1", model = "three", keys = "k3"),
+            ),
+            compatibleProfileId = "p2",
+        )
+
+        val compatible = configs(snapshot)
+            .filter { it.provider == ProviderId.OPENAI_COMPATIBLE }
+            .map { it.baseUrl }
+
+        // Active first, then the rest in saved order; no legacy seed when profiles exist.
+        assertEquals(listOf("https://two/v1", "https://one/v1", "https://three/v1"), compatible)
     }
 
     @Test

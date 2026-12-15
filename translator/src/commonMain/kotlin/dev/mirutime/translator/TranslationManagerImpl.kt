@@ -4,6 +4,7 @@ import dev.mirutime.core.api.MiruError
 import dev.mirutime.core.api.Outcome
 import dev.mirutime.translator.internal.KtorTranslationHttpClient
 import dev.mirutime.translator.internal.ProviderRequest
+import dev.mirutime.translator.internal.ProviderResult
 import dev.mirutime.translator.internal.TranslationProvider
 import dev.mirutime.translator.internal.renderPrompt
 import dev.mirutime.translator.internal.stableHash
@@ -34,8 +35,16 @@ class TranslationManagerImpl(
         detectProvider: ProviderId = ProviderId.GOOGLE_FREE,
     ) : this(KtorTranslationHttpClient(client), configs, timeSource, detectProvider)
 
-    private val providers: Map<ProviderId, TranslationProvider> = configs.associate { config ->
-        config.provider to when (config.provider) {
+    // One ProviderId can carry several configs: the active OpenAI-compatible
+    // endpoint plus the saved profiles as ordered fallbacks. Other providers
+    // have exactly one config. Order is preserved; the active one is first.
+    private val providers: Map<ProviderId, List<TranslationProvider>> =
+        configs.groupBy { it.provider }.mapValues { (_, grouped) ->
+            grouped.map(::providerFor)
+        }
+
+    private fun providerFor(config: TranslationProviderConfig): TranslationProvider =
+        when (config.provider) {
             ProviderId.GOOGLE_PA -> GooglePaProvider(http, config, timeSource)
             ProviderId.GOOGLE_FREE -> GoogleFreeProvider(http, config, timeSource)
             ProviderId.GEMINI -> GeminiProvider(http, config, timeSource)
@@ -47,7 +56,6 @@ class TranslationManagerImpl(
             ProviderId.YANDEX_FREE -> YandexFreeProvider(http, config, timeSource)
             ProviderId.YANDEX_PA -> YandexPageProvider(http, config, timeSource)
         }
-    }
 
     override suspend fun translateBatch(
         request: BatchTranslationRequest,
@@ -156,40 +164,60 @@ class TranslationManagerImpl(
             )
         }
 
-        val translator = providers[provider]
+        val candidates = providers[provider]
             ?: return Outcome.Err(
                 TranslationError.InvalidRequest(provider, "provider is not configured"),
             )
 
-        val result = try {
-            translator.translate(
-                ProviderRequest(
-                    units = toTranslate,
-                    source = resolvedSource,
-                    target = target,
-                    prompt = prompt,
-                ),
+        // Active endpoint first. A dead key, an exhausted quota or a network
+        // error on it falls through to the next saved profile instead of
+        // failing the whole chapter; a content/parse error stops immediately,
+        // because a different endpoint would only repeat it.
+        var active: TranslationProvider? = null
+        var result: ProviderResult? = null
+        var lastError: MiruError? = null
+        for (candidate in candidates) {
+            try {
+                result = candidate.translate(
+                    ProviderRequest(
+                        units = toTranslate,
+                        source = resolvedSource,
+                        target = target,
+                        prompt = prompt,
+                    ),
+                )
+                active = candidate
+                break
+            } catch (e: TranslationFailure) {
+                lastError = e.error
+                if (!e.error.isProfileFailover()) return Outcome.Err(e.error)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                lastError = TranslationError.Network(candidate.id, e.message)
+            }
+        }
+        val translator = active
+        val translated = result
+        if (translator == null || translated == null) {
+            return Outcome.Err(
+                lastError
+                    ?: TranslationError.InvalidRequest(provider, "provider is not configured"),
             )
-        } catch (e: TranslationFailure) {
-            return Outcome.Err(e.error)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Throwable) {
-            return Outcome.Err(TranslationError.Network(translator.id, e.message))
         }
 
         val expected = toTranslate.map { it.id }.toSet()
-        if (result.translations.keys != expected) {
+        if (translated.translations.keys != expected) {
             return Outcome.Err(
-                TranslationError.Truncated(translator.id, expected.size, result.translations.size),
+                TranslationError.Truncated(translator.id, expected.size, translated.translations.size),
             )
         }
 
         return Outcome.Ok(
             BatchTranslationResult(
-                translations = blank + result.translations,
+                translations = blank + translated.translations,
                 provider = translator.id,
-                model = result.model,
+                model = translated.model,
                 promptHash = promptHash(translator.id, prompt, resolvedSource, target),
                 detectedSource = detected,
             ),
@@ -213,7 +241,7 @@ class TranslationManagerImpl(
 
         var lastError: MiruError? = null
         for (providerId in chain) {
-            val provider = providers[providerId] ?: continue
+            val provider = providers[providerId]?.firstOrNull() ?: continue
 
             val result = try {
                 provider.translate(
@@ -254,7 +282,7 @@ class TranslationManagerImpl(
     }
 
     override suspend fun detectLanguage(text: String): Outcome<LanguageCode> {
-        val provider = providers[detectProvider]
+        val provider = providers[detectProvider]?.firstOrNull()
             ?: return Outcome.Err(
                 TranslationError.InvalidRequest(detectProvider, "detect provider is not configured"),
             )
@@ -285,6 +313,16 @@ class TranslationManagerImpl(
     } else {
         ""
     }
+}
+
+/** Errors worth retrying on the next saved endpoint; others are content-level. */
+private fun MiruError.isProfileFailover(): Boolean = when (this) {
+    is TranslationError.Auth,
+    is TranslationError.Quota,
+    is TranslationError.RateLimited,
+    is TranslationError.Network,
+    -> true
+    else -> false
 }
 
 private val LLM_PROVIDERS = setOf(

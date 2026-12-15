@@ -2,6 +2,8 @@ package dev.mirutime.app.features.translation.data
 
 import dev.mirutime.app.features.settings.data.AppSettings
 import dev.mirutime.app.features.settings.data.GlossaryTerm
+import dev.mirutime.core.text.literalPattern
+import dev.mirutime.core.text.termSeedRule
 
 private val capitalizedTerm = Regex("""\b[A-Z][a-z]+(?:[ \t]+[A-Z][a-z]+){1,5}\b""")
 private val quotedCjkTerm = Regex("""[《「]([^》」]{2,16})[》」]""")
@@ -19,17 +21,21 @@ private val titles = setOf(
     "Director", "Chief", "Manager", "Section", "Deputy", "Chairman", "President",
     "Mister", "Missus", "Sir", "Lady", "Lord", "Chapter", "Volume", "Tuan", "Nona",
 )
-private const val MAX_AUTO_TERMS_PER_BOOK = 500
+private const val MAX_AUTO_RULES_PER_BOOK = 200
 
-/** Adds bounded candidates after a successful translation; auto-active ones join the prompt. */
+/**
+ * Detects name-like candidates after a successful translation and seeds them in
+ * Term replacement: literal whole-word rules with no replacement yet, so the
+ * user fills in the target and decides whether to activate them. The glossary
+ * is left alone; the master switch and the detection switch gate this.
+ */
 fun harvestTerms(
     bookUrl: String,
     sourceLanguage: String?,
     texts: List<String>,
     maxNewTerms: Int = 20,
 ) {
-    // Master switch off: no candidate is collected or auto-activated.
-    if (!AppSettings.glossaryEnabled) return
+    if (!AppSettings.glossaryEnabled || !AppSettings.autoEnableGlossaryTerms) return
     val counts = linkedMapOf<String, Int>()
     val midSentenceCounts = linkedMapOf<String, Int>()
     val quotedTerms = HashSet<String>()
@@ -63,28 +69,26 @@ fun harvestTerms(
         .map { it.key }
 
     if (candidates.isEmpty()) return
-    // A preserved spelling is language-agnostic: "Casa Roja" or 《九天雷体》 stay
-    // as written just like "Sword Saint" does, so every source can auto-activate.
-    updateBookGlossary(bookUrl, sourceLanguage) { existing ->
-        val known = existing.mapTo(HashSet()) { it.source.trim().lowercase() }
-        val remainingCapacity = (MAX_AUTO_TERMS_PER_BOOK - existing.size).coerceAtLeast(0)
+    seedTermRules(bookUrl, candidates)
+}
+
+/** Adds the candidates as inactive Term replacement rules, newest last. */
+private fun seedTermRules(bookUrl: String, candidates: List<String>) {
+    synchronized(AppSettings) {
+        val existing = AppSettings.novelRegexRules[bookUrl].orEmpty()
+        val known = existing.mapTo(HashSet()) { it.pattern.trim().lowercase() }
+        val capacity = (MAX_AUTO_RULES_PER_BOOK - existing.size).coerceAtLeast(0)
         val fresh = candidates
-            .filter { it.lowercase() !in known }
-            .take(remainingCapacity)
+            .filter { literalPattern(it).lowercase() !in known }
+            .take(capacity)
             .map { term ->
-                val autoActivate = AppSettings.autoEnableGlossaryTerms
-                GlossaryTerm(
-                    source = term,
-                    target = term,
-                    note = if (autoActivate) {
-                        "auto active"
-                    } else {
-                        "auto candidate; review before enabling"
-                    },
-                    enabled = autoActivate,
-                )
+                termSeedRule(
+                    term = term,
+                    id = AppSettings.newRuleId(),
+                ).copy(description = "auto detected; fill in the replacement")
             }
-        existing + fresh
+        if (fresh.isEmpty()) return
+        AppSettings.novelRegexRules[bookUrl] = existing + fresh
     }
 }
 

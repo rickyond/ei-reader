@@ -2,6 +2,7 @@ package dev.mirutime.app.features.translation.data
 
 import dev.mirutime.app.features.settings.data.AppSettings
 import dev.mirutime.app.features.settings.data.GlossaryTerm
+import dev.mirutime.core.text.RegexRule
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -11,105 +12,112 @@ import org.junit.Test
 
 class TermHarvestTest {
     private var autoEnableWas = true
+    private var glossaryWas = true
 
     @Before
-    fun rememberAutoEnable() {
+    fun rememberSwitches() {
         autoEnableWas = AppSettings.autoEnableGlossaryTerms
+        glossaryWas = AppSettings.glossaryEnabled
         AppSettings.autoEnableGlossaryTerms = true
+        AppSettings.glossaryEnabled = true
     }
 
     @After
-    fun restoreAutoEnable() {
+    fun restoreSwitches() {
         AppSettings.autoEnableGlossaryTerms = autoEnableWas
+        AppSettings.glossaryEnabled = glossaryWas
     }
 
+    private fun rules(bookUrl: String): List<RegexRule> =
+        AppSettings.novelRegexRules[bookUrl].orEmpty()
+
+    private fun rule(bookUrl: String, term: String): RegexRule =
+        rules(bookUrl).first { it.pattern == term }
+
     @Test
-    fun harvestsNamesThatAlsoAppearMidSentenceAndKeepsUserTerms() {
+    fun harvestsMidSentenceNamesAsInactiveTermReplacementRules() {
         val bookUrl = "https://test.invalid/harvest-terms"
-        val original = AppSettings.novelGlossaries[bookUrl]
-        AppSettings.novelGlossaries[bookUrl] = listOf(GlossaryTerm("mage", "mage", "user"))
+        val texts = listOf(
+            "He used Heavenly Golden Thunder Body again.",
+            "The Heavenly Golden Thunder Body glowed. 《九天雷体》 activated.",
+            "The Old master returned.",
+            "And Chief Oh called.",
+            "But Jeon Myeong entered. Has Jeon Myeong returned?",
+            "Both Director Kim and Deputy Oh Hyun waited.",
+            "He relied on Ghostly Yin Transforming Immortal Body again.",
+            "Raise The Sword opened the fight.",
+            "Hearing His Voice ended the chapter.",
+            "Golden Core\nOnly The Strong survived.",
+        )
         try {
-            val texts = listOf(
-                "He used Heavenly Golden Thunder Body again.",
-                "The Heavenly Golden Thunder Body glowed. 《九天雷体》 activated.",
-                "The Old master returned.",
-                "And Chief Oh called.",
-                "But Jeon Myeong entered. Has Jeon Myeong returned?",
-                "Both Director Kim and Deputy Oh Hyun waited.",
-                "He relied on Ghostly Yin Transforming Immortal Body again.",
-                "Raise The Sword opened the fight.",
-                "Hearing His Voice ended the chapter.",
-                "Golden Core\nOnly The Strong survived.",
-            )
-
             harvestTerms(bookUrl, "en", texts)
-            val terms = AppSettings.novelGlossaries.getValue(bookUrl)
+            val seeded = rules(bookUrl)
 
-            assertEquals("user", terms.first { it.source == "mage" }.note)
-            val skillCandidate = terms.first { it.source == "Heavenly Golden Thunder Body" }
-            assertEquals("Heavenly Golden Thunder Body", skillCandidate.target)
-            assertTrue(skillCandidate.enabled)
-            assertEquals("auto active", skillCandidate.note)
-            val cjkCandidate = terms.first { it.source == "九天雷体" }
-            assertEquals("九天雷体", cjkCandidate.target)
-            assertEquals("auto active", cjkCandidate.note)
-            assertTrue(cjkCandidate.enabled)
-            assertTrue(terms.none { it.source == "Director Kim" })
-            assertTrue(terms.none { it.source == "The Old" })
-            assertTrue(terms.none {
-                it.source.startsWith("And ") || it.source.startsWith("But ") ||
-                    it.source.startsWith("Only ") || it.source.startsWith("Has ") ||
-                    it.source.startsWith("Both ")
-            })
-            assertTrue(terms.any { it.source == "Jeon Myeong" })
-            assertTrue(terms.any { it.source == "Ghostly Yin Transforming Immortal Body" })
+            val skill = rule(bookUrl, "Heavenly Golden Thunder Body")
+            // A detected term only seeds the rule: the user fills the target.
+            assertEquals("", skill.replacement)
+            assertFalse(skill.enabled)
+            assertTrue(skill.wholeWords)
+            assertEquals("auto detected; fill in the replacement", skill.description)
+            assertEquals(rule(bookUrl, "九天雷体").pattern, "九天雷体")
+            assertTrue(seeded.none { it.pattern == "Director Kim" })
+            assertTrue(seeded.none { it.pattern == "The Old" })
+            assertTrue(
+                seeded.none {
+                    it.pattern.startsWith("And ") || it.pattern.startsWith("But ") ||
+                        it.pattern.startsWith("Only ") || it.pattern.startsWith("Has ") ||
+                        it.pattern.startsWith("Both ")
+                },
+            )
+            assertTrue(seeded.any { it.pattern == "Jeon Myeong" })
+            assertTrue(seeded.any { it.pattern == "Ghostly Yin Transforming Immortal Body" })
             // Sentence openers that never appear mid-sentence are ordinary prose.
-            assertTrue(terms.none { it.source == "Raise The Sword" })
-            assertTrue(terms.none { it.source == "Hearing His Voice" })
-            assertTrue(terms.none { "Only The Strong" in it.source || "Golden Core Only" in it.source })
+            assertTrue(seeded.none { it.pattern == "Raise The Sword" })
+            assertTrue(seeded.none { it.pattern == "Hearing His Voice" })
+            assertTrue(seeded.none { "Only The Strong" in it.pattern || "Golden Core Only" in it.pattern })
+            // Detection no longer writes the glossary.
+            assertTrue(AppSettings.novelGlossaries[bookUrl].isNullOrEmpty())
         } finally {
-            if (original == null) AppSettings.novelGlossaries.remove(bookUrl)
-            else AppSettings.novelGlossaries[bookUrl] = original
+            AppSettings.novelRegexRules.remove(bookUrl)
+            AppSettings.novelGlossaries.remove(bookUrl)
         }
     }
 
     @Test
-    fun reviewModeAddsDisabledCandidates() {
+    fun detectionSwitchOffAddsNothing() {
         val bookUrl = "https://test.invalid/harvest-review-mode"
-        val original = AppSettings.novelGlossaries[bookUrl]
-        AppSettings.novelGlossaries[bookUrl] = emptyList()
         AppSettings.autoEnableGlossaryTerms = false
         try {
             harvestTerms(bookUrl, "en", listOf("He entered the Silent Moon Pavilion at dusk."))
 
-            val term = AppSettings.novelGlossaries.getValue(bookUrl)
-                .first { it.source == "Silent Moon Pavilion" }
-            assertEquals("Silent Moon Pavilion", term.target)
-            assertEquals("auto candidate; review before enabling", term.note)
-            assertFalse(term.enabled)
+            assertTrue(rules(bookUrl).isEmpty())
         } finally {
-            if (original == null) AppSettings.novelGlossaries.remove(bookUrl)
-            else AppSettings.novelGlossaries[bookUrl] = original
+            AppSettings.novelRegexRules.remove(bookUrl)
         }
     }
 
     @Test
-    fun anySourceLanguageCanAutoActivateItsHarvestedNames() {
+    fun masterGlossarySwitchOffBeatsTheDetectionSwitch() {
+        val bookUrl = "https://test.invalid/harvest-master-off"
+        AppSettings.glossaryEnabled = false
+        try {
+            harvestTerms(bookUrl, "en", listOf("He entered the Silent Moon Pavilion at dusk."))
+
+            assertTrue(rules(bookUrl).isEmpty())
+        } finally {
+            AppSettings.novelRegexRules.remove(bookUrl)
+        }
+    }
+
+    @Test
+    fun anySourceLanguageSeedsItsHarvestedNames() {
         val bookUrl = "https://test.invalid/harvest-spanish-source"
-        val original = AppSettings.novelGlossaries[bookUrl]
-        AppSettings.novelGlossaries[bookUrl] = emptyList()
         try {
             harvestTerms(bookUrl, "es", listOf("Visitó la Casa Roja ayer. Vio la Casa Roja al fondo."))
 
-            val term = AppSettings.novelGlossaries.getValue(bookUrl)
-                .first { it.source == "Casa Roja" }
-            // A preserved spelling works for every source, not only English.
-            assertEquals("Casa Roja", term.target)
-            assertEquals("auto active", term.note)
-            assertTrue(term.enabled)
+            assertEquals("Casa Roja", rule(bookUrl, "Casa Roja").pattern)
         } finally {
-            if (original == null) AppSettings.novelGlossaries.remove(bookUrl)
-            else AppSettings.novelGlossaries[bookUrl] = original
+            AppSettings.novelRegexRules.remove(bookUrl)
         }
     }
 
@@ -149,33 +157,29 @@ class TermHarvestTest {
     }
 
     @Test
-    fun repeatedHarvestOfSameChapterDoesNotGrowGlossaryPastItsCandidateBatch() {
+    fun repeatedHarvestOfSameChapterDoesNotGrowRulesPastItsCandidateBatch() {
         val bookUrl = "https://test.invalid/harvest-idempotence"
-        val original = AppSettings.novelGlossaries[bookUrl]
-        AppSettings.novelGlossaries[bookUrl] = emptyList()
-        try {
-            val suffixes = listOf(
-                "Amber", "Azure", "Bronze", "Crimson", "Crystal", "Ebon", "Emerald", "Fallen",
-                "Golden", "Hidden", "Ivory", "Jade", "Jadeite", "Lunar", "Obsidian", "Phantom",
-                "Radiant", "Silver", "Storm", "Violet", "Winter", "Yellow", "Zenith", "Ancient",
-                "Blazing",
+        val suffixes = listOf(
+            "Amber", "Azure", "Bronze", "Crimson", "Crystal", "Ebon", "Emerald", "Fallen",
+            "Golden", "Hidden", "Ivory", "Jade", "Jadeite", "Lunar", "Obsidian", "Phantom",
+            "Radiant", "Silver", "Storm", "Violet", "Winter", "Yellow", "Zenith", "Ancient",
+            "Blazing",
+        )
+        val texts = suffixes.flatMap { suffix ->
+            listOf(
+                "He used the $suffix Thunder Technique.",
+                "The $suffix Thunder Technique answered.",
             )
-            val texts = suffixes.flatMap { suffix ->
-                listOf(
-                    "He used the ${suffix} Thunder Technique.",
-                    "The ${suffix} Thunder Technique answered.",
-                )
-            }
-
+        }
+        try {
             harvestTerms(bookUrl, "en", texts)
-            val firstCount = AppSettings.novelGlossaries.getValue(bookUrl).size
+            val firstCount = rules(bookUrl).size
             harvestTerms(bookUrl, "en", texts)
 
             assertEquals(20, firstCount)
-            assertEquals(firstCount, AppSettings.novelGlossaries.getValue(bookUrl).size)
+            assertEquals(firstCount, rules(bookUrl).size)
         } finally {
-            if (original == null) AppSettings.novelGlossaries.remove(bookUrl)
-            else AppSettings.novelGlossaries[bookUrl] = original
+            AppSettings.novelRegexRules.remove(bookUrl)
         }
     }
 }

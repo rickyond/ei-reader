@@ -1881,10 +1881,10 @@
     <string name="glossary_source">Source term</string>
     <string name="glossary_target">Translation</string>
     <string name="glossary_note">Note (optional)</string>
-    <string name="glossary_auto_enable_title">Auto-activate detected terms</string>
+    <string name="glossary_auto_enable_title">Detect terms automatically</string>
     <string name="glossary_master_off_title">Glossary is off</string>
     <string name="glossary_master_off_hint">Terms below are kept but ignored. Turn the glossary on in Settings → Reading → Glossary.</string>
-    <string name="glossary_auto_enable_summary">Newly detected terms are added to the glossary and used immediately. Turn off to review them first.</string>
+    <string name="glossary_auto_enable_summary">Detected terms are added to Term replacement as inactive rules. Fill in a replacement to apply one.</string>
     <string name="st_edit">Edit</string>
     <string name="glossary_manage">Manage terms</string>
     <string name="glossary_terms_count_fmt">%1$d terms</string>

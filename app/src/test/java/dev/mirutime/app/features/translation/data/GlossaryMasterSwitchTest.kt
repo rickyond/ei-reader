@@ -21,6 +21,7 @@ class GlossaryMasterSwitchTest {
 
             harvestTerms(bookUrl, "en", listOf("the Sword Saint met the Sword Saint"))
             assertTrue(bookUrl !in AppSettings.novelGlossaries)
+            assertTrue(AppSettings.novelRegexRules[bookUrl].isNullOrEmpty())
 
             // Back on: the same book behaves exactly as before the switch.
             AppSettings.glossaryEnabled = true

@@ -1861,10 +1861,10 @@
     <string name="glossary_source">Istilah asli</string>
     <string name="glossary_target">Terjemahan</string>
     <string name="glossary_note">Catatan (opsional)</string>
-    <string name="glossary_auto_enable_title">Aktifkan istilah terdeteksi otomatis</string>
+    <string name="glossary_auto_enable_title">Deteksi istilah otomatis</string>
     <string name="glossary_master_off_title">Glossary mati</string>
     <string name="glossary_master_off_hint">Istilah di bawah tetap disimpan tapi tidak dipakai. Aktifkan glossary di Pengaturan → Membaca → Glossary.</string>
-    <string name="glossary_auto_enable_summary">Istilah baru yang ditemukan saat menerjemahkan langsung dipakai. Matikan untuk meninjau dulu.</string>
+    <string name="glossary_auto_enable_summary">Istilah yang terdeteksi masuk ke Term replacement sebagai rule nonaktif. Isi penggantinya untuk memakai.</string>
     <string name="st_edit">Edit</string>
     <string name="glossary_manage">Kelola istilah</string>
     <string name="glossary_terms_count_fmt">%1$d istilah</string>

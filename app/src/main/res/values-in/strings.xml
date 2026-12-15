@@ -1869,5 +1869,14 @@
     <string name="glossary_auto_enable_summary">Istilah yang terdeteksi masuk ke Term replacement sebagai rule nonaktif. Isi penggantinya untuk memakai.</string>
     <string name="st_edit">Edit</string>
     <string name="glossary_manage">Kelola istilah</string>
+    <string name="glossary_more">Aksi lain</string>
+    <string name="glossary_book_switch">Pakai glosarium untuk buku ini</string>
+    <string name="glossary_book_switch_desc">Kalau mati, istilah di bawah tetap disimpan tapi tidak dipakai saat menerjemahkan buku ini. Buku lain tidak terpengaruh.</string>
+    <string name="glossary_export">Ekspor glosarium</string>
+    <string name="glossary_import">Impor glosarium</string>
+    <string name="glossary_exported">Glosarium diekspor</string>
+    <string name="glossary_export_failed">Gagal mengekspor glosarium</string>
+    <string name="glossary_imported_fmt">%1$d istilah diimpor; %2$d dilewati</string>
+    <string name="glossary_import_failed">Gagal mengimpor glosarium</string>
     <string name="glossary_terms_count_fmt">%1$d istilah</string>
 </resources>

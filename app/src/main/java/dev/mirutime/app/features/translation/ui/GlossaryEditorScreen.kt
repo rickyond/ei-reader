@@ -1,5 +1,8 @@
 package dev.mirutime.app.features.translation.ui
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,8 +23,11 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -40,9 +46,12 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -50,9 +59,17 @@ import dev.mirutime.app.R
 import dev.mirutime.app.features.settings.data.AppSettings
 import dev.mirutime.app.features.settings.data.GlossaryTerm
 import dev.mirutime.app.features.translation.data.ensureDefaultGlossary
+import dev.mirutime.app.features.translation.data.exportGlossary
 import dev.mirutime.app.features.translation.data.glossaryStorageKey
+import dev.mirutime.app.features.translation.data.importGlossary
+import dev.mirutime.app.features.translation.data.isBookGlossaryEnabled
 import dev.mirutime.app.features.translation.data.normalizeHarvestedGlossary
+import dev.mirutime.app.features.translation.data.setBookGlossaryEnabled
 import dev.mirutime.app.features.translation.data.updateBookGlossary
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,6 +90,74 @@ fun GlossaryEditorScreen(
     var showAddDialog by remember { mutableStateOf(false) }
     var editingTerm by remember { mutableStateOf<GlossaryTerm?>(null) }
     var deletingTerm by remember { mutableStateOf<GlossaryTerm?>(null) }
+    var menuOpen by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val coroutines = rememberCoroutineScope()
+
+    fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        // Read the store, not this composition: the list may not be persisted yet.
+        val exportTerms = AppSettings.novelGlossaries[storageKey].orEmpty()
+        coroutines.launch {
+            val ok = withContext(Dispatchers.IO) {
+                try {
+                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                        out.write(exportGlossary(exportTerms).toByteArray())
+                    } ?: error("No output stream")
+                    true
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    false
+                }
+            }
+            toast(
+                resources.getString(
+                    if (ok) R.string.glossary_exported else R.string.glossary_export_failed,
+                ),
+            )
+        }
+    }
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val existingSources = AppSettings.novelGlossaries[storageKey]
+            .orEmpty()
+            .mapTo(HashSet()) { it.source.trim().lowercase() }
+        coroutines.launch {
+            val imported = withContext(Dispatchers.IO) {
+                try {
+                    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        ?: error("No input stream")
+                    importGlossary(bytes.toString(Charsets.UTF_8), existingSources)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    Result.failure(error)
+                }
+            }
+            imported.fold(
+                onSuccess = { result ->
+                    // Additive merge; existing terms win, so importing twice is safe.
+                    updateBookGlossary(bookUrl, sourceLanguage) { it + result.added }
+                    toast(
+                        resources.getString(
+                            R.string.glossary_imported_fmt,
+                            result.added.size,
+                            result.duplicates + result.invalid,
+                        ),
+                    )
+                },
+                onFailure = { toast(resources.getString(R.string.glossary_import_failed)) },
+            )
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -92,6 +177,33 @@ fun GlossaryEditorScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.Default.ArrowBack, contentDescription = null)
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { menuOpen = true }) {
+                        Icon(
+                            Icons.Default.MoreVert,
+                            contentDescription = stringResource(R.string.glossary_more),
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = menuOpen,
+                        onDismissRequest = { menuOpen = false },
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.glossary_export)) },
+                            onClick = {
+                                menuOpen = false
+                                exportLauncher.launch("glossary.json")
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.glossary_import)) },
+                            onClick = {
+                                menuOpen = false
+                                importLauncher.launch(arrayOf("application/json", "text/plain"))
+                            },
+                        )
                     }
                 },
             )
@@ -120,6 +232,27 @@ fun GlossaryEditorScreen(
                     },
                 )
             }
+            val bookEnabled = isBookGlossaryEnabled(bookUrl)
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.glossary_book_switch)) },
+                supportingContent = {
+                    Text(
+                        text = stringResource(R.string.glossary_book_switch_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                },
+                trailingContent = {
+                    Switch(
+                        checked = bookEnabled,
+                        onCheckedChange = { on ->
+                            setBookGlossaryEnabled(bookUrl, on)
+                            // Enabling seeds the defaults again if this book never
+                            // had its own list; stored terms come back untouched.
+                            if (on) ensureDefaultGlossary(bookUrl, sourceLanguage)
+                        },
+                    )
+                },
+            )
             ListItem(
                 headlineContent = { Text(stringResource(R.string.glossary_auto_enable_title)) },
                 supportingContent = {

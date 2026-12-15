@@ -35,13 +35,34 @@ fun glossaryStorageKey(bookUrl: String): String {
 fun effectiveBookGlossary(bookUrl: String, sourceLanguage: String?): List<GlossaryTerm> {
     // Master switch off: no term reaches the prompt, the panel count reads 0.
     if (!AppSettings.glossaryEnabled) return emptyList()
+    // Per-book switch off: the same, but only for this book.
+    if (!isBookGlossaryEnabled(bookUrl)) return emptyList()
     val key = glossaryStorageKey(bookUrl)
     return AppSettings.novelGlossaries[key] ?: defaultGlossaryForSource(sourceLanguage)
+}
+
+/** The per-book switch; the master switch is checked separately by callers. */
+fun isBookGlossaryEnabled(bookUrl: String): Boolean {
+    val off = AppSettings.glossaryOffBooks
+    return bookUrl !in off && glossaryStorageKey(bookUrl) !in off
+}
+
+/** Turning it back on restores the stored terms; nothing is deleted either way. */
+fun setBookGlossaryEnabled(bookUrl: String, enabled: Boolean) {
+    synchronized(AppSettings) {
+        val key = glossaryStorageKey(bookUrl)
+        if (enabled) {
+            AppSettings.glossaryOffBooks.removeAll { it == key || it == bookUrl }
+        } else if (key !in AppSettings.glossaryOffBooks) {
+            AppSettings.glossaryOffBooks.add(key)
+        }
+    }
 }
 
 /** Seed only when this English-source book has no glossary; user edits are never replaced. */
 fun ensureDefaultGlossary(bookUrl: String, sourceLanguage: String?) {
     if (!AppSettings.glossaryEnabled) return
+    if (!isBookGlossaryEnabled(bookUrl)) return
     val defaults = defaultGlossaryForSource(sourceLanguage)
     if (defaults.isEmpty()) return
     synchronized(AppSettings) {

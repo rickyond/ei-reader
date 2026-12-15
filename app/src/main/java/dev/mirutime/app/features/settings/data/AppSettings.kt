@@ -256,6 +256,8 @@ object AppSettings {
     // --- Glossary per-buku (TERM CONSISTENCY) ---
     // Starts empty: per-book source→target glossary terms, enforced in prompt.
     val novelGlossaries = mutableStateMapOf<String, List<GlossaryTerm>>()
+    // Books whose glossary is switched off: terms stay, prompt/harvest skip them.
+    val glossaryOffBooks = mutableStateListOf<String>()
     // Auto-activate safe harvested glossary candidates by default; users can switch to review mode.
     var autoEnableGlossaryTerms by mutableStateOf(true)
     // Master switch for the whole glossary path (injection, harvest, auto-activate).
@@ -504,6 +506,7 @@ object AppSettings {
         pluginTranslation = pluginTranslation.toMap(),
         novelTranslation = novelTranslation.toMap(),
         novelGlossaries = novelGlossaries.mapValues { (_, terms) -> terms.toList() },
+        glossaryOffBooks = glossaryOffBooks.toList(),
         autoEnableGlossaryTerms = autoEnableGlossaryTerms,
         glossaryEnabled = glossaryEnabled,
         translationFavorites = translationFavorites.toList(),
@@ -620,6 +623,8 @@ object AppSettings {
         novelTranslation.putAll(settings.novelTranslation)
         novelGlossaries.clear()
         novelGlossaries.putAll(migrateLegacyAutoGlossaries(settings.novelGlossaries))
+        glossaryOffBooks.clear()
+        glossaryOffBooks.addAll(settings.glossaryOffBooks)
         autoEnableGlossaryTerms = settings.autoEnableGlossaryTerms
         glossaryEnabled = settings.glossaryEnabled
         translationFavorites.clear()

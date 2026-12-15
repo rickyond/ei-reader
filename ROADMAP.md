@@ -7,7 +7,7 @@ Catatan terbuka. Urut prioritas; centang saat selesai.
 - [ ] **Build release bertanda tangan.** `.github/workflows/release.yml` sudah membangun `assemblePlainRelease` + R8 saat tag `v*` di-push, tapi butuh secret `SIGNING_KEY`/`KEY_STORE_PASSWORD`/`ALIAS`/`KEY_PASSWORD` yang belum diisi. Yang dirilis manual masih `plainDebug`. Perlu: buat keystore, isi secret, dan jalur rilis lewat workflow (bukan `gh release create` APK debug).
 - [ ] **Flavor `manga` belum pernah dibangun/dirilis.** `app/src/manga/`, `MangaModels/*.onnx` (~247 MB). Kode OCR/terjemahan manga sudah ada.
 - [ ] **README masih "tahap rebranding"** (`README.md:12`); belum ada CHANGELOG di repo.
-- [ ] **Glossary belum bisa export/import terpisah**, translation memory belum punya layar kelola (hanya ikut backup settings).
+- [ ] **Translation memory belum punya layar kelola** (hanya ikut backup settings).
 - [ ] **Nol verifikasi runtime di device.** Tidak ada device/emulator: TTS, OPDS, backup/restore, manga belum diuji fork ini.
 - [ ] **Sinkronisasi upstream** (HnDK0/MiruTime) belum punya prosedur merge/triage.
 
@@ -26,3 +26,5 @@ Catatan terbuka. Urut prioritas; centang saat selesai.
 - [x] Quality gate hasil terjemahan: blok yang masih beraksara sumber (mayoritas) menggagalkan chapter dengan alasan jelas, bukan menyimpan teks sumber sebagai terjemahan. Sisa minoritas dicatat di log (`quality=passed/total`).
 - [x] Failover antar profil OpenAI-compatible: endpoint aktif dulu, lalu profil tersimpan lain; auth/quota/rate-limit/network pindah ke profil berikutnya, error konten berhenti langsung.
 - [x] Backup bisa tanpa API key: switch "Sertakan kunci API" di Settings → Backup + `PersistedSettings.withoutApiKeys()` (field legacy dan `compatibleProfiles[].keys`) benar-benar mengosongkan kredensial di zip.
+- [x] Export/import glossary per buku (JSON, additive, dedupe case-insensitive) lewat menu di layar glossary.
+- [x] Switch glossary per buku: matikan pemakaian term untuk satu buku tanpa menghapusnya; flag tersimpan di settings dan ikut backup.

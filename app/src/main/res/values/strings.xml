@@ -1889,5 +1889,14 @@
     <string name="glossary_auto_enable_summary">Detected terms are added to Term replacement as inactive rules. Fill in a replacement to apply one.</string>
     <string name="st_edit">Edit</string>
     <string name="glossary_manage">Manage terms</string>
+    <string name="glossary_more">More actions</string>
+    <string name="glossary_book_switch">Use glossary for this book</string>
+    <string name="glossary_book_switch_desc">Off keeps the terms below but stops using them in this book\'s translation. Other books are unaffected.</string>
+    <string name="glossary_export">Export glossary</string>
+    <string name="glossary_import">Import glossary</string>
+    <string name="glossary_exported">Glossary exported</string>
+    <string name="glossary_export_failed">Could not export the glossary</string>
+    <string name="glossary_imported_fmt">Imported %1$d terms; skipped %2$d</string>
+    <string name="glossary_import_failed">Could not import the glossary</string>
     <string name="glossary_terms_count_fmt">%1$d terms</string>
 </resources>

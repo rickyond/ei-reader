@@ -77,6 +77,16 @@ class DownloadTranslationRunner(
         var waiting = 0
         val rows = ArrayList(pending)
         for ((position, row) in rows.withIndex()) {
+            // The snapshot is stale when the reader finished this chapter while
+            // we ran: a COMPLETE row must never be downgraded or lose its blocks.
+            val finished = store.latest(
+                chapterId = row.chapterId,
+                source = row.source,
+                target = row.target,
+                provider = row.provider,
+                promptHash = row.promptHash,
+                pipelineVersion = row.pipelineVersion,
+            )?.status.equals(DownloadTranslationQueue.STATUS_COMPLETE, true)
             val sameConfig = row.source == source &&
                 row.target == target &&
                 row.provider == provider &&
@@ -85,7 +95,7 @@ class DownloadTranslationRunner(
             if (!sameConfig) {
                 // Settings changed without a new enqueue; the old intent can
                 // never become a valid cache key.
-                mark(row, DownloadTranslationQueue.STATUS_CANCELLED)
+                if (!finished) mark(row, DownloadTranslationQueue.STATUS_CANCELLED)
                 continue
             }
             if (store.book(bookId) == null) {
@@ -157,7 +167,7 @@ class DownloadTranslationRunner(
                 cached++
                 continue
             }
-            if (exact == null || exact.translationId == row.translationId) {
+            if ((exact == null || exact.translationId == row.translationId) && !finished) {
                 mark(row, DownloadTranslationQueue.STATUS_PENDING, sourceHash = actualHash)
             }
             when (
@@ -189,7 +199,7 @@ class DownloadTranslationRunner(
                     } catch (e: Exception) {
                         MiruLog.e("translation", "download-translation save failed", e)
                         try {
-                            cache.markFailed(request)
+                            if (!finished) cache.markFailed(request)
                         } catch (ce: CancellationException) {
                             throw ce
                         } catch (_: Exception) {
@@ -208,7 +218,7 @@ class DownloadTranslationRunner(
                     if (outcome.error.isRetryable() && attempt < MAX_ATTEMPTS) {
                         retryable++
                     } else {
-                        cache.markFailed(request)
+                        if (!finished) cache.markFailed(request)
                         if (exact != null && exact.translationId != row.translationId) {
                             store.delete(row.translationId)
                         }
@@ -216,7 +226,7 @@ class DownloadTranslationRunner(
                     }
                 }
                 null -> {
-                    cache.markFailed(request)
+                    if (!finished) cache.markFailed(request)
                     if (exact != null && exact.translationId != row.translationId) {
                         store.delete(row.translationId)
                     }

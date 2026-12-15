@@ -5,7 +5,10 @@ import dev.mirutime.core.api.PluginError
 import dev.mirutime.app.features.translation.domain.ChapterTranslationResult
 import dev.mirutime.data.library.ChapterBodyEntity
 import dev.mirutime.data.library.LibraryRepository
+import dev.mirutime.data.library.TranslationBlockEntity
 import dev.mirutime.data.library.libraryBookKey
+import dev.mirutime.translator.ProviderId
+import dev.mirutime.translator.TranslationError
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -197,6 +200,39 @@ class DownloadTranslationRunnerTest {
         assertEquals(DownloadTranslationQueue.STATUS_COMPLETE, row.status)
         assertTrue(store.blocks.getValue(row.translationId).isNotEmpty())
     }
+
+    @Test
+    fun `a chapter the reader already finished is never downgraded by a stale snapshot`() =
+        runTest {
+            val (store, files, engine) = setup()
+            val queued = store.addRow(1L, DownloadTranslationQueue.STATUS_PENDING)
+            addDownloadedBody(store, files, 1L)
+            // The pass starts while the row still looks pending...
+            store.queueSnapshot = store.queueRows(1L)
+            // ...then the reader finishes that chapter from another parse.
+            store.rows[store.rows.indexOf(queued)] = queued.copy(
+                status = DownloadTranslationQueue.STATUS_COMPLETE,
+                sourceHash = "reader-parse",
+            )
+            store.blocks[queued.translationId] = mutableListOf(
+                TranslationBlockEntity(
+                    translationId = queued.translationId,
+                    blockIndex = 1,
+                    sourceTextHash = "hash",
+                    translatedText = "Halo",
+                ),
+            )
+            engine.outcome = {
+                Outcome.Err(TranslationError.InvalidRequest(ProviderId.GEMINI, "bad request"))
+            }
+
+            val outcome = runner(store, files, engine).first.run(1, 1)
+
+            assertEquals(1, outcome.failed)
+            val row = store.rows.single()
+            assertEquals(DownloadTranslationQueue.STATUS_COMPLETE, row.status)
+            assertEquals("Halo", store.blocks.getValue(row.translationId).single().translatedText)
+        }
 
     @Test
     fun `book deleted during translation is not saved`() = runTest {

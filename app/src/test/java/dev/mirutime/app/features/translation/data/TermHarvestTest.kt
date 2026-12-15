@@ -51,9 +51,9 @@ class TermHarvestTest {
             assertTrue(skillCandidate.enabled)
             assertEquals("auto active", skillCandidate.note)
             val cjkCandidate = terms.first { it.source == "九天雷体" }
-            assertEquals("", cjkCandidate.target)
-            assertTrue(cjkCandidate.note.contains("English equivalent"))
-            assertFalse(cjkCandidate.enabled)
+            assertEquals("九天雷体", cjkCandidate.target)
+            assertEquals("auto active", cjkCandidate.note)
+            assertTrue(cjkCandidate.enabled)
             assertTrue(terms.none { it.source == "Director Kim" })
             assertTrue(terms.none { it.source == "The Old" })
             assertTrue(terms.none {
@@ -94,7 +94,7 @@ class TermHarvestTest {
     }
 
     @Test
-    fun nonEnglishSourceIsNeverAutoActivated() {
+    fun anySourceLanguageCanAutoActivateItsHarvestedNames() {
         val bookUrl = "https://test.invalid/harvest-spanish-source"
         val original = AppSettings.novelGlossaries[bookUrl]
         AppSettings.novelGlossaries[bookUrl] = emptyList()
@@ -103,8 +103,10 @@ class TermHarvestTest {
 
             val term = AppSettings.novelGlossaries.getValue(bookUrl)
                 .first { it.source == "Casa Roja" }
-            assertFalse(term.enabled)
-            assertEquals("auto candidate; review before enabling", term.note)
+            // A preserved spelling works for every source, not only English.
+            assertEquals("Casa Roja", term.target)
+            assertEquals("auto active", term.note)
+            assertTrue(term.enabled)
         } finally {
             if (original == null) AppSettings.novelGlossaries.remove(bookUrl)
             else AppSettings.novelGlossaries[bookUrl] = original

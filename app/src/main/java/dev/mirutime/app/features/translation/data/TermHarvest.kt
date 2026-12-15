@@ -61,9 +61,8 @@ fun harvestTerms(
         .map { it.key }
 
     if (candidates.isEmpty()) return
-    // Auto-activation forces target == source, which only makes sense when the
-    // source already uses the reader-facing Latin spelling (English books).
-    val englishSource = sourceLanguage?.substringBefore('-')?.equals("en", ignoreCase = true) == true
+    // A preserved spelling is language-agnostic: "Casa Roja" or 《九天雷体》 stay
+    // as written just like "Sword Saint" does, so every source can auto-activate.
     updateBookGlossary(bookUrl, sourceLanguage) { existing ->
         val known = existing.mapTo(HashSet()) { it.source.trim().lowercase() }
         val remainingCapacity = (MAX_AUTO_TERMS_PER_BOOK - existing.size).coerceAtLeast(0)
@@ -71,16 +70,14 @@ fun harvestTerms(
             .filter { it.lowercase() !in known }
             .take(remainingCapacity)
             .map { term ->
-                val needsEnglishTarget = term in quotedTerms
-                val autoActivate =
-                    AppSettings.autoEnableGlossaryTerms && englishSource && !needsEnglishTarget
+                val autoActivate = AppSettings.autoEnableGlossaryTerms
                 GlossaryTerm(
                     source = term,
-                    target = if (needsEnglishTarget) "" else term,
-                    note = when {
-                        needsEnglishTarget -> "auto candidate; set English equivalent"
-                        autoActivate -> "auto active"
-                        else -> "auto candidate; review before enabling"
+                    target = term,
+                    note = if (autoActivate) {
+                        "auto active"
+                    } else {
+                        "auto candidate; review before enabling"
                     },
                     enabled = autoActivate,
                 )

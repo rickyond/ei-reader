@@ -14,6 +14,7 @@ import dev.mirutime.translator.PromptSpec
 import dev.mirutime.translator.ProviderId
 import dev.mirutime.translator.TranslationRevision
 import dev.mirutime.translator.TranslationUnit
+import dev.mirutime.translator.internal.defaultTranslationPromptTemplate
 
 /** One resolved translation mode + the prompt the reader/book page uses. */
 data class ChapterTranslationConfig(
@@ -60,13 +61,42 @@ object ChapterTranslationPlanner {
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
+    /** Starts the book-glossary section appended by [composePrompt]. */
+    const val GLOSSARY_MARKER = "\n\n--- EI READER BOOK GLOSSARY ---"
+
+    /** Assembled literary prompt version; bump to re-translate every chapter. */
+    const val PROMPT_VERSION = "ei-reader-literary-v5"
+
+    /**
+     * Cache identity of a prompt: the glossary section is content, not identity.
+     * Auto-harvest grows the glossary after every translated chapter, so hashing
+     * it invalidated the whole book's rows each time and finished text fell back
+     * to the source while the chapter was re-translated.
+     */
+    fun promptIdentity(prompt: PromptSpec?): String {
+        val body = prompt?.text.orEmpty().substringBefore(GLOSSARY_MARKER)
+        // A blank body is rendered as the built-in template, so enabling the
+        // first glossary term must not change which rows a chapter owns.
+        val normalized = body.ifBlank { defaultTranslationPromptTemplate() }
+        val version = prompt?.version.orEmpty().ifBlank { PROMPT_VERSION }
+        return normalized + "\u0000" + version
+    }
+
+    /**
+     * Identity of the actual prompt text, glossary included. The block memory
+     * must follow glossary edits: a hit made before a term was added would
+     * otherwise be served, and persisted, against the new glossary.
+     */
+    fun promptContentHash(prompt: PromptSpec?): String =
+        sha256(prompt?.text.orEmpty() + "\u0000" + prompt?.version.orEmpty())
+
     /** Same identity RoomTranslationCache stores; one place, no drift. */
-    fun promptHash(prompt: PromptSpec?): String {
-        val text = prompt?.text.orEmpty() + "\u0000" + prompt?.version.orEmpty()
-        return java.security.MessageDigest.getInstance("SHA-256")
+    fun promptHash(prompt: PromptSpec?): String = sha256(promptIdentity(prompt))
+
+    private fun sha256(text: String): String =
+        java.security.MessageDigest.getInstance("SHA-256")
             .digest(text.encodeToByteArray())
             .joinToString("") { "%02x".format(it) }
-    }
 
     /** The active book config, or null when the pair/provider is not usable. */
     fun config(bookUrl: String, mode: TranslationMode?): ChapterTranslationConfig? {

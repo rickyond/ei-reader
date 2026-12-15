@@ -144,10 +144,14 @@ class TranslationController(
                 return true
             }
 
+            // A retry of the same identity keeps the text that is already on
+            // screen: publishing an empty Loading blanked a chapter that merely
+            // failed once, which read as "the translation was lost".
+            val keep = current?.takeIf { it.configKey == key }?.translations.orEmpty()
             _state.update {
                 it + (request.chapterUrl to ChapterTranslation(
                     status = ChapterTranslationStatus.Loading,
-                    translations = emptyMap(),
+                    translations = keep,
                     configKey = key,
                     bookUrl = request.bookUrl,
                 ))
@@ -669,7 +673,7 @@ class TranslationController(
 
     private fun lookupTranslationMemory(request: TranslationRequest): Map<Int, String> {
         val source = request.source?.value ?: return emptyMap()
-        val promptHash = ChapterTranslationPlanner.promptHash(request.prompt)
+        val promptHash = ChapterTranslationPlanner.promptContentHash(request.prompt)
         val hits = request.units.mapNotNull { unit ->
             val id = unit.id.toIntOrNull() ?: return@mapNotNull null
             val key = translationMemoryKey(
@@ -688,7 +692,7 @@ class TranslationController(
 
     private fun rememberTranslationMemory(request: TranslationRequest, translations: Map<Int, String>) {
         val source = request.source?.value ?: return
-        val promptHash = ChapterTranslationPlanner.promptHash(request.prompt)
+        val promptHash = ChapterTranslationPlanner.promptContentHash(request.prompt)
         request.units.forEach { unit ->
             val id = unit.id.toIntOrNull() ?: return@forEach
             val translated = translations[id] ?: return@forEach
@@ -742,9 +746,9 @@ internal fun translationConfigKey(request: TranslationRequest): String = buildSt
     append('|')
     append(request.target.value)
     append('|')
-    append(request.prompt?.text)
-    append('|')
-    append(request.prompt?.version)
+    // The glossary is prompt content, not identity: auto-harvest grows it after
+    // every chapter, and keying on it dropped finished text back to the source.
+    append(ChapterTranslationPlanner.promptIdentity(request.prompt))
     append('|')
     append(request.revision.sourceHash)
     append('|')
@@ -764,7 +768,7 @@ internal fun composePrompt(
 ): PromptSpec? {
     val activeGlossary = glossary.filter { it.enabled && it.source.isNotBlank() && it.target.isNotBlank() }
     val glossarySection = if (activeGlossary.isNotEmpty()) {
-        "\n\n--- EI READER BOOK GLOSSARY ---\n" +
+        ChapterTranslationPlanner.GLOSSARY_MARKER + "\n" +
             "GLOSSARY (mandatory; match source terms case-insensitively and preserve each target spelling exactly):\n" +
             activeGlossary.joinToString("\n") { "\"${it.source}\" → \"${it.target}\"" }
     } else ""
@@ -782,8 +786,11 @@ internal fun composePrompt(
     val isIndonesianTarget =
         targetLanguage?.substringBefore('-')?.equals("id", ignoreCase = true) == true
     return when {
-        completeText.isNotBlank() -> PromptSpec(text = completeText, version = "ei-reader-literary-v5")
-        isIndonesianTarget -> PromptSpec(text = "", version = "ei-reader-literary-v5")
+        completeText.isNotBlank() -> PromptSpec(
+            text = completeText,
+            version = ChapterTranslationPlanner.PROMPT_VERSION,
+        )
+        isIndonesianTarget -> PromptSpec(text = "", version = ChapterTranslationPlanner.PROMPT_VERSION)
         else -> null
     }
 }

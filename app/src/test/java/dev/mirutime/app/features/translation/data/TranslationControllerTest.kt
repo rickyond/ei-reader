@@ -498,6 +498,37 @@ class TranslationControllerTest {
     }
 
     @Test
+    fun `a retry of a failed chapter keeps its restored text while loading`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        var attempts = 0
+        val engine = FakeEngine { request ->
+            if (attempts++ == 0) {
+                Outcome.Err(PluginError.Network("offline"))
+            } else {
+                gate.await()
+                ok(request, "fresh")
+            }
+        }
+        val cache = FallbackCache(exact = null, latest = mapOf(1 to "old"))
+        val controller = TranslationController(engine, this, cache)
+
+        controller.submit(request())
+        advanceUntilIdle()
+        assertEquals(ChapterTranslationStatus.Failed, controller.state.value[CHAPTER_URL]?.status)
+
+        controller.submit(request())
+        runCurrent()
+
+        val during = controller.state.value[CHAPTER_URL]
+        assertEquals(ChapterTranslationStatus.Loading, during?.status)
+        assertEquals(mapOf(1 to "old"), during?.translations)
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(mapOf(1 to "fresh"), controller.state.value[CHAPTER_URL]?.translations)
+    }
+
+    @Test
     fun `a non-forced failure does not publish the text of another prompt`() = runTest {
         val engine = FakeEngine { Outcome.Err(PluginError.Network("offline")) }
         val cache = PromptSwitchCache()

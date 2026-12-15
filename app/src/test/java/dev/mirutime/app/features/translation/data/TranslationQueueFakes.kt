@@ -68,6 +68,8 @@ internal class FakeTranslationQueueStore(
     val downloadStates = HashMap<Long, String>()
     val rows = mutableListOf<ChapterTranslationEntity>()
     val blocks = HashMap<Long, MutableList<TranslationBlockEntity>>()
+    // A running pass holds its own snapshot: real Room state can move on.
+    var queueSnapshot: List<ChapterTranslationQueueRow>? = null
     private var nextId = 1L
 
     fun addRow(
@@ -109,7 +111,7 @@ internal class FakeTranslationQueueStore(
     override suspend fun downloadState(chapterId: Long): String? = downloadStates[chapterId]
 
     override suspend fun queueRows(bookId: Long): List<ChapterTranslationQueueRow> =
-        rows.asSequence()
+        queueSnapshot ?: rows.asSequence()
             .mapNotNull { row ->
                 val chapter = chapterRows.firstOrNull { it.chapterId == row.chapterId }
                     ?: return@mapNotNull null

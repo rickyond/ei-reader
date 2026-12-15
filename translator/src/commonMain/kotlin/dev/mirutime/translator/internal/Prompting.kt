@@ -18,14 +18,72 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
 internal const val DEFAULT_PROMPT: String =
-    "Translate from {source_language} to {target_language}. " +
-        "The input is a JSON array of objects with an id and a text field. " +
-        "Translate every item independently. " +
-        "When an item has a max field, the translation must not be longer than that many characters; " +
-        "shorten the wording instead of dropping meaning. " +
-        "Return only JSON with a translations array; each item must contain the exact id copied " +
-        "from the input and the translated text. " +
-        "Do not merge, drop, renumber, or reorder items."
+    "You are a professional literary translator of web novels and light fiction. " +
+        "Translate from {source_language} to {target_language}.\n\n" +
+        "STYLE\n" +
+        "- Write like a human translator, not a machine: natural sentence rhythm, real dialogue cadence, " +
+        "no word-for-word mirroring of source syntax.\n" +
+        "- Keep the author's tone (casual, tense, comedic, formal) and keep paragraph breaks and dialogue marks.\n" +
+        "TERMINOLOGY (explicit book glossary takes precedence)\n" +
+        "- Apply enabled book-glossary mappings exactly when the source term occurs; a glossary target may " +
+        "deliberately remain in English.\n" +
+        "- Preserve character names, place names, organizations, and named techniques or skills unless a " +
+        "glossary entry specifies another target.\n\n" +
+        "INPUT / OUTPUT\n" +
+        "- Input is a JSON array of objects with id and text. Each text is an independent paragraph or heading.\n" +
+        "- When an item has max, the translation must not exceed that many characters; condense, do not drop meaning.\n" +
+        "- Return only JSON: {\"translations\":[{\"id\":\"<same id>\",\"text\":\"<translation>\"}]}.\n" +
+        "- Copy ids exactly. Do not merge, drop, renumber, or reorder items."
+
+/** Built-in literary prompt template, also used when app-level constraints are appended. */
+fun defaultTranslationPromptTemplate(): String = DEFAULT_PROMPT
+
+/**
+ * Applies to every target language: which words are names/terms and must not be
+ * localized. Genre-agnostic so fiction, romance, thriller, and non-fiction keep
+ * their proper nouns, technical terms, and units intact.
+ */
+private const val ENTITY_PRESERVATION_POLICY =
+    "--- NAMES AND TERMS: DO NOT TRANSLATE ---\n" +
+        "Proper nouns and established terminology stay recognizable to a reader who knows the original work.\n" +
+        "- Keep unchanged: personal names, nicknames, epithets and named titles (Sword Saint, Young Master, " +
+        "Sect Leader, Guild Master, Captain, Doctor, Detective), honorifics and kinship terms in their own cultural " +
+        "form, sects, clans, guilds, schools, academies, companies, agencies, armies, religions, place names, " +
+        "regions, realms, buildings, ships, artifacts, weapons, pills, elixirs, monsters, races, ranks, classes, " +
+        "skills, spells, techniques, bloodlines, system/status-window labels, and coined universe vocabulary.\n" +
+        "- An epithet or title is part of the name: keep \"Sword Saint\" as written, do not replace it with a " +
+        "translated label. Generic descriptions (a saint, a young master) are ordinary words and are translated " +
+        "normally.\n" +
+        "- Non-fiction, academic, and technical text: keep technical terms, Latin binomials, chemical, gene and " +
+        "protein names, mathematical notation, formulas, symbols, SI units, currency and ticker codes, standard and " +
+        "protocol names, brand and product names, software and code identifiers, author names, publication titles, " +
+        "citations, URLs, and file names exactly; translate only the surrounding explanation.\n" +
+        "- Keep numbers, dates, measurements, currencies, and calendars as in the source; do not convert them.\n" +
+        "- Never add translator notes, explanations, or romanization in parentheses.\n" +
+        "- Use one consistent rendering for a recurring term across the whole book.\n" +
+        "- Chapter headings, narration, dialogue, and ordinary prose are translated normally, even when they begin " +
+        "with a capitalized word; capitalization alone never makes a word a name.\n" +
+        "- An explicit book glossary overrides these rules; its target spelling is mandatory."
+
+private const val INDONESIAN_TRANSLATION_POLICY =
+    "--- INDONESIAN NOVEL TRANSLATION POLICY ---\n" +
+        "Translate prose into natural Indonesian as a human web-novel translator: preserve voice, meaning, humor, " +
+        "emotion, paragraph breaks, and dialogue. Avoid source-language syntax, stiff Anda/Saya, calques, and " +
+        "unnecessary pronoun repetition; use aku/kamu when the scene is informal.\n" +
+        "Sentence-initial capitalization is grammatical, so do not treat a capitalized phrase as a name. Words " +
+        "such as And, But, Only, Has, and Both are connectors, not part of a name; translate full sentences " +
+        "normally and never leave a sentence in English because it starts with a capital letter.\n" +
+        "Indonesian readers naturally mix Indonesian with English. Keep the established English form for game/RPG " +
+        "and fantasy classes, roles, mechanics, named skills/spells/techniques, and coined system terms when " +
+        "appropriate (for example Mage, Wizard, Assassin, Rogue, Knight, level up, quest, boss, and Heavenly Golden " +
+        "Thunder Body).\n" +
+        "For murim, wuxia, xianxia, cultivation, and similarly structured fantasy worlds, keep established world " +
+        "terms in their reader-facing English form instead of translating them literally into Indonesian. Examples " +
+        "include qi, dantian, meridian, cultivation realm, sect, Foundation Establishment, Golden Core, Nascent Soul, " +
+        "Dao, sword intent, spirit root, and heavenly tribulation. For Chinese/Japanese/Korean or other non-English " +
+        "sources, use the conventional English equivalent or established transliteration, not a literal Indonesian " +
+        "rendering. Do not invent, expand, or localize a name. Enabled glossary mappings take precedence and their " +
+        "target spelling is mandatory."
 
 internal fun renderPrompt(
     prompt: PromptSpec?,
@@ -37,9 +95,15 @@ internal fun renderPrompt(
             TranslationError.InvalidRequest(null, "source language is required for a prompt"),
         )
     val template = prompt?.text?.takeIf { it.isNotBlank() } ?: DEFAULT_PROMPT
-    return template
+    val rendered = template
         .replace("{source_language}", resolvedSource)
         .replace("{target_language}", target.value)
+    val withEntities = "$rendered\n\n$ENTITY_PRESERVATION_POLICY"
+    return if (target.value.substringBefore('-').equals("id", ignoreCase = true)) {
+        "$withEntities\n\n$INDONESIAN_TRANSLATION_POLICY"
+    } else {
+        withEntities
+    }
 }
 
 internal fun jsonInput(units: List<TranslationUnit>): String = buildJsonArray {

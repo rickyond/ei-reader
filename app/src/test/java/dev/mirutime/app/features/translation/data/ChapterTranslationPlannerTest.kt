@@ -65,6 +65,47 @@ class ChapterTranslationPlannerTest {
     }
 
     @Test
+    fun `config reads default glossary without mutating persisted settings`() {
+        val untouchedBook = "https://site/book-without-glossary"
+        AppSettings.novelGlossaries.remove(untouchedBook)
+        try {
+            val config = ChapterTranslationPlanner.config(untouchedBook, mode(target = "id"))
+
+            assertNotNull(config?.prompt)
+            assertTrue(config!!.prompt!!.text.contains("\"mage\" → \"mage\""))
+            assertTrue(untouchedBook !in AppSettings.novelGlossaries)
+        } finally {
+            AppSettings.novelGlossaries.remove(untouchedBook)
+        }
+    }
+
+    @Test
+    fun `request construction does not mutate glossary settings`() {
+        val untouchedBook = "https://site/book-request-purity"
+        val untouchedChapter = "$untouchedBook/ch/1"
+        AppSettings.novelGlossaries.remove(untouchedBook)
+        try {
+            val request = ChapterTranslationPlanner.request(
+                bookUrl = untouchedBook,
+                chapterUrl = untouchedChapter,
+                blocks = listOf(
+                    ReaderBlock(
+                        id = BlockId(untouchedChapter, 0),
+                        kind = BlockKind.Paragraph,
+                        original = "Heavenly Golden Thunder Body appeared. Heavenly Golden Thunder Body activated.",
+                    ),
+                ),
+                config = ChapterTranslationConfig(mode = mode(), prompt = null),
+            )
+
+            assertNotNull(request)
+            assertTrue(untouchedBook !in AppSettings.novelGlossaries)
+        } finally {
+            AppSettings.novelGlossaries.remove(untouchedBook)
+        }
+    }
+
+    @Test
     fun `request keeps only heading and paragraph text`() {
         val doc = document(
             BlockKind.Heading to "  Heading  ",

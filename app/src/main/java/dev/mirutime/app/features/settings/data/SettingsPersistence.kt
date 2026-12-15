@@ -60,7 +60,7 @@ data class PersistedSettings(
     val updateWhileCharging: Boolean = true,
     val translationGlobalMode: Boolean = false,
     val globalSource: String = "en",
-    val globalTarget: String = "",
+    val globalTarget: String = "id",
     val provider: String = "GOOGLE_PA",
     val mangaTranslationMode: String = "chapter",
     val mangaTranslationAhead: Int = 5,
@@ -93,6 +93,8 @@ data class PersistedSettings(
     val novelPrompts: List<NovelPrompt> = emptyList(),
     val pluginTranslation: Map<String, PluginTranslation> = emptyMap(),
     val novelTranslation: Map<String, NovelTranslation> = emptyMap(),
+    val novelGlossaries: Map<String, List<GlossaryTerm>> = emptyMap(),
+    val autoEnableGlossaryTerms: Boolean = true,
     val translationFavorites: List<String> = emptyList(),
     val translationRecentPairs: List<TranslationPair> = emptyList(),
     val globalRegexRules: List<RegexRule> = emptyList(),
@@ -287,7 +289,9 @@ class SettingsStore(private val values: KeyValueStore) {
             translationGlobalMode = values.getBoolean(KEY_TRANSLATION_GLOBAL_MODE)
                 ?: defaults.translationGlobalMode,
             globalSource = values.getString(KEY_GLOBAL_SOURCE) ?: defaults.globalSource,
-            globalTarget = values.getString(KEY_GLOBAL_TARGET) ?: defaults.globalTarget,
+            globalTarget = values.getString(KEY_GLOBAL_TARGET)
+                ?.ifBlank { defaults.globalTarget }
+                ?: defaults.globalTarget,
             provider = values.getString(KEY_PROVIDER) ?: defaults.provider,
             mangaTranslationMode = values.getString(KEY_MANGA_MODE)
                 ?: defaults.mangaTranslationMode,
@@ -342,6 +346,11 @@ class SettingsStore(private val values: KeyValueStore) {
             novelTranslation = values.getString(KEY_NOVEL_TRANSLATION)
                 ?.let(::decodeTranslationMap)
                 ?: defaults.novelTranslation,
+            novelGlossaries = values.getString(KEY_NOVEL_GLOSSARIES)
+                ?.let(::decodeGlossaryMap)
+                ?: defaults.novelGlossaries,
+            autoEnableGlossaryTerms = values.getBoolean(KEY_GLOSSARY_AUTO_ENABLE)
+                ?: defaults.autoEnableGlossaryTerms,
             translationFavorites = values.getString(KEY_TRANSLATION_FAVORITES)
                 ?.let(::decodeStringList)
                 ?: defaults.translationFavorites,
@@ -462,6 +471,8 @@ class SettingsStore(private val values: KeyValueStore) {
                 KEY_NOVEL_PROMPTS to encodeNovelPrompts(settings.novelPrompts),
                 KEY_PLUGIN_TRANSLATION to encodeTranslationMap(settings.pluginTranslation),
                 KEY_NOVEL_TRANSLATION to encodeTranslationMap(settings.novelTranslation),
+                KEY_NOVEL_GLOSSARIES to encodeGlossaryMap(settings.novelGlossaries),
+                KEY_GLOSSARY_AUTO_ENABLE to settings.autoEnableGlossaryTerms,
                 KEY_TRANSLATION_FAVORITES to encodeStringList(settings.translationFavorites),
                 KEY_TRANSLATION_RECENT_PAIRS to encodePairs(settings.translationRecentPairs),
                 KEY_GLOBAL_REGEX_RULES to encodeRules(settings.globalRegexRules),
@@ -559,6 +570,8 @@ class SettingsStore(private val values: KeyValueStore) {
         private const val KEY_NOVEL_PROMPTS = "TRANSLATION_NOVEL_PROMPTS"
         private const val KEY_PLUGIN_TRANSLATION = "TRANSLATION_PLUGIN_MAP"
         private const val KEY_NOVEL_TRANSLATION = "TRANSLATION_BOOK_ENABLED_MAP"
+        private const val KEY_NOVEL_GLOSSARIES = "TRANSLATION_BOOK_GLOSSARIES"
+        private const val KEY_GLOSSARY_AUTO_ENABLE = "TRANSLATION_GLOSSARY_AUTO_ENABLE_TERMS"
         private const val KEY_TRANSLATION_FAVORITES = "TRANSLATION_FAVORITE_LANGUAGES"
         private const val KEY_TRANSLATION_RECENT_PAIRS = "TRANSLATION_RECENT_PAIRS"
         private const val KEY_GLOBAL_REGEX_RULES = "USER_REGEX_CLEANUP_RULES"
@@ -676,6 +689,33 @@ class SettingsStore(private val values: KeyValueStore) {
                 result[fields[0]] = translationFromFields(fields.drop(1))
             }
             return result
+        }
+
+        internal fun encodeGlossaryMap(map: Map<String, List<GlossaryTerm>>): String =
+            encodeRecords(
+                map.flatMap { (bookUrl, terms) ->
+                    if (terms.isEmpty()) listOf(listOf(bookUrl, "", "", "", ""))
+                    else terms.map { term ->
+                        listOf(bookUrl, term.source, term.target, term.note, term.enabled.toString())
+                    }
+                },
+            )
+
+        internal fun decodeGlossaryMap(raw: String): Map<String, List<GlossaryTerm>> {
+            val result = linkedMapOf<String, MutableList<GlossaryTerm>>()
+            decodeRecords(raw).forEach { fields ->
+                if (fields.size < 5 || fields[0].isBlank()) return@forEach
+                val terms = result.getOrPut(fields[0]) { mutableListOf() }
+                if (fields[1].isNotEmpty() || fields[2].isNotEmpty()) {
+                    terms += GlossaryTerm(
+                        source = fields[1],
+                        target = fields[2],
+                        note = fields[3],
+                        enabled = fields[4].toBooleanStrictOrNull() ?: true,
+                    )
+                }
+            }
+            return result.mapValues { (_, terms) -> terms.toList() }
         }
 
         internal fun encodeNovelRules(map: Map<String, List<RegexRule>>): String =

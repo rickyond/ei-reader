@@ -25,10 +25,22 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChapterBulkTranslatorTest {
+    @Before
+    fun clearTranslationMemoryBeforeTest() {
+        TranslationMemory.clearForTests()
+    }
+
+    @After
+    fun clearTranslationMemoryAfterTest() {
+        TranslationMemory.clearForTests()
+    }
+
     private val bookUrl = "https://site/book"
 
     private fun config() = ChapterTranslationConfig(

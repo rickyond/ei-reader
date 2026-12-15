@@ -71,6 +71,8 @@ fun metadataConfigFor(bookUrl: String): MetadataConfig? {
         base = AppSettings.activePrompt,
         override = novelPrompt?.prompt.orEmpty(),
         append = novelPrompt?.append == true,
+        glossary = effectiveBookGlossary(bookUrl, mode.source),
+        targetLanguage = target.value,
     )
     return MetadataConfig(
         source = source,

@@ -1853,4 +1853,22 @@
     <string name="st_tr_pair_missing_toast">Translation is on for this book, but the language pair is not set. Choose both languages in the book translator.</string>
     <string name="st_manga_engine_stopped">Manga translation engine stopped: %1$s</string>
     <string name="st_manga_engine_stage_unknown">no stage recorded</string>
+
+    <!-- Glossary per-book -->
+    <string name="glossary_title">Glossary</string>
+    <string name="glossary_add">Add term</string>
+    <string name="glossary_empty">No terms yet</string>
+    <string name="glossary_empty_hint">Tap + to add terms that should be translated consistently</string>
+    <string name="glossary_add_title">Add Term</string>
+    <string name="glossary_edit_title">Edit Term</string>
+    <string name="glossary_delete_title">Delete Term</string>
+    <string name="glossary_delete_message">This term will be removed from the glossary</string>
+    <string name="glossary_source">Source term</string>
+    <string name="glossary_target">Translation</string>
+    <string name="glossary_note">Note (optional)</string>
+    <string name="glossary_auto_enable_title">Auto-activate detected terms</string>
+    <string name="glossary_auto_enable_summary">Newly detected terms are added to the glossary and used immediately. Turn off to review them first.</string>
+    <string name="st_edit">Edit</string>
+    <string name="glossary_manage">Manage terms</string>
+    <string name="glossary_terms_count_fmt">%1$d terms</string>
 </resources>

@@ -30,7 +30,7 @@ data class ChapterTranslationConfig(
 object ChapterTranslationPlanner {
 
     /** Cache identity for persisted reader translations; bump with the parser. */
-    const val PIPELINE_VERSION = "reader-1"
+    const val PIPELINE_VERSION = "reader-3-terms"
 
     /**
      * Placeholder source hash on a download-intent row: the body is not
@@ -77,10 +77,13 @@ object ChapterTranslationPlanner {
         val novelPrompt = AppSettings.novelPrompts.firstOrNull {
             it.bookUrl == bookUrl || it.bookUrl == actualUrl
         }
+        val glossary = effectiveBookGlossary(bookUrl, mode.source)
         val prompt = composePrompt(
             base = AppSettings.activePrompt,
             override = novelPrompt?.prompt.orEmpty(),
             append = novelPrompt?.append == true,
+            glossary = glossary,
+            targetLanguage = mode.target,
         )
         return ChapterTranslationConfig(mode = mode, prompt = prompt)
     }
@@ -143,6 +146,8 @@ object ChapterTranslationPlanner {
                 }
             }
         if (units.isEmpty()) return null
+
+        val prompt = config.prompt
         return TranslationRequest(
             bookId = bookUrl.hashCode().toLong(),
             bookUrl = bookUrl,
@@ -151,7 +156,7 @@ object ChapterTranslationPlanner {
             source = source,
             target = target,
             provider = provider,
-            prompt = config.prompt,
+            prompt = prompt,
             revision = TranslationRevision(
                 sourceHash = sourceHash,
                 pipelineVersion = PIPELINE_VERSION,

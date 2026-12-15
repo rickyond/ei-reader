@@ -3,6 +3,7 @@ package dev.mirutime.app.features.book.data
 import dev.mirutime.app.features.book.domain.BookChapter
 import dev.mirutime.app.features.book.domain.BookDetails
 import dev.mirutime.app.features.library.domain.ContentType
+import dev.mirutime.app.features.settings.data.AppSettings
 import dev.mirutime.app.features.translation.data.ChapterTranslationPlanner
 import dev.mirutime.core.reader.ChapterContent
 import dev.mirutime.core.reader.html.ReaderHtmlParser
@@ -451,8 +452,8 @@ class BookEpubExporterTest {
         assertEquals("en", request.source?.value)
         assertEquals("ru", request.target.value)
         assertEquals(ProviderId.GOOGLE_PA, request.provider)
-        assertEquals("Prompt", request.prompt?.text)
-        assertEquals("reader-1", request.revision.pipelineVersion)
+        assertTrue(request.prompt?.text?.startsWith("Prompt") == true)
+        assertEquals("reader-3-terms", request.revision.pipelineVersion)
         assertEquals(
             ChapterTranslationPlanner.sourceHash(ReaderHtmlParser.parseDocument(html, chapterUrl)),
             request.revision.sourceHash,
@@ -478,6 +479,30 @@ class BookEpubExporterTest {
                 prompt = null,
             ),
         )
+    }
+
+    @Test
+    fun `cached export request uses the same glossary prompt as the reader`() {
+        val bookUrl = "https://example.com/glossary-export-book"
+        val chapterUrl = "$bookUrl/chapter/1"
+        val html = "<p>Mage entered the chamber.</p>"
+        AppSettings.novelGlossaries.remove(bookUrl)
+        try {
+            val mode = TranslationMode(source = "en", target = "id", provider = "GOOGLE_PA")
+            val config = requireNotNull(ChapterTranslationPlanner.config(bookUrl, mode))
+            val readerRequest = requireNotNull(
+                ChapterTranslationPlanner.requestFromHtml(bookUrl, chapterUrl, html, config),
+            )
+            val exportRequest = requireNotNull(
+                cachedTranslationRequest(bookUrl, chapterUrl, html, mode, config.prompt),
+            )
+
+            assertEquals(ChapterTranslationPlanner.promptHash(readerRequest.prompt),
+                ChapterTranslationPlanner.promptHash(exportRequest.prompt))
+            assertTrue(exportRequest.prompt?.text?.contains("\"mage\" → \"mage\"") == true)
+        } finally {
+            AppSettings.novelGlossaries.remove(bookUrl)
+        }
     }
 
     @Test

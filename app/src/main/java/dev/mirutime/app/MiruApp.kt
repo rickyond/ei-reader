@@ -75,13 +75,14 @@ import dev.mirutime.app.features.settings.data.SettingsStore
 import dev.mirutime.app.features.settings.data.SharedPreferencesKeyValueStore
 import dev.mirutime.app.features.settings.data.StorageUsageService
 import dev.mirutime.app.features.settings.backup.AutoBackupScheduler
+import dev.mirutime.app.features.translation.data.ChapterTranslationPlanner
 import dev.mirutime.app.features.translation.data.ChapterTranslationStatus
 import dev.mirutime.app.features.translation.data.DownloadTranslationQueue
 import dev.mirutime.app.features.translation.data.DownloadTranslationRunner
 import dev.mirutime.app.features.translation.data.RoomTranslationCache
 import dev.mirutime.app.features.translation.data.RoomTranslationQueueStore
+import dev.mirutime.app.features.translation.data.TranslationMemory
 import dev.mirutime.app.features.translation.data.WorkManagerTranslationScheduler
-import dev.mirutime.app.features.translation.data.composePrompt
 import dev.mirutime.app.features.translation.data.pluginIdOf
 import dev.mirutime.app.features.translation.data.translationMode
 import dev.mirutime.app.features.translation.domain.ManagerTranslationEngine
@@ -639,13 +640,10 @@ class MiruApp : Application(), SingletonImageLoader.Factory {
                 } else if (!live.isNullOrEmpty()) {
                     live
                 } else {
-                    val novelPrompt = AppSettings.novelPrompts.firstOrNull { it.bookUrl == bookUrl }
-                    val prompt = composePrompt(
-                        base = AppSettings.activePrompt,
-                        override = novelPrompt?.prompt.orEmpty(),
-                        append = novelPrompt?.append == true,
-                    )
-                    val request = cachedTranslationRequest(bookUrl, chapterUrl, html, mode, prompt)
+                    val chapterConfig = ChapterTranslationPlanner.config(bookUrl, mode)
+                    val request = chapterConfig?.let { config ->
+                        cachedTranslationRequest(bookUrl, chapterUrl, html, mode, config.prompt)
+                    }
                     if (request == null) {
                         null
                     } else {
@@ -759,6 +757,9 @@ class MiruApp : Application(), SingletonImageLoader.Factory {
         // settings on its first composition. Writes stay on appScope (IO).
         val initialSettings = restoredSettings ?: settingsStore.load()
         AppSettings.applyPersisted(initialSettings)
+        runBlocking(Dispatchers.IO) {
+            TranslationMemory.initialize(File(filesDir, "translation-memory.tsv"))
+        }
         startSettingsPersistence()
         registerNetworkRetry()
         appScope.launch {

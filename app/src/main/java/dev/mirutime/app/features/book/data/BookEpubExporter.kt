@@ -317,8 +317,8 @@ internal fun translatedChapterHtml(
 
 /**
  * Builds the exact TranslationRequest the reader saves to Room, from the
- * chapter HTML alone: same block parsing, sourceHash (document.blocks.hashCode)
- * and pipelineVersion "reader-1". Passing this request to RoomTranslationCache
+ * chapter HTML alone: same block parsing, source hash, and current pipeline version.
+ * Passing this request to RoomTranslationCache
  * only ever reads COMPLETE rows; it never submits a translation job.
  *
  * Returns null when translation is off/misconfigured or the chapter has no

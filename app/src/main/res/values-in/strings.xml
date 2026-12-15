@@ -1833,4 +1833,22 @@
     <string name="st_tr_pair_missing_toast">Translation is on for this book, but the language pair is not set. Choose both languages in the book translator.</string>
     <string name="st_manga_engine_stopped">Manga translation engine stopped: %1$s</string>
     <string name="st_manga_engine_stage_unknown">no stage recorded</string>
+
+    <!-- Glossary per-buku -->
+    <string name="glossary_title">Glosarium</string>
+    <string name="glossary_add">Tambah istilah</string>
+    <string name="glossary_empty">Belum ada istilah</string>
+    <string name="glossary_empty_hint">Tap + untuk menambah istilah yang harus diterjemahkan konsisten</string>
+    <string name="glossary_add_title">Tambah Istilah</string>
+    <string name="glossary_edit_title">Edit Istilah</string>
+    <string name="glossary_delete_title">Hapus Istilah</string>
+    <string name="glossary_delete_message">Istilah ini akan dihapus dari glosarium</string>
+    <string name="glossary_source">Istilah asli</string>
+    <string name="glossary_target">Terjemahan</string>
+    <string name="glossary_note">Catatan (opsional)</string>
+    <string name="glossary_auto_enable_title">Aktifkan istilah terdeteksi otomatis</string>
+    <string name="glossary_auto_enable_summary">Istilah baru yang ditemukan saat menerjemahkan langsung dipakai. Matikan untuk meninjau dulu.</string>
+    <string name="st_edit">Edit</string>
+    <string name="glossary_manage">Kelola istilah</string>
+    <string name="glossary_terms_count_fmt">%1$d istilah</string>
 </resources>

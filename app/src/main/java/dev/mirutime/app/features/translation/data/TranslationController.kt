@@ -7,8 +7,11 @@ import dev.mirutime.core.api.MiruError
 import dev.mirutime.core.api.Outcome
 import dev.mirutime.translator.PromptSpec
 import dev.mirutime.translator.TranslationError
+import dev.mirutime.translator.TranslationUnit
+import dev.mirutime.translator.internal.defaultTranslationPromptTemplate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
@@ -61,6 +64,7 @@ class TranslationController(
         val previousKey: String? = null,
         val outcome: CompletableDeferred<Boolean>? = null,
         val queueId: Long = 0,
+        val translationMemoryHits: Map<Int, String> = emptyMap(),
     )
 
     private val pending = ArrayDeque<PendingRequest>()
@@ -86,15 +90,38 @@ class TranslationController(
     /** Returns false when the chapter is already current or queued unchanged. */
     fun submit(request: TranslationRequest): Boolean {
         val key = translationConfigKey(request)
-        val current = _state.value[request.chapterUrl]
-        val alreadyCurrent = current != null &&
-            current.configKey == key &&
-            current.status != ChapterTranslationStatus.Failed
-        if (alreadyCurrent) return false
         val queueKey = queueKey(request.chapterUrl, key)
+        val lookupEpoch = epochOf(request.chapterUrl)
+        val translationMemoryHits = lookupTranslationMemory(request)
 
         synchronized(queueLock) {
+            val current = _state.value[request.chapterUrl]
+            if (current != null && current.configKey == key &&
+                current.status != ChapterTranslationStatus.Failed
+            ) return false
             if (queued.isQueued(queueKey)) return false
+            // A forget/delete that raced the memory read owns this chapter now.
+            if ((epochs[request.chapterUrl] ?: 0) != lookupEpoch) return false
+
+            if (request.units.isNotEmpty() && translationMemoryHits.size == request.units.size) {
+                _state.update {
+                    it + (request.chapterUrl to ChapterTranslation(
+                        status = ChapterTranslationStatus.Ready,
+                        translations = translationMemoryHits,
+                        configKey = key,
+                        bookUrl = request.bookUrl,
+                    ))
+                }
+                MiruLog.event(
+                    "translation",
+                    "chapter-cache",
+                    "hit" to true,
+                    "kind" to "translation-memory",
+                    "chapter" to chapterHash(request.chapterUrl),
+                    "blocks" to translationMemoryHits.size,
+                )
+                return true
+            }
 
             val cached = memoryCache[key]
             if (cached != null) {
@@ -126,7 +153,14 @@ class TranslationController(
                 ))
             }
             val queueId = queued.claim(queueKey)
-            pending.addLast(PendingRequest(request, force = false, queueId = queueId))
+            pending.addLast(
+                PendingRequest(
+                    request = request,
+                    force = false,
+                    queueId = queueId,
+                    translationMemoryHits = translationMemoryHits,
+                ),
+            )
             startWorkerLocked()
         }
         MiruLog.event(
@@ -247,9 +281,10 @@ class TranslationController(
     /** Drops live state/cache entries after their persisted rows were deleted. */
     fun forget(chapterUrls: Collection<String>) {
         if (chapterUrls.isEmpty()) return
+        TranslationMemory.forgetChapters(chapterUrls)
         val urls = chapterUrls.toSet()
-        _state.update { state -> state - urls }
         val dropped = synchronized(queueLock) {
+            _state.update { state -> state - urls }
             val removed = pending.filter { it.request.chapterUrl in urls }
             pending.removeAll { it.request.chapterUrl in urls }
             queued.removeAll { key -> urls.any { key.startsWith("$it\u0000") } }
@@ -285,14 +320,23 @@ class TranslationController(
         worker = scope.launch {
             try {
                 while (true) {
-                    val entry = synchronized(queueLock) {
-                        if (pending.isEmpty()) null else pending.removeFirst()
+                    val work = synchronized(queueLock) {
+                        if (pending.isEmpty()) {
+                            null
+                        } else {
+                            val next = pending.removeFirst()
+                            next to (epochs[next.request.chapterUrl] ?: 0)
+                        }
                     } ?: break
+                    val entry = work.first
+                    val epoch = work.second
                     val request = entry.request
                     val key = translationConfigKey(request)
-                    val epoch = epochOf(request.chapterUrl)
-                    val job = scope.launch { runRequest(entry, key, epoch) }
-                    synchronized(inflightLock) { inflight[request.chapterUrl] = job }
+                    val job = scope.launch(start = CoroutineStart.LAZY) { runRequest(entry, key, epoch) }
+                    synchronized(inflightLock) {
+                        inflight[request.chapterUrl] = job
+                        job.start()
+                    }
                     try {
                         job.join()
                     } finally {
@@ -351,6 +395,7 @@ class TranslationController(
         }
 
         try {
+            if (forgotten()) return
             if (!entry.force) {
                 val disk = cacheRead { cache?.load(request) }
                 if (disk != null && !forgotten()) {
@@ -363,6 +408,7 @@ class TranslationController(
                         "blocks" to disk.size,
                     )
                     remember(key, request.chapterUrl, disk)
+                    rememberTranslationMemory(request, disk)
                     _state.update {
                         it + (request.chapterUrl to ChapterTranslation(
                             status = ChapterTranslationStatus.Ready,
@@ -374,6 +420,7 @@ class TranslationController(
                     return
                 }
             }
+            if (forgotten()) return
             val outcome = try {
                 withTimeout(chapterTimeout) {
                     MiruLog.event(
@@ -383,7 +430,16 @@ class TranslationController(
                         "kind" to "disk",
                         "chapter" to chapterHash(request.chapterUrl),
                     )
-                    engine.translateChapter(request)
+                    val requestForEngine = if (entry.translationMemoryHits.isEmpty()) {
+                        request
+                    } else {
+                        request.copy(
+                            units = request.units.filter { unit ->
+                                unit.id.toIntOrNull() !in entry.translationMemoryHits.keys
+                            },
+                        )
+                    }
+                    engine.translateChapter(requestForEngine)
                 }
             } catch (timeout: TimeoutCancellationException) {
                 if (forgotten()) return
@@ -417,17 +473,22 @@ class TranslationController(
                 }
                 is Outcome.Ok -> {
                     if (forgotten()) return
+                    harvestTerms(request.bookUrl, request.source?.value, request.units.map { it.text })
+                    val completeResult = outcome.value.copy(
+                        translations = entry.translationMemoryHits + outcome.value.translations,
+                    )
+                    rememberTranslationMemory(request, completeResult.translations)
                     // An orphan write (the chapter url no longer resolves to a
                     // row) is logged by the cache itself; here only a missing L2
                     // cache must not read as "saved".
                     val hasCache = cache != null
-                    cacheWrite { cache?.save(request, outcome.value) }
+                    cacheWrite { cache?.save(request, completeResult) }
                     MiruLog.event(
                         "translation",
                         "chapter-result",
                         "ok" to true,
                         "chapter" to chapterHash(request.chapterUrl),
-                        "blocks" to outcome.value.translations.size,
+                        "blocks" to completeResult.translations.size,
                         // A cache exists here, not "the row was written": an
                         // unresolvable chapter url logs event=chapter-url-miss.
                         "dbCache" to hasCache,
@@ -439,11 +500,11 @@ class TranslationController(
                     // failed (the text is already persisted).
                     val live = _state.value[request.chapterUrl]
                     if (live == null || live.configKey == key) {
-                        remember(key, request.chapterUrl, outcome.value.translations)
+                        remember(key, request.chapterUrl, completeResult.translations)
                         _state.update {
                             it + (request.chapterUrl to ChapterTranslation(
                                 status = ChapterTranslationStatus.Ready,
-                                translations = outcome.value.translations,
+                                translations = completeResult.translations,
                                 configKey = key,
                                 bookUrl = request.bookUrl,
                             ))
@@ -606,6 +667,47 @@ class TranslationController(
         }
     }
 
+    private fun lookupTranslationMemory(request: TranslationRequest): Map<Int, String> {
+        val source = request.source?.value ?: return emptyMap()
+        val promptHash = ChapterTranslationPlanner.promptHash(request.prompt)
+        val hits = request.units.mapNotNull { unit ->
+            val id = unit.id.toIntOrNull() ?: return@mapNotNull null
+            val key = translationMemoryKey(
+                bookUrl = request.bookUrl,
+                source = source,
+                target = request.target.value,
+                provider = request.provider.name,
+                promptHash = promptHash,
+                text = unit.text,
+            )
+            TranslationMemory.get(key, request.chapterUrl)?.let { id to it }
+        }.toMap()
+        TranslationMemory.flushOwnerChanges()
+        return hits
+    }
+
+    private fun rememberTranslationMemory(request: TranslationRequest, translations: Map<Int, String>) {
+        val source = request.source?.value ?: return
+        val promptHash = ChapterTranslationPlanner.promptHash(request.prompt)
+        request.units.forEach { unit ->
+            val id = unit.id.toIntOrNull() ?: return@forEach
+            val translated = translations[id] ?: return@forEach
+            TranslationMemory.put(
+                translationMemoryKey(
+                    bookUrl = request.bookUrl,
+                    source = source,
+                    target = request.target.value,
+                    provider = request.provider.name,
+                    promptHash = promptHash,
+                    text = unit.text,
+                ),
+                translated,
+                request.chapterUrl,
+            )
+        }
+        TranslationMemory.flushOwnerChanges()
+    }
+
     private fun remember(key: String, chapterUrl: String, translations: Map<Int, String>) {
         synchronized(queueLock) {
             memoryCache.remove(key)
@@ -653,11 +755,35 @@ internal fun translationConfigKey(request: TranslationRequest): String = buildSt
  * The prompt actually sent for a chapter: the global one by default, or the
  * novel prompt either replacing it or appended to it.
  */
-internal fun composePrompt(base: String, override: String, append: Boolean): PromptSpec? {
-    val text = when {
+internal fun composePrompt(
+    base: String,
+    override: String,
+    append: Boolean,
+    glossary: List<dev.mirutime.app.features.settings.data.GlossaryTerm> = emptyList(),
+    targetLanguage: String? = null,
+): PromptSpec? {
+    val activeGlossary = glossary.filter { it.enabled && it.source.isNotBlank() && it.target.isNotBlank() }
+    val glossarySection = if (activeGlossary.isNotEmpty()) {
+        "\n\n--- EI READER BOOK GLOSSARY ---\n" +
+            "GLOSSARY (mandatory; match source terms case-insensitively and preserve each target spelling exactly):\n" +
+            activeGlossary.joinToString("\n") { "\"${it.source}\" → \"${it.target}\"" }
+    } else ""
+
+    val promptText = when {
         override.isBlank() -> base.trim()
         append && base.isNotBlank() -> base.trim() + "\n\n" + override.trim()
         else -> override.trim()
     }
-    return text.takeIf { it.isNotBlank() }?.let { PromptSpec(text = it) }
+    val completeText = when {
+        promptText.isNotBlank() -> promptText + glossarySection
+        activeGlossary.isNotEmpty() -> defaultTranslationPromptTemplate() + glossarySection
+        else -> ""
+    }
+    val isIndonesianTarget =
+        targetLanguage?.substringBefore('-')?.equals("id", ignoreCase = true) == true
+    return when {
+        completeText.isNotBlank() -> PromptSpec(text = completeText, version = "ei-reader-literary-v5")
+        isIndonesianTarget -> PromptSpec(text = "", version = "ei-reader-literary-v5")
+        else -> null
+    }
 }

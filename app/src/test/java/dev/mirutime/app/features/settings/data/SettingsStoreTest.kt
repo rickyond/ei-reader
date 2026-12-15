@@ -21,7 +21,9 @@ class SettingsStoreTest {
 
         assertEquals(PersistedSettings(), loaded)
         assertEquals("en", loaded.globalSource)
+        assertEquals("id", loaded.globalTarget)
         assertEquals("GOOGLE_PA", loaded.provider)
+        assertTrue(loaded.autoEnableGlossaryTerms)
         assertEquals(defaultPromptPresets, loaded.promptPresets)
         assertEquals(180, loaded.timeoutSeconds)
         assertEquals(1440, loaded.backupIntervalMinutes)
@@ -43,6 +45,17 @@ class SettingsStoreTest {
     }
 
     @Test
+    fun glossaryPersistenceKeepsTermsAndExplicitlyEmptyBooks() {
+        val expected = mapOf(
+            "book://with-terms" to listOf(GlossaryTerm("mage", "mage", "Kept in English")),
+            "book://empty" to emptyList(),
+        )
+        val encoded = SettingsStore.encodeGlossaryMap(expected)
+
+        assertEquals(expected, SettingsStore.decodeGlossaryMap(encoded))
+    }
+
+    @Test
     fun missingKeysKeepDefaultsAndPresentKeysWin() {
         val values = InMemoryKeyValueStore()
         values.put(mapOf("TRANSLATION_PROVIDER" to "GEMINI", "BACKUP_MAX_COUNT" to 2))
@@ -54,6 +67,14 @@ class SettingsStoreTest {
         assertEquals(PersistedSettings().geminiModel, loaded.geminiModel)
         assertEquals(PersistedSettings().backupIntervalMinutes, loaded.backupIntervalMinutes)
         assertTrue(loaded.backupIncludeImages)
+    }
+
+    @Test
+    fun blankLegacyTargetMigratesToIndonesianDefault() {
+        val values = InMemoryKeyValueStore()
+        values.put(mapOf("GLOBAL_TRANSLATION_PREFERRED_TARGET" to ""))
+
+        assertEquals("id", SettingsStore(values).load().globalTarget)
     }
 
     @Test
@@ -179,6 +200,7 @@ class SettingsStoreTest {
                 ),
                 "https://example.com/off" to TranslationConfig(enabled = false, full = true),
             ),
+            autoEnableGlossaryTerms = false,
             translationFavorites = listOf("en", "ru", "ja"),
             translationRecentPairs = listOf(
                 TranslationPair("en", "ru"),

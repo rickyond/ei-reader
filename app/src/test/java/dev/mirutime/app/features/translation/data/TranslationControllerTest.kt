@@ -31,6 +31,8 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Before
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -43,6 +45,63 @@ import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TranslationControllerTest {
+
+    @Before
+    fun clearTranslationMemoryBeforeTest() {
+        TranslationMemory.clearForTests()
+    }
+
+    @After
+    fun clearTranslationMemoryAfterTest() {
+        TranslationMemory.clearForTests()
+    }
+
+    @Test
+    fun `translation memory reuses an identical block in another chapter`() = runTest {
+        val engine = FakeEngine { request -> ok(request, "cached translation") }
+        val controller = TranslationController(engine, this)
+
+        controller.submit(request())
+        advanceUntilIdle()
+        controller.submit(request(chapterUrl = "https://example.com/book/chapter-2"))
+
+        assertEquals(1, engine.requests.size)
+        assertEquals(
+            mapOf(1 to "cached translation"),
+            controller.state.value["https://example.com/book/chapter-2"]?.translations,
+        )
+    }
+
+    @Test
+    fun `translation memory fills known units and translates only misses`() = runTest {
+        val engine = FakeEngine { request ->
+            Outcome.Ok(
+                ChapterTranslationResult(
+                    translations = request.units.associate { it.id.toInt() to "tl:${it.text}" },
+                    provider = request.provider,
+                    model = null,
+                ),
+            )
+        }
+        val controller = TranslationController(engine, this)
+        controller.submit(request())
+        advanceUntilIdle()
+
+        val secondRequest = request(chapterUrl = "https://example.com/book/chapter-2").copy(
+            units = listOf(
+                TranslationUnit(id = "1", text = "Hello"),
+                TranslationUnit(id = "2", text = "New paragraph"),
+            ),
+        )
+        controller.submit(secondRequest)
+        advanceUntilIdle()
+
+        assertEquals(listOf("New paragraph"), engine.requests.last().units.map { it.text })
+        assertEquals(
+            mapOf(1 to "tl:Hello", 2 to "tl:New paragraph"),
+            controller.state.value[secondRequest.chapterUrl]?.translations,
+        )
+    }
 
     @Test
     fun `success sets ready with mapped texts`() = runTest {
@@ -100,7 +159,9 @@ class TranslationControllerTest {
         val entry = controller.state.value[CHAPTER_URL]
         assertEquals(ChapterTranslationStatus.Ready, entry?.status)
         assertEquals(mapOf(1 to "a"), entry?.translations)
-        assertEquals(2, engine.requests.size)
+        // The second revision reuses the exact block from the first revision;
+        // the final request then hits the chapter-level cache.
+        assertEquals(1, engine.requests.size)
     }
 
     @Test
@@ -162,10 +223,11 @@ class TranslationControllerTest {
         assertEquals(ChapterTranslationStatus.Ready, controller.state.value[nextUrl]?.status)
         assertEquals(2, engine.requests.size)
         assertEquals(1, cache.failures)
-        // The timed-out queue key was released: retry is accepted immediately.
+        // The timed-out queue key was released. The duplicate block from the
+        // next chapter is now available from translation memory for this retry.
         assertTrue(controller.submit(request()))
         advanceUntilIdle()
-        assertEquals(ChapterTranslationStatus.Failed, controller.state.value[CHAPTER_URL]?.status)
+        assertEquals(ChapterTranslationStatus.Ready, controller.state.value[CHAPTER_URL]?.status)
     }
 
     @Test
@@ -561,7 +623,9 @@ class TranslationControllerTest {
                 repeat(50) { index ->
                     launch {
                         controller.submit(
-                            request(chapterUrl = "https://example.com/book/chapter-$index"),
+                            request(chapterUrl = "https://example.com/book/chapter-$index").copy(
+                                units = listOf(TranslationUnit(id = "1", text = "paragraph $index")),
+                            ),
                         )
                     }
                 }

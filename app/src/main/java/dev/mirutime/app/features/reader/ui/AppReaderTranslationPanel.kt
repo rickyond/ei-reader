@@ -1,8 +1,13 @@
 package dev.mirutime.app.features.reader.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,7 +23,9 @@ import dev.mirutime.app.features.settings.data.AppSettings
 import dev.mirutime.app.features.settings.data.NovelTranslation
 import dev.mirutime.app.features.settings.ui.TranslationConfigContent
 import dev.mirutime.app.features.settings.ui.isTranslationSaveEnabled
+import dev.mirutime.app.features.translation.data.effectiveBookGlossary
 import dev.mirutime.app.features.translation.data.pluginIdOf
+import dev.mirutime.app.features.translation.ui.GlossaryEditorScreen
 import dev.mirutime.uikit.AppBottomSheet
 import dev.mirutime.uikit.ChipOption
 import dev.mirutime.uikit.ChipRow
@@ -35,11 +42,15 @@ import dev.mirutime.uikit.SheetSection
 fun AppReaderTranslationPanel(
     bookUrl: String,
     onDismiss: () -> Unit,
+    bookTitle: String = "",
 ) {
     val s = AppSettings
     var config by remember(bookUrl) {
         mutableStateOf(s.novelTranslation[bookUrl] ?: s.novelTranslation[dev.mirutime.data.library.bookKeyUrl(bookUrl)] ?: NovelTranslation())
     }
+    var showGlossary by remember { mutableStateOf(false) }
+    
+    val sourceLanguage = config.source.ifBlank { s.globalSource }
     val plugin = s.pluginTranslation[dev.mirutime.app.features.translation.data.translationSourceId(bookUrl)]
     val level = when {
         config.enabled -> R.string.rd_level_novel
@@ -48,34 +59,50 @@ fun AppReaderTranslationPanel(
         else -> R.string.rd_level_none
     }
 
-    AppBottomSheet(
-        title = stringResource(R.string.rd_translation),
-        description = stringResource(R.string.rd_translation_desc),
-        onClose = onDismiss,
-        doneLabel = stringResource(R.string.st_save),
-        doneEnabled = isTranslationSaveEnabled(config),
-        onDone = {
-            s.novelTranslation[bookUrl] = config
-            onDismiss()
-        },
-    ) {
-        // Section-style status line: same small muted label as every section
-        // header, so the sheet reads as one rhythm before the editor starts.
-        Text(
-            text = stringResource(
-                R.string.rd_translation_level_fmt,
-                stringResource(level),
-            ),
-            style = MaterialTheme.typography.labelSmall,
-            color = LocalMiruExtraColors.current.muted,
-            modifier = Modifier.padding(vertical = MiruSpace.S),
+    if (showGlossary) {
+        GlossaryEditorScreen(
+            bookUrl = bookUrl,
+            bookTitle = bookTitle,
+            sourceLanguage = sourceLanguage,
+            onBack = { showGlossary = false },
         )
-        MiruRowDivider()
-        TranslationConfigContent(
-            config = config,
-            showScope = false,
-            afterPair = { ParallelTranslationSection() },
-        ) { config = it }
+    } else {
+        AppBottomSheet(
+            title = stringResource(R.string.rd_translation),
+            description = stringResource(R.string.rd_translation_desc),
+            onClose = onDismiss,
+            doneLabel = stringResource(R.string.st_save),
+            doneEnabled = isTranslationSaveEnabled(config),
+            onDone = {
+                s.novelTranslation[bookUrl] = config
+                onDismiss()
+            },
+        ) {
+            // Section-style status line: same small muted label as every section
+            // header, so the sheet reads as one rhythm before the editor starts.
+            Text(
+                text = stringResource(
+                    R.string.rd_translation_level_fmt,
+                    stringResource(level),
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = LocalMiruExtraColors.current.muted,
+                modifier = Modifier.padding(vertical = MiruSpace.S),
+            )
+            MiruRowDivider()
+            TranslationConfigContent(
+                config = config,
+                showScope = false,
+                afterPair = { ParallelTranslationSection() },
+            ) { config = it }
+            
+            MiruRowDivider()
+            GlossarySection(
+                bookUrl = bookUrl,
+                sourceLanguage = sourceLanguage,
+                onClick = { showGlossary = true },
+            )
+        }
     }
 }
 
@@ -126,6 +153,36 @@ private fun ParallelTranslationSection() {
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = MiruSpace.Xs),
+        )
+    }
+}
+
+@Composable
+private fun GlossarySection(
+    bookUrl: String,
+    sourceLanguage: String,
+    onClick: () -> Unit,
+) {
+    val termCount = effectiveBookGlossary(bookUrl, sourceLanguage).size
+    
+    SheetSection(title = stringResource(R.string.glossary_title)) {
+        ListItem(
+            modifier = Modifier.clickable(onClick = onClick),
+            headlineContent = {
+                Text(stringResource(R.string.glossary_manage))
+            },
+            supportingContent = {
+                Text(
+                    if (termCount > 0) {
+                        stringResource(R.string.glossary_terms_count_fmt, termCount)
+                    } else {
+                        stringResource(R.string.glossary_empty)
+                    }
+                )
+            },
+            trailingContent = {
+                Icon(Icons.Default.ArrowForward, contentDescription = null)
+            },
         )
     }
 }

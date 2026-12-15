@@ -3,6 +3,7 @@ package dev.mirutime.app.features.migration.data
 import dev.mirutime.app.features.downloads.data.DownloadFileStore
 import dev.mirutime.app.features.downloads.data.StoredText
 import dev.mirutime.app.features.settings.data.AppSettings
+import dev.mirutime.app.features.settings.data.GlossaryTerm
 import dev.mirutime.app.features.settings.data.NovelPrompt
 import dev.mirutime.app.features.settings.data.TranslationConfig
 import dev.mirutime.core.text.RegexRule
@@ -65,6 +66,7 @@ class MigrationAdaptersTest {
         val target = "https://new.test/settings"
         clear(old, target)
         AppSettings.novelTranslation[old] = TranslationConfig(enabled = true, target = "ru")
+        AppSettings.novelGlossaries[old] = listOf(GlossaryTerm("mage", "mage"))
         AppSettings.novelRegexRules[old] = listOf(rule("a"))
         AppSettings.novelPrompts += NovelPrompt(old, "Old", "prompt", append = true)
 
@@ -73,17 +75,21 @@ class MigrationAdaptersTest {
         adapter.copyNovelSettings(old, target)
 
         assertEquals("ru", AppSettings.novelTranslation[target]?.target)
+        assertEquals("mage", AppSettings.novelGlossaries[target]?.single()?.target)
         assertEquals("a", AppSettings.novelRegexRules[target]?.single()?.pattern)
         assertEquals("prompt", AppSettings.novelPrompts.single { it.bookUrl == target }.prompt)
         assertEquals("old stays until delete", "ru", AppSettings.novelTranslation[old]?.target)
         assertEquals(1, saves)
 
         AppSettings.novelTranslation[target] = TranslationConfig(target = "de")
+        AppSettings.novelGlossaries[target] = listOf(GlossaryTerm("mage", "magus"))
         adapter.copyNovelSettings(old, target)
         assertEquals("de", AppSettings.novelTranslation[target]?.target)
+        assertEquals("magus", AppSettings.novelGlossaries[target]?.single()?.target)
 
         adapter.deleteNovelSettings(old)
         assertNull(AppSettings.novelTranslation[old])
+        assertNull(AppSettings.novelGlossaries[old])
         assertNull(AppSettings.novelRegexRules[old])
         assertTrue(AppSettings.novelPrompts.none { it.bookUrl == old })
         assertNotNull(AppSettings.novelTranslation[target])
@@ -93,6 +99,8 @@ class MigrationAdaptersTest {
     private fun clear(vararg urls: String) {
         urls.forEach { url ->
             AppSettings.novelTranslation.remove(url)
+            AppSettings.novelGlossaries.remove(url)
+            AppSettings.novelGlossaries.remove(dev.mirutime.data.library.bookKeyUrl(url))
             AppSettings.novelRegexRules.remove(url)
             AppSettings.novelPrompts.removeAll { it.bookUrl == url }
         }

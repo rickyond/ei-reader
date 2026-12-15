@@ -2,6 +2,7 @@ package dev.mirutime.app.features.migration.data
 
 import dev.mirutime.app.features.downloads.data.DownloadFileStore
 import dev.mirutime.app.features.settings.data.AppSettings
+import dev.mirutime.app.features.translation.data.glossaryStorageKey
 import dev.mirutime.data.library.migration.BookMigrationFileStore
 import dev.mirutime.data.library.migration.BookMigrationSettingsStore
 import dev.mirutime.data.library.migration.MigrationStoredText
@@ -97,6 +98,14 @@ class AppSettingsMigrationSettings(
                 changed = true
             }
         }
+        val oldGlossaryKey = glossaryStorageKey(oldBookUrl)
+        val newGlossaryKey = glossaryStorageKey(newBookUrl)
+        AppSettings.novelGlossaries[oldGlossaryKey]?.let { glossary ->
+            if (newGlossaryKey !in AppSettings.novelGlossaries) {
+                AppSettings.novelGlossaries[newGlossaryKey] = glossary
+                changed = true
+            }
+        }
         AppSettings.novelRegexRules[oldBookUrl]?.let { rules ->
             if (newBookUrl !in AppSettings.novelRegexRules) {
                 AppSettings.replaceNovelRules(newBookUrl, rules)
@@ -121,6 +130,8 @@ class AppSettingsMigrationSettings(
 
     override suspend fun deleteNovelSettings(bookUrl: String) {
         AppSettings.novelTranslation.remove(bookUrl)
+        AppSettings.novelGlossaries.remove(bookUrl)
+        AppSettings.novelGlossaries.remove(dev.mirutime.data.library.bookKeyUrl(bookUrl))
         AppSettings.replaceNovelRules(bookUrl, null)
         AppSettings.novelPrompts.removeAll { it.bookUrl == bookUrl }
         saveDurably()

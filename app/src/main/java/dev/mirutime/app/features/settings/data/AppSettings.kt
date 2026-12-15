@@ -56,6 +56,28 @@ typealias NovelTranslation = TranslationConfig
 @Serializable
 data class TranslationPair(val source: String, val target: String)
 
+// Glossary term for consistent translation (EI Reader fork feature).
+@Serializable
+data class GlossaryTerm(
+    val source: String,
+    val target: String,
+    val note: String = "",
+    val enabled: Boolean = true,
+)
+
+/** Disable only the exact auto-enabled marker written by the superseded debug build. */
+internal fun migrateLegacyAutoGlossaries(
+    glossaries: Map<String, List<GlossaryTerm>>,
+): Map<String, List<GlossaryTerm>> = glossaries.mapValues { (_, terms) ->
+    terms.map { term ->
+        if (term.enabled && term.note == "auto kept in English") {
+            term.copy(enabled = false, note = "legacy auto candidate; review before enabling")
+        } else {
+            term
+        }
+    }
+}
+
 // Storage buckets of Settings → Data. Sizes in bytes.
 enum class StorageBucket { Database, Images, NovelCache, MangaCache, MangaTranslations, OfflineVideo }
 
@@ -171,7 +193,7 @@ object AppSettings {
     // TRANSLATION_GLOBAL_MODE, GLOBAL_TRANSLATION_PREFERRED_SOURCE / _TARGET
     var translationGlobalMode by mutableStateOf(false)
     var globalSource by mutableStateOf("en")
-    var globalTarget by mutableStateOf("")
+    var globalTarget by mutableStateOf("id")
     // TRANSLATION_PROVIDER: one of the ten ProviderId entries (GOOGLE_PA,
     // GOOGLE_FREE, GEMINI, OPENAI, OPENAI_COMPATIBLE, ANTHROPIC, DEEPL,
     // YANDEX_CLOUD, YANDEX_FREE, YANDEX_PA). Keys are newline-separated lists;
@@ -227,6 +249,11 @@ object AppSettings {
     // TRANSLATION_BOOK_LANG_PAIR / TRANSLATION_BOOK_ENABLED_MAP, key = bookUrl.
     // Starts empty: per-book behavior is opt-in.
     val novelTranslation = mutableStateMapOf<String, NovelTranslation>()
+    // --- Glossary per-buku (TERM CONSISTENCY) ---
+    // Starts empty: per-book source→target glossary terms, enforced in prompt.
+    val novelGlossaries = mutableStateMapOf<String, List<GlossaryTerm>>()
+    // Auto-activate safe harvested glossary candidates by default; users can switch to review mode.
+    var autoEnableGlossaryTerms by mutableStateOf(true)
 
     // TRANSLATION_FAVORITE_LANGUAGES / TRANSLATION_RECENT_PAIRS:
     // pinned ISO codes and up to five recent pairs, newest first. Both are user
@@ -467,6 +494,8 @@ object AppSettings {
         novelPrompts = novelPrompts.toList(),
         pluginTranslation = pluginTranslation.toMap(),
         novelTranslation = novelTranslation.toMap(),
+        novelGlossaries = novelGlossaries.mapValues { (_, terms) -> terms.toList() },
+        autoEnableGlossaryTerms = autoEnableGlossaryTerms,
         translationFavorites = translationFavorites.toList(),
         translationRecentPairs = translationRecentPairs.toList(),
         globalRegexRules = globalRegexRules.toList(),
@@ -567,6 +596,9 @@ object AppSettings {
         pluginTranslation.putAll(settings.pluginTranslation)
         novelTranslation.clear()
         novelTranslation.putAll(settings.novelTranslation)
+        novelGlossaries.clear()
+        novelGlossaries.putAll(migrateLegacyAutoGlossaries(settings.novelGlossaries))
+        autoEnableGlossaryTerms = settings.autoEnableGlossaryTerms
         translationFavorites.clear()
         translationFavorites.addAll(settings.translationFavorites)
         translationRecentPairs.clear()

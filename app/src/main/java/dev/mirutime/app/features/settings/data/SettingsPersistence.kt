@@ -269,7 +269,9 @@ class SettingsStore(private val values: KeyValueStore) {
             listLayout = values.getString(KEY_LIST_LAYOUT) ?: defaults.listLayout,
             libraryShowContinue = values.getBoolean(KEY_LIBRARY_SHOW_CONTINUE)
                 ?: defaults.libraryShowContinue,
-            cardStyle = migrateCardStyle(values.getString(KEY_CARD_STYLE)),
+            cardStyle = migrateCardStyle(
+                values.getString(KEY_CARD_STYLE) ?: values.getString(KEY_CARD_STYLE_LEGACY),
+            ),
             sourceStrip = values.getString(KEY_SOURCE_STRIP) ?: defaults.sourceStrip,
             // Legacy stores used UI_SCALE for the text scale. On the first
             // load after this change it becomes textScale; uiScale starts at
@@ -560,7 +562,11 @@ class SettingsStore(private val values: KeyValueStore) {
         private const val KEY_GRID_COLUMNS = "BOOKS_GRID_COLUMNS"
         private const val KEY_LIST_LAYOUT = "BOOKS_LIST_LAYOUT_MODE"
         private const val KEY_LIBRARY_SHOW_CONTINUE = "LIBRARY_SHOW_CONTINUE"
-        private const val KEY_CARD_STYLE = "LIBRARY_SOURCE_STRIP_POSITION"
+        private const val KEY_CARD_STYLE = "LIBRARY_CARD_STYLE"
+        // Builds before this key existed stored the card style under the retired
+        // source-strip key, so it is still read once and rewritten under the new
+        // key on the next save.
+        private const val KEY_CARD_STYLE_LEGACY = "LIBRARY_SOURCE_STRIP_POSITION"
         private const val KEY_SOURCE_STRIP = "LIBRARY_SOURCE_STRIP"
         private const val KEY_UI_SCALE = "UI_SCALE"
         private const val KEY_TEXT_SCALE = "TEXT_SCALE"

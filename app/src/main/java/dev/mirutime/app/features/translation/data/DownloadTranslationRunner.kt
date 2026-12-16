@@ -94,9 +94,38 @@ class DownloadTranslationRunner(
                 row.promptHash == promptHash &&
                 row.pipelineVersion == ChapterTranslationPlanner.PIPELINE_VERSION
             if (!sameConfig) {
-                // Settings changed without a new enqueue; the old intent can
-                // never become a valid cache key.
-                if (!finished) mark(row, DownloadTranslationQueue.STATUS_CANCELLED)
+                // Settings changed without a new enqueue. The stored row can
+                // never become a valid cache key, but the work is still wanted:
+                // re-arm the same chapter under the current config instead of
+                // dropping the chapter until the user downloads it again.
+                if (!finished) {
+                    val pages = store.hasPages(row.chapterId)
+                    val cached = !pages && store.latest(
+                        chapterId = row.chapterId,
+                        source = source,
+                        target = target,
+                        provider = provider,
+                        promptHash = promptHash,
+                        pipelineVersion = ChapterTranslationPlanner.PIPELINE_VERSION,
+                    )?.status.equals(DownloadTranslationQueue.STATUS_COMPLETE, true)
+                    if (!pages && !cached) {
+                        store.save(
+                            entity(row).copy(
+                                translationId = 0,
+                                source = source,
+                                target = target,
+                                provider = provider,
+                                model = null,
+                                promptHash = promptHash,
+                                sourceHash = ChapterTranslationPlanner.PENDING_SOURCE_HASH,
+                                pipelineVersion = ChapterTranslationPlanner.PIPELINE_VERSION,
+                                status = DownloadTranslationQueue.STATUS_PENDING,
+                                updatedAt = now(),
+                            ),
+                        )
+                    }
+                    mark(row, DownloadTranslationQueue.STATUS_CANCELLED)
+                }
                 continue
             }
             if (store.book(bookId) == null) {

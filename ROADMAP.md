@@ -40,6 +40,25 @@ Windows). Enam defect nyata diperbaiki, masing-masing dengan tes regresi.
 Masih terbuka (bukan defect, butuh infra): tes `KeystoreCodec` (butuh instrumented test), tes
 round-trip intent backup (butuh `Context`), dan tes yang membuktikan arsip default tanpa kunci.
 
+#### Putaran kedua (area yang belum diaudit)
+
+- [x] ~~Intent terjemahan hilang saat provider/target/prompt berubah~~ — runner menulis baris lama
+  `CANCELLED` dan tidak ada yang meng-enqueue ulang, jadi chapter terunduh berhenti permanen. Kini
+  baris di-arm ulang ke config aktif (`PENDING`, sourceHash `PENDING_SOURCE_HASH`) sebelum yang lama
+  dibatalkan, kecuali chapter itu sudah page-chapter atau sudah COMPLETE untuk config baru.
+- [x] ~~Prerelease dibandingkan leksikografis~~ — `"rc10" < "rc2"`. `comparePrerelease` memecah
+  identifier per `.`/`-`, angka dibandingkan sebagai angka (semver precedence).
+- [x] ~~Tag rilis tak terbaca dianggap "sudah terbaru"~~ — `isNewerOrNull` membedakan "tidak bisa
+  dibandingkan" (kini `AppUpdateResult.Error`) dari "tidak lebih baru".
+- [x] ~~`cardStyle` menumpang key legacy `LIBRARY_SOURCE_STRIP_POSITION`~~ — key sendiri
+  `LIBRARY_CARD_STYLE`, nilai key lama tetap dibaca sekali lalu ditulis ulang di key baru.
+- [ ] `sourceStrip` masih field mati di `PersistedSettings`/`AppSettings` (ditulis, tidak dipakai
+  renderer). Bukan crash; hapus saat menyentuh layar library berikutnya.
+
+Area yang diperiksa dan bersih: `translator/` chunking/bisect/cooldown, `KeyedHttpExecutor` 429,
+EPUB export + retranslate, `DownloadEngine`/`DownloadWorker` state machine, manifest
+(`exported` hanya `MainActivity`), flavor manga (resource + manifest), logging kunci/body.
+
 ### Temuan audit 2026-12-16
 
 Semua butir sudah ditutup: diperbaiki, atau terbukti sengaja dengan bukti di kode (lihat bagian Selesai). Tidak ada butir terbuka.

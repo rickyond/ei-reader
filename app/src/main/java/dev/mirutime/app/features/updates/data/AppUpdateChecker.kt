@@ -70,7 +70,49 @@ class AppVersion private constructor(
             prerelease == null && other.prerelease == null -> 0
             prerelease == null -> 1
             other.prerelease == null -> -1
-            else -> prerelease.compareTo(other.prerelease)
+            else -> comparePrerelease(prerelease, other.prerelease)
+        }
+    }
+
+    /**
+     * Semver prerelease precedence: dot/dash-separated identifiers, numeric ones
+     * compared as numbers ("rc10" > "rc2"), a longer set winning on a prefix.
+     */
+    private fun comparePrerelease(left: String, right: String): Int {
+        val a = left.split('.', '-')
+        val b = right.split('.', '-')
+        for (index in 0 until minOf(a.size, b.size)) {
+            val comparison = compareIdentifier(a[index], b[index])
+            if (comparison != 0) return comparison
+        }
+        return a.size.compareTo(b.size)
+    }
+
+    private fun compareIdentifier(left: String, right: String): Int {
+        val a = left.toIntOrNull()
+        val b = right.toIntOrNull()
+        return when {
+            a != null && b != null -> a.compareTo(b)
+            // Numeric identifiers sort before alphanumeric ones.
+            a != null -> -1
+            b != null -> 1
+            // Mixed identifiers ("rc10", "beta2") compare their digit runs as
+            // numbers; plain string order would put "rc10" before "rc2".
+            else -> paddedDigitRuns(left).compareTo(paddedDigitRuns(right))
+        }
+    }
+
+    private fun paddedDigitRuns(identifier: String): String = buildString {
+        var index = 0
+        while (index < identifier.length) {
+            if (identifier[index].isDigit()) {
+                val start = index
+                while (index < identifier.length && identifier[index].isDigit()) index++
+                append(identifier.substring(start, index).padStart(20, '0'))
+            } else {
+                append(identifier[index])
+                index++
+            }
         }
     }
 
@@ -94,9 +136,16 @@ class AppVersion private constructor(
             return AppVersion(parts, prerelease)
         }
 
-        fun isNewer(latest: String, current: String): Boolean {
-            val latestVersion = parse(stripBuildSuffix(latest)) ?: return false
-            val currentVersion = parse(stripBuildSuffix(current)) ?: return false
+        fun isNewer(latest: String, current: String): Boolean = isNewerOrNull(latest, current) ?: false
+
+        /**
+         * Null when either side is not a version this app can compare. The
+         * caller must not turn that into "up to date": an unparsable release
+         * tag would otherwise hide a real update.
+         */
+        fun isNewerOrNull(latest: String, current: String): Boolean? {
+            val latestVersion = parse(stripBuildSuffix(latest)) ?: return null
+            val currentVersion = parse(stripBuildSuffix(current)) ?: return null
             return latestVersion > currentVersion
         }
 
@@ -163,17 +212,24 @@ class AppUpdateChecker(
                 val release = AppUpdateParser.parse(response.bytes.decodeToString())
                     ?: return AppUpdateResult.Error("Unreadable release response")
                 val tag = release.tagName
-                if (AppVersion.isNewer(tag, currentVersion)) {
-                    MiruLog.i("updates", "app release available tag=$tag current=$currentVersion")
-                    AppUpdateResult.Available(
-                        version = tag,
-                        url = release.htmlUrl,
-                        name = release.name,
-                        body = release.body,
-                    )
-                } else {
-                    MiruLog.i("updates", "app release current tag=$tag current=$currentVersion")
-                    AppUpdateResult.UpToDate(tag)
+                when (AppVersion.isNewerOrNull(tag, currentVersion)) {
+                    true -> {
+                        MiruLog.i("updates", "app release available tag=$tag current=$currentVersion")
+                        AppUpdateResult.Available(
+                            version = tag,
+                            url = release.htmlUrl,
+                            name = release.name,
+                            body = release.body,
+                        )
+                    }
+                    false -> {
+                        MiruLog.i("updates", "app release current tag=$tag current=$currentVersion")
+                        AppUpdateResult.UpToDate(tag)
+                    }
+                    null -> {
+                        MiruLog.w("updates", "app release tag unparsable tag=$tag")
+                        AppUpdateResult.Error("Unrecognized release version: $tag")
+                    }
                 }
             }
             else -> {

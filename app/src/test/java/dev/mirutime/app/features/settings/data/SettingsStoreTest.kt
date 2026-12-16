@@ -66,6 +66,22 @@ class SettingsStoreTest {
     }
 
     @Test
+    fun cardStyleUsesItsOwnKeyAndStillReadsTheLegacyOne() {
+        // Builds before LIBRARY_CARD_STYLE stored the style under the retired
+        // source-strip key; that value is read once and rewritten on save.
+        val legacy = InMemoryKeyValueStore()
+        legacy.put(mapOf("LIBRARY_SOURCE_STRIP_POSITION" to "ProgressAbove"))
+        assertEquals(CardStyle.ProgressAbove, SettingsStore(legacy).load().cardStyle)
+
+        val values = InMemoryKeyValueStore()
+        SettingsStore(values).save(PersistedSettings(cardStyle = CardStyle.Horizontal))
+        assertTrue(values.contains("LIBRARY_CARD_STYLE"))
+        assertEquals(CardStyle.Horizontal, SettingsStore(values).load().cardStyle)
+        // The strip key is no longer overwritten with a card style.
+        assertEquals(null, values.getString("LIBRARY_SOURCE_STRIP_POSITION"))
+    }
+
+    @Test
     fun missingKeysKeepDefaultsAndPresentKeysWin() {
         val values = InMemoryKeyValueStore()
         values.put(mapOf("TRANSLATION_PROVIDER" to "GEMINI", "BACKUP_MAX_COUNT" to 2))

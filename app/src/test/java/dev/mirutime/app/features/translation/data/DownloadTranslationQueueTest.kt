@@ -414,6 +414,47 @@ class DownloadTranslationRunnerTest {
         assertEquals(1, engine.requests.size)
     }
 
+    @Test
+    fun `a settings change re-arms the pending chapter instead of dropping it`() = runTest {
+        val (store, files, engine) = setup()
+        store.addRow(1L, DownloadTranslationQueue.STATUS_PENDING)
+        addDownloadedBody(store, files, 1L)
+        val changed = config.copy(mode = config.mode.copy(target = "de"))
+        val runner = DownloadTranslationRunner(
+            store = store,
+            engine = engine,
+            cache = FakeTranslationCache(store),
+            files = files,
+            configFor = { changed },
+            now = { 20L },
+            chapterDelayMs = { 1_000L },
+            sleep = { },
+            chapterTimeout = kotlin.time.Duration.parse("5s"),
+        )
+
+        // Old intent cannot run; the chapter is re-queued under the new config.
+        val first = runner.run(1, 1)
+        assertEquals(0, first.translated)
+        assertEquals(
+            DownloadTranslationQueue.STATUS_CANCELLED,
+            store.rows.first { it.target == "ru" }.status,
+        )
+        assertTrue(
+            store.rows.any {
+                it.target == "de" && it.status == DownloadTranslationQueue.STATUS_PENDING
+            },
+        )
+
+        // Next pass picks the re-armed row up and translates it.
+        val second = runner.run(1, 2)
+        assertEquals(1, second.translated)
+        assertEquals(1, engine.requests.size)
+        assertEquals(
+            DownloadTranslationQueue.STATUS_COMPLETE,
+            store.rows.first { it.target == "de" }.status,
+        )
+    }
+
     private companion object {
         const val SHARED_URL = "https://example.test/book/shared"
         const val INSTALL_A = "install-a"

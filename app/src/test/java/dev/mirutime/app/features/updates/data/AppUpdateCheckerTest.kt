@@ -269,6 +269,28 @@ class AppUpdateCheckerTest {
     }
 
     @Test
+    fun `prerelease numbers compare as numbers`() {
+        // Plain string order would put "rc10" before "rc2" and hide the update.
+        assertTrue(AppVersion.isNewer("1.0.0-rc10", "1.0.0-rc2"))
+        assertFalse(AppVersion.isNewer("1.0.0-rc2", "1.0.0-rc10"))
+        assertTrue(AppVersion.isNewer("1.0.0-rc.10", "1.0.0-rc.9"))
+        // Numeric identifiers sort before alphanumeric ones (semver precedence).
+        assertFalse(AppVersion.isNewer("1.0.0-1", "1.0.0-alpha"))
+        assertTrue(AppVersion.isNewer("1.0.0-alpha", "1.0.0-1"))
+    }
+
+    @Test
+    fun `an unparsable release tag is an error, not up to date`() = runBlocking {
+        val body = """
+            {"tag_name":"nightly","html_url":"https://example.test/releases/tag/nightly"}
+        """.trimIndent()
+        val result = checker { _, _, _ -> response(200, body) }.check("0.1.0")
+
+        assertEquals(AppUpdateResult.Error("Unrecognized release version: nightly"), result)
+        assertNull(AppVersion.isNewerOrNull("nightly", "0.1.0"))
+    }
+
+    @Test
     fun `invalid versions never claim an update`() {
         assertNull(AppVersion.parse(""))
         assertNull(AppVersion.parse("v"))

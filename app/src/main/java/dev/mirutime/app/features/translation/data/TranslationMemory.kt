@@ -144,6 +144,36 @@ object TranslationMemory {
         backingFile?.delete()
     }
 
+    /**
+     * Merges exported rows: the incoming value wins because it came from the
+     * device that translated the block, and chapter owners are unioned so the
+     * rows stay usable on both devices. Returns how many rows changed.
+     */
+    @Synchronized
+    fun merge(records: List<MemoryRecord>): Int {
+        var changed = 0
+        records.forEach { record ->
+            if (record.key.isBlank() || record.value.isBlank()) return@forEach
+            val existing = entries[record.key]
+            if (existing == null) {
+                val entry = Entry(record.value, linkedSetOf())
+                record.chapters.filter { it.isNotBlank() }.forEach { entry.chapters += it }
+                trimOwners(entry.chapters)
+                entries[record.key] = entry
+                changed++
+            } else {
+                val valueChanged = existing.value != record.value
+                existing.value = record.value
+                val ownersAdded = record.chapters.count { it.isNotBlank() && existing.chapters.add(it) }
+                val ownersTrimmed = trimOwners(existing.chapters)
+                if (valueChanged || ownersAdded > 0 || ownersTrimmed) changed++
+            }
+        }
+        trimToLimit()
+        rewriteFile()
+        return changed
+    }
+
     @Synchronized
     internal fun clearForTests() {
         entries.clear()

@@ -1917,4 +1917,12 @@
     <string name="st_keys_clear_row_desc">Xóa mọi khóa đã lưu, giữ hồ sơ và endpoint</string>
     <string name="st_keys_clear_dialog">Mọi khóa đã lưu sẽ bị xóa khỏi thiết bị này. Hồ sơ, endpoint và model vẫn giữ. Không thể hoàn tác.</string>
     <string name="st_keys_cleared_fmt">Đã xóa khóa của %1$d nhà cung cấp</string>
+    <string name="st_tm_export">Xuất bộ nhớ</string>
+    <string name="st_tm_export_row_desc">Lưu bản dịch đã lưu vào tệp</string>
+    <string name="st_tm_import">Nhập bộ nhớ</string>
+    <string name="st_tm_import_row_desc">Hợp nhất bản dịch đã lưu từ tệp</string>
+    <string name="st_tm_exported">Đã xuất bộ nhớ dịch</string>
+    <string name="st_tm_export_failed">Không xuất được bộ nhớ</string>
+    <string name="st_tm_imported_fmt">Đã hợp nhất %1$d khối</string>
+    <string name="st_tm_import_failed">Tệp sai hoặc bộ nhớ bị hỏng</string>
 </resources>

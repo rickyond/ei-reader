@@ -1931,4 +1931,12 @@
     <string name="st_keys_clear_row_desc">Kayıtlı tüm anahtarları sil, profiller ve uç noktalar kalsın</string>
     <string name="st_keys_clear_dialog">Kayıtlı tüm anahtarlar bu cihazdan silinir. Profiller, uç noktalar ve modeller kalır. Bu geri alınamaz.</string>
     <string name="st_keys_cleared_fmt">%1$d sağlayıcının anahtarları silindi</string>
+    <string name="st_tm_export">Belleği dışa aktar</string>
+    <string name="st_tm_export_row_desc">Önbellekteki çevirileri dosyaya kaydet</string>
+    <string name="st_tm_import">Belleği içe aktar</string>
+    <string name="st_tm_import_row_desc">Önbellekteki çevirileri dosyadan birleştir</string>
+    <string name="st_tm_exported">Çeviri belleği dışa aktarıldı</string>
+    <string name="st_tm_export_failed">Bellek dışa aktarılamadı</string>
+    <string name="st_tm_imported_fmt">Birleştirilen blok: %1$d</string>
+    <string name="st_tm_import_failed">Yanlış dosya veya bozuk önbellek</string>
 </resources>

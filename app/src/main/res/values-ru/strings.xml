@@ -1956,4 +1956,12 @@
     <string name="st_keys_clear_row_desc">Стереть все сохранённые ключи, профили и эндпоинты останутся</string>
     <string name="st_keys_clear_dialog">Все сохранённые ключи будут удалены с этого устройства. Профили, эндпоинты и модели останутся. Отменить это нельзя.</string>
     <string name="st_keys_cleared_fmt">Удалены ключи для провайдеров: %1$d</string>
+    <string name="st_tm_export">Экспорт памяти</string>
+    <string name="st_tm_export_row_desc">Сохранить кэш переводов в файл</string>
+    <string name="st_tm_import">Импорт памяти</string>
+    <string name="st_tm_import_row_desc">Объединить кэш переводов из файла</string>
+    <string name="st_tm_exported">Память переводов экспортирована</string>
+    <string name="st_tm_export_failed">Не удалось экспортировать память</string>
+    <string name="st_tm_imported_fmt">Объединено блоков: %1$d</string>
+    <string name="st_tm_import_failed">Неверный файл или повреждённый кэш</string>
 </resources>

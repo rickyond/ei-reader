@@ -1931,4 +1931,12 @@
     <string name="st_keys_clear_row_desc">Alle gespeicherten Schlüssel löschen, Profile und Endpunkte bleiben</string>
     <string name="st_keys_clear_dialog">Alle gespeicherten Schlüssel werden von diesem Gerät gelöscht. Profile, Endpunkte und Modelle bleiben. Das lässt sich nicht rückgängig machen.</string>
     <string name="st_keys_cleared_fmt">Schlüssel für %1$d Anbieter entfernt</string>
+    <string name="st_tm_export">Speicher exportieren</string>
+    <string name="st_tm_export_row_desc">Die zwischengespeicherten Übersetzungen in eine Datei speichern</string>
+    <string name="st_tm_import">Speicher importieren</string>
+    <string name="st_tm_import_row_desc">Zwischengespeicherte Übersetzungen aus einer Datei zusammenführen</string>
+    <string name="st_tm_exported">Übersetzungsspeicher exportiert</string>
+    <string name="st_tm_export_failed">Speicher konnte nicht exportiert werden</string>
+    <string name="st_tm_imported_fmt">Blöcke zusammengeführt: %1$d</string>
+    <string name="st_tm_import_failed">Falsche Datei oder beschädigter Cache</string>
 </resources>

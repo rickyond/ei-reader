@@ -1986,4 +1986,12 @@
     <string name="st_keys_clear_row_desc">امسح كل المفاتيح المحفوظة مع إبقاء الملفات والنقاط</string>
     <string name="st_keys_clear_dialog">ستُمسح كل المفاتيح المحفوظة من هذا الجهاز. تبقى الملفات والنقاط والنماذج. لا يمكن التراجع.</string>
     <string name="st_keys_cleared_fmt">تم حذف مفاتيح %1$d مزوّدين</string>
+    <string name="st_tm_export">تصدير الذاكرة</string>
+    <string name="st_tm_export_row_desc">احفظ الترجمات المخبأة في ملف</string>
+    <string name="st_tm_import">استيراد الذاكرة</string>
+    <string name="st_tm_import_row_desc">ادمج الترجمات المخبأة من ملف</string>
+    <string name="st_tm_exported">تم تصدير ذاكرة الترجمة</string>
+    <string name="st_tm_export_failed">تعذّر تصدير الذاكرة</string>
+    <string name="st_tm_imported_fmt">تم دمج %1$d كتلة</string>
+    <string name="st_tm_import_failed">ملف خاطئ أو ذاكرة تالفة</string>
 </resources>

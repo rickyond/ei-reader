@@ -1938,4 +1938,12 @@
     <string name="st_tr_max_output">Max output tokens</string>
     <string name="st_tr_max_output_desc">Auto lets the provider decide. Lower it for free models with a small context window.</string>
     <string name="glossary_terms_count_fmt">%1$d terms</string>
+    <string name="st_tm_export">Export memory</string>
+    <string name="st_tm_export_row_desc">Save the cached translations to a file</string>
+    <string name="st_tm_import">Import memory</string>
+    <string name="st_tm_import_row_desc">Merge cached translations from a file</string>
+    <string name="st_tm_exported">Translation memory exported</string>
+    <string name="st_tm_export_failed">Could not export the memory</string>
+    <string name="st_tm_imported_fmt">Merged %1$d blocks</string>
+    <string name="st_tm_import_failed">Wrong file or damaged cache file</string>
 </resources>

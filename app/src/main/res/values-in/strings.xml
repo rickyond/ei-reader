@@ -1918,4 +1918,12 @@
     <string name="st_keys_clear_row_desc">Hapus semua kunci tersimpan, profil dan endpoint tetap</string>
     <string name="st_keys_clear_dialog">Semua kunci tersimpan dihapus dari perangkat ini. Profil, endpoint, dan model tetap ada. Tindakan ini tidak bisa dibatalkan.</string>
     <string name="st_keys_cleared_fmt">Kunci %1$d penyedia dihapus</string>
+    <string name="st_tm_export">Ekspor memori</string>
+    <string name="st_tm_export_row_desc">Simpan terjemahan tersimpan ke berkas</string>
+    <string name="st_tm_import">Impor memori</string>
+    <string name="st_tm_import_row_desc">Gabungkan terjemahan tersimpan dari berkas</string>
+    <string name="st_tm_exported">Memori terjemahan diekspor</string>
+    <string name="st_tm_export_failed">Gagal mengekspor memori</string>
+    <string name="st_tm_imported_fmt">Blok digabungkan: %1$d</string>
+    <string name="st_tm_import_failed">Berkas salah atau cache rusak</string>
 </resources>

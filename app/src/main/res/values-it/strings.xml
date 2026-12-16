@@ -1945,4 +1945,12 @@
     <string name="st_keys_clear_row_desc">Cancella tutte le chiavi salvate, profili ed endpoint restano</string>
     <string name="st_keys_clear_dialog">Tutte le chiavi salvate vengono cancellate da questo dispositivo. Profili, endpoint e modelli restano. Non è reversibile.</string>
     <string name="st_keys_cleared_fmt">Chiavi rimosse per %1$d provider</string>
+    <string name="st_tm_export">Esporta memoria</string>
+    <string name="st_tm_export_row_desc">Salva le traduzioni in cache in un file</string>
+    <string name="st_tm_import">Importa memoria</string>
+    <string name="st_tm_import_row_desc">Unisci le traduzioni in cache da un file</string>
+    <string name="st_tm_exported">Memoria di traduzione esportata</string>
+    <string name="st_tm_export_failed">Impossibile esportare la memoria</string>
+    <string name="st_tm_imported_fmt">Blocchi uniti: %1$d</string>
+    <string name="st_tm_import_failed">File errato o cache danneggiata</string>
 </resources>

@@ -1944,4 +1944,12 @@
     <string name="st_keys_clear_row_desc">Apaga todas as chaves salvas; perfis e endpoints ficam</string>
     <string name="st_keys_clear_dialog">Todas as chaves salvas serão apagadas deste dispositivo. Perfis, endpoints e modelos ficam. Não dá para desfazer.</string>
     <string name="st_keys_cleared_fmt">Chaves removidas de %1$d provedores</string>
+    <string name="st_tm_export">Exportar memória</string>
+    <string name="st_tm_export_row_desc">Salvar as traduções em cache em um arquivo</string>
+    <string name="st_tm_import">Importar memória</string>
+    <string name="st_tm_import_row_desc">Combinar traduções em cache de um arquivo</string>
+    <string name="st_tm_exported">Memória de tradução exportada</string>
+    <string name="st_tm_export_failed">Não foi possível exportar a memória</string>
+    <string name="st_tm_imported_fmt">Blocos combinados: %1$d</string>
+    <string name="st_tm_import_failed">Arquivo errado ou cache danificado</string>
 </resources>

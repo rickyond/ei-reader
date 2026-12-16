@@ -85,4 +85,50 @@ class TranslationMemoryTest {
         assertEquals(0, TranslationMemory.count())
         assertFalse(file.exists())
     }
+
+    @Test
+    fun exportRoundTripsIntoAnotherDeviceAndStaysIdempotent() {
+        val file = temporaryFolder.newFile("transferred-memory.tsv")
+        TranslationMemory.initialize(file)
+        TranslationMemory.put("one", "satu", "chapter://a")
+        TranslationMemory.put("two", "dua", "chapter://b")
+
+        val exported = exportTranslationMemory()
+        TranslationMemory.clearAll()
+        assertEquals(0, TranslationMemory.count())
+
+        assertEquals(2, importTranslationMemory(exported).getOrThrow())
+        assertEquals(
+            mapOf("satu" to listOf("chapter://a"), "dua" to listOf("chapter://b")),
+            TranslationMemory.records().associate { it.value to it.chapters },
+        )
+        // Importing the same file again changes nothing.
+        assertEquals(0, importTranslationMemory(exported).getOrThrow())
+    }
+
+    @Test
+    fun importReplacesTheValueAndUnionsChapterOwners() {
+        val file = temporaryFolder.newFile("merge-memory.tsv")
+        TranslationMemory.initialize(file)
+        TranslationMemory.put("one", "lama", "chapter://a")
+
+        val merged = importTranslationMemory(
+            """{"version":1,"entries":[{"key":"one","value":"baru","chapters":["chapter://b"]}]}""",
+        ).getOrThrow()
+
+        assertEquals(1, merged)
+        assertEquals("baru", TranslationMemory.get("one"))
+        assertEquals(
+            setOf("chapter://a", "chapter://b"),
+            TranslationMemory.records().single().chapters.toSet(),
+        )
+    }
+
+    @Test
+    fun importRejectsAForeignDocument() {
+        assertTrue(importTranslationMemory("not a memory file").isFailure)
+        assertTrue(
+            importTranslationMemory("""{"version":2,"entries":[]}""").isFailure,
+        )
+    }
 }

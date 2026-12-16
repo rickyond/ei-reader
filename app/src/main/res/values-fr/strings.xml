@@ -1945,4 +1945,12 @@
     <string name="st_keys_clear_row_desc">Effacer toutes les clés enregistrées, garder les profils et endpoints</string>
     <string name="st_keys_clear_dialog">Toutes les clés enregistrées seront effacées de cet appareil. Profils, endpoints et modèles restent. Action irréversible.</string>
     <string name="st_keys_cleared_fmt">Clés supprimées pour %1$d fournisseurs</string>
+    <string name="st_tm_export">Exporter la mémoire</string>
+    <string name="st_tm_export_row_desc">Enregistrer les traductions en cache dans un fichier</string>
+    <string name="st_tm_import">Importer la mémoire</string>
+    <string name="st_tm_import_row_desc">Fusionner les traductions en cache d\'un fichier</string>
+    <string name="st_tm_exported">Mémoire de traduction exportée</string>
+    <string name="st_tm_export_failed">Impossible d\'exporter la mémoire</string>
+    <string name="st_tm_imported_fmt">Blocs fusionnés : %1$d</string>
+    <string name="st_tm_import_failed">Fichier incorrect ou cache endommagé</string>
 </resources>

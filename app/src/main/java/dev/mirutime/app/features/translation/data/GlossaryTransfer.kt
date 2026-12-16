@@ -28,13 +28,12 @@ fun exportGlossary(terms: List<GlossaryTerm>): String =
     BackupJson.encodeToString(GlossaryFile.serializer(), GlossaryFile(terms = terms))
 
 /**
- * Reads a picked glossary file without trusting its size. At most
- * [MaxGlossaryFileChars] characters worth of UTF-8 bytes (4 per char) is held
- * in memory, so a multi-gigabyte SAF document cannot OOM the app; the length
- * check in [importGlossary] then rejects it as too large.
+ * Reads at most [maxChars] characters worth of UTF-8 bytes (4 per char) into
+ * memory, so a multi-gigabyte SAF document cannot OOM the app; the caller's
+ * length check then rejects it as too large.
  */
-fun readGlossaryText(stream: java.io.InputStream): String {
-    val limit = MaxGlossaryFileChars.toLong() * 4 + 1
+internal fun readUtf8Text(stream: java.io.InputStream, maxChars: Int): String {
+    val limit = maxChars.toLong() * 4 + 1
     val out = java.io.ByteArrayOutputStream()
     val buffer = ByteArray(8 * 1024)
     while (out.size() < limit) {
@@ -45,6 +44,14 @@ fun readGlossaryText(stream: java.io.InputStream): String {
     }
     return out.toByteArray().toString(Charsets.UTF_8)
 }
+
+/**
+ * Reads a picked glossary file without trusting its size. At most
+ * [MaxGlossaryFileChars] characters worth of UTF-8 bytes (4 per char) is held
+ * in memory; the length check in [importGlossary] then rejects it as too large.
+ */
+fun readGlossaryText(stream: java.io.InputStream): String =
+    readUtf8Text(stream, MaxGlossaryFileChars)
 
 /**
  * Reads a glossary file and returns the terms this book can add. Import is

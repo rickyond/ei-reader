@@ -1,5 +1,8 @@
 package dev.mirutime.app.features.settings.ui
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,14 +22,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.mirutime.app.R
 import dev.mirutime.app.features.translation.data.TranslationMemory
+import dev.mirutime.app.features.translation.data.exportTranslationMemory
+import dev.mirutime.app.features.translation.data.importTranslationMemory
+import dev.mirutime.app.features.translation.data.readTranslationMemoryText
 import dev.mirutime.uikit.LocalMiruExtraColors
 import dev.mirutime.uikit.MiruCard
 import dev.mirutime.uikit.MiruRowDivider
@@ -34,6 +42,10 @@ import dev.mirutime.uikit.MiruSearchBar
 import dev.mirutime.uikit.MiruSectionCard
 import dev.mirutime.uikit.MiruSpace
 import dev.mirutime.uikit.SettingsPage
+import dev.mirutime.uikit.SettingsValueRow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 // Translation memory: the bounded block cache chapters of one book share.
 // Keys are hashes, so only the stored translation is shown; search filters it
@@ -45,12 +57,68 @@ fun TranslationMemoryScreen(contentPadding: PaddingValues) {
     var version by remember { mutableIntStateOf(0) }
     var confirmClear by remember { mutableStateOf(false) }
     val records = remember(version) { TranslationMemory.records() }
+    val context = LocalContext.current
+    val resources = context.resources
+    val scope = rememberCoroutineScope()
     val trimmedQuery = query.trim()
     val shown = remember(records, trimmedQuery) {
         if (trimmedQuery.isEmpty()) {
             records
         } else {
             records.filter { it.value.contains(trimmedQuery, ignoreCase = true) }
+        }
+    }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    val text = exportTranslationMemory()
+                    context.contentResolver.openOutputStream(uri)?.use {
+                        it.write(text.encodeToByteArray())
+                    } ?: error("No output stream")
+                }.isSuccess
+            }
+            Toast.makeText(
+                context,
+                resources.getString(if (ok) R.string.st_tm_exported else R.string.st_tm_export_failed),
+                Toast.LENGTH_SHORT,
+            ).show()
+        }
+    }
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val imported = withContext(Dispatchers.IO) {
+                runCatching {
+                    val text = context.contentResolver.openInputStream(uri)
+                        ?.use(::readTranslationMemoryText)
+                        ?: error("No input stream")
+                    importTranslationMemory(text).getOrThrow()
+                }
+            }
+            imported.fold(
+                onSuccess = { changed ->
+                    version++
+                    Toast.makeText(
+                        context,
+                        resources.getString(R.string.st_tm_imported_fmt, changed),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                },
+                onFailure = {
+                    Toast.makeText(
+                        context,
+                        resources.getString(R.string.st_tm_import_failed),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                },
+            )
         }
     }
 
@@ -73,6 +141,23 @@ fun TranslationMemoryScreen(contentPadding: PaddingValues) {
                 description = stringResource(R.string.st_tm_desc),
                 contentPadding = PaddingValues(0.dp),
             ) {
+                SettingsValueRow(
+                    title = stringResource(R.string.st_tm_export),
+                    subtitle = stringResource(R.string.st_tm_export_row_desc),
+                    value = "",
+                    trailing = {},
+                    onClick = { exportLauncher.launch("ei-reader-memory.json") },
+                )
+                SettingsValueRow(
+                    title = stringResource(R.string.st_tm_import),
+                    subtitle = stringResource(R.string.st_tm_import_row_desc),
+                    value = "",
+                    trailing = {},
+                    onClick = {
+                        importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                    },
+                )
+                MiruRowDivider()
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier

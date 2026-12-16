@@ -4,6 +4,10 @@ on:
   push:
     tags:
       - 'v*'
+  # A fork can end up where a tag push starts no run at all. Dispatching this
+  # workflow on the tag ref builds the same release; the version guard below
+  # still refuses a tag that does not match appVersionName.
+  workflow_dispatch:
 
 permissions:
   contents: write

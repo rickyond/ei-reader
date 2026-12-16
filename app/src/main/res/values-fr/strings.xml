@@ -1939,4 +1939,6 @@
     <string name="st_keys_nothing_imported">Aucune clé trouvée dans ce fichier</string>
     <string name="st_tr_profile_limits">Limites avancées pour ce point de terminaison</string>
     <string name="st_tr_profile_limits_hint">Laissez un champ vide pour suivre les limites globales. Les passerelles gratuites lentes ont souvent besoin d\'un délai plus long, de moins de caractères par requête et d\'une concurrence de 1.</string>
+    <string name="st_tr_max_output">Tokens de sortie maximum</string>
+    <string name="st_tr_max_output_desc">Auto laisse le fournisseur décider. Réduisez pour les modèles gratuits à petit contexte.</string>
 </resources>

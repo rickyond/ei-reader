@@ -20,6 +20,7 @@ data class CompatibleProfile(
     val maxAttempts: Int = 0,
     val maxCharsPerRequest: Int = 0,
     val chunkConcurrency: Int = 0,
+    val maxOutputTokens: Int = 0,
 ) {
     val label: String get() = name.ifBlank { baseUrl.trim().ifBlank { id } }
 }

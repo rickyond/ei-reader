@@ -1911,4 +1911,6 @@
     <string name="st_keys_nothing_imported">Không tìm thấy khóa nào trong tệp đó</string>
     <string name="st_tr_profile_limits">Giới hạn nâng cao cho endpoint này</string>
     <string name="st_tr_profile_limits_hint">Để trống để dùng giới hạn chung. Cổng miễn phí chậm thường cần thời gian chờ dài hơn, ít ký tự mỗi yêu cầu hơn và đồng thời 1.</string>
+    <string name="st_tr_max_output">Số token đầu ra tối đa</string>
+    <string name="st_tr_max_output_desc">Tự động để nhà cung cấp quyết định. Giảm cho model miễn phí có ngữ cảnh nhỏ.</string>
 </resources>

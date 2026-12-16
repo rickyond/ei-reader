@@ -34,6 +34,16 @@ class ChunkingTest {
             307,
             llmMaxChars(null, 1_000, 1_000, LanguageCode.parse("zh-Hans")),
         )
+        // The automatic budget is capped so a free model with a small context
+        // window can still answer; an explicit limit keeps the old large value.
+        assertEquals(
+            4_000,
+            llmMaxChars(null, 4_096, 4_096, LanguageCode.parse("en")),
+        )
+        assertEquals(
+            12_000,
+            llmMaxChars(12_000, 4_096, 4_096, LanguageCode.parse("en")),
+        )
     }
 
     @Test

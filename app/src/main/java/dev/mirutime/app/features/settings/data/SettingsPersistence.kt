@@ -775,6 +775,7 @@ class SettingsStore(private val values: KeyValueStore) {
                         it.maxAttempts.toString(),
                         it.maxCharsPerRequest.toString(),
                         it.chunkConcurrency.toString(),
+                        it.maxOutputTokens.toString(),
                     )
                 },
             )
@@ -796,6 +797,7 @@ class SettingsStore(private val values: KeyValueStore) {
                         maxAttempts = fields.getOrNull(6)?.toIntOrNull() ?: 0,
                         maxCharsPerRequest = fields.getOrNull(7)?.toIntOrNull() ?: 0,
                         chunkConcurrency = fields.getOrNull(8)?.toIntOrNull() ?: 0,
+                        maxOutputTokens = fields.getOrNull(9)?.toIntOrNull() ?: 0,
                     )
                 }
             }

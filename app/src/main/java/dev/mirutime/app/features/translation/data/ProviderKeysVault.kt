@@ -46,6 +46,7 @@ data class ProviderProfileRecord(
     val maxAttempts: Int = 0,
     val maxCharsPerRequest: Int = 0,
     val chunkConcurrency: Int = 0,
+    val maxOutputTokens: Int = 0,
 )
 
 /** Endpoint fields of the single-config providers, blank when unchanged. */
@@ -174,6 +175,7 @@ fun collectProviderKeys(): ProviderKeysFile = ProviderKeysFile(
             maxAttempts = profile.maxAttempts,
             maxCharsPerRequest = profile.maxCharsPerRequest,
             chunkConcurrency = profile.chunkConcurrency,
+            maxOutputTokens = profile.maxOutputTokens,
         )
     },
     endpoints = ProviderEndpoints(
@@ -246,6 +248,7 @@ fun applyProviderKeys(file: ProviderKeysFile): Int {
             maxCharsPerRequest = detail?.maxCharsPerRequest?.takeIf { it > 0 }
                 ?: profile.maxCharsPerRequest,
             chunkConcurrency = detail?.chunkConcurrency?.takeIf { it > 0 } ?: profile.chunkConcurrency,
+            maxOutputTokens = detail?.maxOutputTokens?.takeIf { it > 0 } ?: profile.maxOutputTokens,
         )
     }
     val newProfiles = file.profileDetails
@@ -263,6 +266,7 @@ fun applyProviderKeys(file: ProviderKeysFile): Int {
                 maxAttempts = record.maxAttempts,
                 maxCharsPerRequest = record.maxCharsPerRequest,
                 chunkConcurrency = record.chunkConcurrency,
+                maxOutputTokens = record.maxOutputTokens,
             )
         }
     if (newProfiles.isNotEmpty() || patched != existing) {

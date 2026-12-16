@@ -409,6 +409,20 @@ fun TranslationSettingsScreen(
                     steps = maxConcurrency - 2,
                     onChange = { s.chunkConcurrency = it.toInt().coerceIn(1, maxConcurrency) },
                 )
+                MiruRowDivider()
+                SettingsSliderRow(
+                    title = stringResource(R.string.st_tr_max_output),
+                    subtitle = stringResource(R.string.st_tr_max_output_desc),
+                    valueText = if (s.maxOutputTokens == 0) {
+                        stringResource(R.string.st_tr_tokens_auto)
+                    } else {
+                        s.maxOutputTokens.toString()
+                    },
+                    value = s.maxOutputTokens.toFloat(),
+                    range = 0f..8_192f,
+                    steps = 31,
+                    onChange = { s.maxOutputTokens = it.toInt() / 256 * 256 },
+                )
             }
         }
         if (isLlm) {

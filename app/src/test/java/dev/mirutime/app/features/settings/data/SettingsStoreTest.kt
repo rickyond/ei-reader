@@ -170,6 +170,7 @@ class SettingsStoreTest {
                     maxAttempts = 4,
                     maxCharsPerRequest = 1500,
                     chunkConcurrency = 1,
+                    maxOutputTokens = 1024,
                 ),
                 CompatibleProfile(id = "p2", name = "Local", baseUrl = "http://10.0.2.2:11434/v1", model = "qwen"),
             ),

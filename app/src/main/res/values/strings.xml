@@ -1931,5 +1931,7 @@
     <string name="st_keys_nothing_imported">No key found in that file</string>
     <string name="st_tr_profile_limits">Advanced limits for this endpoint</string>
     <string name="st_tr_profile_limits_hint">Leave a field empty to follow the global limits. Slow free gateways usually need a longer timeout, fewer characters per request and concurrency 1.</string>
+    <string name="st_tr_max_output">Max output tokens</string>
+    <string name="st_tr_max_output_desc">Auto lets the provider decide. Lower it for free models with a small context window.</string>
     <string name="glossary_terms_count_fmt">%1$d terms</string>
 </resources>

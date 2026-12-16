@@ -199,6 +199,7 @@ private fun CompatibleProfileDialog(
     var maxAttempts by remember { mutableStateOf(profile.maxAttempts.limitText()) }
     var maxCharsPerRequest by remember { mutableStateOf(profile.maxCharsPerRequest.limitText()) }
     var chunkConcurrency by remember { mutableStateOf(profile.chunkConcurrency.limitText()) }
+    var maxOutputTokens by remember { mutableStateOf(profile.maxOutputTokens.limitText()) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -266,6 +267,12 @@ private fun CompatibleProfileDialog(
                     label = stringResource(R.string.st_tr_concurrency),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
+                MiruTextField(
+                    value = maxOutputTokens,
+                    onValueChange = { maxOutputTokens = it.filterDigits() },
+                    label = stringResource(R.string.st_tr_max_output),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
                 Text(
                     text = stringResource(R.string.st_tr_profile_limits_hint),
                     style = MaterialTheme.typography.bodySmall,
@@ -285,6 +292,7 @@ private fun CompatibleProfileDialog(
                             maxAttempts = maxAttempts.toLimit(10),
                             maxCharsPerRequest = maxCharsPerRequest.toLimit(50_000),
                             chunkConcurrency = chunkConcurrency.toLimit(32),
+                            maxOutputTokens = maxOutputTokens.toLimit(8_192),
                         ),
                     )
                 },

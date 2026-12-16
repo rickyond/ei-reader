@@ -125,7 +125,8 @@ fun resolveProviderConfig(
         apiKeys = parseApiKeys(apiKeys),
         model = model?.trimmedOrNull(),
         baseUrl = baseUrl?.trimmedOrNull(),
-        maxOutputTokens = settings.maxOutputTokens.takeIf { it > 0 },
+        maxOutputTokens = (profile?.maxOutputTokens ?: 0).takeIf { it > 0 }
+            ?: settings.maxOutputTokens.takeIf { it > 0 },
         timeout = ((profile?.timeoutSeconds ?: 0).takeIf { it > 0 }
             ?: settings.timeoutSeconds.coerceAtLeast(1)).seconds,
         maxAttempts = (profile?.maxAttempts ?: 0).takeIf { it > 0 }

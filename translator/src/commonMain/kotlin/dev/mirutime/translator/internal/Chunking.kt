@@ -27,6 +27,10 @@ internal fun cappedMaxChars(configured: Int?, hardLimit: Int): Int {
  * Character budget for an LLM request. An explicit positive [configured] value wins;
  * otherwise the provider output limit is converted to target-language characters.
  * CJK output is denser per token, so it gets a smaller budget than Latin output.
+ * The automatic value is capped: free models with a 4k-8k context window cannot
+ * fit the default prompt plus an 8.8k-character input, and a chunk that does not
+ * fit comes back as a 504 or a timeout. Paid users who want the old large budget
+ * set the characters-per-request limit explicitly.
  */
 internal fun llmMaxChars(
     configured: Int?,
@@ -43,8 +47,11 @@ internal fun llmMaxChars(
     }
     return floor(effectiveMaxOutput * charsPerToken / 1.3 * 0.8)
         .toInt()
-        .coerceAtLeast(256)
+        .coerceIn(256, AUTO_MAX_CHARS)
 }
+
+/** ~1.1k input tokens: safe next to the default prompt on an 8k window. */
+private const val AUTO_MAX_CHARS = 4_000
 
 internal data class BudgetSegment(
     val originalId: String,

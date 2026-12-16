@@ -1938,4 +1938,6 @@
     <string name="st_keys_nothing_imported">Nenhuma chave encontrada nesse arquivo</string>
     <string name="st_tr_profile_limits">Limites avançados deste endpoint</string>
     <string name="st_tr_profile_limits_hint">Deixe um campo vazio para usar os limites globais. Gateways gratuitos lentos costumam precisar de mais tempo limite, menos caracteres por solicitação e concorrência 1.</string>
+    <string name="st_tr_max_output">Máximo de tokens de saída</string>
+    <string name="st_tr_max_output_desc">Auto deixa o provedor decidir. Diminua para modelos gratuitos com contexto pequeno.</string>
 </resources>

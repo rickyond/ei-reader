@@ -1950,4 +1950,6 @@
     <string name="st_keys_nothing_imported">В этом файле нет ключей</string>
     <string name="st_tr_profile_limits">Дополнительные лимиты для этого эндпоинта</string>
     <string name="st_tr_profile_limits_hint">Оставьте поле пустым, чтобы использовать глобальные лимиты. Медленным бесплатным шлюзам обычно нужен больший таймаут, меньше символов на запрос и параллелизм 1.</string>
+    <string name="st_tr_max_output">Максимум выходных токенов</string>
+    <string name="st_tr_max_output_desc">Auto — решение за провайдером. Уменьшите для бесплатных моделей с малым контекстом.</string>
 </resources>

@@ -1925,4 +1925,6 @@
     <string name="st_keys_nothing_imported">Bu dosyada anahtar bulunamadı</string>
     <string name="st_tr_profile_limits">Bu uç nokta için gelişmiş limitler</string>
     <string name="st_tr_profile_limits_hint">Genel limitleri kullanmak için alanı boş bırakın. Yavaş ücretsiz ağ geçitleri genelde daha uzun zaman aşımı, istek başına daha az karakter ve eşzamanlılık 1 gerektirir.</string>
+    <string name="st_tr_max_output">En fazla çıktı token sayısı</string>
+    <string name="st_tr_max_output_desc">Auto sağlayıcıya bırakır. Bağlamı küçük ücretsiz modellerde düşürün.</string>
 </resources>

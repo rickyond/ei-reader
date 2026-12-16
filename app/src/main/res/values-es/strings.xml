@@ -1939,4 +1939,6 @@
     <string name="st_keys_nothing_imported">No hay ninguna clave en ese archivo</string>
     <string name="st_tr_profile_limits">Límites avanzados de este endpoint</string>
     <string name="st_tr_profile_limits_hint">Deja un campo vacío para usar los límites globales. Las pasarelas gratuitas lentas suelen necesitar más tiempo de espera, menos caracteres por solicitud y concurrencia 1.</string>
+    <string name="st_tr_max_output">Tokens de salida máximos</string>
+    <string name="st_tr_max_output_desc">Auto deja decidir al proveedor. Reduce el valor para modelos gratuitos con poco contexto.</string>
 </resources>

@@ -1912,4 +1912,6 @@
     <string name="st_keys_nothing_imported">Tidak ada kunci di berkas itu</string>
     <string name="st_tr_profile_limits">Batas lanjutan untuk endpoint ini</string>
     <string name="st_tr_profile_limits_hint">Biarkan kosong untuk memakai batas global. Gateway gratis yang lambat biasanya perlu waktu tunggu lebih lama, karakter per permintaan lebih sedikit, dan konkurensi 1.</string>
+    <string name="st_tr_max_output">Maksimum token keluaran</string>
+    <string name="st_tr_max_output_desc">Auto menyerahkan ke penyedia. Turunkan untuk model gratis dengan konteks kecil.</string>
 </resources>

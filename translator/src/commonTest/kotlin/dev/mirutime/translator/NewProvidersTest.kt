@@ -595,9 +595,9 @@ class NewProvidersTest {
 
         val result = manager.translateBatch(request(ProviderId.OPENAI_COMPATIBLE, units)).requireOk()
 
-        // Auto budget for the OpenAI-compatible default output (4 096 tokens) is
-        // under 12k characters, so this chapter must take two requests.
-        assertEquals(2, calls)
+        // Auto budget is capped at 4 000 characters, so each 3 000-character
+        // unit travels alone; the default output cap still rides in the body.
+        assertEquals(4, calls)
         val body = captured ?: fail("no request body")
         assertEquals("4096", body.getValue("max_tokens").jsonPrimitive.content)
         units.forEach { unit ->

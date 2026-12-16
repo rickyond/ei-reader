@@ -1904,4 +1904,23 @@
     <string name="st_tm_row_desc">Bu cihazÄ±n zaten Ã§evirdiklerini gÃ¶zden geÃ§irin veya silin</string>
     <string name="st_tm_search">Ã‡evrilmiÅŸ metinde ara</string>
     <string name="st_tm_title">Ã‡eviri belleÄŸi</string>
+    <string name="st_keys_title">Sağlayıcı API anahtarları</string>
+    <string name="st_keys_header_desc">Sağlayıcı API anahtarlarını tek bir şifreli dosyada dışa veya içe aktarın.</string>
+    <string name="st_keys_desc">Tüm sağlayıcı anahtarları için tek şifreli dosya. Parola hiçbir zaman saklanmaz ve kurtarılamaz: o olmadan dosya kapalı kalır.</string>
+    <string name="st_keys_row_desc">Ayar yedeğinden ayrı tutulan tek şifreli dosya</string>
+    <string name="st_keys_import_row_desc">Daha önce dışa aktardığınız dosyadan anahtarları geri yükle</string>
+    <string name="st_keys_value_fmt">%1$d anahtarlı</string>
+    <string name="st_keys_export">Anahtarları dışa aktar</string>
+    <string name="st_keys_import">Anahtarları içe aktar</string>
+    <string name="st_keys_passphrase">Parola</string>
+    <string name="st_keys_passphrase_repeat">Parolayı yinele</string>
+    <string name="st_keys_passphrase_mismatch">Parolalar eşleşmiyor</string>
+    <string name="st_keys_passphrase_short">En az 8 karakter kullanın</string>
+    <string name="st_keys_export_dialog">Dosya için bir parola seçin. Hiçbir yerde saklanmaz.</string>
+    <string name="st_keys_import_dialog">Dosya dışa aktarılırken kullanılan parolayı girin.</string>
+    <string name="st_keys_exported">Anahtarlar dışa aktarıldı</string>
+    <string name="st_keys_export_failed">Anahtarlar dışa aktarılamadı</string>
+    <string name="st_keys_imported_fmt">%1$d sağlayıcı için anahtarlar içe aktarıldı</string>
+    <string name="st_keys_import_failed">Yanlış parola veya bozuk dosya</string>
+    <string name="st_keys_nothing_imported">Bu dosyada anahtar bulunamadı</string>
 </resources>

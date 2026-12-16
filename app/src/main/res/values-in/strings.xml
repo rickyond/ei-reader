@@ -1891,4 +1891,23 @@
     <string name="st_tm_clear_title">Hapus memori terjemahan?</string>
     <string name="st_tm_clear_message">Semua blok tersimpan dihapus. Chapter akan diterjemahkan ulang saat dibuka lagi.</string>
     <string name="glossary_terms_count_fmt">%1$d istilah</string>
+    <string name="st_keys_title">Kunci API penyedia</string>
+    <string name="st_keys_header_desc">Ekspor atau impor kunci API penyedia dalam satu berkas terenkripsi.</string>
+    <string name="st_keys_desc">Satu berkas terenkripsi untuk semua kunci penyedia. Frasa sandi tidak pernah disimpan dan tidak bisa dipulihkan: tanpanya berkas tetap terkunci.</string>
+    <string name="st_keys_row_desc">Satu berkas terenkripsi, terpisah dari cadangan pengaturan</string>
+    <string name="st_keys_import_row_desc">Pulihkan kunci dari berkas yang Anda ekspor sebelumnya</string>
+    <string name="st_keys_value_fmt">%1$d memiliki kunci</string>
+    <string name="st_keys_export">Ekspor kunci</string>
+    <string name="st_keys_import">Impor kunci</string>
+    <string name="st_keys_passphrase">Frasa sandi</string>
+    <string name="st_keys_passphrase_repeat">Ulangi frasa sandi</string>
+    <string name="st_keys_passphrase_mismatch">Frasa sandi tidak cocok</string>
+    <string name="st_keys_passphrase_short">Gunakan minimal 8 karakter</string>
+    <string name="st_keys_export_dialog">Pilih frasa sandi untuk berkas. Frasa ini tidak disimpan di mana pun.</string>
+    <string name="st_keys_import_dialog">Masukkan frasa sandi yang dipakai saat berkas diekspor.</string>
+    <string name="st_keys_exported">Kunci diekspor</string>
+    <string name="st_keys_export_failed">Gagal mengekspor kunci</string>
+    <string name="st_keys_imported_fmt">Kunci diimpor untuk %1$d penyedia</string>
+    <string name="st_keys_import_failed">Frasa sandi salah atau berkas rusak</string>
+    <string name="st_keys_nothing_imported">Tidak ada kunci di berkas itu</string>
 </resources>

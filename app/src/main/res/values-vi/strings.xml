@@ -1890,4 +1890,23 @@
     <string name="st_tm_row_desc">Xem hoáº·c xÃ³a nhá»¯ng gÃ¬ mÃ¡y nÃ y Ä‘Ã£ dá»‹ch</string>
     <string name="st_tm_search">TÃ¬m vÄƒn báº£n Ä‘Ã£ dá»‹ch</string>
     <string name="st_tm_title">Bá»™ nhá»› dá»‹ch</string>
+    <string name="st_keys_title">Khóa API nhà cung cấp</string>
+    <string name="st_keys_header_desc">Xuất hoặc nhập khóa API nhà cung cấp trong một tệp được mã hóa.</string>
+    <string name="st_keys_desc">Một tệp mã hóa cho mọi khóa nhà cung cấp. Cụm mật khẩu không được lưu và không thể khôi phục: không có nó tệp vẫn bị khóa.</string>
+    <string name="st_keys_row_desc">Một tệp mã hóa, tách khỏi bản sao lưu cài đặt</string>
+    <string name="st_keys_import_row_desc">Khôi phục khóa từ tệp bạn đã xuất trước đó</string>
+    <string name="st_keys_value_fmt">%1$d có khóa</string>
+    <string name="st_keys_export">Xuất khóa</string>
+    <string name="st_keys_import">Nhập khóa</string>
+    <string name="st_keys_passphrase">Cụm mật khẩu</string>
+    <string name="st_keys_passphrase_repeat">Nhập lại cụm mật khẩu</string>
+    <string name="st_keys_passphrase_mismatch">Cụm mật khẩu không khớp</string>
+    <string name="st_keys_passphrase_short">Dùng ít nhất 8 ký tự</string>
+    <string name="st_keys_export_dialog">Chọn cụm mật khẩu cho tệp. Nó không được lưu ở đâu cả.</string>
+    <string name="st_keys_import_dialog">Nhập cụm mật khẩu đã dùng khi xuất tệp.</string>
+    <string name="st_keys_exported">Đã xuất khóa</string>
+    <string name="st_keys_export_failed">Không xuất được khóa</string>
+    <string name="st_keys_imported_fmt">Đã nhập khóa cho %1$d nhà cung cấp</string>
+    <string name="st_keys_import_failed">Sai cụm mật khẩu hoặc tệp bị hỏng</string>
+    <string name="st_keys_nothing_imported">Không tìm thấy khóa nào trong tệp đó</string>
 </resources>

@@ -1918,4 +1918,23 @@
     <string name="st_tm_row_desc">VÃ©rifier ou effacer ce que cet appareil a dÃ©jÃ  traduit</string>
     <string name="st_tm_search">Rechercher le texte traduit</string>
     <string name="st_tm_title">MÃ©moire de traduction</string>
+    <string name="st_keys_title">Clés API des fournisseurs</string>
+    <string name="st_keys_header_desc">Exportez ou importez les clés API des fournisseurs dans un seul fichier chiffré.</string>
+    <string name="st_keys_desc">Un fichier chiffré pour toutes les clés de fournisseurs. La phrase secrète n\'est jamais stockée et ne peut pas être récupérée : sans elle, le fichier reste scellé.</string>
+    <string name="st_keys_row_desc">Un fichier chiffré, séparé de la sauvegarde des réglages</string>
+    <string name="st_keys_import_row_desc">Restaurez les clés depuis un fichier exporté auparavant</string>
+    <string name="st_keys_value_fmt">%1$d avec clé</string>
+    <string name="st_keys_export">Exporter les clés</string>
+    <string name="st_keys_import">Importer les clés</string>
+    <string name="st_keys_passphrase">Phrase secrète</string>
+    <string name="st_keys_passphrase_repeat">Répétez la phrase secrète</string>
+    <string name="st_keys_passphrase_mismatch">Les phrases secrètes ne correspondent pas</string>
+    <string name="st_keys_passphrase_short">Utilisez au moins 8 caractères</string>
+    <string name="st_keys_export_dialog">Choisissez une phrase secrète pour le fichier. Elle n\'est stockée nulle part.</string>
+    <string name="st_keys_import_dialog">Saisissez la phrase secrète utilisée lors de l\'export.</string>
+    <string name="st_keys_exported">Clés exportées</string>
+    <string name="st_keys_export_failed">Impossible d\'exporter les clés</string>
+    <string name="st_keys_imported_fmt">Clés importées pour %1$d fournisseurs</string>
+    <string name="st_keys_import_failed">Phrase secrète incorrecte ou fichier endommagé</string>
+    <string name="st_keys_nothing_imported">Aucune clé trouvée dans ce fichier</string>
 </resources>

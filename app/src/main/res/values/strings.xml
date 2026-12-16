@@ -1910,5 +1910,24 @@
     <string name="st_tm_clear">Clear all</string>
     <string name="st_tm_clear_title">Clear translation memory?</string>
     <string name="st_tm_clear_message">Every stored block is dropped. Chapters are translated again the next time you open them.</string>
+    <string name="st_keys_title">Provider API keys</string>
+    <string name="st_keys_header_desc">Export or import provider API keys in one encrypted file.</string>
+    <string name="st_keys_desc">One encrypted file for every provider key. The passphrase is never stored and cannot be recovered: without it the file stays sealed.</string>
+    <string name="st_keys_row_desc">One encrypted file, kept apart from the settings backup</string>
+    <string name="st_keys_import_row_desc">Restore keys from a file you exported earlier</string>
+    <string name="st_keys_value_fmt">%1$d with a key</string>
+    <string name="st_keys_export">Export keys</string>
+    <string name="st_keys_import">Import keys</string>
+    <string name="st_keys_passphrase">Passphrase</string>
+    <string name="st_keys_passphrase_repeat">Repeat passphrase</string>
+    <string name="st_keys_passphrase_mismatch">Passphrases do not match</string>
+    <string name="st_keys_passphrase_short">Use at least 8 characters</string>
+    <string name="st_keys_export_dialog">Choose a passphrase for the file. It is not stored anywhere.</string>
+    <string name="st_keys_import_dialog">Enter the passphrase used when the file was exported.</string>
+    <string name="st_keys_exported">Keys exported</string>
+    <string name="st_keys_export_failed">Could not export the keys</string>
+    <string name="st_keys_imported_fmt">Imported keys for %1$d providers</string>
+    <string name="st_keys_import_failed">Wrong passphrase or damaged file</string>
+    <string name="st_keys_nothing_imported">No key found in that file</string>
     <string name="glossary_terms_count_fmt">%1$d terms</string>
 </resources>

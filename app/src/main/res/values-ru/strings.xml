@@ -1929,4 +1929,23 @@
     <string name="st_tm_row_desc">ÐŸÑ€Ð¾ÑÐ¼Ð¾Ñ‚Ñ€ Ð¸ Ð¾Ñ‡Ð¸ÑÑ‚ÐºÐ° ÑƒÐ¶Ðµ Ð¿ÐµÑ€ÐµÐ²ÐµÐ´Ñ‘Ð½Ð½Ð¾Ð³Ð¾ Ð½Ð° ÑÑ‚Ð¾Ð¼ ÑƒÑÑ‚Ñ€Ð¾Ð¹ÑÑ‚Ð²Ðµ</string>
     <string name="st_tm_search">ÐŸÐ¾Ð¸ÑÐº Ð¿Ð¾ Ð¿ÐµÑ€ÐµÐ²Ð¾Ð´Ñƒ</string>
     <string name="st_tm_title">ÐŸÐ°Ð¼ÑÑ‚ÑŒ Ð¿ÐµÑ€ÐµÐ²Ð¾Ð´Ð¾Ð²</string>
+    <string name="st_keys_title">Ключи API провайдеров</string>
+    <string name="st_keys_header_desc">Экспорт и импорт ключей API провайдеров в одном зашифрованном файле.</string>
+    <string name="st_keys_desc">Один зашифрованный файл для всех ключей провайдеров. Парольная фраза не сохраняется и не восстанавливается: без неё файл остаётся зашифрованным.</string>
+    <string name="st_keys_row_desc">Один зашифрованный файл, отдельно от резервной копии настроек</string>
+    <string name="st_keys_import_row_desc">Восстановить ключи из ранее экспортированного файла</string>
+    <string name="st_keys_value_fmt">%1$d с ключом</string>
+    <string name="st_keys_export">Экспорт ключей</string>
+    <string name="st_keys_import">Импорт ключей</string>
+    <string name="st_keys_passphrase">Парольная фраза</string>
+    <string name="st_keys_passphrase_repeat">Повторите парольную фразу</string>
+    <string name="st_keys_passphrase_mismatch">Парольные фразы не совпадают</string>
+    <string name="st_keys_passphrase_short">Используйте не менее 8 символов</string>
+    <string name="st_keys_export_dialog">Выберите парольную фразу для файла. Она нигде не сохраняется.</string>
+    <string name="st_keys_import_dialog">Введите парольную фразу, использованную при экспорте файла.</string>
+    <string name="st_keys_exported">Ключи экспортированы</string>
+    <string name="st_keys_export_failed">Не удалось экспортировать ключи</string>
+    <string name="st_keys_imported_fmt">Импортированы ключи для провайдеров: %1$d</string>
+    <string name="st_keys_import_failed">Неверная парольная фраза или повреждённый файл</string>
+    <string name="st_keys_nothing_imported">В этом файле нет ключей</string>
 </resources>

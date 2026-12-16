@@ -46,6 +46,7 @@ import androidx.compose.ui.platform.LocalContext
 import dev.mirutime.app.features.manga.MangaFeature
 import dev.mirutime.app.features.settings.data.AppSettings
 import dev.mirutime.app.features.translation.data.TranslationMemory
+import dev.mirutime.app.features.translation.data.providerKeysCount
 import dev.mirutime.translator.ProviderId
 import dev.mirutime.uikit.MiruTextField
 
@@ -455,6 +456,13 @@ fun TranslationSettingsScreen(
                             TranslationMemory.count(),
                         ),
                         onClick = { onOpen(SettingsRoutes.TranslationMemory) },
+                    )
+                    MiruRowDivider()
+                    SettingsValueRow(
+                        title = stringResource(R.string.st_keys_title),
+                        subtitle = stringResource(R.string.st_keys_row_desc),
+                        value = stringResource(R.string.st_keys_value_fmt, providerKeysCount()),
+                        onClick = { onOpen(SettingsRoutes.ProviderKeys) },
                     )
                 }
             }

@@ -1904,4 +1904,23 @@
     <string name="st_tm_row_desc">PrÃ¼fen oder lÃ¶schen, was dieses GerÃ¤t bereits Ã¼bersetzt hat</string>
     <string name="st_tm_search">Ãœbersetzten Text suchen</string>
     <string name="st_tm_title">Ãœbersetzungsspeicher</string>
+    <string name="st_keys_title">Anbieter-API-Schlüssel</string>
+    <string name="st_keys_header_desc">Anbieter-API-Schlüssel in einer verschlüsselten Datei exportieren oder importieren.</string>
+    <string name="st_keys_desc">Eine verschlüsselte Datei für alle Anbieter-Schlüssel. Die Passphrase wird nie gespeichert und kann nicht wiederhergestellt werden: ohne sie bleibt die Datei versiegelt.</string>
+    <string name="st_keys_row_desc">Eine verschlüsselte Datei, getrennt von der Einstellungssicherung</string>
+    <string name="st_keys_import_row_desc">Schlüssel aus einer zuvor exportierten Datei wiederherstellen</string>
+    <string name="st_keys_value_fmt">%1$d mit Schlüssel</string>
+    <string name="st_keys_export">Schlüssel exportieren</string>
+    <string name="st_keys_import">Schlüssel importieren</string>
+    <string name="st_keys_passphrase">Passphrase</string>
+    <string name="st_keys_passphrase_repeat">Passphrase wiederholen</string>
+    <string name="st_keys_passphrase_mismatch">Passphrasen stimmen nicht überein</string>
+    <string name="st_keys_passphrase_short">Mindestens 8 Zeichen verwenden</string>
+    <string name="st_keys_export_dialog">Wähle eine Passphrase für die Datei. Sie wird nirgends gespeichert.</string>
+    <string name="st_keys_import_dialog">Gib die Passphrase ein, die beim Export verwendet wurde.</string>
+    <string name="st_keys_exported">Schlüssel exportiert</string>
+    <string name="st_keys_export_failed">Schlüssel konnten nicht exportiert werden</string>
+    <string name="st_keys_imported_fmt">Schlüssel für %1$d Anbieter importiert</string>
+    <string name="st_keys_import_failed">Falsche Passphrase oder beschädigte Datei</string>
+    <string name="st_keys_nothing_imported">In dieser Datei wurde kein Schlüssel gefunden</string>
 </resources>

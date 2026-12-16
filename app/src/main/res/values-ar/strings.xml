@@ -1959,4 +1959,23 @@
     <string name="st_tm_row_desc">Ø±Ø§Ø¬Ø¹ Ø£Ùˆ Ø§Ø­Ø°Ù Ù…Ø§ ØªØ±Ø¬Ù…Ù‡ Ù‡Ø°Ø§ Ø§Ù„Ø¬Ù‡Ø§Ø² Ø³Ø§Ø¨Ù‚Ù‹Ø§</string>
     <string name="st_tm_search">Ø§Ù„Ø¨Ø­Ø« ÙÙŠ Ø§Ù„Ù†Øµ Ø§Ù„Ù…ØªØ±Ø¬Ù…</string>
     <string name="st_tm_title">Ø°Ø§ÙƒØ±Ø© Ø§Ù„ØªØ±Ø¬Ù…Ø©</string>
+    <string name="st_keys_title">مفاتيح API للمزوّدين</string>
+    <string name="st_keys_header_desc">صدّر أو استورد مفاتيح API للمزوّدين في ملف مشفّر واحد.</string>
+    <string name="st_keys_desc">ملف مشفّر واحد لكل مفاتيح المزوّدين. لا تُحفظ عبارة المرور ولا يمكن استعادتها: بدونها يبقى الملف مغلقًا.</string>
+    <string name="st_keys_row_desc">ملف مشفّر واحد، منفصل عن نسخة الإعدادات الاحتياطية</string>
+    <string name="st_keys_import_row_desc">استعد المفاتيح من ملف صدّرته سابقًا</string>
+    <string name="st_keys_value_fmt">%1$d بمفتاح</string>
+    <string name="st_keys_export">صدّر المفاتيح</string>
+    <string name="st_keys_import">استورد المفاتيح</string>
+    <string name="st_keys_passphrase">عبارة المرور</string>
+    <string name="st_keys_passphrase_repeat">أعد إدخال عبارة المرور</string>
+    <string name="st_keys_passphrase_mismatch">عبارتا المرور غير متطابقتين</string>
+    <string name="st_keys_passphrase_short">استخدم 8 أحرف على الأقل</string>
+    <string name="st_keys_export_dialog">اختر عبارة مرور للملف. لا تُحفظ في أي مكان.</string>
+    <string name="st_keys_import_dialog">أدخل عبارة المرور المستخدمة عند تصدير الملف.</string>
+    <string name="st_keys_exported">تم تصدير المفاتيح</string>
+    <string name="st_keys_export_failed">تعذّر تصدير المفاتيح</string>
+    <string name="st_keys_imported_fmt">تم استيراد مفاتيح %1$d مزوّدين</string>
+    <string name="st_keys_import_failed">عبارة مرور خاطئة أو ملف تالف</string>
+    <string name="st_keys_nothing_imported">لا يوجد أي مفتاح في ذلك الملف</string>
 </resources>

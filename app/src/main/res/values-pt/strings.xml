@@ -1917,4 +1917,23 @@
     <string name="st_tm_row_desc">Revise ou apague o que este aparelho jÃ¡ traduziu</string>
     <string name="st_tm_search">Pesquisar texto traduzido</string>
     <string name="st_tm_title">MemÃ³ria de traduÃ§Ã£o</string>
+    <string name="st_keys_title">Chaves de API dos provedores</string>
+    <string name="st_keys_header_desc">Exporte ou importe as chaves de API dos provedores em um único arquivo criptografado.</string>
+    <string name="st_keys_desc">Um arquivo criptografado para todas as chaves de provedores. A senha nunca é salva e não pode ser recuperada: sem ela o arquivo continua lacrado.</string>
+    <string name="st_keys_row_desc">Um arquivo criptografado, separado do backup de configurações</string>
+    <string name="st_keys_import_row_desc">Restaure as chaves de um arquivo exportado antes</string>
+    <string name="st_keys_value_fmt">%1$d com chave</string>
+    <string name="st_keys_export">Exportar chaves</string>
+    <string name="st_keys_import">Importar chaves</string>
+    <string name="st_keys_passphrase">Senha</string>
+    <string name="st_keys_passphrase_repeat">Repita a senha</string>
+    <string name="st_keys_passphrase_mismatch">As senhas não coincidem</string>
+    <string name="st_keys_passphrase_short">Use pelo menos 8 caracteres</string>
+    <string name="st_keys_export_dialog">Escolha uma senha para o arquivo. Ela não é salva em lugar nenhum.</string>
+    <string name="st_keys_import_dialog">Informe a senha usada quando o arquivo foi exportado.</string>
+    <string name="st_keys_exported">Chaves exportadas</string>
+    <string name="st_keys_export_failed">Não foi possível exportar as chaves</string>
+    <string name="st_keys_imported_fmt">Chaves importadas para %1$d provedores</string>
+    <string name="st_keys_import_failed">Senha errada ou arquivo danificado</string>
+    <string name="st_keys_nothing_imported">Nenhuma chave encontrada nesse arquivo</string>
 </resources>

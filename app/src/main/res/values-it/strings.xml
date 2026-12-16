@@ -1918,4 +1918,23 @@
     <string name="st_tm_row_desc">Rivedi o cancella ciÃ² che questo dispositivo ha giÃ  tradotto</string>
     <string name="st_tm_search">Cerca testo tradotto</string>
     <string name="st_tm_title">Memoria di traduzione</string>
+    <string name="st_keys_title">Chiavi API dei provider</string>
+    <string name="st_keys_header_desc">Esporta o importa le chiavi API dei provider in un unico file cifrato.</string>
+    <string name="st_keys_desc">Un file cifrato per tutte le chiavi dei provider. La passphrase non viene mai salvata e non può essere recuperata: senza di essa il file resta sigillato.</string>
+    <string name="st_keys_row_desc">Un file cifrato, separato dal backup delle impostazioni</string>
+    <string name="st_keys_import_row_desc">Ripristina le chiavi da un file esportato in precedenza</string>
+    <string name="st_keys_value_fmt">%1$d con chiave</string>
+    <string name="st_keys_export">Esporta chiavi</string>
+    <string name="st_keys_import">Importa chiavi</string>
+    <string name="st_keys_passphrase">Passphrase</string>
+    <string name="st_keys_passphrase_repeat">Ripeti la passphrase</string>
+    <string name="st_keys_passphrase_mismatch">Le passphrase non coincidono</string>
+    <string name="st_keys_passphrase_short">Usa almeno 8 caratteri</string>
+    <string name="st_keys_export_dialog">Scegli una passphrase per il file. Non viene salvata da nessuna parte.</string>
+    <string name="st_keys_import_dialog">Inserisci la passphrase usata quando il file è stato esportato.</string>
+    <string name="st_keys_exported">Chiavi esportate</string>
+    <string name="st_keys_export_failed">Impossibile esportare le chiavi</string>
+    <string name="st_keys_imported_fmt">Chiavi importate per %1$d provider</string>
+    <string name="st_keys_import_failed">Passphrase errata o file danneggiato</string>
+    <string name="st_keys_nothing_imported">Nessuna chiave trovata in quel file</string>
 </resources>

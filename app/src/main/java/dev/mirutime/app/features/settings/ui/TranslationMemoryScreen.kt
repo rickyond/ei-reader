@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -58,7 +59,7 @@ fun TranslationMemoryScreen(contentPadding: PaddingValues) {
     var confirmClear by remember { mutableStateOf(false) }
     val records = remember(version) { TranslationMemory.records() }
     val context = LocalContext.current
-    val resources = context.resources
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val trimmedQuery = query.trim()
     val shown = remember(records, trimmedQuery) {

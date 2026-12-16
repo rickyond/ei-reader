@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -18,9 +17,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import dev.mirutime.app.R
 import dev.mirutime.app.features.translation.data.applyProviderKeys
@@ -32,6 +31,7 @@ import dev.mirutime.app.features.translation.data.minProviderKeysPassphrase
 import dev.mirutime.app.features.translation.data.readProviderKeysText
 import dev.mirutime.uikit.MiruSpace
 import dev.mirutime.uikit.MiruSectionCard
+import dev.mirutime.uikit.MiruTextField
 import dev.mirutime.uikit.SettingsPage
 import dev.mirutime.uikit.SettingsValueRow
 import kotlinx.coroutines.Dispatchers
@@ -45,7 +45,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun ProviderKeysScreen(contentPadding: PaddingValues) {
     val context = LocalContext.current
-    val resources = context.resources
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
 
     var exportDialog by remember { mutableStateOf(false) }
@@ -274,12 +274,11 @@ fun ProviderKeysScreen(contentPadding: PaddingValues) {
 
 @Composable
 private fun PassphraseField(value: String, label: String, onValueChange: (String) -> Unit) {
-    OutlinedTextField(
+    MiruTextField(
         value = value,
         onValueChange = onValueChange,
-        label = { Text(label) },
-        singleLine = true,
-        visualTransformation = PasswordVisualTransformation(),
+        label = label,
+        revealable = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         modifier = Modifier.padding(top = MiruSpace.S),
     )

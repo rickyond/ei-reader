@@ -14,7 +14,6 @@ Catatan terbuka. Urut prioritas; centang saat selesai.
 
 - [ ] **Translation memory belum punya batas per buku** (sudah bisa export/import): satu buku dengan 5.000 blok bisa mendorong cache buku lain keluar.
 - [ ] **Tidak ada test layar Provider API keys** (hanya unit test vault).
-- [ ] **Belum ada checklist rilis berikutnya**: naikkan `appVersionName`/`versionCode`, CHANGELOG, tag, build lokal, sha256, aset + catatan rilis di dua repo.
 
 ### Sisa temuan audit 2026-12-16 (belum dikerjakan, urut risiko)
 
@@ -58,3 +57,5 @@ Catatan terbuka. Urut prioritas; centang saat selesai.
 - [x] Export/import translation memory (JSON, `ei-reader-memory.json`): `exportTranslationMemory`/`importTranslationMemory` + dua baris di layar Translation memory. Import menggabungkan per key (nilai dari berkas menang, owner chapter digabung), idempoten, batas 5.000 entri dan 10 juta karakter; pembacaan berkas dibatasi agar tidak OOM.
 - [x] Migrasi versi berkas kunci: `decryptProviderKeys` memanggil `migrateProviderKeysFile` yang menaikkan versi ke format sekarang, membuang id kosong/duplikat, merapikan spasi nama/baseUrl/model, dan menjepit limit ke rentang UI (timeout 900, attempts 10, chars 50k, concurrency 32, output 8192). Versi lebih baru tetap ditolak sebelum migrasi.
 - [x] Panduan angka setting untuk provider lambat/gratis di README (tabel timeout/attempts/chars/concurrency) dan catatan tuning yang sama di `docs/PROVIDERS.md`.
+- [x] Checklist rilis di `RELEASE.md`: bump versi, gate lengkap, push tag, fallback build lokal bertanda tangan, verifikasi sertifikat/ABI/sha256, publikasi draft, build debug ke repo kedua. Termasuk baseline 21 tes yang gagal hanya di Windows (separator path) dan error lint `PropertyEscape` dari `local.properties` yang gitignored.
+- [x] Audit 2026-12-16 (lanjutan): `ProviderKeysScreen` memakai `OutlinedTextField` mentah (melanggar `InputStandardContractTest`) → diganti `MiruTextField(revealable = true)`; dua layar memakai `context.resources` → `LocalResources` (warning lint `LocalContextResourcesRead` hilang); `distributionSha256Sum` Gradle 9.6.0 dipin di `gradle-wrapper.properties`.

@@ -52,7 +52,7 @@ AGP mengunduh NDK 28.2 dan CMake sendiri saat build pertama. Dua flavor: `plain`
 
 Output: `app/build/outputs/apk/plain/debug/` dan `app/build/outputs/apk/manga/debug/`.
 
-Release signing lewat `-PlocalPropertiesFilePath=...`; tanpa itu build tetap unsigned.
+Release signing lewat `-PlocalPropertiesFilePath=...`; tanpa itu build tetap unsigned. Langkah lengkap rilis (versi, tag, verifikasi APK, dua repo): `RELEASE.md`.
 
 ## Test
 
@@ -66,6 +66,7 @@ Lint per modul: `./gradlew :<module>:lintDebug`.
 ## Troubleshooting
 
 - `SDK location not found` → isi `local.properties` dengan `sdk.dir=<path>` atau set `ANDROID_HOME`.
+- `:app:lintPlainDebug` gagal `PropertyEscape` karena `local.properties` (gitignored) berisi path Windows; CI tidak punya file itu. Untuk gate lint lokal, set `ANDROID_HOME` dan jalankan tanpa `local.properties`.
 - Platform terinstal sebagai `platforms/android-37.0`; AGP 9.4 memetakan `compileSdk = 37` ke situ, tidak perlu symlink.
 - Build pertama lama karena Gradle 9.6, NDK, CMake dan cache kosong. Setelah itu pakai daemon dan configuration cache.
 - `:app:assembleDebug` tanpa device hanya menghasilkan APK; `installDebug` butuh `adb devices` tidak kosong.

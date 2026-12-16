@@ -58,6 +58,37 @@ class ProviderKeysVaultTest {
     }
 
     @Test
+    fun `an older file is migrated on decrypt`() {
+        val legacy = ProviderKeysFile(
+            version = 0,
+            keys = mapOf("OPENAI" to "sk-a"),
+            profiles = mapOf("p1" to "k1", "" to "orphan"),
+            profileDetails = listOf(
+                ProviderProfileRecord(
+                    id = "p1",
+                    baseUrl = "  https://a.example/v1 ",
+                    timeoutSeconds = 99_999,
+                    chunkConcurrency = 99,
+                ),
+                // A hand-edited file can repeat an id; the first record wins.
+                ProviderProfileRecord(id = "p1", baseUrl = "https://dupe.example/v1"),
+                ProviderProfileRecord(id = " ", baseUrl = "https://blank-id.example/v1"),
+            ),
+        )
+
+        val restored = decryptProviderKeys(encryptProviderKeys(legacy, pass), pass).getOrThrow()
+
+        assertEquals(ProviderKeysFormatVersion, restored.version)
+        assertEquals(mapOf("p1" to "k1"), restored.profiles)
+        val record = restored.profileDetails.single()
+        assertEquals("p1", record.id)
+        assertEquals("https://a.example/v1", record.baseUrl)
+        assertEquals(900, record.timeoutSeconds)
+        assertEquals(32, record.chunkConcurrency)
+        assertEquals(0, record.maxAttempts)
+    }
+
+    @Test
     fun `encrypted body never contains a key or a provider name`() {
         val secret = "sk-do-not-leak-me"
         val text = encryptProviderKeys(ProviderKeysFile(keys = mapOf("OPENAI" to secret)), pass)

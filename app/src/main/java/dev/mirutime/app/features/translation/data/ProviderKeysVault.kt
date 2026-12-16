@@ -5,7 +5,6 @@ import dev.mirutime.app.features.settings.data.BackupJson
 import dev.mirutime.app.features.settings.data.CompatibleProfile
 import dev.mirutime.app.features.settings.data.newProfileId
 import kotlinx.serialization.Serializable
-import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.security.SecureRandom
 import java.util.Base64
@@ -134,22 +133,39 @@ fun decryptProviderKeys(text: String, passphrase: CharArray): Result<ProviderKey
     val plain = cipher.doFinal(sealed).decodeToString()
     val file = BackupJson.decodeFromString(ProviderKeysFile.serializer(), plain)
     require(file.version <= ProviderKeysFormatVersion) { "Unsupported key file version" }
-    file
+    migrateProviderKeysFile(file)
 }
 
+/**
+ * Brings an accepted file up to [ProviderKeysFormatVersion]. Older exports may
+ * predate the per-profile limits (the defaults fill them in) and a hand-edited
+ * file may carry duplicate ids or slider values the UI would never produce; the
+ * import then always works on one shape. Newer versions are rejected before
+ * this runs, so a future format is never silently half-applied.
+ */
+internal fun migrateProviderKeysFile(file: ProviderKeysFile): ProviderKeysFile = file.copy(
+    version = ProviderKeysFormatVersion,
+    profiles = file.profiles.filterKeys { it.isNotBlank() },
+    profileDetails = file.profileDetails
+        .filter { it.id.isNotBlank() }
+        .distinctBy { it.id }
+        .map { record ->
+            record.copy(
+                name = record.name.trim(),
+                baseUrl = record.baseUrl.trim(),
+                model = record.model.trim(),
+                timeoutSeconds = record.timeoutSeconds.coerceIn(0, 900),
+                maxAttempts = record.maxAttempts.coerceIn(0, 10),
+                maxCharsPerRequest = record.maxCharsPerRequest.coerceIn(0, 50_000),
+                chunkConcurrency = record.chunkConcurrency.coerceIn(0, 32),
+                maxOutputTokens = record.maxOutputTokens.coerceIn(0, 8_192),
+            )
+        },
+)
+
 /** Same bounded read as the glossary import: a picked file cannot be buffered whole. */
-fun readProviderKeysText(stream: InputStream): String {
-    val limit = MaxProviderKeysFileChars.toLong() * 4 + 1
-    val out = ByteArrayOutputStream()
-    val buffer = ByteArray(8 * 1024)
-    while (out.size() < limit) {
-        val want = minOf(buffer.size.toLong(), limit - out.size()).toInt()
-        val read = stream.read(buffer, 0, want)
-        if (read < 0) break
-        out.write(buffer, 0, read)
-    }
-    return out.toByteArray().toString(Charsets.UTF_8)
-}
+fun readProviderKeysText(stream: InputStream): String =
+    readUtf8Text(stream, MaxProviderKeysFileChars)
 
 /** Every configured key, empty slots dropped so the file stays small. */
 fun collectProviderKeys(): ProviderKeysFile = ProviderKeysFile(

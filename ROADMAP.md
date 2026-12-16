@@ -13,7 +13,6 @@ Catatan terbuka. Urut prioritas; centang saat selesai.
 ### Belum tercatat sebelumnya (ditemukan 2026-12-16)
 
 - [ ] **Translation memory belum punya batas per buku** (sudah bisa export/import): satu buku dengan 5.000 blok bisa mendorong cache buku lain keluar.
-- [ ] **`ProviderKeysFile.version` belum dipakai untuk migrasi.** Decode menerima versi ≤ sekarang, tapi belum ada jalur upgrade/tes untuk format lama.
 - [ ] **Tidak ada test layar Provider API keys** (hanya unit test vault) dan belum ada panduan angka setting provider gratis di README/docs.
 - [ ] **Belum ada checklist rilis berikutnya**: naikkan `appVersionName`/`versionCode`, CHANGELOG, tag, build lokal, sha256, aset + catatan rilis di dua repo.
 
@@ -57,3 +56,4 @@ Catatan terbuka. Urut prioritas; centang saat selesai.
 - [x] Import kunci tidak lagi menimpa profil yang id-nya sama tapi endpoint-nya beda: record dicocokkan lewat baseUrl (abaikan kapital/spasi), endpoint berbeda dibuat sebagai profil baru dengan `newProfileId`; record lama tanpa baseUrl tetap menimpa slot seperti dulu.
 - [x] "Hapus semua kunci" di layar Provider API keys: `clearProviderKeys()` mengosongkan 7 slot provider dan kunci tiap profil (profil, endpoint, model tetap), dengan dialog konfirmasi + toast jumlah slot yang dihapus.
 - [x] Export/import translation memory (JSON, `ei-reader-memory.json`): `exportTranslationMemory`/`importTranslationMemory` + dua baris di layar Translation memory. Import menggabungkan per key (nilai dari berkas menang, owner chapter digabung), idempoten, batas 5.000 entri dan 10 juta karakter; pembacaan berkas dibatasi agar tidak OOM.
+- [x] Migrasi versi berkas kunci: `decryptProviderKeys` memanggil `migrateProviderKeysFile` yang menaikkan versi ke format sekarang, membuang id kosong/duplikat, merapikan spasi nama/baseUrl/model, dan menjepit limit ke rentang UI (timeout 900, attempts 10, chars 50k, concurrency 32, output 8192). Versi lebih baru tetap ditolak sebelum migrasi.

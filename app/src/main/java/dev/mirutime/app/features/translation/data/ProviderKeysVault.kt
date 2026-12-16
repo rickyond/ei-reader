@@ -3,6 +3,7 @@ package dev.mirutime.app.features.translation.data
 import dev.mirutime.app.features.settings.data.AppSettings
 import dev.mirutime.app.features.settings.data.BackupJson
 import dev.mirutime.app.features.settings.data.CompatibleProfile
+import dev.mirutime.app.features.settings.data.newProfileId
 import kotlinx.serialization.Serializable
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
@@ -233,8 +234,11 @@ fun applyProviderKeys(file: ProviderKeysFile): Int {
     val details = file.profileDetails.associateBy { it.id }
     val legacy = file.profiles.filterValues { it.isNotBlank() }
     val existing = AppSettings.compatibleProfiles
+    val existingById = existing.associateBy { it.id }
     val patched = existing.map { profile ->
-        val detail = details[profile.id]
+        // Only patch a profile the file actually describes. A file may reuse
+        // this id for a different gateway; that record is handled below.
+        val detail = details[profile.id]?.takeIf { it.sameEndpointAs(profile) }
         val keys = detail?.keys?.takeIf(String::isNotBlank) ?: legacy[profile.id]
         if (detail == null && keys == null) return@map profile
         applied++
@@ -251,29 +255,43 @@ fun applyProviderKeys(file: ProviderKeysFile): Int {
             maxOutputTokens = detail?.maxOutputTokens?.takeIf { it > 0 } ?: profile.maxOutputTokens,
         )
     }
-    val newProfiles = file.profileDetails
-        .filter { it.id !in existing.mapTo(HashSet()) { profile -> profile.id } }
-        .filter { it.baseUrl.isNotBlank() }
-        .map { record ->
-            applied++
-            CompatibleProfile(
-                id = record.id,
-                name = record.name,
-                baseUrl = record.baseUrl,
-                model = record.model,
-                keys = record.keys,
-                timeoutSeconds = record.timeoutSeconds,
-                maxAttempts = record.maxAttempts,
-                maxCharsPerRequest = record.maxCharsPerRequest,
-                chunkConcurrency = record.chunkConcurrency,
-                maxOutputTokens = record.maxOutputTokens,
-            )
+    // Same id at a different endpoint = a different profile. Overwriting the
+    // local one would mix this gateway's name/model into the other's, so keep
+    // both and hand the imported record a free id.
+    val added = mutableListOf<CompatibleProfile>()
+    val idsInUse = existing.toMutableList()
+    file.profileDetails.forEach { record ->
+        val local = existingById[record.id]
+        if (record.baseUrl.isBlank() || (local != null && record.sameEndpointAs(local))) {
+            return@forEach
         }
-    if (newProfiles.isNotEmpty() || patched != existing) {
-        AppSettings.compatibleProfiles = patched + newProfiles
+        val profile = CompatibleProfile(
+            id = if (idsInUse.any { it.id == record.id }) newProfileId(idsInUse) else record.id,
+            name = record.name,
+            baseUrl = record.baseUrl,
+            model = record.model,
+            keys = record.keys,
+            timeoutSeconds = record.timeoutSeconds,
+            maxAttempts = record.maxAttempts,
+            maxCharsPerRequest = record.maxCharsPerRequest,
+            chunkConcurrency = record.chunkConcurrency,
+            maxOutputTokens = record.maxOutputTokens,
+        )
+        added += profile
+        idsInUse += profile
+        applied++
+    }
+    if (added.isNotEmpty() || patched != existing) {
+        AppSettings.compatibleProfiles = patched + added
     }
     return applied
 }
+
+/** Blank baseUrl means the record predates the field; treat it as the same one. */
+private fun ProviderProfileRecord.sameEndpointAs(profile: CompatibleProfile): Boolean =
+    baseUrl.isBlank() ||
+        profile.baseUrl.isBlank() ||
+        baseUrl.trim().equals(profile.baseUrl.trim(), ignoreCase = true)
 
 private fun deriveKey(passphrase: CharArray, salt: ByteArray, iterations: Int): SecretKeySpec {
     val spec = PBEKeySpec(passphrase, salt, iterations, 256)

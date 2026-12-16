@@ -187,6 +187,71 @@ class ProviderKeysVaultTest {
     }
 
     @Test
+    fun `import keeps both profiles when the file reuses an id for another endpoint`() {
+        AppSettings.compatibleProfiles = listOf(
+            CompatibleProfile(
+                id = "p1",
+                name = "Mine",
+                baseUrl = "https://mine.example/v1",
+                model = "mine/model",
+                keys = "mine-key",
+            ),
+        )
+
+        val applied = applyProviderKeys(
+            ProviderKeysFile(
+                profileDetails = listOf(
+                    ProviderProfileRecord(
+                        id = "p1",
+                        name = "Their gateway",
+                        baseUrl = "https://theirs.example/v1",
+                        model = "their/model",
+                        keys = "their-key",
+                    ),
+                ),
+            ),
+        )
+
+        assertEquals(1, applied)
+        val profiles = AppSettings.compatibleProfiles
+        assertEquals(2, profiles.size)
+        val mine = profiles.first { it.id == "p1" }
+        assertEquals("Mine", mine.name)
+        assertEquals("https://mine.example/v1", mine.baseUrl)
+        assertEquals("mine-key", mine.keys)
+        val theirs = profiles.first { it.id != "p1" }
+        assertEquals("p2", theirs.id)
+        assertEquals("Their gateway", theirs.name)
+        assertEquals("their-key", theirs.keys)
+    }
+
+    @Test
+    fun `import patches a profile whose baseUrl only differs in case or spacing`() {
+        AppSettings.compatibleProfiles = listOf(
+            CompatibleProfile(id = "p1", baseUrl = "https://Same.Example/v1", model = "old"),
+        )
+
+        val applied = applyProviderKeys(
+            ProviderKeysFile(
+                profileDetails = listOf(
+                    ProviderProfileRecord(
+                        id = "p1",
+                        baseUrl = "  https://same.example/v1  ",
+                        model = "new/model",
+                        keys = "new-key",
+                    ),
+                ),
+            ),
+        )
+
+        assertEquals(1, applied)
+        val profile = AppSettings.compatibleProfiles.single()
+        assertEquals("p1", profile.id)
+        assertEquals("new/model", profile.model)
+        assertEquals("new-key", profile.keys)
+    }
+
+    @Test
     fun `import keeps the stored model when the file leaves it blank`() {
         AppSettings.compatibleProfiles = listOf(
             CompatibleProfile(id = "p1", baseUrl = "https://a", model = "keep/model", keys = "old"),

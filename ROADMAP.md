@@ -42,3 +42,5 @@ Catatan terbuka. Urut prioritas; centang saat selesai.
 - [x] Audit keamanan/CI: action dipin ke commit SHA, `persist-credentials: false`, guard tag vs `appVersionName`, kunci Google PA bawaan dihapus (BYO key), import glossary dibatasi ukurannya, `custom.properties`/`*.jks` di-gitignore.
 - [x] Export/import kunci API provider sebagai berkas terpisah: `ProviderKeysVault.kt` (AES-256-GCM + PBKDF2-HMAC-SHA256 210k iterasi, salt/IV acak, isi tidak memuat nama provider atau potongan kunci), layar `Settings → Translation → Provider API keys`, passphrase tidak disimpan, import hanya menimpa slot yang ada di berkas (tidak menghapus kunci lain).
 - [x] Rilis build debug `v0.1.17-plain-debug` ke repo private `rickyond/ei-reader-builds`.
+- [x] Berkas kunci API ikut membawa endpoint dan model: `profileDetails` (nama/baseUrl/model/kunci per profil) + `endpoints` (model & baseUrl provider tunggal), supaya restore di HP baru tidak perlu mengetik ulang; import membuat profil yang belum ada.
+- [x] Batas waktu chapter mengikuti slider timeout (`chapterBudget` = maks 300 s atau 2× timeout): sebelumnya cap tetap 300 s membuat timeout di atas ~150 s tidak pernah berlaku.

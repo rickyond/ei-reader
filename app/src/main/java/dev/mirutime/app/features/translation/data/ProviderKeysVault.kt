@@ -2,6 +2,7 @@ package dev.mirutime.app.features.translation.data
 
 import dev.mirutime.app.features.settings.data.AppSettings
 import dev.mirutime.app.features.settings.data.BackupJson
+import dev.mirutime.app.features.settings.data.CompatibleProfile
 import kotlinx.serialization.Serializable
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
@@ -23,8 +24,35 @@ import javax.crypto.spec.SecretKeySpec
 @Serializable
 data class ProviderKeysFile(
     val version: Int = ProviderKeysFormatVersion,
+    // Slot (provider id) or profile id -> the newline-separated keys behind it.
     val keys: Map<String, String> = emptyMap(),
     val profiles: Map<String, String> = emptyMap(),
+    // Endpoint and model of every saved profile: a key alone is useless after a
+    // reinstall, and the settings backup that carries them may not be restored.
+    val profileDetails: List<ProviderProfileRecord> = emptyList(),
+    val endpoints: ProviderEndpoints = ProviderEndpoints(),
+)
+
+/** One saved OpenAI-compatible endpoint as it travels in the key file. */
+@Serializable
+data class ProviderProfileRecord(
+    val id: String,
+    val name: String = "",
+    val baseUrl: String = "",
+    val model: String = "",
+    val keys: String = "",
+)
+
+/** Endpoint fields of the single-config providers, blank when unchanged. */
+@Serializable
+data class ProviderEndpoints(
+    val openAiBaseUrl: String = "",
+    val openAiModel: String = "",
+    val geminiModel: String = "",
+    val anthropicModel: String = "",
+    val openAiCompatibleBaseUrl: String = "",
+    val openAiCompatibleModel: String = "",
+    val yandexCloudFolderId: String = "",
 )
 
 const val ProviderKeysFormatVersion = 1
@@ -130,6 +158,24 @@ fun collectProviderKeys(): ProviderKeysFile = ProviderKeysFile(
     profiles = AppSettings.compatibleProfiles
         .filter { it.keys.isNotBlank() }
         .associate { it.id to it.keys },
+    profileDetails = AppSettings.compatibleProfiles.map { profile ->
+        ProviderProfileRecord(
+            id = profile.id,
+            name = profile.name,
+            baseUrl = profile.baseUrl,
+            model = profile.model,
+            keys = profile.keys,
+        )
+    },
+    endpoints = ProviderEndpoints(
+        openAiBaseUrl = AppSettings.openAiBaseUrl,
+        openAiModel = AppSettings.openAiModel,
+        geminiModel = AppSettings.geminiModel,
+        anthropicModel = AppSettings.anthropicModel,
+        openAiCompatibleBaseUrl = AppSettings.openAiCompatibleBaseUrl,
+        openAiCompatibleModel = AppSettings.openAiCompatibleModel,
+        yandexCloudFolderId = AppSettings.yandexCloudFolderId,
+    ),
 )
 
 /** Providers that currently have a key, for the settings row. */
@@ -156,16 +202,53 @@ fun applyProviderKeys(file: ProviderKeysFile): Int {
         }
         applied++
     }
-    val imported = file.profiles.filterValues { it.isNotBlank() }
-    if (imported.isNotEmpty()) {
-        val existing = AppSettings.compatibleProfiles
-        val matched = imported.keys.intersect(existing.mapTo(HashSet()) { it.id })
-        if (matched.isNotEmpty()) {
-            AppSettings.compatibleProfiles = existing.map { profile ->
-                imported[profile.id]?.let { profile.copy(keys = it) } ?: profile
-            }
-            applied += matched.size
+    file.endpoints.let { endpoints ->
+        endpoints.openAiBaseUrl.takeIf(String::isNotBlank)?.let { AppSettings.openAiBaseUrl = it }
+        endpoints.openAiModel.takeIf(String::isNotBlank)?.let { AppSettings.openAiModel = it }
+        endpoints.geminiModel.takeIf(String::isNotBlank)?.let { AppSettings.geminiModel = it }
+        endpoints.anthropicModel.takeIf(String::isNotBlank)?.let { AppSettings.anthropicModel = it }
+        endpoints.openAiCompatibleBaseUrl.takeIf(String::isNotBlank)?.let {
+            AppSettings.openAiCompatibleBaseUrl = it
         }
+        endpoints.openAiCompatibleModel.takeIf(String::isNotBlank)?.let {
+            AppSettings.openAiCompatibleModel = it
+        }
+        endpoints.yandexCloudFolderId.takeIf(String::isNotBlank)?.let {
+            AppSettings.yandexCloudFolderId = it
+        }
+    }
+    // Legacy files carry only id -> keys; detail records also carry the endpoint
+    // and model, and a profile unknown to this install is created from them.
+    val details = file.profileDetails.associateBy { it.id }
+    val legacy = file.profiles.filterValues { it.isNotBlank() }
+    val existing = AppSettings.compatibleProfiles
+    val patched = existing.map { profile ->
+        val detail = details[profile.id]
+        val keys = detail?.keys?.takeIf(String::isNotBlank) ?: legacy[profile.id]
+        if (detail == null && keys == null) return@map profile
+        applied++
+        profile.copy(
+            name = detail?.name?.takeIf(String::isNotBlank) ?: profile.name,
+            baseUrl = detail?.baseUrl?.takeIf(String::isNotBlank) ?: profile.baseUrl,
+            model = detail?.model?.takeIf(String::isNotBlank) ?: profile.model,
+            keys = keys ?: profile.keys,
+        )
+    }
+    val newProfiles = file.profileDetails
+        .filter { it.id !in existing.mapTo(HashSet()) { profile -> profile.id } }
+        .filter { it.baseUrl.isNotBlank() }
+        .map { record ->
+            applied++
+            CompatibleProfile(
+                id = record.id,
+                name = record.name,
+                baseUrl = record.baseUrl,
+                model = record.model,
+                keys = record.keys,
+            )
+        }
+    if (newProfiles.isNotEmpty() || patched != existing) {
+        AppSettings.compatibleProfiles = patched + newProfiles
     }
     return applied
 }

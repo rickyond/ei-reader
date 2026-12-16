@@ -1,6 +1,7 @@
 package dev.mirutime.app.features.translation.data
 
 import dev.mirutime.core.log.MiruLog
+import dev.mirutime.app.features.settings.data.AppSettings
 import dev.mirutime.app.features.downloads.data.DownloadFileStore
 import dev.mirutime.app.features.translation.domain.TranslationEngine
 import dev.mirutime.core.api.MiruError
@@ -43,7 +44,8 @@ class DownloadTranslationRunner(
     private val now: () -> Long = System::currentTimeMillis,
     private val chapterDelayMs: () -> Long = { DEFAULT_CHAPTER_DELAY_MS },
     private val sleep: suspend (Long) -> Unit = { kotlinx.coroutines.delay(it) },
-    private val chapterTimeout: Duration = DefaultChapterTimeout,
+    // Null follows the configured request timeout (see chapterBudget).
+    private val chapterTimeout: Duration? = null,
 ) {
     suspend fun run(bookId: Long, attempt: Int = 1): TranslationRunOutcome {
         val book = store.book(bookId) ?: return TranslationRunOutcome()
@@ -170,14 +172,15 @@ class DownloadTranslationRunner(
             if ((exact == null || exact.translationId == row.translationId) && !finished) {
                 mark(row, DownloadTranslationQueue.STATUS_PENDING, sourceHash = actualHash)
             }
+            val budget = chapterTimeout ?: chapterBudget(AppSettings.timeoutSeconds)
             when (
                 val outcome = try {
-                    withTimeout(chapterTimeout) { engine.translateChapter(request) }
+                    withTimeout(budget) { engine.translateChapter(request) }
                 } catch (timeout: TimeoutCancellationException) {
                     MiruLog.w(
                         "translation",
                         "download-translation timeout chapterId=${row.chapterId} " +
-                            "timeoutMs=${chapterTimeout.inWholeMilliseconds}",
+                            "timeoutMs=${budget.inWholeMilliseconds}",
                     )
                     null
                 } catch (cancellation: CancellationException) {

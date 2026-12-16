@@ -22,6 +22,13 @@ class ProviderKeysVaultTest {
         AppSettings.deeplKeys = ""
         AppSettings.yandexCloudKeys = ""
         AppSettings.compatibleProfiles = emptyList()
+        AppSettings.openAiBaseUrl = "https://api.openai.com"
+        AppSettings.openAiModel = "gpt-4o-mini"
+        AppSettings.geminiModel = "gemini-3.5-flash-lite"
+        AppSettings.anthropicModel = "claude-sonnet-5-5"
+        AppSettings.openAiCompatibleBaseUrl = ""
+        AppSettings.openAiCompatibleModel = ""
+        AppSettings.yandexCloudFolderId = ""
     }
 
     @Test
@@ -29,6 +36,20 @@ class ProviderKeysVaultTest {
         val file = ProviderKeysFile(
             keys = mapOf("OPENAI" to "sk-a\nsk-b", "GEMINI" to "g-1"),
             profiles = mapOf("p1" to "local-key"),
+            profileDetails = listOf(
+                ProviderProfileRecord(
+                    id = "p1",
+                    name = "Local",
+                    baseUrl = "http://192.168.1.7:11434",
+                    model = "qwen3:8b",
+                    keys = "local-key",
+                ),
+            ),
+            endpoints = ProviderEndpoints(
+                openAiModel = "gpt-4o-mini",
+                geminiModel = "gemini-3.5-flash-lite",
+                yandexCloudFolderId = "folder-1",
+            ),
         )
 
         val restored = decryptProviderKeys(encryptProviderKeys(file, pass), pass).getOrThrow()
@@ -111,5 +132,74 @@ class ProviderKeysVaultTest {
         AppSettings.compatibleProfiles = listOf(CompatibleProfile(id = "p1", keys = "k"))
 
         assertEquals(2, providerKeysCount())
+    }
+
+    @Test
+    fun `collect carries endpoint and model so a reinstall needs no retyping`() {
+        AppSettings.openAiBaseUrl = "https://gateway.example"
+        AppSettings.openAiModel = "gpt-4o-mini"
+        AppSettings.geminiModel = "gemini-3.5-flash-lite"
+        AppSettings.compatibleProfiles = listOf(
+            CompatibleProfile(
+                id = "p1",
+                name = "Gateway",
+                baseUrl = "https://gateway.example/v1",
+                model = "some/model:free",
+                keys = "sk-1",
+            ),
+        )
+
+        val file = collectProviderKeys()
+
+        assertEquals("https://gateway.example", file.endpoints.openAiBaseUrl)
+        assertEquals("gpt-4o-mini", file.endpoints.openAiModel)
+        assertEquals("gemini-3.5-flash-lite", file.endpoints.geminiModel)
+        assertEquals("https://gateway.example/v1", file.profileDetails.single().baseUrl)
+        assertEquals("some/model:free", file.profileDetails.single().model)
+    }
+
+    @Test
+    fun `import restores endpoint model and creates a profile this device does not have`() {
+        val file = ProviderKeysFile(
+            keys = mapOf("ANTHROPIC" to "sk-ant"),
+            profileDetails = listOf(
+                ProviderProfileRecord(
+                    id = "p1",
+                    name = "Slow free gateway",
+                    baseUrl = "https://slow.example/v1",
+                    model = "free/model",
+                    keys = "sk-free",
+                ),
+            ),
+            endpoints = ProviderEndpoints(anthropicModel = "claude-sonnet-5-5"),
+        )
+
+        val applied = applyProviderKeys(file)
+
+        assertEquals(2, applied)
+        assertEquals("sk-ant", AppSettings.anthropicKeys)
+        assertEquals("claude-sonnet-5-5", AppSettings.anthropicModel)
+        val profile = AppSettings.compatibleProfiles.single()
+        assertEquals("Slow free gateway", profile.name)
+        assertEquals("https://slow.example/v1", profile.baseUrl)
+        assertEquals("free/model", profile.model)
+        assertEquals("sk-free", profile.keys)
+    }
+
+    @Test
+    fun `import keeps the stored model when the file leaves it blank`() {
+        AppSettings.compatibleProfiles = listOf(
+            CompatibleProfile(id = "p1", baseUrl = "https://a", model = "keep/model", keys = "old"),
+        )
+
+        applyProviderKeys(
+            ProviderKeysFile(
+                profileDetails = listOf(ProviderProfileRecord(id = "p1", keys = "new")),
+            ),
+        )
+
+        assertEquals("keep/model", AppSettings.compatibleProfiles.single().model)
+        assertEquals("https://a", AppSettings.compatibleProfiles.single().baseUrl)
+        assertEquals("new", AppSettings.compatibleProfiles.single().keys)
     }
 }

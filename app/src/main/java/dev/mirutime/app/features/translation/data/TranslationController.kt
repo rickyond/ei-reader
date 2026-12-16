@@ -1,6 +1,7 @@
 package dev.mirutime.app.features.translation.data
 
 import dev.mirutime.core.log.MiruLog
+import dev.mirutime.app.features.settings.data.AppSettings
 import dev.mirutime.app.features.translation.domain.TranslationEngine
 import dev.mirutime.app.features.translation.domain.TranslationRequest
 import dev.mirutime.core.api.MiruError
@@ -28,10 +29,14 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * Hard cap for one chapter; a hung request must never leave Loading forever.
- * Must stay above the provider request timeout (180 s by default) or a single
- * slow chunk kills the whole chapter before the provider can time out.
+ * Null in the constructor means "follow the configured request timeout": the
+ * slider reaches 600 s, and one slow chunk retried a few times is already
+ * longer than a fixed 300 s cap, so the setting would never take effect.
  */
 internal val DefaultChapterTimeout = 300.seconds
+
+internal fun chapterBudget(requestTimeoutSeconds: Int): Duration =
+    maxOf(DefaultChapterTimeout, (requestTimeoutSeconds.coerceAtLeast(1) * 2).seconds)
 
 enum class ChapterTranslationStatus { Loading, Ready, Failed }
 
@@ -59,7 +64,8 @@ class TranslationController(
     private val engine: TranslationEngine,
     private val scope: CoroutineScope,
     private val cache: ChapterTranslationCache? = null,
-    private val chapterTimeout: Duration = DefaultChapterTimeout,
+    // Null follows the configured request timeout (see chapterBudget).
+    private val chapterTimeout: Duration? = null,
 ) {
     private val _state = MutableStateFlow<Map<String, ChapterTranslation>>(emptyMap())
     val state: StateFlow<Map<String, ChapterTranslation>> = _state.asStateFlow()
@@ -433,8 +439,9 @@ class TranslationController(
             }
             if (forgotten()) return
             var exceptionReason: String? = null
+            val budget = chapterTimeout ?: chapterBudget(AppSettings.timeoutSeconds)
             val outcome = try {
-                withTimeout(chapterTimeout) {
+                withTimeout(budget) {
                     MiruLog.event(
                         "translation",
                         "chapter-cache",
@@ -461,7 +468,7 @@ class TranslationController(
                     "translation",
                     "chapter timeout chapterHash=${chapterHash(request.chapterUrl)} " +
                         "provider=${request.provider.name} " +
-                        "timeoutMs=${chapterTimeout.inWholeMilliseconds}",
+                        "timeoutMs=${budget.inWholeMilliseconds}",
                 )
                 // The same shape as every other failure so one grep finds it.
                 MiruLog.event(
@@ -469,13 +476,13 @@ class TranslationController(
                     "chapter-result",
                     "ok" to false,
                     "chapter" to chapterHash(request.chapterUrl),
-                    "error" to "timeout ${chapterTimeout.inWholeMilliseconds}ms",
+                    "error" to "timeout ${budget.inWholeMilliseconds}ms",
                 )
                 handleFailure(
                     entry = entry,
                     key = key,
                     error = null,
-                    detail = "timeout ${chapterTimeout.inWholeMilliseconds}ms",
+                    detail = "timeout ${budget.inWholeMilliseconds}ms",
                 )
                 return
             } catch (cancellation: CancellationException) {

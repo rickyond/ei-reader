@@ -6,7 +6,7 @@ Catatan terbuka. Urut prioritas; centang saat selesai.
 
 - [ ] **Push tag `v*` belum memicu `release.yml`.** Tag `v0.1.17` di-push tapi nol run Actions (workflow aktif, CI manual jalan). Rilis v0.1.17 dibangun lokal dengan keystore `C:\Users\Sunless\WorkSpace AI\.keystores\ei-reader`. Perlu dicek di tab Actions apakah perlu approve/enable workflow fork, lalu uji dengan tag percobaan (guard versi menolak tag yang tidak cocok, jadi aman).
 - [ ] **Flavor `manga` belum pernah dibangun/dirilis.** `app/src/manga/`, `MangaModels/*.onnx` (~247 MB). Kode OCR/terjemahan manga sudah ada.
-- [ ] **README masih "tahap rebranding"** (`README.md:12`); belum ada CHANGELOG di repo.
+- [x] ~~README masih "tahap rebranding"~~ — bagian Status sekarang menyebut rilis bertanda tangan (Releases sebagai changelog), repo build debug, dan `RELEASE.md`; tidak ada file CHANGELOG terpisah karena catatan rilis GitHub sudah memuat per versi.
 - [ ] **Nol verifikasi runtime di device.** Tidak ada device/emulator: TTS, OPDS, backup/restore, manga belum diuji fork ini.
 - [ ] **Sinkronisasi upstream** (HnDK0/MiruTime) belum punya prosedur merge/triage.
 
@@ -14,10 +14,10 @@ Catatan terbuka. Urut prioritas; centang saat selesai.
 
 - [ ] **Tidak ada test layar Provider API keys** (hanya unit test vault).
 
-### Sisa temuan audit 2026-12-16 (belum dikerjakan, urut risiko)
+### Temuan audit 2026-12-16
 
-- [ ] `network_security_config.xml` mengizinkan cleartext global (sengaja: Ollama/LM Studio HTTP + sumber plugin HTTP). Batasi ke `domain-config` localhost/LAN kalau bukan lagi syarat.
-- [ ] Nama folder cover NoveLA tidak dibatasi panjang; flavor plain/manga berbagi `applicationId` + `versionCode`.
+Semua butir sudah ditutup: diperbaiki, atau terbukti sengaja dengan bukti di kode (lihat bagian Selesai). Tidak ada butir terbuka.
+
 - [x] ~~Glossary tidak masuk `translationConfigKey`~~ — sengaja: harvest menambah term tiap chapter, dan kunci yang ikut glossary membuat chapter selesai kembali ke teks original (Loading kosong) plus satu panggilan API per edit. Yang sudah ada: `promptContentHash` (translation memory) ikut glossary, jadi retranslate manual langsung memakai term baru. Kalau nanti perlu auto-refresh: tandai chapter stale, jangan ubah kunci.
 
 ## Selesai
@@ -60,3 +60,5 @@ Catatan terbuka. Urut prioritas; centang saat selesai.
 - [x] Tulis translation memory pindah ke thread sendiri: `TranslationMemory` memakai satu `newSingleThreadExecutor` (daemon `translation-memory-writer`) untuk append/rewrite, jadi `get`/`put` dari main thread hanya menyentuh map. `writeEpoch` membuat `clearAll()` tidak dihidupkan lagi oleh tulis yang tertunda; `flushWrites()` dipakai `clearForTests()` supaya tes reload tetap deterministik.
 - [x] Glossary editor pakai posisi baris, bukan `indexOf`: dua term identik (harvest + ketik manual) dulu saling menimpa, jadi edit/hapus/toggle baris kedua mengubah baris pertama. `updateTermAt`/`removeTermAt` menerima index dari `items(withIndex)`, dengan cek batas kalau daftar berubah saat dialog terbuka.
 - [x] OPDS credential tidak lagi plaintext: berkas `opds_credentials.json` di `noBackupFilesDir` ditulis sebagai `ei1:` + base64(IV||ciphertext) hasil AES-256-GCM dengan kunci Android Keystore yang tidak bisa diekspor dan ikut hilang saat reinstall, jadi salinan berkas tidak berguna di perangkat lain. Berkas plaintext dari versi lama tetap terbaca dan langsung disegel saat tulis berikutnya; kunci yang hilang/diganti membuat berkas dibaca sebagai kosong (bukan crash). Codec di-inject supaya tes JVM memakai plaintext; tes baru: round-trip tersegel + migrasi berkas lama, dan berkas yang tidak bisa didekripsi terbaca kosong.
+- [x] Cleartext global di `network_security_config.xml` ditutup sebagai sengaja: server terjemahan lokal (Ollama/LM Studio) dan sumber plugin HTTP pengguna tidak punya TLS, dan `domain-config` tidak bisa menyatakan rentang IP LAN. Manifest tidak mengeset `usesCleartextTraffic` (satu sumber kebenaran).
+- [x] Nama folder cover NoveLA ditutup dengan bukti: `novelaCoverFolderName` memakai Base64 hanya sampai 200 karakter lalu `h_<sha256 32>` (batas nama file 255 byte), dan `novelaCoverFolderCandidates` mencoba bentuk pra-`1263574c` yang tidak terpotong. Flavor plain/manga tetap berbagi `applicationId` secara sengaja: pindah edisi tidak menghapus library, dan `AppVersion.buildSuffixes` sudah membuang `-manga`/`-plain`/`-debug` sebelum membandingkan tag rilis.

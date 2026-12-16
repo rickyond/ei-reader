@@ -9,8 +9,13 @@ Fork dari [MiruTime](https://github.com/HnDK0/MiruTime).
 
 ## Status
 
-Fork pribadi, tahap rebranding. Basis kode, arsitektur, dan fitur berasal dari MiruTime v1.0.9.
-Fokus fork ini: konsistensi terjemahan per-buku (glossary + translation memory) yang belum ada di upstream.
+Fork aktif dari MiruTime v1.0.9. Rilis bertanda tangan ada di
+[halaman Releases](https://github.com/rickyond/ei-reader/releases) (catatan rilis per versi
+berfungsi sebagai changelog); build debug di
+[ei-reader-builds](https://github.com/rickyond/ei-reader-builds/releases). Prosedur rilis: `RELEASE.md`.
+
+Fokus fork ini: konsistensi terjemahan per-buku (glossary + translation memory) yang belum ada di upstream,
+ditambah backup yang sadar kunci API, translation memory per buku, dan kredensial OPDS terenkripsi.
 
 ## Fitur (dari upstream)
 

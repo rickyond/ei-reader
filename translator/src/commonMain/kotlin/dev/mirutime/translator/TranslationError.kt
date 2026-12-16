@@ -70,4 +70,7 @@ internal class TranslationFailure(
     // True when a transport preflight rejected the request before any I/O.
     // Unlike a provider failure, an executor must not retry it as network.
     val preflight: Boolean = false,
+    // True when the request hit the provider timeout. A caller that can split
+    // the chunk should do that instead of resending the identical body.
+    val timedOut: Boolean = false,
 ) : Exception(error.toString())

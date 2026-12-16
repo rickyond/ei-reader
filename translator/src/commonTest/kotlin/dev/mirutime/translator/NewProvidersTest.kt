@@ -23,6 +23,7 @@ import io.ktor.http.Parameters
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -43,6 +44,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.test.fail
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
@@ -600,6 +603,42 @@ class NewProvidersTest {
         assertEquals(4, calls)
         val body = captured ?: fail("no request body")
         assertEquals("4096", body.getValue("max_tokens").jsonPrimitive.content)
+        units.forEach { unit ->
+            assertEquals("T:${unit.text}", result.translations[unit.id])
+        }
+    }
+
+    @Test
+    fun openAiCompatibleBisectsAChunkThatTimesOut() = networkTest {
+        var calls = 0
+        val engine = MockEngine { request ->
+            calls++
+            val input = userContent(jsonBody(request))
+            // Only the oversized chunk is slow; each half answers in time.
+            if (input.length > 700) delay(2.seconds)
+            respond(
+                content = chatResponse(translateInput(input)),
+                status = HttpStatusCode.OK,
+                headers = jsonHeaders,
+            )
+        }
+        val manager = manager(
+            engine,
+            config(
+                ProviderId.OPENAI_COMPATIBLE,
+                baseUrl = "https://slow-gateway.test",
+                model = "free/model",
+                maxCharsPerRequest = 2_000,
+                timeout = 100.milliseconds,
+            ),
+        )
+        val units = (0 until 4).map { TranslationUnit("u$it", "x".repeat(200)) }
+
+        val result = manager.translateBatch(request(ProviderId.OPENAI_COMPATIBLE, units)).requireOk()
+
+        // One timed-out request for the whole chunk, then two halves: the
+        // identical body was never resent.
+        assertEquals(3, calls)
         units.forEach { unit ->
             assertEquals("T:${unit.text}", result.translations[unit.id])
         }
@@ -1517,6 +1556,7 @@ class NewProvidersTest {
         folderId: String? = null,
         useJsonSchema: Boolean = false,
         chunkConcurrency: Int = 1,
+        timeout: Duration = 180.seconds,
         keys: List<String> = listOf("test-key"),
     ): TranslationProviderConfig = TranslationProviderConfig(
         provider = provider,
@@ -1529,6 +1569,7 @@ class NewProvidersTest {
         folderId = folderId,
         useJsonSchema = useJsonSchema,
         chunkConcurrency = chunkConcurrency,
+        timeout = timeout,
     )
 
     private suspend fun jsonBody(request: HttpRequestData): JsonObject =

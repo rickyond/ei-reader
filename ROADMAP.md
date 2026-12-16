@@ -12,7 +12,6 @@ Catatan terbuka. Urut prioritas; centang saat selesai.
 
 ### Belum tercatat sebelumnya (ditemukan 2026-12-16)
 
-- [ ] **Timeout chunk tidak di-bisect.** `KeyedHttpExecutor` mengulang body yang sama sampai `maxAttempts`; untuk gateway lambat, memotong chunk (seperti `Truncated`) lebih masuk akal daripada mengulang chunk 4.000 karakter.
 - [ ] **Import kunci memakai `id` profil dari berkas apa adanya.** Id `p2` di berkas akan menimpa `p2` lokal meski baseUrl-nya beda, sehingga nama/model/kunci tercampur. Cocokkan baseUrl atau alokasikan `newProfileId` baru.
 - [ ] **Tidak ada cara menghapus kunci.** Import tidak pernah mengosongkan slot (sengaja), dan layar Provider API keys belum punya "hapus semua kunci"; pengguna hanya bisa menimpa manual per provider.
 - [ ] **Translation memory belum bisa export/import** (glossary sudah): pindah HP kehilangan cache 5.000 blok. Juga belum ada batas per buku.
@@ -56,3 +55,4 @@ Catatan terbuka. Urut prioritas; centang saat selesai.
 - [x] Batas waktu chapter mengikuti slider timeout (`chapterBudget` = maks 300 s atau 2× timeout): sebelumnya cap tetap 300 s membuat timeout di atas ~150 s tidak pernah berlaku.
 - [x] Limit per profil OpenAI-compatible: `timeoutSeconds`, `maxAttempts`, `maxCharsPerRequest`, `chunkConcurrency` di `CompatibleProfile` (0 = ikut global), diatur di dialog profil, dipakai resolver + tombol test provider, ikut tersimpan di settings dan berkas kunci; record lama tetap terbaca.
 - [x] `maxOutputTokens` bisa diatur: slider baru di Advanced limits (0 = Auto) plus override per profil; auto budget `llmMaxChars` dibatasi 4.000 karakter (sebelumnya ≈8.800) supaya provider context 4k–8k token tidak kena 504; batas eksplisit pengguna tetap dihormati.
+- [x] Timeout chunk di-bisect: `withProviderTimeout` menandai `TranslationFailure.timedOut`, executor LLM tidak mengulang body yang sama, dan `OpenAiCompatibleProvider` membelah chunk maksimal 3 level sebelum menyerah. Truncated tetap seperti sebelumnya.

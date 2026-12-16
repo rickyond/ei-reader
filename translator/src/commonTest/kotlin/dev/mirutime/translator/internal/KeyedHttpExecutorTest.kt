@@ -14,6 +14,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 class KeyedHttpExecutorTest {
 
@@ -63,6 +64,34 @@ class KeyedHttpExecutorTest {
         }
 
         assertEquals(3, calls)
+        assertIs<TranslationError.Network>(failure.error)
+    }
+
+    @Test
+    fun `a timed-out chunk goes back to the caller instead of being resent`() = runTest {
+        var calls = 0
+        val executor = KeyedHttpExecutor(
+            keys = KeyRotator(listOf("key")),
+            provider = ProviderId.OPENAI_COMPATIBLE,
+            maxAttempts = 3,
+            retryTimeout = false,
+        )
+
+        val failure = assertFailsWith<TranslationFailure> {
+            executor.execute<HttpResponse>(
+                request = {
+                    calls++
+                    throw TranslationFailure(
+                        TranslationError.Network(ProviderId.OPENAI_COMPATIBLE, "request timed out"),
+                        timedOut = true,
+                    )
+                },
+                parse = { error("unreachable") },
+            )
+        }
+
+        assertEquals(1, calls)
+        assertTrue(failure.timedOut)
         assertIs<TranslationError.Network>(failure.error)
     }
 

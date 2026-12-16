@@ -21,6 +21,12 @@ internal class KeyedHttpExecutor(
     private val keyCooldown: Boolean = true,
     /** Maps endpoint-specific failure statuses to terminal typed errors. */
     private val mapFailure: ((status: Int, body: String) -> TranslationError?)? = null,
+    /**
+     * Retry a timed-out request with the identical body. LLM callers turn this
+     * off: waiting the same timeout again rarely helps, while splitting the
+     * chunk usually does.
+     */
+    private val retryTimeout: Boolean = true,
 ) {
     suspend fun <T> execute(
         request: suspend (key: String?) -> HttpResponse,
@@ -51,6 +57,9 @@ internal class KeyedHttpExecutor(
                 // A transport preflight already named the cause; retrying it
                 // would turn an actionable error into a generic network one.
                 if (e.preflight) throw e
+                // A timed-out chunk goes back to the caller to be split; the
+                // same body would only hit the same wall.
+                if (!retryTimeout && e.timedOut) throw e
                 // Provider timeouts surface as typed failures too; keep the
                 // existing network backoff/retry for them.
                 lastError = e.error

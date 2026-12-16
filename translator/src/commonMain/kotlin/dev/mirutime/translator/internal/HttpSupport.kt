@@ -11,7 +11,10 @@ internal suspend fun <T> withProviderTimeout(
     timeout: Duration,
     block: suspend () -> T,
 ): T = withTimeoutOrNull(timeout) { block() }
-    ?: throw TranslationFailure(TranslationError.Network(provider, "request timed out"))
+    ?: throw TranslationFailure(
+        TranslationError.Network(provider, "request timed out"),
+        timedOut = true,
+    )
 
 private val QUOTA_MARKERS = listOf(
     "insufficient_quota",

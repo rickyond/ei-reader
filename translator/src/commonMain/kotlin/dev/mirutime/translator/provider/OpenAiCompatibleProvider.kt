@@ -57,7 +57,7 @@ internal class OpenAiCompatibleProvider(
     private val useJsonSchema = config.useJsonSchema
     private val concurrency = config.chunkConcurrency.coerceIn(1, 32)
     private val keys = KeyRotator(config.apiKeys, timeSource = timeSource)
-    private val executor = KeyedHttpExecutor(keys, id, config.maxAttempts)
+    private val executor = KeyedHttpExecutor(keys, id, config.maxAttempts, retryTimeout = false)
 
     override suspend fun translate(request: ProviderRequest): ProviderResult {
         val resolvedModel = model ?: throw TranslationFailure(
@@ -95,15 +95,21 @@ internal class OpenAiCompatibleProvider(
         prompt: String,
         model: String,
         url: String,
+        timeoutDepth: Int = 0,
     ): Map<String, String> = try {
         translateGroupOnce(group, prompt, model, url)
     } catch (failure: TranslationFailure) {
         // The model hit its output cap (finish_reason=length) or dropped ids:
         // replaying the identical body would fail again, so halve the group.
-        if (failure.error !is TranslationError.Truncated || group.size < 2) throw failure
+        val truncated = failure.error is TranslationError.Truncated
+        // A timed-out chunk is usually just too large for this endpoint, so
+        // splitting works where waiting the same timeout again does not. The
+        // depth stops a permanently unreachable endpoint from fanning out.
+        val timedOut = failure.timedOut && timeoutDepth < MAX_TIMEOUT_BISECT_DEPTH
+        if ((!truncated && !timedOut) || group.size < 2) throw failure
         val mid = group.size / 2
-        translateGroup(group.subList(0, mid), prompt, model, url) +
-            translateGroup(group.subList(mid, group.size), prompt, model, url)
+        translateGroup(group.subList(0, mid), prompt, model, url, timeoutDepth + 1) +
+            translateGroup(group.subList(mid, group.size), prompt, model, url, timeoutDepth + 1)
     }
 
     private suspend fun translateGroupOnce(
@@ -205,5 +211,9 @@ internal class OpenAiCompatibleProvider(
 
     private companion object {
         const val DEFAULT_MAX_OUTPUT = 4_096
+
+        // 4 000 chars -> 2 000 -> 1 000 -> 500; deeper than that and the
+        // endpoint is simply unreachable, not merely slow.
+        const val MAX_TIMEOUT_BISECT_DEPTH = 3
     }
 }

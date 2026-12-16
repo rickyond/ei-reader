@@ -10,6 +10,18 @@ Catatan terbuka. Urut prioritas; centang saat selesai.
 - [ ] **Nol verifikasi runtime di device.** Tidak ada device/emulator: TTS, OPDS, backup/restore, manga belum diuji fork ini.
 - [ ] **Sinkronisasi upstream** (HnDK0/MiruTime) belum punya prosedur merge/triage.
 
+### Belum tercatat sebelumnya (ditemukan 2026-12-16)
+
+- [ ] **Limit masih global, bukan per profil.** `timeoutSeconds`/`maxAttempts`/`maxCharsPerRequest`/`chunkConcurrency` satu set untuk semua provider: gateway gratis (600 s, 1500 char, concurrency 1) dan OpenRouter berbayar (180 s, 6000 char, 8) tidak bisa dipakai bergantian tanpa mengubah setting tiap kali. Pindahkan ke `CompatibleProfile`.
+- [ ] **`maxOutputTokens` tidak ada di UI.** Hanya bisa lewat prefs; padahal nilai ini menentukan ukuran output yang dikirim balik model, dan auto budget `llmMaxChars` (≈8.800 char untuk 4096 token) terlalu besar untuk provider context 4k–8k token — penyebab utama 504/timeout di gateway gratis.
+- [ ] **Timeout chunk tidak di-bisect.** `KeyedHttpExecutor` mengulang body yang sama sampai `maxAttempts`; untuk gateway lambat, memotong chunk (seperti `Truncated`) lebih masuk akal daripada mengulang 8.800 karakter.
+- [ ] **Import kunci memakai `id` profil dari berkas apa adanya.** Id `p2` di berkas akan menimpa `p2` lokal meski baseUrl-nya beda, sehingga nama/model/kunci tercampur. Cocokkan baseUrl atau alokasikan `newProfileId` baru.
+- [ ] **Tidak ada cara menghapus kunci.** Import tidak pernah mengosongkan slot (sengaja), dan layar Provider API keys belum punya "hapus semua kunci"; pengguna hanya bisa menimpa manual per provider.
+- [ ] **Translation memory belum bisa export/import** (glossary sudah): pindah HP kehilangan cache 5.000 blok. Juga belum ada batas per buku.
+- [ ] **`ProviderKeysFile.version` belum dipakai untuk migrasi.** Decode menerima versi ≤ sekarang, tapi belum ada jalur upgrade/tes untuk format lama.
+- [ ] **Tidak ada test layar Provider API keys** (hanya unit test vault) dan belum ada panduan angka setting provider gratis di README/docs.
+- [ ] **Belum ada checklist rilis berikutnya**: naikkan `appVersionName`/`versionCode`, CHANGELOG, tag, build lokal, sha256, aset + catatan rilis di dua repo.
+
 ### Sisa temuan audit 2026-12-16 (belum dikerjakan, urut risiko)
 
 - [ ] `network_security_config.xml` mengizinkan cleartext global (sengaja: Ollama/LM Studio HTTP + sumber plugin HTTP). Batasi ke `domain-config` localhost/LAN kalau bukan lagi syarat.

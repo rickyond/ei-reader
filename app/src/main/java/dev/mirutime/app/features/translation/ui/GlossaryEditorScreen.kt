@@ -89,14 +89,28 @@ fun GlossaryEditorScreen(
         derivedStateOf { AppSettings.novelGlossaries[storageKey].orEmpty() }
     }
     var showAddDialog by remember { mutableStateOf(false) }
-    var editingTerm by remember { mutableStateOf<GlossaryTerm?>(null) }
-    var deletingTerm by remember { mutableStateOf<GlossaryTerm?>(null) }
+    // Rows are addressed by position, not by value: two identical terms are
+    // legal (one harvested, one typed), and indexOf() would always hit the
+    // first one, so editing the second silently rewrote the first.
+    var editingIndex by remember { mutableStateOf<Int?>(null) }
+    var deletingIndex by remember { mutableStateOf<Int?>(null) }
     var menuOpen by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val resources = LocalResources.current
     val coroutines = rememberCoroutineScope()
 
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+
+    fun updateTermAt(index: Int, transform: (GlossaryTerm) -> GlossaryTerm) =
+        updateBookGlossary(bookUrl, sourceLanguage) { current ->
+            val term = current.getOrNull(index) ?: return@updateBookGlossary current
+            current.toMutableList().apply { set(index, transform(term)) }
+        }
+
+    fun removeTermAt(index: Int) =
+        updateBookGlossary(bookUrl, sourceLanguage) { current ->
+            if (index !in current.indices) current else current.toMutableList().apply { removeAt(index) }
+        }
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json"),
@@ -292,18 +306,13 @@ fun GlossaryEditorScreen(
                 }
             } else {
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
-                    items(terms.withIndex().toList(), key = { it.index }) { (_, term) ->
+                    items(terms.withIndex().toList(), key = { it.index }) { (index, term) ->
                         GlossaryTermItem(
                             term = term,
-                            onEdit = { editingTerm = term },
-                            onDelete = { deletingTerm = term },
+                            onEdit = { editingIndex = index },
+                            onDelete = { deletingIndex = index },
                             onToggle = {
-                                updateBookGlossary(bookUrl, sourceLanguage) { current ->
-                                    val currentIndex = current.indexOf(term)
-                                    if (currentIndex < 0) current else current.toMutableList().apply {
-                                        set(currentIndex, term.copy(enabled = !term.enabled))
-                                    }
-                                }
+                                updateTermAt(index) { it.copy(enabled = !it.enabled) }
                             },
                         )
                     }
@@ -325,40 +334,34 @@ fun GlossaryEditorScreen(
         )
     }
 
-    editingTerm?.let { term ->
-        GlossaryTermDialog(
-            term = term,
-            onDismiss = { editingTerm = null },
-            onSave = { source, target, note ->
-                updateBookGlossary(bookUrl, sourceLanguage) { current ->
-                    val index = current.indexOf(term)
-                    if (index < 0) current else current.toMutableList().apply {
-                        set(index, GlossaryTerm(source, target, note, term.enabled))
-                    }
-                }
-                editingTerm = null
-            },
-        )
+    editingIndex?.let { index ->
+        terms.getOrNull(index)?.let { term ->
+            GlossaryTermDialog(
+                term = term,
+                onDismiss = { editingIndex = null },
+                onSave = { source, target, note ->
+                    updateTermAt(index) { GlossaryTerm(source, target, note, it.enabled) }
+                    editingIndex = null
+                },
+            )
+        }
     }
 
-    deletingTerm?.let { term ->
+    deletingIndex?.let { index ->
         AlertDialog(
-            onDismissRequest = { deletingTerm = null },
+            onDismissRequest = { deletingIndex = null },
             title = { Text(stringResource(R.string.glossary_delete_title)) },
             text = { Text(stringResource(R.string.glossary_delete_message)) },
             confirmButton = {
                 TextButton(onClick = {
-                    updateBookGlossary(bookUrl, sourceLanguage) { current ->
-                        val index = current.indexOf(term)
-                        if (index < 0) current else current.toMutableList().apply { removeAt(index) }
-                    }
-                    deletingTerm = null
+                    removeTermAt(index)
+                    deletingIndex = null
                 }) {
                     Text(stringResource(R.string.st_delete))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { deletingTerm = null }) {
+                TextButton(onClick = { deletingIndex = null }) {
                     Text(stringResource(R.string.st_cancel))
                 }
             },

@@ -120,7 +120,7 @@ class BackupServiceTest {
         )
 
         val output = ByteArrayOutputStream()
-        val result = service.createBackup(output)
+        val result = service.createBackup(output, BackupOptions(includeApiKeys = true))
 
         assertTrue(result.error, result.success)
         assertEquals(3, result.localBookCount)
@@ -190,6 +190,58 @@ class BackupServiceTest {
 
 
     @Test
+    fun `api keys stay out of a backup unless the user opts in`() {
+        assertFalse(BackupOptions().includeApiKeys)
+        assertFalse(PersistedSettings().backupIncludeApiKeys)
+    }
+
+    @Test
+    fun `a path outside the app data directory never enters the archive`() = runBlocking {
+        val root = tempDir()
+        val appData = File(root, "data").apply { mkdirs() }
+        val filesDir = File(appData, "files").apply { mkdirs() }
+        val cacheDir = File(appData, "cache").apply { mkdirs() }
+        // Shaped like a crafted copyPath: readable, but not ours to pack.
+        val secret = write(root, "elsewhere/secret.txt", "not ours")
+
+        val service = BackupService(
+            databasePath = File(appData, "live.db"),
+            filesDir = filesDir,
+            cacheDir = cacheDir,
+            appVersion = "1.2.3",
+            localBooks = {
+                listOf(
+                    LocalBackupBook(
+                        bookId = 1,
+                        installId = "plugin-one",
+                        title = "Crafted",
+                        inLibrary = true,
+                        copyPath = secret.absolutePath,
+                        format = "EPUB",
+                        coverLocalPath = null,
+                        bodyPaths = listOf(secret.absolutePath),
+                    ),
+                )
+            },
+            settingsSnapshot = { PersistedSettings() },
+            pluginKvSnapshot = { PluginKvBackup() },
+            localSourcesSnapshot = { LocalSourcesBackup() },
+            snapshotDatabase = { target, _ ->
+                target.writeText("db")
+                DatabaseSnapshot(target, target.length(), sha256Hex("db".encodeToByteArray()))
+            },
+            clock = { 1L },
+        )
+
+        val output = ByteArrayOutputStream()
+        val result = service.createBackup(output)
+
+        assertTrue(result.error, result.success)
+        val entries = readZip(output.toByteArray())
+        assertTrue(entries.keys.none { it.contains("secret") })
+    }
+
+    @Test
     fun `archive does not carry device-local backup folders`() = runBlocking {
         val root = tempDir()
         val filesDir = File(root, "files").apply { mkdirs() }
@@ -223,7 +275,7 @@ class BackupServiceTest {
         )
 
         val output = ByteArrayOutputStream()
-        val result = service.createBackup(output)
+        val result = service.createBackup(output, BackupOptions(includeApiKeys = true))
 
         assertTrue(result.error, result.success)
         val settings = Json.parseToJsonElement(

@@ -17,8 +17,6 @@ Catatan terbuka. Urut prioritas; centang saat selesai.
 ### Sisa temuan audit 2026-12-16 (belum dikerjakan, urut risiko)
 
 - [ ] `network_security_config.xml` mengizinkan cleartext global (sengaja: Ollama/LM Studio HTTP + sumber plugin HTTP). Batasi ke `domain-config` localhost/LAN kalau bukan lagi syarat.
-- [ ] Backup manual default `includeApiKeys = true` (keputusan awal: jaga perilaku lama). Zip berisi kunci API polos — pertimbangkan default `false`.
-- [ ] `BackupService.resolve()` memakai path absolut dari DB apa adanya: plugin yang menulis `copyPath` aneh bisa menarik file di luar `filesDir` ke zip. Perlu containment + test.
 - [ ] `TranslationController.lookupTranslationMemory` jalan di thread pemanggil (main saat reader); TM 5k entri bisa jank/ANR. Pindah ke `Dispatchers.IO`.
 - [ ] Glossary editor: row di-key pakai index dan term dicari via `indexOf` (data class equality) — dua term identik saling menimpa. Perlu id stabil.
 - [ ] Glossary tidak masuk `translationConfigKey`: edit/import term tidak menyegarkan chapter yang sudah diterjemahkan.
@@ -59,3 +57,5 @@ Catatan terbuka. Urut prioritas; centang saat selesai.
 - [x] Checklist rilis di `RELEASE.md`: bump versi, gate lengkap, push tag, fallback build lokal bertanda tangan, verifikasi sertifikat/ABI/sha256, publikasi draft, build debug ke repo kedua. Termasuk baseline 21 tes yang gagal hanya di Windows (separator path) dan error lint `PropertyEscape` dari `local.properties` yang gitignored.
 - [x] Audit 2026-12-16 (lanjutan): `ProviderKeysScreen` memakai `OutlinedTextField` mentah (melanggar `InputStandardContractTest`) → diganti `MiruTextField(revealable = true)`; dua layar memakai `context.resources` → `LocalResources` (warning lint `LocalContextResourcesRead` hilang); `distributionSha256Sum` Gradle 9.6.0 dipin di `gradle-wrapper.properties`.
 - [x] Batas translation memory per buku: tiap entri menyimpan `book`, `MAX_PER_BOOK` 3.000, buku yang lewat batas kehilangan barisnya sendiri (LRU) bukan baris buku lain; `put()` menerima `bookUrl` dari `TranslationRequest`, format berkas dapat field ke-4 (berkas lama tetap terbaca dengan book kosong), dan export/import ikut membawa book.
+- [x] Containment backup: `BackupService.resolve()` mengembalikan `null` untuk path yang (setelah `canonicalFile`) keluar dari direktori data app, jadi `copyPath`/cover/body aneh dari DB tidak lagi menarik file luar ke zip; restore tetap memakai `_external/<bookId>/<kind>` untuk file di dalam data app tapi di luar `filesDir`. Tes baru: path di luar data app tidak masuk arsip.
+- [x] Backup default tidak membawa kunci API: `BackupOptions.includeApiKeys`, `PersistedSettings.backupIncludeApiKeys`, dan `AppSettings` sekarang `false` (pengguna lama tetap memakai pilihan tersimpan; restore tanpa kunci membiarkan kosong). Tes: default `false` + arsip tanpa kunci, sedangkan `includeApiKeys = true` masih menulis kunci.

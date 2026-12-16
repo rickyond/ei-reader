@@ -120,7 +120,7 @@ data class PersistedSettings(
     val backupIntervalMinutes: Int = 1440,
     val backupIncludeImages: Boolean = true,
     val backupIncludeSettings: Boolean = true,
-    val backupIncludeApiKeys: Boolean = true,
+    val backupIncludeApiKeys: Boolean = false,
     val backupIncludePlugins: Boolean = true,
     val backupIncludeHistoryOnly: Boolean = false,
     val backupLastTimestamp: Long = 0L,

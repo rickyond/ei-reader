@@ -114,9 +114,10 @@ data class BackupOptions(
     val includePlugins: Boolean = false,
     // Default is library-only: history-only rows are not user library content.
     val includeHistoryOnly: Boolean = false,
-    // The settings snapshot carries API keys. Off keeps them out of a shared zip;
-    // restore then leaves the keys empty on the other device.
-    val includeApiKeys: Boolean = true,
+    // The settings snapshot carries API keys. Off by default: a zip that leaves
+    // the device with plaintext keys is the user's explicit choice, not the
+    // default. Restore leaves the keys empty when they are absent.
+    val includeApiKeys: Boolean = false,
 ) {
     companion object {
         fun fromSettings(): BackupOptions = BackupOptions(
@@ -292,7 +293,7 @@ class BackupService(
                 .filter { it.installId != LocalMangaInstallId }
                 .mapNotNull { cover ->
                 val file = resolve(cover.coverLocalPath)
-                if (!file.isFile) {
+                if (file == null || !file.isFile) {
                     if (cover.isUserOverride) {
                         MiruLog.event("backup", "cover-missing", "book" to cover.bookId)
                     }
@@ -665,6 +666,12 @@ class BackupService(
                 return
             }
             val file = resolve(path)
+            if (file == null) {
+                // A row whose path leaves the app's data directory is not ours to
+                // back up, whatever wrote it.
+                if (required) missing(kind, path)
+                return
+            }
             when {
                 file.isFile -> addFile(file, kind, required, path, override(file))
                 file.isDirectory -> {
@@ -752,9 +759,18 @@ class BackupService(
         }.distinctBy { it.entryPath }.sortedBy { it.entryPath }
     }
 
-    private fun resolve(path: String): File {
-        val direct = File(path)
-        return if (direct.isAbsolute) direct else File(filesDir, path)
+    /**
+     * Resolves a DB path inside the app's data directory. Anything outside (a
+     * crafted `copyPath`, a path from another app, a file on shared storage) is
+     * rejected so one bad row cannot pull arbitrary files into a backup the user
+     * may hand to someone else.
+     */
+    private fun resolve(path: String): File? {
+        val direct = if (File(path).isAbsolute) File(path) else File(filesDir, path)
+        val candidate = runCatching { direct.canonicalFile }.getOrNull() ?: return null
+        val appData = runCatching { filesDir.canonicalFile.parentFile }.getOrNull() ?: return null
+        val root = appData.path.trimEnd(File.separatorChar)
+        return candidate.takeIf { it.path.trimEnd(File.separatorChar).startsWith("$root${File.separator}") }
     }
 
     // Keep the app-relative layout under files/ so restore can put every file

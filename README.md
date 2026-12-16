@@ -23,6 +23,20 @@ Fokus fork ini: konsistensi terjemahan per-buku (glossary + translation memory) 
 
 Provider translate: OpenAI-compatible (OpenRouter, DeepSeek, Mistral, Ollama, endpoint lokal), Gemini, Anthropic, DeepL, Yandex, Google Translate.
 
+### Setting untuk provider lambat / gratis
+
+Angka default aman untuk API berbayar. Gateway gratis yang lambat (tokenharbour, commandcode, modeluxai, OpenRouter `:free`) sering kena 504 dengan nilai default: turunkan karakter per request dan pakai konkurensi 1. Angka ini bisa diatur global di Settings → Translation → Advanced limits, atau per endpoint di dialog edit profil (kosong = ikut global).
+
+| Jenis endpoint | Timeout | Attempts | Karakter/request | Konkurensi |
+|---|---|---|---|---|
+| Gateway gratis lambat | 600 s | 4–6 | 1500–2000 | 1 |
+| OpenRouter model `:free` | 300–600 s | 4 | 1500–2500 | 1–2 |
+| API berbayar | 120–180 s | 6 | 4000–6000 | 4–6 |
+| Gemini free / Google Translate | 180 s | 4 | 3000–4000 | 2–4 |
+| Ollama / LM Studio lokal | 600 s | 3 | 3000–4000 | 1 |
+
+Max output tokens `Auto` = 4096 dan chunk otomatis dibatasi 4000 karakter supaya muat di context 4k–8k token. Kalau masih 504/timeout, turunkan karakter per request atau max output tokens dulu, baru naikkan timeout. Beberapa kunci untuk provider yang sama dipisah baris baru agar dirotasi.
+
 ## Build
 
 Butuh JDK 21 dan Android SDK 37 (compile/target). minSdk 26. Android Studio atau `sdkmanager` sama-sama jalan.

@@ -5,6 +5,7 @@ import java.io.File
 import java.nio.file.Files
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -61,6 +62,48 @@ class OpdsCredentialStoreTest {
 
         store.clear()
         assertTrue(store.read().isEmpty())
+    }
+
+    @Test
+    fun `an encrypted store keeps the json off disk and seals a legacy file`() {
+        // Stands in for the Keystore codec, which a JVM test cannot provide.
+        val sealed = OpdsCredentialStore(file("credentials.json"), ReversingCodec())
+        sealed.put("a", "user", "pass")
+        val onDisk = file("credentials.json").readText()
+        assertFalse(onDisk.contains("pass"))
+        assertEquals("user", sealed.get("a")?.login)
+        // A second store on the same file decrypts it.
+        assertEquals(
+            "pass",
+            OpdsCredentialStore(file("credentials.json"), ReversingCodec()).get("a")?.password,
+        )
+
+        // A file from an older build is plaintext JSON: still readable, and the
+        // first write seals it.
+        val legacy = file("legacy.json")
+        legacy.writeText("""{"b":{"login":"l","password":"p"}}""")
+        val migrated = OpdsCredentialStore(legacy, ReversingCodec())
+        assertEquals("p", migrated.get("b")?.password)
+        assertFalse(legacy.readText().contains("password"))
+    }
+
+    @Test
+    fun `a file that cannot be decrypted reads as empty`() {
+        val file = file("credentials.json")
+        file.writeText("ei1:not-ours")
+        val broken = object : OpdsCredentialStore.Codec {
+            override val encrypts = true
+            override fun encode(text: String): String = text
+            override fun decode(raw: String): String? = null
+        }
+        assertTrue(OpdsCredentialStore(file, broken).read().isEmpty())
+    }
+
+    private class ReversingCodec : OpdsCredentialStore.Codec {
+        override val encrypts = true
+        override fun encode(text: String): String = "sealed:" + text.reversed()
+        override fun decode(raw: String): String =
+            if (raw.startsWith("sealed:")) raw.removePrefix("sealed:").reversed() else raw
     }
 
     private var dir: File? = null

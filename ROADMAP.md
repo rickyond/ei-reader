@@ -17,7 +17,7 @@ Catatan terbuka. Urut prioritas; centang saat selesai.
 ### Sisa temuan audit 2026-12-16 (belum dikerjakan, urut risiko)
 
 - [ ] `network_security_config.xml` mengizinkan cleartext global (sengaja: Ollama/LM Studio HTTP + sumber plugin HTTP). Batasi ke `domain-config` localhost/LAN kalau bukan lagi syarat.
-- [ ] OPDS credential plaintext JSON; nama folder cover NoveLA tidak dibatasi panjang; flavor plain/manga berbagi `applicationId` + `versionCode`.
+- [ ] Nama folder cover NoveLA tidak dibatasi panjang; flavor plain/manga berbagi `applicationId` + `versionCode`.
 - [x] ~~Glossary tidak masuk `translationConfigKey`~~ — sengaja: harvest menambah term tiap chapter, dan kunci yang ikut glossary membuat chapter selesai kembali ke teks original (Loading kosong) plus satu panggilan API per edit. Yang sudah ada: `promptContentHash` (translation memory) ikut glossary, jadi retranslate manual langsung memakai term baru. Kalau nanti perlu auto-refresh: tandai chapter stale, jangan ubah kunci.
 
 ## Selesai
@@ -59,3 +59,4 @@ Catatan terbuka. Urut prioritas; centang saat selesai.
 - [x] Backup default tidak membawa kunci API: `BackupOptions.includeApiKeys`, `PersistedSettings.backupIncludeApiKeys`, dan `AppSettings` sekarang `false` (pengguna lama tetap memakai pilihan tersimpan; restore tanpa kunci membiarkan kosong). Tes: default `false` + arsip tanpa kunci, sedangkan `includeApiKeys = true` masih menulis kunci.
 - [x] Tulis translation memory pindah ke thread sendiri: `TranslationMemory` memakai satu `newSingleThreadExecutor` (daemon `translation-memory-writer`) untuk append/rewrite, jadi `get`/`put` dari main thread hanya menyentuh map. `writeEpoch` membuat `clearAll()` tidak dihidupkan lagi oleh tulis yang tertunda; `flushWrites()` dipakai `clearForTests()` supaya tes reload tetap deterministik.
 - [x] Glossary editor pakai posisi baris, bukan `indexOf`: dua term identik (harvest + ketik manual) dulu saling menimpa, jadi edit/hapus/toggle baris kedua mengubah baris pertama. `updateTermAt`/`removeTermAt` menerima index dari `items(withIndex)`, dengan cek batas kalau daftar berubah saat dialog terbuka.
+- [x] OPDS credential tidak lagi plaintext: berkas `opds_credentials.json` di `noBackupFilesDir` ditulis sebagai `ei1:` + base64(IV||ciphertext) hasil AES-256-GCM dengan kunci Android Keystore yang tidak bisa diekspor dan ikut hilang saat reinstall, jadi salinan berkas tidak berguna di perangkat lain. Berkas plaintext dari versi lama tetap terbaca dan langsung disegel saat tulis berikutnya; kunci yang hilang/diganti membuat berkas dibaca sebagai kosong (bukan crash). Codec di-inject supaya tes JVM memakai plaintext; tes baru: round-trip tersegel + migrasi berkas lama, dan berkas yang tidak bisa didekripsi terbaca kosong.

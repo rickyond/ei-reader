@@ -1914,4 +1914,8 @@
     <string name="st_tr_profile_limits_hint">Biarkan kosong untuk memakai batas global. Gateway gratis yang lambat biasanya perlu waktu tunggu lebih lama, karakter per permintaan lebih sedikit, dan konkurensi 1.</string>
     <string name="st_tr_max_output">Maksimum token keluaran</string>
     <string name="st_tr_max_output_desc">Auto menyerahkan ke penyedia. Turunkan untuk model gratis dengan konteks kecil.</string>
+    <string name="st_keys_clear">Hapus semua kunci</string>
+    <string name="st_keys_clear_row_desc">Hapus semua kunci tersimpan, profil dan endpoint tetap</string>
+    <string name="st_keys_clear_dialog">Semua kunci tersimpan dihapus dari perangkat ini. Profil, endpoint, dan model tetap ada. Tindakan ini tidak bisa dibatalkan.</string>
+    <string name="st_keys_cleared_fmt">Kunci %1$d penyedia dihapus</string>
 </resources>

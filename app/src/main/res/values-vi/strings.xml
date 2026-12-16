@@ -1913,4 +1913,8 @@
     <string name="st_tr_profile_limits_hint">Để trống để dùng giới hạn chung. Cổng miễn phí chậm thường cần thời gian chờ dài hơn, ít ký tự mỗi yêu cầu hơn và đồng thời 1.</string>
     <string name="st_tr_max_output">Số token đầu ra tối đa</string>
     <string name="st_tr_max_output_desc">Tự động để nhà cung cấp quyết định. Giảm cho model miễn phí có ngữ cảnh nhỏ.</string>
+    <string name="st_keys_clear">Xóa tất cả khóa</string>
+    <string name="st_keys_clear_row_desc">Xóa mọi khóa đã lưu, giữ hồ sơ và endpoint</string>
+    <string name="st_keys_clear_dialog">Mọi khóa đã lưu sẽ bị xóa khỏi thiết bị này. Hồ sơ, endpoint và model vẫn giữ. Không thể hoàn tác.</string>
+    <string name="st_keys_cleared_fmt">Đã xóa khóa của %1$d nhà cung cấp</string>
 </resources>

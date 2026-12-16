@@ -1927,4 +1927,8 @@
     <string name="st_tr_profile_limits_hint">Genel limitleri kullanmak için alanı boş bırakın. Yavaş ücretsiz ağ geçitleri genelde daha uzun zaman aşımı, istek başına daha az karakter ve eşzamanlılık 1 gerektirir.</string>
     <string name="st_tr_max_output">En fazla çıktı token sayısı</string>
     <string name="st_tr_max_output_desc">Auto sağlayıcıya bırakır. Bağlamı küçük ücretsiz modellerde düşürün.</string>
+    <string name="st_keys_clear">Tüm anahtarları sil</string>
+    <string name="st_keys_clear_row_desc">Kayıtlı tüm anahtarları sil, profiller ve uç noktalar kalsın</string>
+    <string name="st_keys_clear_dialog">Kayıtlı tüm anahtarlar bu cihazdan silinir. Profiller, uç noktalar ve modeller kalır. Bu geri alınamaz.</string>
+    <string name="st_keys_cleared_fmt">%1$d sağlayıcının anahtarları silindi</string>
 </resources>

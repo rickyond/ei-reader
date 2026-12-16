@@ -24,6 +24,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import dev.mirutime.app.R
 import dev.mirutime.app.features.translation.data.applyProviderKeys
+import dev.mirutime.app.features.translation.data.clearProviderKeys
 import dev.mirutime.app.features.translation.data.collectProviderKeys
 import dev.mirutime.app.features.translation.data.decryptProviderKeys
 import dev.mirutime.app.features.translation.data.encryptProviderKeys
@@ -55,6 +56,8 @@ fun ProviderKeysScreen(contentPadding: PaddingValues) {
     var importDialog by remember { mutableStateOf(false) }
     var importText by remember { mutableStateOf<String?>(null) }
     var importPass by remember { mutableStateOf("") }
+
+    var clearDialog by remember { mutableStateOf(false) }
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json"),
@@ -128,6 +131,13 @@ fun ProviderKeysScreen(contentPadding: PaddingValues) {
                     trailing = {},
                     onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
                 )
+                SettingsValueRow(
+                    title = stringResource(R.string.st_keys_clear),
+                    subtitle = stringResource(R.string.st_keys_clear_row_desc),
+                    value = "",
+                    trailing = {},
+                    onClick = { clearDialog = true },
+                )
             }
         }
     }
@@ -173,6 +183,28 @@ fun ProviderKeysScreen(contentPadding: PaddingValues) {
             },
             dismissButton = {
                 TextButton(onClick = { exportDialog = false }) {
+                    Text(stringResource(R.string.st_cancel))
+                }
+            },
+        )
+    }
+
+    if (clearDialog) {
+        AlertDialog(
+            onDismissRequest = { clearDialog = false },
+            title = { Text(stringResource(R.string.st_keys_clear)) },
+            text = { Text(stringResource(R.string.st_keys_clear_dialog)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        clearDialog = false
+                        val cleared = clearProviderKeys()
+                        toast(context, resources.getString(R.string.st_keys_cleared_fmt, cleared))
+                    },
+                ) { Text(stringResource(R.string.st_keys_clear)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { clearDialog = false }) {
                     Text(stringResource(R.string.st_cancel))
                 }
             },

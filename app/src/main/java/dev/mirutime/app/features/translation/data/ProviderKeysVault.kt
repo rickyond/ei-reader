@@ -194,6 +194,38 @@ fun collectProviderKeys(): ProviderKeysFile = ProviderKeysFile(
 fun providerKeysCount(): Int = collectProviderKeys().let { it.keys.size + it.profiles.size }
 
 /**
+ * Blanks every stored key and keeps the profiles, endpoints and models: the
+ * user can retype a key without losing the setup. Returns slots cleared.
+ */
+fun clearProviderKeys(): Int {
+    var cleared = 0
+    fun blank(value: String, set: (String) -> Unit) {
+        if (value.isNotBlank()) {
+            set("")
+            cleared++
+        }
+    }
+    blank(AppSettings.googlePaKeys) { AppSettings.googlePaKeys = it }
+    blank(AppSettings.geminiKeys) { AppSettings.geminiKeys = it }
+    blank(AppSettings.openAiKeys) { AppSettings.openAiKeys = it }
+    blank(AppSettings.openAiCompatibleKeys) { AppSettings.openAiCompatibleKeys = it }
+    blank(AppSettings.anthropicKeys) { AppSettings.anthropicKeys = it }
+    blank(AppSettings.deeplKeys) { AppSettings.deeplKeys = it }
+    blank(AppSettings.yandexCloudKeys) { AppSettings.yandexCloudKeys = it }
+    val profiles = AppSettings.compatibleProfiles
+    val withoutKeys = profiles.map { profile ->
+        if (profile.keys.isBlank()) {
+            profile
+        } else {
+            cleared++
+            profile.copy(keys = "")
+        }
+    }
+    if (withoutKeys != profiles) AppSettings.compatibleProfiles = withoutKeys
+    return cleared
+}
+
+/**
  * Overwrites the keys present in [file] and leaves every other provider alone:
  * an import cannot wipe a key the file does not mention. Returns how many
  * provider slots changed.

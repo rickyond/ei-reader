@@ -1927,4 +1927,8 @@
     <string name="st_tr_profile_limits_hint">Feld leer lassen, um die globalen Limits zu nutzen. Langsame kostenlose Gateways brauchen meist ein längeres Timeout, weniger Zeichen pro Anfrage und Parallelität 1.</string>
     <string name="st_tr_max_output">Maximale Ausgabe-Token</string>
     <string name="st_tr_max_output_desc">Auto überlässt es dem Anbieter. Für kostenlose Modelle mit kleinem Kontext verringern.</string>
+    <string name="st_keys_clear">Alle Schlüssel löschen</string>
+    <string name="st_keys_clear_row_desc">Alle gespeicherten Schlüssel löschen, Profile und Endpunkte bleiben</string>
+    <string name="st_keys_clear_dialog">Alle gespeicherten Schlüssel werden von diesem Gerät gelöscht. Profile, Endpunkte und Modelle bleiben. Das lässt sich nicht rückgängig machen.</string>
+    <string name="st_keys_cleared_fmt">Schlüssel für %1$d Anbieter entfernt</string>
 </resources>

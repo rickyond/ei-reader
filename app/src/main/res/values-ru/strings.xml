@@ -1952,4 +1952,8 @@
     <string name="st_tr_profile_limits_hint">Оставьте поле пустым, чтобы использовать глобальные лимиты. Медленным бесплатным шлюзам обычно нужен больший таймаут, меньше символов на запрос и параллелизм 1.</string>
     <string name="st_tr_max_output">Максимум выходных токенов</string>
     <string name="st_tr_max_output_desc">Auto — решение за провайдером. Уменьшите для бесплатных моделей с малым контекстом.</string>
+    <string name="st_keys_clear">Удалить все ключи</string>
+    <string name="st_keys_clear_row_desc">Стереть все сохранённые ключи, профили и эндпоинты останутся</string>
+    <string name="st_keys_clear_dialog">Все сохранённые ключи будут удалены с этого устройства. Профили, эндпоинты и модели останутся. Отменить это нельзя.</string>
+    <string name="st_keys_cleared_fmt">Удалены ключи для провайдеров: %1$d</string>
 </resources>

@@ -1941,4 +1941,8 @@
     <string name="st_tr_profile_limits_hint">Laissez un champ vide pour suivre les limites globales. Les passerelles gratuites lentes ont souvent besoin d\'un délai plus long, de moins de caractères par requête et d\'une concurrence de 1.</string>
     <string name="st_tr_max_output">Tokens de sortie maximum</string>
     <string name="st_tr_max_output_desc">Auto laisse le fournisseur décider. Réduisez pour les modèles gratuits à petit contexte.</string>
+    <string name="st_keys_clear">Supprimer toutes les clés</string>
+    <string name="st_keys_clear_row_desc">Effacer toutes les clés enregistrées, garder les profils et endpoints</string>
+    <string name="st_keys_clear_dialog">Toutes les clés enregistrées seront effacées de cet appareil. Profils, endpoints et modèles restent. Action irréversible.</string>
+    <string name="st_keys_cleared_fmt">Clés supprimées pour %1$d fournisseurs</string>
 </resources>

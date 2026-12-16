@@ -1941,4 +1941,8 @@
     <string name="st_tr_profile_limits_hint">Deja un campo vacío para usar los límites globales. Las pasarelas gratuitas lentas suelen necesitar más tiempo de espera, menos caracteres por solicitud y concurrencia 1.</string>
     <string name="st_tr_max_output">Tokens de salida máximos</string>
     <string name="st_tr_max_output_desc">Auto deja decidir al proveedor. Reduce el valor para modelos gratuitos con poco contexto.</string>
+    <string name="st_keys_clear">Quitar todas las claves</string>
+    <string name="st_keys_clear_row_desc">Borra todas las claves guardadas; perfiles y endpoints se quedan</string>
+    <string name="st_keys_clear_dialog">Se borrarán todas las claves guardadas en este dispositivo. Los perfiles, endpoints y modelos se quedan. No se puede deshacer.</string>
+    <string name="st_keys_cleared_fmt">Claves eliminadas de %1$d proveedores</string>
 </resources>

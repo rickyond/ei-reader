@@ -127,6 +127,34 @@ class ProviderKeysVaultTest {
     }
 
     @Test
+    fun `clear blanks every key but keeps profiles endpoints and models`() {
+        AppSettings.openAiKeys = "sk-a"
+        AppSettings.deeplKeys = "dl-a"
+        AppSettings.compatibleProfiles = listOf(
+            CompatibleProfile(
+                id = "p1",
+                name = "Gateway",
+                baseUrl = "https://gateway.example/v1",
+                model = "free/model",
+                keys = "k1\nk2",
+            ),
+            CompatibleProfile(id = "p2", baseUrl = "https://b", model = "m2"),
+        )
+
+        val cleared = clearProviderKeys()
+
+        assertEquals(3, cleared)
+        assertEquals("", AppSettings.openAiKeys)
+        assertEquals("", AppSettings.deeplKeys)
+        val profiles = AppSettings.compatibleProfiles
+        assertEquals(2, profiles.size)
+        assertTrue(profiles.all { it.keys.isEmpty() })
+        assertEquals("https://gateway.example/v1", profiles.first().baseUrl)
+        assertEquals("free/model", profiles.first().model)
+        assertEquals(0, providerKeysCount())
+    }
+
+    @Test
     fun `providerKeysCount sums configured providers and profiles`() {
         AppSettings.openAiKeys = "sk-a"
         AppSettings.compatibleProfiles = listOf(CompatibleProfile(id = "p1", keys = "k"))

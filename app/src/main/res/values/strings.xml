@@ -1929,6 +1929,10 @@
     <string name="st_keys_imported_fmt">Imported keys for %1$d providers</string>
     <string name="st_keys_import_failed">Wrong passphrase or damaged file</string>
     <string name="st_keys_nothing_imported">No key found in that file</string>
+    <string name="st_keys_clear">Remove all keys</string>
+    <string name="st_keys_clear_row_desc">Erase every stored key, keep profiles and endpoints</string>
+    <string name="st_keys_clear_dialog">Every stored key is erased from this device. Profiles, endpoints and models stay. This cannot be undone.</string>
+    <string name="st_keys_cleared_fmt">Removed keys for %1$d providers</string>
     <string name="st_tr_profile_limits">Advanced limits for this endpoint</string>
     <string name="st_tr_profile_limits_hint">Leave a field empty to follow the global limits. Slow free gateways usually need a longer timeout, fewer characters per request and concurrency 1.</string>
     <string name="st_tr_max_output">Max output tokens</string>

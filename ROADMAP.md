@@ -12,7 +12,6 @@ Catatan terbuka. Urut prioritas; centang saat selesai.
 
 ### Belum tercatat sebelumnya (ditemukan 2026-12-16)
 
-- [ ] **Tidak ada cara menghapus kunci.** Import tidak pernah mengosongkan slot (sengaja), dan layar Provider API keys belum punya "hapus semua kunci"; pengguna hanya bisa menimpa manual per provider.
 - [ ] **Translation memory belum bisa export/import** (glossary sudah): pindah HP kehilangan cache 5.000 blok. Juga belum ada batas per buku.
 - [ ] **`ProviderKeysFile.version` belum dipakai untuk migrasi.** Decode menerima versi ≤ sekarang, tapi belum ada jalur upgrade/tes untuk format lama.
 - [ ] **Tidak ada test layar Provider API keys** (hanya unit test vault) dan belum ada panduan angka setting provider gratis di README/docs.
@@ -56,3 +55,4 @@ Catatan terbuka. Urut prioritas; centang saat selesai.
 - [x] `maxOutputTokens` bisa diatur: slider baru di Advanced limits (0 = Auto) plus override per profil; auto budget `llmMaxChars` dibatasi 4.000 karakter (sebelumnya ≈8.800) supaya provider context 4k–8k token tidak kena 504; batas eksplisit pengguna tetap dihormati.
 - [x] Timeout chunk di-bisect: `withProviderTimeout` menandai `TranslationFailure.timedOut`, executor LLM tidak mengulang body yang sama, dan `OpenAiCompatibleProvider` membelah chunk maksimal 3 level sebelum menyerah. Truncated tetap seperti sebelumnya.
 - [x] Import kunci tidak lagi menimpa profil yang id-nya sama tapi endpoint-nya beda: record dicocokkan lewat baseUrl (abaikan kapital/spasi), endpoint berbeda dibuat sebagai profil baru dengan `newProfileId`; record lama tanpa baseUrl tetap menimpa slot seperti dulu.
+- [x] "Hapus semua kunci" di layar Provider API keys: `clearProviderKeys()` mengosongkan 7 slot provider dan kunci tiap profil (profil, endpoint, model tetap), dengan dialog konfirmasi + toast jumlah slot yang dihapus.

@@ -1982,4 +1982,8 @@
     <string name="st_tr_profile_limits_hint">اترك الحقل فارغًا لاستخدام الحدود العامة. البوابات المجانية البطيئة تحتاج عادةً إلى مهلة أطول وعدد أحرف أقل لكل طلب وتزامن 1.</string>
     <string name="st_tr_max_output">الحد الأقصى لرموز الإخراج</string>
     <string name="st_tr_max_output_desc">تلقائي يترك القرار للمزوّد. قلّله للنماذج المجانية ذات السياق الصغير.</string>
+    <string name="st_keys_clear">حذف كل المفاتيح</string>
+    <string name="st_keys_clear_row_desc">امسح كل المفاتيح المحفوظة مع إبقاء الملفات والنقاط</string>
+    <string name="st_keys_clear_dialog">ستُمسح كل المفاتيح المحفوظة من هذا الجهاز. تبقى الملفات والنقاط والنماذج. لا يمكن التراجع.</string>
+    <string name="st_keys_cleared_fmt">تم حذف مفاتيح %1$d مزوّدين</string>
 </resources>

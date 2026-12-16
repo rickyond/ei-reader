@@ -1940,4 +1940,8 @@
     <string name="st_tr_profile_limits_hint">Deixe um campo vazio para usar os limites globais. Gateways gratuitos lentos costumam precisar de mais tempo limite, menos caracteres por solicitação e concorrência 1.</string>
     <string name="st_tr_max_output">Máximo de tokens de saída</string>
     <string name="st_tr_max_output_desc">Auto deixa o provedor decidir. Diminua para modelos gratuitos com contexto pequeno.</string>
+    <string name="st_keys_clear">Remover todas as chaves</string>
+    <string name="st_keys_clear_row_desc">Apaga todas as chaves salvas; perfis e endpoints ficam</string>
+    <string name="st_keys_clear_dialog">Todas as chaves salvas serão apagadas deste dispositivo. Perfis, endpoints e modelos ficam. Não dá para desfazer.</string>
+    <string name="st_keys_cleared_fmt">Chaves removidas de %1$d provedores</string>
 </resources>

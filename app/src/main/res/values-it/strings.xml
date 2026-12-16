@@ -1941,4 +1941,8 @@
     <string name="st_tr_profile_limits_hint">Lascia vuoto un campo per usare i limiti globali. I gateway gratuiti lenti di solito richiedono un timeout più lungo, meno caratteri per richiesta e concorrenza 1.</string>
     <string name="st_tr_max_output">Token di output massimi</string>
     <string name="st_tr_max_output_desc">Auto lascia decidere al provider. Riduci per i modelli gratuiti con contesto piccolo.</string>
+    <string name="st_keys_clear">Rimuovi tutte le chiavi</string>
+    <string name="st_keys_clear_row_desc">Cancella tutte le chiavi salvate, profili ed endpoint restano</string>
+    <string name="st_keys_clear_dialog">Tutte le chiavi salvate vengono cancellate da questo dispositivo. Profili, endpoint e modelli restano. Non è reversibile.</string>
+    <string name="st_keys_cleared_fmt">Chiavi rimosse per %1$d provider</string>
 </resources>

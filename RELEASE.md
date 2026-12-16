@@ -3,6 +3,12 @@
 Tag `v*` runs `.github/workflows/release.yml` (signed, draft release in this repo).
 Every step below assumes `main` is green in the manual CI workflow.
 
+On this fork a tag push starts no run at all (see `ROADMAP.md`). The workflow also
+accepts `workflow_dispatch`, so release with
+`gh workflow run release.yml --repo rickyond/ei-reader --ref vX.Y.Z` after pushing
+the tag. The version guard still refuses a tag that does not match
+`appVersionName`.
+
 ## 1. Version
 
 - Bump `val appVersionName` in `app/build.gradle.kts`; `versionCode` is derived, `appVersionCode` stays 6 digits (major*1_000_000 + minor*1_000 + patch).

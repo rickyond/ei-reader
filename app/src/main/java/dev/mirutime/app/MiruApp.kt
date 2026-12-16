@@ -82,6 +82,7 @@ import dev.mirutime.app.features.translation.data.DownloadTranslationRunner
 import dev.mirutime.app.features.translation.data.RoomTranslationCache
 import dev.mirutime.app.features.translation.data.RoomTranslationQueueStore
 import dev.mirutime.app.features.translation.data.TranslationMemory
+import dev.mirutime.app.features.translation.data.TranslationUsageStore
 import dev.mirutime.app.features.translation.data.WorkManagerTranslationScheduler
 import dev.mirutime.app.features.translation.data.pluginIdOf
 import dev.mirutime.app.features.translation.data.translationMode
@@ -759,6 +760,7 @@ class MiruApp : Application(), SingletonImageLoader.Factory {
         AppSettings.applyPersisted(initialSettings)
         runBlocking(Dispatchers.IO) {
             TranslationMemory.initialize(File(filesDir, "translation-memory.tsv"))
+            TranslationUsageStore.initialize(File(filesDir, "translation-usage.tsv"))
         }
         startSettingsPersistence()
         registerNetworkRetry()

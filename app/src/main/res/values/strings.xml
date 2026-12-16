@@ -1430,6 +1430,7 @@
     <string name="rd_tts_end_of_book">End of book.</string>
     <string name="tts_notifications_off">Notifications are off: reading aloud continues in the app, but the playback controls are hidden.</string>
     <string name="rd_translation_level_fmt">Translation level: %1$s</string>
+    <string name="rd_translation_tokens_fmt">Tokens used in this book: %1$s</string>
     <string name="rd_translation_on">Translation on</string>
     <string name="rd_translation_loading">Translating…</string>
     <string name="rd_translation_failed">Translation failed</string>
@@ -1906,6 +1907,7 @@
     <string name="st_tm_empty">Nothing stored yet. Translated chapters fill this automatically.</string>
     <string name="st_tm_no_match">No stored block contains that text.</string>
     <string name="st_tm_count_fmt">%1$d entries</string>
+    <string name="st_usage_total_fmt">Providers reported %1$s tokens across %2$d books</string>
     <string name="st_tm_chapters_fmt">used in %1$d chapters</string>
     <string name="st_tm_clear">Clear all</string>
     <string name="st_tm_clear_title">Clear translation memory?</string>

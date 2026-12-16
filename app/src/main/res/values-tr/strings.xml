@@ -1402,6 +1402,7 @@
     <string name="rd_tts_end_of_book">Kitap sonu.</string>
     <string name="tts_notifications_off">Bildirimler kapalı: sesli okuma uygulamada sürer, ancak oynatma kontrolleri gizlenir.</string>
     <string name="rd_translation_level_fmt">Çeviri düzeyi: %1$s</string>
+    <string name="rd_translation_tokens_fmt">Bu kitap için kullanılan token: %1$s</string>
     <string name="rd_translation_on">Çeviri açık</string>
     <string name="rd_translation_loading">Çevriliyor…</string>
     <string name="rd_translation_failed">Çeviri başarısız</string>
@@ -1897,6 +1898,7 @@
     <string name="st_tm_clear_message">Saklanan tÃ¼m bloklar silinir. BÃ¶lÃ¼mler bir sonraki aÃ§Ä±lÄ±ÅŸta yeniden Ã§evrilir.</string>
     <string name="st_tm_clear_title">Ã‡eviri belleÄŸi silinsin mi?</string>
     <string name="st_tm_count_fmt">%1$d kayÄ±t</string>
+    <string name="st_usage_total_fmt">Sağlayıcılar %2$d kitapta %1$s token bildirdi</string>
     <string name="st_tm_desc">Zaten Ã§evrilmiÅŸ bloklar saÄŸlayÄ±cÄ±yÄ± tekrar Ã§aÄŸÄ±rmadan kullanÄ±lÄ±r. Ã–nbellek son 5.000 bloÄŸu tutar.</string>
     <string name="st_tm_empty">HenÃ¼z bir ÅŸey yok. Ã‡evrilen bÃ¶lÃ¼mler bunu otomatik doldurur.</string>
     <string name="st_tm_header_desc">AynÄ± kitabÄ±n bÃ¶lÃ¼mleri arasÄ±nda yeniden kullanÄ±lan kayÄ±tlÄ± Ã§eviri bloklarÄ±.</string>

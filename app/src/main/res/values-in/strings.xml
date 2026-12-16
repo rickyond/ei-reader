@@ -1408,6 +1408,7 @@
     <string name="rd_tts_end_of_book">Akhir buku.</string>
     <string name="tts_notifications_off">Notifikasi nonaktif: baca nyaring berlanjut di aplikasi, tetapi kontrol pemutaran disembunyikan.</string>
     <string name="rd_translation_level_fmt">Tingkat terjemahan: %1$s</string>
+    <string name="rd_translation_tokens_fmt">Token terpakai di buku ini: %1$s</string>
     <string name="rd_translation_on">Terjemahan aktif</string>
     <string name="rd_translation_loading">Menerjemahkan…</string>
     <string name="rd_translation_failed">Terjemahan gagal</string>
@@ -1886,6 +1887,7 @@
     <string name="st_tm_empty">Belum ada yang tersimpan. Chapter yang diterjemahkan akan mengisinya otomatis.</string>
     <string name="st_tm_no_match">Tidak ada blok tersimpan yang memuat teks itu.</string>
     <string name="st_tm_count_fmt">%1$d entri</string>
+    <string name="st_usage_total_fmt">Provider melaporkan %1$s token pada %2$d buku</string>
     <string name="st_tm_chapters_fmt">dipakai di %1$d chapter</string>
     <string name="st_tm_clear">Hapus semua</string>
     <string name="st_tm_clear_title">Hapus memori terjemahan?</string>

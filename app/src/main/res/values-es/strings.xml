@@ -1413,6 +1413,7 @@
     <string name="rd_tts_end_of_book">Fin del libro.</string>
     <string name="tts_notifications_off">Las notificaciones están desactivadas: la lectura en voz alta continúa en la app, pero los controles de reproducción están ocultos.</string>
     <string name="rd_translation_level_fmt">Nivel de traducción: %1$s</string>
+    <string name="rd_translation_tokens_fmt">Tokens usados en este libro: %1$s</string>
     <string name="rd_translation_on">Traducción activada</string>
     <string name="rd_translation_loading">Traduciendo…</string>
     <string name="rd_translation_failed">La traducción falló</string>
@@ -1911,6 +1912,7 @@
     <string name="st_tm_clear_message">Se eliminan todos los bloques guardados. Los capÃ­tulos se traducirÃ¡n de nuevo al abrirlos.</string>
     <string name="st_tm_clear_title">Â¿Borrar la memoria de traducciÃ³n?</string>
     <string name="st_tm_count_fmt">%1$d entradas</string>
+    <string name="st_usage_total_fmt">Los proveedores informaron %1$s tokens en %2$d libros</string>
     <string name="st_tm_desc">Los bloques ya traducidos se reutilizan sin llamar al proveedor. La cachÃ© guarda los 5.000 bloques mÃ¡s recientes.</string>
     <string name="st_tm_empty">AÃºn no hay nada. Los capÃ­tulos traducidos lo llenan solos.</string>
     <string name="st_tm_header_desc">Bloques de traducciÃ³n guardados y reutilizados entre capÃ­tulos del mismo libro.</string>

@@ -551,6 +551,17 @@ class TranslationController(
                     }
                     harvestTerms(request.bookUrl, request.source?.value, request.units.map { it.text })
                     rememberTranslationMemory(request, completeResult.translations)
+                    // Tokens are billed per request, so a failed chapter never
+                    // reaches this point; a cache hit above wrote nothing either.
+                    outcome.value.usage?.let { usage ->
+                        TranslationUsageStore.record(request.bookUrl, usage)
+                        MiruLog.event(
+                            "translation",
+                            "chapter-usage",
+                            "chapter" to chapterHash(request.chapterUrl),
+                            "tokens" to usage.total,
+                        )
+                    }
                     // An orphan write (the chapter url no longer resolves to a
                     // row) is logged by the cache itself; here only a missing L2
                     // cache must not read as "saved".

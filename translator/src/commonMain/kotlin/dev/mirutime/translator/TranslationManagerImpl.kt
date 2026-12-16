@@ -224,6 +224,7 @@ class TranslationManagerImpl(
                 model = translated.model,
                 promptHash = promptHash(translator.id, prompt, resolvedSource, target),
                 detectedSource = detected,
+                usage = translated.usage,
             ),
         )
     }

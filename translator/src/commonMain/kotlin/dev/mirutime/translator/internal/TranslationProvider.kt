@@ -3,6 +3,7 @@ package dev.mirutime.translator.internal
 import dev.mirutime.translator.LanguageCode
 import dev.mirutime.translator.PromptSpec
 import dev.mirutime.translator.ProviderId
+import dev.mirutime.translator.TokenUsage
 import dev.mirutime.translator.TranslationUnit
 
 internal data class ProviderRequest(
@@ -16,6 +17,8 @@ internal data class ProviderResult(
     val translations: Map<String, String>,
     val model: String?,
     val detectedSource: LanguageCode? = null,
+    /** Null when the endpoint reported no token counts. */
+    val usage: TokenUsage? = null,
 )
 
 internal interface TranslationProvider {

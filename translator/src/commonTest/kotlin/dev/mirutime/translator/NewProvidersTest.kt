@@ -42,6 +42,7 @@ import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
 import kotlin.time.Duration
@@ -462,6 +463,63 @@ class NewProvidersTest {
         assertEquals(2, calls)
         assertEquals("T:Hello", result.translations["a"])
         assertEquals("T:World", result.translations["b"])
+    }
+
+    @Test
+    fun openAiCompatibleSumsReportedUsageAcrossChunks() = networkTest {
+        // The meter must count every request one chapter needed, not just the
+        // last one; a two-chunk chapter bills twice.
+        var calls = 0
+        val engine = MockEngine { request ->
+            calls++
+            respond(
+                content = chatResponse(
+                    translateInput(userContent(jsonBody(request))),
+                    promptTokens = 120,
+                    completionTokens = 40,
+                ),
+                status = HttpStatusCode.OK,
+                headers = jsonHeaders,
+            )
+        }
+        val manager = manager(
+            engine,
+            config(
+                ProviderId.OPENAI_COMPATIBLE,
+                baseUrl = "https://llm.test",
+                model = "local-model",
+                maxCharsPerRequest = 5,
+            ),
+        )
+        val units = listOf(TranslationUnit("a", "Hello"), TranslationUnit("b", "World"))
+
+        val result = manager.translateBatch(request(ProviderId.OPENAI_COMPATIBLE, units)).requireOk()
+
+        assertEquals(2, calls)
+        assertEquals(TokenUsage(240, 80), result.usage)
+    }
+
+    @Test
+    fun openAiCompatibleLeavesUsageNullWhenTheEndpointOmitsIt() = networkTest {
+        val engine = MockEngine { request ->
+            respond(
+                content = chatResponse(translateInput(userContent(jsonBody(request)))),
+                status = HttpStatusCode.OK,
+                headers = jsonHeaders,
+            )
+        }
+        val manager = manager(
+            engine,
+            config(
+                ProviderId.OPENAI_COMPATIBLE,
+                baseUrl = "https://llm.test",
+                model = "local-model",
+            ),
+        )
+
+        val result = manager.translateBatch(request(ProviderId.OPENAI_COMPATIBLE, "Hello")).requireOk()
+
+        assertNull(result.usage)
     }
 
     @Test
@@ -1611,7 +1669,12 @@ class NewProvidersTest {
         }.toString()
     }
 
-    private fun chatResponse(inner: String, finishReason: String = "stop"): String =
+    private fun chatResponse(
+        inner: String,
+        finishReason: String = "stop",
+        promptTokens: Int? = null,
+        completionTokens: Int? = null,
+    ): String =
         buildJsonObject {
             put(
                 "choices",
@@ -1630,6 +1693,15 @@ class NewProvidersTest {
                     )
                 },
             )
+            if (promptTokens != null || completionTokens != null) {
+                put(
+                    "usage",
+                    buildJsonObject {
+                        put("prompt_tokens", promptTokens ?: 0)
+                        put("completion_tokens", completionTokens ?: 0)
+                    },
+                )
+            }
         }.toString()
 
     private fun geminiResponse(inner: String): String =

@@ -1391,6 +1391,7 @@
     <string name="rd_tts_end_of_book">Hết sách.</string>
     <string name="tts_notifications_off">Thông báo đang tắt: đọc thành tiếng vẫn tiếp tục trong ứng dụng, nhưng các nút điều khiển bị ẩn.</string>
     <string name="rd_translation_level_fmt">Mức dịch: %1$s</string>
+    <string name="rd_translation_tokens_fmt">Token đã dùng cho sách này: %1$s</string>
     <string name="rd_translation_on">Dịch đang bật</string>
     <string name="rd_translation_loading">Đang dịch…</string>
     <string name="rd_translation_failed">Dịch thất bại</string>
@@ -1883,6 +1884,7 @@
     <string name="st_tm_clear_message">Má»i khá»‘i Ä‘Ã£ lÆ°u sáº½ bá»‹ xÃ³a. ChÆ°Æ¡ng sáº½ Ä‘Æ°á»£c dá»‹ch láº¡i khi má»Ÿ láº§n sau.</string>
     <string name="st_tm_clear_title">XÃ³a bá»™ nhá»› dá»‹ch?</string>
     <string name="st_tm_count_fmt">%1$d má»¥c</string>
+    <string name="st_usage_total_fmt">Nhà cung cấp báo cáo %1$s token trên %2$d sách</string>
     <string name="st_tm_desc">CÃ¡c khá»‘i Ä‘Ã£ dá»‹ch Ä‘Æ°á»£c dÃ¹ng láº¡i mÃ  khÃ´ng gá»i nhÃ  cung cáº¥p. Bá»™ nhá»› Ä‘á»‡m giá»¯ 5.000 khá»‘i gáº§n nháº¥t.</string>
     <string name="st_tm_empty">ChÆ°a lÆ°u gÃ¬. CÃ¡c chÆ°Æ¡ng Ä‘Ã£ dá»‹ch sáº½ tá»± Ä‘iá»n vÃ o Ä‘Ã¢y.</string>
     <string name="st_tm_header_desc">CÃ¡c khá»‘i dá»‹ch Ä‘Ã£ lÆ°u, dÃ¹ng láº¡i giá»¯a cÃ¡c chÆ°Æ¡ng cÃ¹ng má»™t sÃ¡ch.</string>

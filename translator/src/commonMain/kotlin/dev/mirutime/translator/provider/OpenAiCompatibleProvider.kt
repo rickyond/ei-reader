@@ -1,6 +1,7 @@
 package dev.mirutime.translator.provider
 
 import dev.mirutime.translator.ProviderId
+import dev.mirutime.translator.TokenUsage
 import dev.mirutime.translator.TranslationError
 import dev.mirutime.translator.TranslationFailure
 import dev.mirutime.translator.TranslationHttpClient
@@ -31,6 +32,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -83,12 +85,20 @@ internal class OpenAiCompatibleProvider(
             }
         }
         val translations = linkedMapOf<String, String>()
+        var usage: TokenUsage? = null
         for (parsed in results) {
-            translations.putAll(parsed)
+            translations.putAll(parsed.translations)
+            usage = parsed.usage?.let { seen -> usage?.plus(seen) ?: seen } ?: usage
         }
 
-        return ProviderResult(plan.restore(translations), resolvedModel)
+        return ProviderResult(plan.restore(translations), resolvedModel, usage = usage)
     }
+
+    /** One request's result: the translations plus whatever the endpoint billed. */
+    private data class ChunkOutcome(
+        val translations: Map<String, String>,
+        val usage: TokenUsage?,
+    )
 
     private suspend fun translateGroup(
         group: List<TranslationUnit>,
@@ -96,7 +106,7 @@ internal class OpenAiCompatibleProvider(
         model: String,
         url: String,
         timeoutDepth: Int = 0,
-    ): Map<String, String> = try {
+    ): ChunkOutcome = try {
         translateGroupOnce(group, prompt, model, url)
     } catch (failure: TranslationFailure) {
         // The model hit its output cap (finish_reason=length) or dropped ids:
@@ -108,8 +118,12 @@ internal class OpenAiCompatibleProvider(
         val timedOut = failure.timedOut && timeoutDepth < MAX_TIMEOUT_BISECT_DEPTH
         if ((!truncated && !timedOut) || group.size < 2) throw failure
         val mid = group.size / 2
-        translateGroup(group.subList(0, mid), prompt, model, url, timeoutDepth + 1) +
-            translateGroup(group.subList(mid, group.size), prompt, model, url, timeoutDepth + 1)
+        val left = translateGroup(group.subList(0, mid), prompt, model, url, timeoutDepth + 1)
+        val right = translateGroup(group.subList(mid, group.size), prompt, model, url, timeoutDepth + 1)
+        ChunkOutcome(
+            translations = left.translations + right.translations,
+            usage = right.usage?.let { seen -> left.usage?.plus(seen) ?: seen } ?: left.usage,
+        )
     }
 
     private suspend fun translateGroupOnce(
@@ -117,7 +131,7 @@ internal class OpenAiCompatibleProvider(
         prompt: String,
         model: String,
         url: String,
-    ): Map<String, String> = executor.execute(
+    ): ChunkOutcome = executor.execute(
         request = { key ->
             withProviderTimeout(id, timeout) {
                 http.post(
@@ -131,7 +145,11 @@ internal class OpenAiCompatibleProvider(
             }
         },
         parse = { response ->
-            parseTranslations(parseContent(response.bodyAsText(), group.size), group, id)
+            val reply = parseContent(response.bodyAsText(), group.size)
+            ChunkOutcome(
+                translations = parseTranslations(reply.text, group, id),
+                usage = reply.usage,
+            )
         },
         // The caller bisects, so a retry here would only repeat the same body.
         retryTruncated = false,
@@ -168,7 +186,9 @@ internal class OpenAiCompatibleProvider(
         }
     }.toString()
 
-    private fun parseContent(body: String, expected: Int): String {
+    private data class ParsedReply(val text: String, val usage: TokenUsage?)
+
+    private fun parseContent(body: String, expected: Int): ParsedReply {
         val root = runCatching { Json.parseToJsonElement(body).jsonObject }.getOrNull()
             ?: throw TranslationFailure(
                 TranslationError.InvalidResponse(id, "unexpected OpenAI-compatible response"),
@@ -202,11 +222,20 @@ internal class OpenAiCompatibleProvider(
         // Older/legacy-compatible servers answer with choices[0].text instead
         // of a message object; keep that as the fallback.
         val text = (messageText ?: choice["text"]?.jsonPrimitive?.contentOrNull)?.trim()
-
-        return text?.takeIf { it.isNotBlank() }
+            ?.takeIf { it.isNotBlank() }
             ?: throw TranslationFailure(
                 TranslationError.InvalidResponse(id, "OpenAI-compatible returned empty text"),
             )
+
+        return ParsedReply(text, parseUsage(root))
+    }
+
+    /** `usage` is optional in the OpenAI payload; an absent or zero block stays null. */
+    private fun parseUsage(root: JsonObject): TokenUsage? {
+        val usage = root["usage"] as? JsonObject ?: return null
+        val prompt = usage["prompt_tokens"]?.jsonPrimitive?.intOrNull ?: 0
+        val completion = usage["completion_tokens"]?.jsonPrimitive?.intOrNull ?: 0
+        return if (prompt <= 0 && completion <= 0) null else TokenUsage(prompt, completion)
     }
 
     private companion object {

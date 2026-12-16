@@ -1402,6 +1402,7 @@
     <string name="rd_tts_end_of_book">Ende des Buches.</string>
     <string name="tts_notifications_off">Benachrichtigungen sind aus: Das Vorlesen läuft in der App weiter, aber die Wiedergabesteuerung ist ausgeblendet.</string>
     <string name="rd_translation_level_fmt">Übersetzungsebene: %1$s</string>
+    <string name="rd_translation_tokens_fmt">Verbrauchte Token für dieses Buch: %1$s</string>
     <string name="rd_translation_on">Übersetzung an</string>
     <string name="rd_translation_loading">Wird übersetzt…</string>
     <string name="rd_translation_failed">Übersetzung fehlgeschlagen</string>
@@ -1897,6 +1898,7 @@
     <string name="st_tm_clear_message">Alle gespeicherten BlÃ¶cke werden entfernt. Kapitel werden beim nÃ¤chsten Ã–ffnen neu Ã¼bersetzt.</string>
     <string name="st_tm_clear_title">Ãœbersetzungsspeicher lÃ¶schen?</string>
     <string name="st_tm_count_fmt">%1$d EintrÃ¤ge</string>
+    <string name="st_usage_total_fmt">Anbieter meldeten %1$s Token für %2$d Bücher</string>
     <string name="st_tm_desc">Bereits Ã¼bersetzte BlÃ¶cke werden ohne erneuten Anbieteraufruf wiederverwendet. Der Cache behÃ¤lt die letzten 5.000 BlÃ¶cke.</string>
     <string name="st_tm_empty">Noch nichts gespeichert. Ãœbersetzte Kapitel fÃ¼llen dies automatisch.</string>
     <string name="st_tm_header_desc">Gespeicherte ÃœbersetzungsblÃ¶cke, die kapitelÃ¼bergreifend im selben Buch wiederverwendet werden.</string>

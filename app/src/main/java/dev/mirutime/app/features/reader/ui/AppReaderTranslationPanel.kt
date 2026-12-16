@@ -23,6 +23,7 @@ import dev.mirutime.app.features.settings.data.AppSettings
 import dev.mirutime.app.features.settings.data.NovelTranslation
 import dev.mirutime.app.features.settings.ui.TranslationConfigContent
 import dev.mirutime.app.features.settings.ui.isTranslationSaveEnabled
+import dev.mirutime.app.features.translation.data.TranslationUsageStore
 import dev.mirutime.app.features.translation.data.effectiveBookGlossary
 import dev.mirutime.app.features.translation.data.pluginIdOf
 import dev.mirutime.app.features.translation.ui.GlossaryEditorScreen
@@ -30,6 +31,7 @@ import dev.mirutime.uikit.AppBottomSheet
 import dev.mirutime.uikit.ChipOption
 import dev.mirutime.uikit.ChipRow
 import dev.mirutime.uikit.LocalMiruExtraColors
+import dev.mirutime.uikit.LocalMiruLocale
 import dev.mirutime.uikit.MiruRowDivider
 import dev.mirutime.uikit.MiruSpace
 import dev.mirutime.uikit.SheetSection
@@ -90,6 +92,25 @@ fun AppReaderTranslationPanel(
                 modifier = Modifier.padding(vertical = MiruSpace.S),
             )
             MiruRowDivider()
+            // Token meter: endpoints that report usage (OpenAI-compatible) leave a
+            // row per book; the free providers leave none, so the line is hidden
+            // instead of showing a fake zero.
+            val usage = remember(bookUrl) {
+                TranslationUsageStore.forBook(bookUrl)
+                    ?: TranslationUsageStore.forBook(dev.mirutime.data.library.bookKeyUrl(bookUrl))
+            }
+            usage?.let { row ->
+                Text(
+                    text = stringResource(
+                        R.string.rd_translation_tokens_fmt,
+                        String.format(LocalMiruLocale.current, "%,d", row.total),
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = LocalMiruExtraColors.current.muted,
+                    modifier = Modifier.padding(bottom = MiruSpace.S),
+                )
+                MiruRowDivider()
+            }
             TranslationConfigContent(
                 config = config,
                 showScope = false,

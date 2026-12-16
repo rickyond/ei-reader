@@ -98,12 +98,28 @@ data class BatchTranslationRequest(
     val revision: TranslationRevision = TranslationRevision(),
 )
 
+/**
+ * Token counts as the endpoint reported them. Only OpenAI-style endpoints send
+ * them; every other provider leaves the result null instead of guessing.
+ */
+data class TokenUsage(
+    val promptTokens: Int = 0,
+    val completionTokens: Int = 0,
+) {
+    val total: Int get() = promptTokens + completionTokens
+
+    operator fun plus(other: TokenUsage): TokenUsage =
+        TokenUsage(promptTokens + other.promptTokens, completionTokens + other.completionTokens)
+}
+
 data class BatchTranslationResult(
     val translations: Map<String, String>,
     val provider: ProviderId,
     val model: String?,
     val promptHash: String,
     val detectedSource: LanguageCode?,
+    /** Summed over every request one chapter needed; null when unreported. */
+    val usage: TokenUsage? = null,
 )
 
 /**

@@ -33,10 +33,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.mirutime.app.R
 import dev.mirutime.app.features.translation.data.TranslationMemory
+import dev.mirutime.app.features.translation.data.TranslationUsageStore
 import dev.mirutime.app.features.translation.data.exportTranslationMemory
 import dev.mirutime.app.features.translation.data.importTranslationMemory
 import dev.mirutime.app.features.translation.data.readTranslationMemoryText
 import dev.mirutime.uikit.LocalMiruExtraColors
+import dev.mirutime.uikit.LocalMiruLocale
 import dev.mirutime.uikit.MiruCard
 import dev.mirutime.uikit.MiruRowDivider
 import dev.mirutime.uikit.MiruSearchBar
@@ -159,6 +161,25 @@ fun TranslationMemoryScreen(contentPadding: PaddingValues) {
                     },
                 )
                 MiruRowDivider()
+                val usageTotal = remember(version) { TranslationUsageStore.total() }
+                if (usageTotal.requests > 0) {
+                    // Only OpenAI-style endpoints report usage; the free ones
+                    // leave this section out rather than showing a zero.
+                    Text(
+                        text = stringResource(
+                            R.string.st_usage_total_fmt,
+                            String.format(LocalMiruLocale.current, "%,d", usageTotal.total),
+                            TranslationUsageStore.books(),
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = LocalMiruExtraColors.current.muted,
+                        modifier = Modifier.padding(
+                            start = MiruSpace.L,
+                            end = MiruSpace.L,
+                            top = MiruSpace.S,
+                        ),
+                    )
+                }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier

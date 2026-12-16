@@ -67,6 +67,13 @@ Semua butir sudah ditutup: diperbaiki, atau terbukti sengaja dengan bukti di kod
 
 ## Selesai
 
+- [x] Meter token per buku (v0.1.19): `OpenAiCompatibleProvider` kini mem-parse `usage` dari
+  respons (termasuk saat chunk dibelah karena timeout/truncated — tiap request dijumlah), lalu
+  `BatchTranslationResult.usage` → `ChapterTranslationResult.usage` → `TranslationUsageStore`
+  (`filesDir/translation-usage.tsv`, 200 buku, LRU). Panel terjemahan reader menampilkan token
+  buku itu; layar Translation memory menampilkan total semua buku. Provider yang tidak melaporkan
+  usage (Google/Yandex/DeepL) tidak menampilkan baris kosong — tidak ada estimasi palsu.
+
 - [x] Ikon launcher adaptive (v0.1.12).
 - [x] Glossary per-buku + translation memory + harvest.
 - [x] Log penyebab kegagalan chapter (v0.1.13).

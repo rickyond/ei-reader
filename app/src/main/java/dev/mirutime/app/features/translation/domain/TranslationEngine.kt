@@ -6,6 +6,7 @@ import dev.mirutime.translator.LanguageCode
 import dev.mirutime.translator.MetadataTranslationRequest
 import dev.mirutime.translator.PromptSpec
 import dev.mirutime.translator.ProviderId
+import dev.mirutime.translator.TokenUsage
 import dev.mirutime.translator.TranslationManager
 import dev.mirutime.translator.TranslationRevision
 import dev.mirutime.translator.TranslationScope
@@ -30,6 +31,8 @@ data class ChapterTranslationResult(
     val translations: Map<Int, String>,
     val provider: ProviderId,
     val model: String?,
+    /** Provider-reported tokens for this chapter; null when the endpoint sent none. */
+    val usage: TokenUsage? = null,
 )
 
 /** One metadata batch (title/synopsis/chapter titles) of a book. */
@@ -85,6 +88,7 @@ class ManagerTranslationEngine(
                     translations = result.value.translations.toIndexTranslations(),
                     provider = result.value.provider,
                     model = result.value.model,
+                    usage = result.value.usage,
                 ),
             )
             is Outcome.Err -> result

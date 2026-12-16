@@ -2,6 +2,7 @@ package dev.mirutime.app.features.settings.ui
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -37,6 +38,9 @@ import dev.mirutime.uikit.MiruRowDivider
 import dev.mirutime.uikit.MiruSectionCard
 import dev.mirutime.uikit.SettingsPage
 import dev.mirutime.app.features.updates.data.AppRelease
+import dev.mirutime.app.features.settings.data.AppSettings
+import dev.mirutime.app.features.settings.data.diagnosticsHeader
+import dev.mirutime.uikit.LocalMiruLocale
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -54,13 +58,15 @@ fun AboutSettingsScreen(contentPadding: PaddingValues) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val clipboard = LocalClipboardManager.current
-    val version = remember {
+    val locale = LocalMiruLocale.current
+    val buildInfo = remember {
         val name = runCatching {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
         }.getOrNull() ?: "dev"
         val hash = runCatching { BuildConfig.GIT_COMMIT }.getOrDefault("dev")
-        "$name · ${BuildConfig.BUILD_TYPE} · $hash"
+        name to hash
     }
+    val version = "${buildInfo.first} · ${BuildConfig.BUILD_TYPE} · ${buildInfo.second}"
     fun open(url: String) {
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
             // Settings can be hosted by a non-Activity context, where Android
@@ -82,6 +88,17 @@ fun AboutSettingsScreen(contentPadding: PaddingValues) {
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
             exportingLogs = true
+            // A log without the environment explains symptoms, not causes; the
+            // header is written first and carries no credentials.
+            val header = diagnosticsHeader(
+                version = buildInfo.first,
+                buildType = BuildConfig.BUILD_TYPE,
+                commit = buildInfo.second,
+                device = "${Build.MANUFACTURER} ${Build.MODEL}".trim(),
+                androidSdk = Build.VERSION.SDK_INT,
+                locale = locale.toLanguageTag(),
+                settings = AppSettings.persistedSnapshot(),
+            )
             val written = try {
                 withContext(Dispatchers.IO) {
                     MiruFileLogger.flush()
@@ -90,7 +107,11 @@ fun AboutSettingsScreen(contentPadding: PaddingValues) {
                             ?: return@runCatching 0L
                         val output = context.contentResolver.openOutputStream(uri)
                             ?: error("Cannot open the selected file")
-                        output.use { LogExporter.write(dir, it) }
+                        val headerBytes = header.toByteArray(Charsets.UTF_8)
+                        output.use { stream ->
+                            stream.write(headerBytes)
+                            headerBytes.size + LogExporter.write(dir, stream)
+                        }
                     }
                 }
             } finally {

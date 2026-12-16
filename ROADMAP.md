@@ -67,13 +67,6 @@ Semua butir sudah ditutup: diperbaiki, atau terbukti sengaja dengan bukti di kod
 
 ## Selesai
 
-- [x] Meter token per buku (v0.1.19): `OpenAiCompatibleProvider` kini mem-parse `usage` dari
-  respons (termasuk saat chunk dibelah karena timeout/truncated — tiap request dijumlah), lalu
-  `BatchTranslationResult.usage` → `ChapterTranslationResult.usage` → `TranslationUsageStore`
-  (`filesDir/translation-usage.tsv`, 200 buku, LRU). Panel terjemahan reader menampilkan token
-  buku itu; layar Translation memory menampilkan total semua buku. Provider yang tidak melaporkan
-  usage (Google/Yandex/DeepL) tidak menampilkan baris kosong — tidak ada estimasi palsu.
-
 - [x] Ikon launcher adaptive (v0.1.12).
 - [x] Glossary per-buku + translation memory + harvest.
 - [x] Log penyebab kegagalan chapter (v0.1.13).
@@ -115,3 +108,5 @@ Semua butir sudah ditutup: diperbaiki, atau terbukti sengaja dengan bukti di kod
 - [x] OPDS credential tidak lagi plaintext: berkas `opds_credentials.json` di `noBackupFilesDir` ditulis sebagai `ei1:` + base64(IV||ciphertext) hasil AES-256-GCM dengan kunci Android Keystore yang tidak bisa diekspor dan ikut hilang saat reinstall, jadi salinan berkas tidak berguna di perangkat lain. Berkas plaintext dari versi lama tetap terbaca dan langsung disegel saat tulis berikutnya; kunci yang hilang/diganti membuat berkas dibaca sebagai kosong (bukan crash). Codec di-inject supaya tes JVM memakai plaintext; tes baru: round-trip tersegel + migrasi berkas lama, dan berkas yang tidak bisa didekripsi terbaca kosong.
 - [x] Cleartext global di `network_security_config.xml` ditutup sebagai sengaja: server terjemahan lokal (Ollama/LM Studio) dan sumber plugin HTTP pengguna tidak punya TLS, dan `domain-config` tidak bisa menyatakan rentang IP LAN. Manifest tidak mengeset `usesCleartextTraffic` (satu sumber kebenaran).
 - [x] Nama folder cover NoveLA ditutup dengan bukti: `novelaCoverFolderName` memakai Base64 hanya sampai 200 karakter lalu `h_<sha256 32>` (batas nama file 255 byte), dan `novelaCoverFolderCandidates` mencoba bentuk pra-`1263574c` yang tidak terpotong. Flavor plain/manga tetap berbagi `applicationId` secara sengaja: pindah edisi tidak menghapus library, dan `AppVersion.buildSuffixes` sudah membuang `-manga`/`-plain`/`-debug` sebelum membandingkan tag rilis.
+- [x] Meter token per buku (v0.1.19): `OpenAiCompatibleProvider` mem-parse `usage` dari respons dan menjumlahkannya lintas chunk (chunk yang di-bisect karena timeout/truncated tetap dihitung), lalu `BatchTranslationResult.usage` → `ChapterTranslationResult.usage` → `TranslationUsageStore` (`filesDir/translation-usage.tsv`, 200 buku, LRU). Panel terjemahan reader menampilkan token buku itu; layar Translation memory menampilkan total semua buku. Provider tanpa laporan usage (Google/Yandex/DeepL) menyembunyikan baris itu, bukan menebak.
+- [x] Ekspor log support diawali header environment teredaksi (`DiagnosticsSummary.kt`): versi/build/commit, device + API level, locale, provider dan pasangan bahasa, limit global, toggle glossary, serta tiap profil (id, nama, host saja, model, timeout/attempts/chars/concurrency/output). Tes memastikan kunci API di settings dan kredensial yang tertanam di `baseUrl` tidak ikut tertulis.

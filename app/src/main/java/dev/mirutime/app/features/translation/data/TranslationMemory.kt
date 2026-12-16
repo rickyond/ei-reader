@@ -6,6 +6,8 @@ import java.io.OutputStreamWriter
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.util.Base64
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /** One stored block for the management screen; the key is a hash, not text. */
 data class MemoryRecord(
@@ -31,6 +33,32 @@ object TranslationMemory {
     private val entries = LinkedHashMap<String, Entry>(MAX_ENTRIES, 0.75f, true)
     private val pendingOwnerRecords = linkedSetOf<Pair<String, String>>()
     private var backingFile: File? = null
+
+    // Every disk write runs on one background thread. The reader asks for a
+    // block from the main thread, and rewriting 5 000 rows there is exactly the
+    // jank this store must not cause; the map stays authoritative.
+    private val writer = Executors.newSingleThreadExecutor { task ->
+        Thread(task, "translation-memory-writer").apply { isDaemon = true }
+    }
+    // Bumped by clearAll(): a write queued before the wipe must not resurrect
+    // the deleted file.
+    private var writeEpoch = 0
+
+    private fun scheduleWrite(block: () -> Unit) {
+        val epoch = writeEpoch
+        runCatching {
+            writer.execute {
+                synchronized(this@TranslationMemory) {
+                    if (epoch == writeEpoch) block()
+                }
+            }
+        }
+    }
+
+    /** Waits for queued writes; tests and shutdown only. */
+    internal fun flushWrites() {
+        runCatching { writer.submit {}.get(5, TimeUnit.SECONDS) }
+    }
 
     @Synchronized
     fun initialize(file: File) {
@@ -77,12 +105,20 @@ object TranslationMemory {
         val file = backingFile ?: return
         val pending = pendingOwnerRecords.toList()
         pendingOwnerRecords.clear()
-        runCatching {
-            file.parentFile?.mkdirs()
-            OutputStreamWriter(FileOutputStream(file, true), StandardCharsets.UTF_8).use { writer ->
-                pending.forEach { (key, chapter) ->
-                    val entry = entries[key] ?: return@forEach
-                    writeRows(writer, key, entry.value, listOf(chapter), entry.book)
+        // Resolve the rows now (the map may change before the write runs) and
+        // hand the bytes to the background writer.
+        val rows = pending.mapNotNull { (key, chapter) ->
+            val entry = entries[key] ?: return@mapNotNull null
+            Triple(key, chapter, entry)
+        }
+        if (rows.isEmpty()) return
+        scheduleWrite {
+            runCatching {
+                file.parentFile?.mkdirs()
+                OutputStreamWriter(FileOutputStream(file, true), StandardCharsets.UTF_8).use { writer ->
+                    rows.forEach { (key, chapter, entry) ->
+                        writeRows(writer, key, entry.value, listOf(chapter), entry.book)
+                    }
                 }
             }
         }
@@ -165,6 +201,9 @@ object TranslationMemory {
     fun clearAll() {
         entries.clear()
         pendingOwnerRecords.clear()
+        // Queued writes belong to the wiped store; unlinking is cheap, so it
+        // stays here and runs after any write that already passed the epoch check.
+        writeEpoch++
         backingFile?.delete()
     }
 
@@ -199,11 +238,17 @@ object TranslationMemory {
         return changed
     }
 
-    @Synchronized
+    /**
+     * Drops the store between tests. Writes are asynchronous, so this waits for
+     * them first: a reload right after must see the rows the test just wrote.
+     */
     internal fun clearForTests() {
-        entries.clear()
-        pendingOwnerRecords.clear()
-        backingFile = null
+        flushWrites()
+        synchronized(this) {
+            entries.clear()
+            pendingOwnerRecords.clear()
+            backingFile = null
+        }
     }
 
     private fun trimOwners(chapters: MutableSet<String>): Boolean {
@@ -272,10 +317,16 @@ object TranslationMemory {
 
     private fun appendEntry(key: String, entry: Entry) {
         val file = backingFile ?: return
-        runCatching {
-            file.parentFile?.mkdirs()
-            OutputStreamWriter(FileOutputStream(file, true), StandardCharsets.UTF_8).use { writer ->
-                writeRows(writer, key, entry.value, entry.chapters, entry.book)
+        // Snapshot the row now; the map keeps moving while the write waits its turn.
+        val value = entry.value
+        val chapters = entry.chapters.toList()
+        val book = entry.book
+        scheduleWrite {
+            runCatching {
+                file.parentFile?.mkdirs()
+                OutputStreamWriter(FileOutputStream(file, true), StandardCharsets.UTF_8).use { writer ->
+                    writeRows(writer, key, value, chapters, book)
+                }
             }
         }
     }
@@ -283,18 +334,25 @@ object TranslationMemory {
     private fun rewriteFile() {
         val file = backingFile ?: return
         pendingOwnerRecords.clear()
-        runCatching {
-            file.parentFile?.mkdirs()
-            val temporary = File(file.parentFile, "${file.name}.tmp")
-            OutputStreamWriter(FileOutputStream(temporary, false), StandardCharsets.UTF_8).use { writer ->
-                entries.forEach { (key, entry) ->
-                    writeRows(writer, key, entry.value, entry.chapters, entry.book)
-                }
+        scheduleWrite {
+            runCatching {
+                writeSnapshot(file)
             }
-            if (!temporary.renameTo(file)) {
-                temporary.copyTo(file, overwrite = true)
-                temporary.delete()
+        }
+    }
+
+    /** Full rewrite; runs on the writer thread so 5 000 rows never block a caller. */
+    private fun writeSnapshot(file: File) {
+        file.parentFile?.mkdirs()
+        val temporary = File(file.parentFile, "${file.name}.tmp")
+        OutputStreamWriter(FileOutputStream(temporary, false), StandardCharsets.UTF_8).use { writer ->
+            entries.forEach { (key, entry) ->
+                writeRows(writer, key, entry.value, entry.chapters, entry.book)
             }
+        }
+        if (!temporary.renameTo(file)) {
+            temporary.copyTo(file, overwrite = true)
+            temporary.delete()
         }
     }
 

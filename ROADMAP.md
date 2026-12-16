@@ -17,7 +17,6 @@ Catatan terbuka. Urut prioritas; centang saat selesai.
 ### Sisa temuan audit 2026-12-16 (belum dikerjakan, urut risiko)
 
 - [ ] `network_security_config.xml` mengizinkan cleartext global (sengaja: Ollama/LM Studio HTTP + sumber plugin HTTP). Batasi ke `domain-config` localhost/LAN kalau bukan lagi syarat.
-- [ ] `TranslationController.lookupTranslationMemory` jalan di thread pemanggil (main saat reader); TM 5k entri bisa jank/ANR. Pindah ke `Dispatchers.IO`.
 - [ ] Glossary editor: row di-key pakai index dan term dicari via `indexOf` (data class equality) — dua term identik saling menimpa. Perlu id stabil.
 - [ ] Glossary tidak masuk `translationConfigKey`: edit/import term tidak menyegarkan chapter yang sudah diterjemahkan.
 - [ ] OPDS credential plaintext JSON; nama folder cover NoveLA tidak dibatasi panjang; flavor plain/manga berbagi `applicationId` + `versionCode`.
@@ -59,3 +58,4 @@ Catatan terbuka. Urut prioritas; centang saat selesai.
 - [x] Batas translation memory per buku: tiap entri menyimpan `book`, `MAX_PER_BOOK` 3.000, buku yang lewat batas kehilangan barisnya sendiri (LRU) bukan baris buku lain; `put()` menerima `bookUrl` dari `TranslationRequest`, format berkas dapat field ke-4 (berkas lama tetap terbaca dengan book kosong), dan export/import ikut membawa book.
 - [x] Containment backup: `BackupService.resolve()` mengembalikan `null` untuk path yang (setelah `canonicalFile`) keluar dari direktori data app, jadi `copyPath`/cover/body aneh dari DB tidak lagi menarik file luar ke zip; restore tetap memakai `_external/<bookId>/<kind>` untuk file di dalam data app tapi di luar `filesDir`. Tes baru: path di luar data app tidak masuk arsip.
 - [x] Backup default tidak membawa kunci API: `BackupOptions.includeApiKeys`, `PersistedSettings.backupIncludeApiKeys`, dan `AppSettings` sekarang `false` (pengguna lama tetap memakai pilihan tersimpan; restore tanpa kunci membiarkan kosong). Tes: default `false` + arsip tanpa kunci, sedangkan `includeApiKeys = true` masih menulis kunci.
+- [x] Tulis translation memory pindah ke thread sendiri: `TranslationMemory` memakai satu `newSingleThreadExecutor` (daemon `translation-memory-writer`) untuk append/rewrite, jadi `get`/`put` dari main thread hanya menyentuh map. `writeEpoch` membuat `clearAll()` tidak dihidupkan lagi oleh tulis yang tertunda; `flushWrites()` dipakai `clearForTests()` supaya tes reload tetap deterministik.

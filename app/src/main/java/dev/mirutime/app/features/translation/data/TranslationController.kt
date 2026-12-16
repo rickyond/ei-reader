@@ -776,6 +776,7 @@ class TranslationController(
                 ),
                 translated,
                 request.chapterUrl,
+                request.bookUrl,
             )
         }
         TranslationMemory.flushOwnerChanges()

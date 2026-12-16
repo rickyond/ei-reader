@@ -8,14 +8,25 @@ import java.security.MessageDigest
 import java.util.Base64
 
 /** One stored block for the management screen; the key is a hash, not text. */
-data class MemoryRecord(val key: String, val value: String, val chapters: List<String>)
+data class MemoryRecord(
+    val key: String,
+    val value: String,
+    val chapters: List<String>,
+    val book: String = "",
+)
 
 /** Small bounded, on-device block memory shared by chapters of the same book. */
 object TranslationMemory {
     private const val MAX_ENTRIES = 5_000
+
+    /**
+     * One book cannot fill the whole store: a 5 000-block book used to evict
+     * every other book's rows. Its own oldest rows go first instead.
+     */
+    internal const val MAX_PER_BOOK = 3_000
     private const val MAX_CHAPTERS_PER_ENTRY = 8
 
-    private data class Entry(var value: String, val chapters: MutableSet<String>)
+    private data class Entry(var value: String, val book: String, val chapters: MutableSet<String>)
 
     private val entries = LinkedHashMap<String, Entry>(MAX_ENTRIES, 0.75f, true)
     private val pendingOwnerRecords = linkedSetOf<Pair<String, String>>()
@@ -34,12 +45,15 @@ object TranslationMemory {
                 val value = decode(fields[1]) ?: return@forEachLine
                 if (key.isBlank() || value.isBlank()) return@forEachLine
                 val chapter = fields.getOrNull(2)?.let(::decode).orEmpty()
-                val entry = entries.getOrPut(key) { Entry(value, linkedSetOf()) }
+                // Files written before the per-book cap carry only three fields.
+                val book = fields.getOrNull(3)?.let(::decode).orEmpty()
+                val entry = entries.getOrPut(key) { Entry(value, book, linkedSetOf()) }
                 if (chapter.isNotBlank()) entry.chapters += chapter
             }
         }
         var ownersTrimmed = false
         entries.values.forEach { if (trimOwners(it.chapters)) ownersTrimmed = true }
+        trimBooks()
         trimToLimit()
         if (ownersTrimmed) rewriteFile()
     }
@@ -68,16 +82,14 @@ object TranslationMemory {
             OutputStreamWriter(FileOutputStream(file, true), StandardCharsets.UTF_8).use { writer ->
                 pending.forEach { (key, chapter) ->
                     val entry = entries[key] ?: return@forEach
-                    writer.append(encode(key)).append('\t')
-                        .append(encode(entry.value)).append('\t')
-                        .append(encode(chapter)).append('\n')
+                    writeRows(writer, key, entry.value, listOf(chapter), entry.book)
                 }
             }
         }
     }
 
     @Synchronized
-    fun put(key: String, value: String, chapterUrl: String) {
+    fun put(key: String, value: String, chapterUrl: String, bookUrl: String = "") {
         if (key.isBlank() || value.isBlank()) return
         val existing = entries[key]
         if (existing != null) {
@@ -91,10 +103,17 @@ object TranslationMemory {
             }
             return
         }
-        entries[key] = Entry(value, linkedSetOf<String>().apply { if (chapterUrl.isNotBlank()) add(chapterUrl) })
+        entries[key] = Entry(
+            value = value,
+            book = bookUrl,
+            chapters = linkedSetOf<String>().apply { if (chapterUrl.isNotBlank()) add(chapterUrl) },
+        )
+        // The per-book cap is checked only for a new row; an update cannot grow
+        // the book.
+        val trimmedBook = trimBooks()
         val exceededLimit = entries.size > MAX_ENTRIES
         trimToLimit()
-        if (exceededLimit) {
+        if (exceededLimit || trimmedBook) {
             rewriteFile()
             return
         }
@@ -124,7 +143,12 @@ object TranslationMemory {
     /** Least recently used first, matching the trim order. */
     @Synchronized
     fun records(): List<MemoryRecord> = entries.map { (key, entry) ->
-        MemoryRecord(key = key, value = entry.value, chapters = entry.chapters.toList())
+        MemoryRecord(
+            key = key,
+            value = entry.value,
+            chapters = entry.chapters.toList(),
+            book = entry.book,
+        )
     }
 
     /** Drop one stored block; false when the key was already gone. */
@@ -156,7 +180,7 @@ object TranslationMemory {
             if (record.key.isBlank() || record.value.isBlank()) return@forEach
             val existing = entries[record.key]
             if (existing == null) {
-                val entry = Entry(record.value, linkedSetOf())
+                val entry = Entry(record.value, record.book, linkedSetOf())
                 record.chapters.filter { it.isNotBlank() }.forEach { entry.chapters += it }
                 trimOwners(entry.chapters)
                 entries[record.key] = entry
@@ -169,6 +193,7 @@ object TranslationMemory {
                 if (valueChanged || ownersAdded > 0 || ownersTrimmed) changed++
             }
         }
+        trimBooks()
         trimToLimit()
         rewriteFile()
         return changed
@@ -191,10 +216,57 @@ object TranslationMemory {
         return trimmed
     }
 
+    /**
+     * Evicts the oldest rows of any book above [MAX_PER_BOOK], in LRU order, so
+     * the newest translations of the book being read survive. Returns whether
+     * anything was dropped.
+     */
+    private fun trimBooks(): Boolean {
+        if (entries.isEmpty()) return false
+        val counts = HashMap<String, Int>()
+        entries.values.forEach { entry ->
+            if (entry.book.isNotBlank()) counts[entry.book] = (counts[entry.book] ?: 0) + 1
+        }
+        if (counts.none { it.value > MAX_PER_BOOK }) return false
+        // Collect first: `entries[key]` would count as an access and reorder the
+        // LRU map under the iterator.
+        val dropped = mutableListOf<String>()
+        entries.forEach { (key, entry) ->
+            val count = counts[entry.book] ?: return@forEach
+            if (count > MAX_PER_BOOK) {
+                dropped += key
+                counts[entry.book] = count - 1
+            }
+        }
+        dropped.forEach(entries::remove)
+        return dropped.isNotEmpty()
+    }
+
     private fun trimToLimit() {
         while (entries.size > MAX_ENTRIES) {
             val oldest = entries.keys.firstOrNull() ?: return
             entries.remove(oldest)
+        }
+    }
+
+    private fun writeRows(
+        writer: Appendable,
+        key: String,
+        value: String,
+        chapters: Collection<String>,
+        book: String,
+    ) {
+        if (chapters.isEmpty()) {
+            writer.append(encode(key)).append('\t')
+                .append(encode(value)).append('\t')
+                .append('\t').append(encode(book)).append('\n')
+            return
+        }
+        chapters.forEach { chapter ->
+            writer.append(encode(key)).append('\t')
+                .append(encode(value)).append('\t')
+                .append(encode(chapter)).append('\t')
+                .append(encode(book)).append('\n')
         }
     }
 
@@ -203,15 +275,7 @@ object TranslationMemory {
         runCatching {
             file.parentFile?.mkdirs()
             OutputStreamWriter(FileOutputStream(file, true), StandardCharsets.UTF_8).use { writer ->
-                if (entry.chapters.isEmpty()) {
-                    writer.append(encode(key)).append('\t').append(encode(entry.value)).append('\t').append('\n')
-                } else {
-                    entry.chapters.forEach { chapter ->
-                        writer.append(encode(key)).append('\t')
-                            .append(encode(entry.value)).append('\t')
-                            .append(encode(chapter)).append('\n')
-                    }
-                }
+                writeRows(writer, key, entry.value, entry.chapters, entry.book)
             }
         }
     }
@@ -224,15 +288,7 @@ object TranslationMemory {
             val temporary = File(file.parentFile, "${file.name}.tmp")
             OutputStreamWriter(FileOutputStream(temporary, false), StandardCharsets.UTF_8).use { writer ->
                 entries.forEach { (key, entry) ->
-                    if (entry.chapters.isEmpty()) {
-                        writer.append(encode(key)).append('\t').append(encode(entry.value)).append('\t').append('\n')
-                    } else {
-                        entry.chapters.forEach { chapter ->
-                            writer.append(encode(key)).append('\t')
-                                .append(encode(entry.value)).append('\t')
-                                .append(encode(chapter)).append('\n')
-                        }
-                    }
+                    writeRows(writer, key, entry.value, entry.chapters, entry.book)
                 }
             }
             if (!temporary.renameTo(file)) {

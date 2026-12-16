@@ -12,7 +12,6 @@ Catatan terbuka. Urut prioritas; centang saat selesai.
 
 ### Belum tercatat sebelumnya (ditemukan 2026-12-16)
 
-- [ ] **Translation memory belum punya batas per buku** (sudah bisa export/import): satu buku dengan 5.000 blok bisa mendorong cache buku lain keluar.
 - [ ] **Tidak ada test layar Provider API keys** (hanya unit test vault).
 
 ### Sisa temuan audit 2026-12-16 (belum dikerjakan, urut risiko)
@@ -59,3 +58,4 @@ Catatan terbuka. Urut prioritas; centang saat selesai.
 - [x] Panduan angka setting untuk provider lambat/gratis di README (tabel timeout/attempts/chars/concurrency) dan catatan tuning yang sama di `docs/PROVIDERS.md`.
 - [x] Checklist rilis di `RELEASE.md`: bump versi, gate lengkap, push tag, fallback build lokal bertanda tangan, verifikasi sertifikat/ABI/sha256, publikasi draft, build debug ke repo kedua. Termasuk baseline 21 tes yang gagal hanya di Windows (separator path) dan error lint `PropertyEscape` dari `local.properties` yang gitignored.
 - [x] Audit 2026-12-16 (lanjutan): `ProviderKeysScreen` memakai `OutlinedTextField` mentah (melanggar `InputStandardContractTest`) → diganti `MiruTextField(revealable = true)`; dua layar memakai `context.resources` → `LocalResources` (warning lint `LocalContextResourcesRead` hilang); `distributionSha256Sum` Gradle 9.6.0 dipin di `gradle-wrapper.properties`.
+- [x] Batas translation memory per buku: tiap entri menyimpan `book`, `MAX_PER_BOOK` 3.000, buku yang lewat batas kehilangan barisnya sendiri (LRU) bukan baris buku lain; `put()` menerima `bookUrl` dari `TranslationRequest`, format berkas dapat field ke-4 (berkas lama tetap terbaca dengan book kosong), dan export/import ikut membawa book.

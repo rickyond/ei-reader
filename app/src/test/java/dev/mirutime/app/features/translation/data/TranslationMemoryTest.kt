@@ -87,6 +87,43 @@ class TranslationMemoryTest {
     }
 
     @Test
+    fun oneBookCannotEvictAnotherBooksBlocks() {
+        repeat(TranslationMemory.MAX_PER_BOOK + 5) { index ->
+            TranslationMemory.put("big-$index", "besar $index", "chapter://big", "book://big")
+        }
+        TranslationMemory.put("small-1", "kecil", "chapter://small", "book://small")
+
+        assertEquals(TranslationMemory.MAX_PER_BOOK, TranslationMemory.records().count { it.book == "book://big" })
+        assertEquals(listOf("kecil"), TranslationMemory.records().filter { it.book == "book://small" }.map { it.value })
+        // The oldest rows of the big book are the ones that went.
+        assertEquals(null, TranslationMemory.get("big-0"))
+        assertEquals("besar 3004", TranslationMemory.get("big-3004"))
+    }
+
+    @Test
+    fun aFileWrittenBeforeThePerBookCapStillLoads() {
+        val file = temporaryFolder.newFile("legacy-memory.tsv")
+        fun b64(text: String) = java.util.Base64.getUrlEncoder().withoutPadding()
+            .encodeToString(text.toByteArray())
+        file.writeText("${b64("old")}\t${b64("lama")}\t${b64("chapter://one")}\n")
+        TranslationMemory.initialize(file)
+
+        assertEquals("lama", TranslationMemory.get("old"))
+        assertEquals("", TranslationMemory.records().single().book)
+    }
+
+    @Test
+    fun aBookSurvivesExportAndImport() {
+        TranslationMemory.put("one", "satu", "chapter://a", "book://a")
+        val exported = exportTranslationMemory()
+        TranslationMemory.clearAll()
+
+        importTranslationMemory(exported).getOrThrow()
+
+        assertEquals("book://a", TranslationMemory.records().single().book)
+    }
+
+    @Test
     fun exportRoundTripsIntoAnotherDeviceAndStaysIdempotent() {
         val file = temporaryFolder.newFile("transferred-memory.tsv")
         TranslationMemory.initialize(file)

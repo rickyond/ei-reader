@@ -21,6 +21,8 @@ data class TranslationMemoryEntry(
     val key: String,
     val value: String,
     val chapters: List<String> = emptyList(),
+    /** Which book the block came from; files from before the per-book cap omit it. */
+    val book: String = "",
 )
 
 const val TranslationMemoryFormatVersion = 1
@@ -38,6 +40,7 @@ fun exportTranslationMemory(): String = BackupJson.encodeToString(
                 key = record.key,
                 value = record.value,
                 chapters = record.chapters,
+                book = record.book,
             )
         },
     ),
@@ -59,7 +62,12 @@ fun importTranslationMemory(text: String): Result<Int> = runCatching {
     require(file.version <= TranslationMemoryFormatVersion) { "Unsupported translation memory version" }
     TranslationMemory.merge(
         file.entries.take(MaxImportedMemoryEntries).map { entry ->
-            MemoryRecord(key = entry.key, value = entry.value, chapters = entry.chapters)
+            MemoryRecord(
+                key = entry.key,
+                value = entry.value,
+                chapters = entry.chapters,
+                book = entry.book,
+            )
         },
     )
 }

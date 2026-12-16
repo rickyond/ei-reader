@@ -1909,4 +1909,6 @@
     <string name="st_keys_imported_fmt">Đã nhập khóa cho %1$d nhà cung cấp</string>
     <string name="st_keys_import_failed">Sai cụm mật khẩu hoặc tệp bị hỏng</string>
     <string name="st_keys_nothing_imported">Không tìm thấy khóa nào trong tệp đó</string>
+    <string name="st_tr_profile_limits">Giới hạn nâng cao cho endpoint này</string>
+    <string name="st_tr_profile_limits_hint">Để trống để dùng giới hạn chung. Cổng miễn phí chậm thường cần thời gian chờ dài hơn, ít ký tự mỗi yêu cầu hơn và đồng thời 1.</string>
 </resources>

@@ -1937,4 +1937,6 @@
     <string name="st_keys_imported_fmt">Claves importadas para %1$d proveedores</string>
     <string name="st_keys_import_failed">Contraseña incorrecta o archivo dañado</string>
     <string name="st_keys_nothing_imported">No hay ninguna clave en ese archivo</string>
+    <string name="st_tr_profile_limits">Límites avanzados de este endpoint</string>
+    <string name="st_tr_profile_limits_hint">Deja un campo vacío para usar los límites globales. Las pasarelas gratuitas lentas suelen necesitar más tiempo de espera, menos caracteres por solicitud y concurrencia 1.</string>
 </resources>

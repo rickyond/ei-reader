@@ -1936,4 +1936,6 @@
     <string name="st_keys_imported_fmt">Chaves importadas para %1$d provedores</string>
     <string name="st_keys_import_failed">Senha errada ou arquivo danificado</string>
     <string name="st_keys_nothing_imported">Nenhuma chave encontrada nesse arquivo</string>
+    <string name="st_tr_profile_limits">Limites avançados deste endpoint</string>
+    <string name="st_tr_profile_limits_hint">Deixe um campo vazio para usar os limites globais. Gateways gratuitos lentos costumam precisar de mais tempo limite, menos caracteres por solicitação e concorrência 1.</string>
 </resources>

@@ -65,6 +65,7 @@ fun resolveProviderConfigs(
                     apiKeys = profile.keys,
                     model = profile.model,
                     baseUrl = profile.baseUrl,
+                    profile = profile,
                 )
             }
     } else {
@@ -115,6 +116,8 @@ fun resolveProviderConfig(
     model: String? = null,
     baseUrl: String? = null,
     folderId: String? = null,
+    // Saved profile whose own limits win over the global ones (0 = inherit).
+    profile: CompatibleProfile? = null,
 ): TranslationProviderConfig {
     val cap = if (provider == ProviderId.YANDEX_PA) 16 else 32
     return TranslationProviderConfig(
@@ -123,12 +126,16 @@ fun resolveProviderConfig(
         model = model?.trimmedOrNull(),
         baseUrl = baseUrl?.trimmedOrNull(),
         maxOutputTokens = settings.maxOutputTokens.takeIf { it > 0 },
-        timeout = settings.timeoutSeconds.coerceAtLeast(1).seconds,
-        maxAttempts = settings.maxAttempts.coerceAtLeast(1),
-        maxCharsPerRequest = settings.maxCharsPerRequest.takeIf { it > 0 },
+        timeout = ((profile?.timeoutSeconds ?: 0).takeIf { it > 0 }
+            ?: settings.timeoutSeconds.coerceAtLeast(1)).seconds,
+        maxAttempts = (profile?.maxAttempts ?: 0).takeIf { it > 0 }
+            ?: settings.maxAttempts.coerceAtLeast(1),
+        maxCharsPerRequest = (profile?.maxCharsPerRequest ?: 0).takeIf { it > 0 }
+            ?: settings.maxCharsPerRequest.takeIf { it > 0 },
         folderId = folderId?.trimmedOrNull(),
         useJsonSchema = false,
-        chunkConcurrency = settings.chunkConcurrency.coerceIn(1, cap),
+        chunkConcurrency = ((profile?.chunkConcurrency ?: 0).takeIf { it > 0 }
+            ?: settings.chunkConcurrency).coerceIn(1, cap),
     )
 }
 
@@ -142,6 +149,7 @@ fun resolveCompatibleProfileConfig(
     apiKeys = profile.keys,
     model = profile.model,
     baseUrl = profile.baseUrl,
+    profile = profile,
 )
 
 /** Translation is on when any of the three levels agrees. */

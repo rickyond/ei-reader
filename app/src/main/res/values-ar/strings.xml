@@ -1978,4 +1978,6 @@
     <string name="st_keys_imported_fmt">تم استيراد مفاتيح %1$d مزوّدين</string>
     <string name="st_keys_import_failed">عبارة مرور خاطئة أو ملف تالف</string>
     <string name="st_keys_nothing_imported">لا يوجد أي مفتاح في ذلك الملف</string>
+    <string name="st_tr_profile_limits">حدود متقدمة لهذه النقطة</string>
+    <string name="st_tr_profile_limits_hint">اترك الحقل فارغًا لاستخدام الحدود العامة. البوابات المجانية البطيئة تحتاج عادةً إلى مهلة أطول وعدد أحرف أقل لكل طلب وتزامن 1.</string>
 </resources>

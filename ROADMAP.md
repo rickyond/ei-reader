@@ -12,7 +12,6 @@ Catatan terbuka. Urut prioritas; centang saat selesai.
 
 ### Belum tercatat sebelumnya (ditemukan 2026-12-16)
 
-- [ ] **Limit masih global, bukan per profil.** `timeoutSeconds`/`maxAttempts`/`maxCharsPerRequest`/`chunkConcurrency` satu set untuk semua provider: gateway gratis (600 s, 1500 char, concurrency 1) dan OpenRouter berbayar (180 s, 6000 char, 8) tidak bisa dipakai bergantian tanpa mengubah setting tiap kali. Pindahkan ke `CompatibleProfile`.
 - [ ] **`maxOutputTokens` tidak ada di UI.** Hanya bisa lewat prefs; padahal nilai ini menentukan ukuran output yang dikirim balik model, dan auto budget `llmMaxChars` (≈8.800 char untuk 4096 token) terlalu besar untuk provider context 4k–8k token — penyebab utama 504/timeout di gateway gratis.
 - [ ] **Timeout chunk tidak di-bisect.** `KeyedHttpExecutor` mengulang body yang sama sampai `maxAttempts`; untuk gateway lambat, memotong chunk (seperti `Truncated`) lebih masuk akal daripada mengulang 8.800 karakter.
 - [ ] **Import kunci memakai `id` profil dari berkas apa adanya.** Id `p2` di berkas akan menimpa `p2` lokal meski baseUrl-nya beda, sehingga nama/model/kunci tercampur. Cocokkan baseUrl atau alokasikan `newProfileId` baru.
@@ -56,3 +55,4 @@ Catatan terbuka. Urut prioritas; centang saat selesai.
 - [x] Rilis build debug `v0.1.17-plain-debug` ke repo private `rickyond/ei-reader-builds`.
 - [x] Berkas kunci API ikut membawa endpoint dan model: `profileDetails` (nama/baseUrl/model/kunci per profil) + `endpoints` (model & baseUrl provider tunggal), supaya restore di HP baru tidak perlu mengetik ulang; import membuat profil yang belum ada.
 - [x] Batas waktu chapter mengikuti slider timeout (`chapterBudget` = maks 300 s atau 2× timeout): sebelumnya cap tetap 300 s membuat timeout di atas ~150 s tidak pernah berlaku.
+- [x] Limit per profil OpenAI-compatible: `timeoutSeconds`, `maxAttempts`, `maxCharsPerRequest`, `chunkConcurrency` di `CompatibleProfile` (0 = ikut global), diatur di dialog profil, dipakai resolver + tombol test provider, ikut tersimpan di settings dan berkas kunci; record lama tetap terbaca.

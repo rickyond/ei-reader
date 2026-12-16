@@ -1937,4 +1937,6 @@
     <string name="st_keys_imported_fmt">Clés importées pour %1$d fournisseurs</string>
     <string name="st_keys_import_failed">Phrase secrète incorrecte ou fichier endommagé</string>
     <string name="st_keys_nothing_imported">Aucune clé trouvée dans ce fichier</string>
+    <string name="st_tr_profile_limits">Limites avancées pour ce point de terminaison</string>
+    <string name="st_tr_profile_limits_hint">Laissez un champ vide pour suivre les limites globales. Les passerelles gratuites lentes ont souvent besoin d\'un délai plus long, de moins de caractères par requête et d\'une concurrence de 1.</string>
 </resources>

@@ -161,6 +161,44 @@ class TranslationConfigResolverTest {
     }
 
     @Test
+    fun `profile limits win over the global ones and zero inherits them`() {
+        val slow = CompatibleProfile(
+            id = "p1",
+            baseUrl = "https://slow.example/v1",
+            model = "free/model",
+            keys = "k",
+            timeoutSeconds = 600,
+            maxAttempts = 4,
+            maxCharsPerRequest = 1500,
+            chunkConcurrency = 1,
+        )
+        val inherits = CompatibleProfile(id = "p2", baseUrl = "https://fast.example/v1", keys = "k2")
+        val snapshot = TranslationSettingsSnapshot(
+            timeoutSeconds = 45,
+            maxAttempts = 2,
+            maxCharsPerRequest = 700,
+            chunkConcurrency = 3,
+            compatibleProfiles = listOf(slow, inherits),
+            compatibleProfileId = "p1",
+        )
+
+        val slowConfig = config(ProviderId.OPENAI_COMPATIBLE, snapshot)
+        assertEquals(600.seconds, slowConfig.timeout)
+        assertEquals(4, slowConfig.maxAttempts)
+        assertEquals(1500, slowConfig.maxCharsPerRequest)
+        assertEquals(1, slowConfig.chunkConcurrency)
+
+        val fast = config(
+            ProviderId.OPENAI_COMPATIBLE,
+            snapshot.copy(compatibleProfileId = "p2"),
+        )
+        assertEquals(45.seconds, fast.timeout)
+        assertEquals(2, fast.maxAttempts)
+        assertEquals(700, fast.maxCharsPerRequest)
+        assertEquals(3, fast.chunkConcurrency)
+    }
+
+    @Test
     fun `profile config reuses the shared limits`() {
         val snapshot = TranslationSettingsSnapshot(
             timeoutSeconds = 45,

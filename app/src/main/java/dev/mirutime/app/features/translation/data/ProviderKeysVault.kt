@@ -41,6 +41,11 @@ data class ProviderProfileRecord(
     val baseUrl: String = "",
     val model: String = "",
     val keys: String = "",
+    // Per-endpoint limits; 0 means "follow the global ones" after import too.
+    val timeoutSeconds: Int = 0,
+    val maxAttempts: Int = 0,
+    val maxCharsPerRequest: Int = 0,
+    val chunkConcurrency: Int = 0,
 )
 
 /** Endpoint fields of the single-config providers, blank when unchanged. */
@@ -165,6 +170,10 @@ fun collectProviderKeys(): ProviderKeysFile = ProviderKeysFile(
             baseUrl = profile.baseUrl,
             model = profile.model,
             keys = profile.keys,
+            timeoutSeconds = profile.timeoutSeconds,
+            maxAttempts = profile.maxAttempts,
+            maxCharsPerRequest = profile.maxCharsPerRequest,
+            chunkConcurrency = profile.chunkConcurrency,
         )
     },
     endpoints = ProviderEndpoints(
@@ -232,6 +241,11 @@ fun applyProviderKeys(file: ProviderKeysFile): Int {
             baseUrl = detail?.baseUrl?.takeIf(String::isNotBlank) ?: profile.baseUrl,
             model = detail?.model?.takeIf(String::isNotBlank) ?: profile.model,
             keys = keys ?: profile.keys,
+            timeoutSeconds = detail?.timeoutSeconds?.takeIf { it > 0 } ?: profile.timeoutSeconds,
+            maxAttempts = detail?.maxAttempts?.takeIf { it > 0 } ?: profile.maxAttempts,
+            maxCharsPerRequest = detail?.maxCharsPerRequest?.takeIf { it > 0 }
+                ?: profile.maxCharsPerRequest,
+            chunkConcurrency = detail?.chunkConcurrency?.takeIf { it > 0 } ?: profile.chunkConcurrency,
         )
     }
     val newProfiles = file.profileDetails
@@ -245,6 +259,10 @@ fun applyProviderKeys(file: ProviderKeysFile): Int {
                 baseUrl = record.baseUrl,
                 model = record.model,
                 keys = record.keys,
+                timeoutSeconds = record.timeoutSeconds,
+                maxAttempts = record.maxAttempts,
+                maxCharsPerRequest = record.maxCharsPerRequest,
+                chunkConcurrency = record.chunkConcurrency,
             )
         }
     if (newProfiles.isNotEmpty() || patched != existing) {

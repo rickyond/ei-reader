@@ -5,11 +5,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -22,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.mirutime.app.MiruApp
 import dev.mirutime.app.R
@@ -172,6 +177,13 @@ private fun profileSubtitle(profile: CompatibleProfile): String =
 private fun describeFailureForUi(error: MiruError?): String =
     describeTranslationFailure(error).take(120)
 
+/** Blank means "inherit the global limit"; a stored 0 is the same thing. */
+private fun Int.limitText(): String = if (this > 0) toString() else ""
+
+private fun String.filterDigits(): String = filter(Char::isDigit).take(5)
+
+private fun String.toLimit(max: Int): Int = toIntOrNull()?.coerceIn(0, max) ?: 0
+
 @Composable
 private fun CompatibleProfileDialog(
     profile: CompatibleProfile,
@@ -183,13 +195,20 @@ private fun CompatibleProfileDialog(
     var baseUrl by remember { mutableStateOf(profile.baseUrl) }
     var model by remember { mutableStateOf(profile.model) }
     var keys by remember { mutableStateOf(profile.keys) }
+    var timeoutSeconds by remember { mutableStateOf(profile.timeoutSeconds.limitText()) }
+    var maxAttempts by remember { mutableStateOf(profile.maxAttempts.limitText()) }
+    var maxCharsPerRequest by remember { mutableStateOf(profile.maxCharsPerRequest.limitText()) }
+    var chunkConcurrency by remember { mutableStateOf(profile.chunkConcurrency.limitText()) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.st_tr_compatible_edit_title)) },
         text = {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp)
+                    .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 MiruTextField(
@@ -219,6 +238,38 @@ private fun CompatibleProfileDialog(
                     maxLines = 4,
                     revealable = true,
                 )
+                Text(
+                    text = stringResource(R.string.st_tr_profile_limits),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                MiruTextField(
+                    value = timeoutSeconds,
+                    onValueChange = { timeoutSeconds = it.filterDigits() },
+                    label = stringResource(R.string.st_tr_timeout),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+                MiruTextField(
+                    value = maxAttempts,
+                    onValueChange = { maxAttempts = it.filterDigits() },
+                    label = stringResource(R.string.st_tr_attempts),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+                MiruTextField(
+                    value = maxCharsPerRequest,
+                    onValueChange = { maxCharsPerRequest = it.filterDigits() },
+                    label = stringResource(R.string.st_tr_max_chars),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+                MiruTextField(
+                    value = chunkConcurrency,
+                    onValueChange = { chunkConcurrency = it.filterDigits() },
+                    label = stringResource(R.string.st_tr_concurrency),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+                Text(
+                    text = stringResource(R.string.st_tr_profile_limits_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
         },
         confirmButton = {
@@ -230,6 +281,10 @@ private fun CompatibleProfileDialog(
                             baseUrl = baseUrl.trim(),
                             model = model.trim(),
                             keys = keys.trim(),
+                            timeoutSeconds = timeoutSeconds.toLimit(900),
+                            maxAttempts = maxAttempts.toLimit(10),
+                            maxCharsPerRequest = maxCharsPerRequest.toLimit(50_000),
+                            chunkConcurrency = chunkConcurrency.toLimit(32),
                         ),
                     )
                 },

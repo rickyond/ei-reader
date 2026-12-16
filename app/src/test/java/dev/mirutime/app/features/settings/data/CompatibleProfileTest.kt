@@ -7,6 +7,21 @@ import org.junit.Test
 class CompatibleProfileTest {
 
     @Test
+    fun `records saved before per-profile limits still decode`() {
+        val legacy = SettingsStore.encodeRecords(
+            listOf(listOf("p1", "Old", "https://x/v1", "model", "key")),
+        )
+
+        val profile = SettingsStore.decodeCompatibleProfiles(legacy).single()
+
+        assertEquals("https://x/v1", profile.baseUrl)
+        assertEquals(0, profile.timeoutSeconds)
+        assertEquals(0, profile.maxAttempts)
+        assertEquals(0, profile.maxCharsPerRequest)
+        assertEquals(0, profile.chunkConcurrency)
+    }
+
+    @Test
     fun `upsert adds then replaces without reordering`() {
         val first = CompatibleProfile(id = "p1", name = "First")
         val second = CompatibleProfile(id = "p2", name = "Second")

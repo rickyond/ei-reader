@@ -1937,4 +1937,6 @@
     <string name="st_keys_imported_fmt">Chiavi importate per %1$d provider</string>
     <string name="st_keys_import_failed">Passphrase errata o file danneggiato</string>
     <string name="st_keys_nothing_imported">Nessuna chiave trovata in quel file</string>
+    <string name="st_tr_profile_limits">Limiti avanzati per questo endpoint</string>
+    <string name="st_tr_profile_limits_hint">Lascia vuoto un campo per usare i limiti globali. I gateway gratuiti lenti di solito richiedono un timeout più lungo, meno caratteri per richiesta e concorrenza 1.</string>
 </resources>

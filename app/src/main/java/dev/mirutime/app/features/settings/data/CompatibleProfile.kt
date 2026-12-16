@@ -13,6 +13,13 @@ data class CompatibleProfile(
     val baseUrl: String = "",
     val model: String = "",
     val keys: String = "",
+    // Advanced limits for this endpoint; 0 means "follow the global ones".
+    // A free gateway answers in minutes on a small budget, a paid API on a big
+    // one, and switching profiles must not mean retuning four sliders.
+    val timeoutSeconds: Int = 0,
+    val maxAttempts: Int = 0,
+    val maxCharsPerRequest: Int = 0,
+    val chunkConcurrency: Int = 0,
 ) {
     val label: String get() = name.ifBlank { baseUrl.trim().ifBlank { id } }
 }

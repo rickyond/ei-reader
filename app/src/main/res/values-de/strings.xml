@@ -1923,4 +1923,6 @@
     <string name="st_keys_imported_fmt">Schlüssel für %1$d Anbieter importiert</string>
     <string name="st_keys_import_failed">Falsche Passphrase oder beschädigte Datei</string>
     <string name="st_keys_nothing_imported">In dieser Datei wurde kein Schlüssel gefunden</string>
+    <string name="st_tr_profile_limits">Erweiterte Limits für diesen Endpunkt</string>
+    <string name="st_tr_profile_limits_hint">Feld leer lassen, um die globalen Limits zu nutzen. Langsame kostenlose Gateways brauchen meist ein längeres Timeout, weniger Zeichen pro Anfrage und Parallelität 1.</string>
 </resources>

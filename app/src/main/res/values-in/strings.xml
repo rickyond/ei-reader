@@ -1910,4 +1910,6 @@
     <string name="st_keys_imported_fmt">Kunci diimpor untuk %1$d penyedia</string>
     <string name="st_keys_import_failed">Frasa sandi salah atau berkas rusak</string>
     <string name="st_keys_nothing_imported">Tidak ada kunci di berkas itu</string>
+    <string name="st_tr_profile_limits">Batas lanjutan untuk endpoint ini</string>
+    <string name="st_tr_profile_limits_hint">Biarkan kosong untuk memakai batas global. Gateway gratis yang lambat biasanya perlu waktu tunggu lebih lama, karakter per permintaan lebih sedikit, dan konkurensi 1.</string>
 </resources>

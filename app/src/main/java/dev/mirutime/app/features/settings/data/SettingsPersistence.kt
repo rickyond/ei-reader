@@ -764,7 +764,19 @@ class SettingsStore(private val values: KeyValueStore) {
 
         internal fun encodeCompatibleProfiles(profiles: List<CompatibleProfile>): String =
             encodeRecords(
-                profiles.map { listOf(it.id, it.name, it.baseUrl, it.model, it.keys) },
+                profiles.map {
+                    listOf(
+                        it.id,
+                        it.name,
+                        it.baseUrl,
+                        it.model,
+                        it.keys,
+                        it.timeoutSeconds.toString(),
+                        it.maxAttempts.toString(),
+                        it.maxCharsPerRequest.toString(),
+                        it.chunkConcurrency.toString(),
+                    )
+                },
             )
 
         internal fun decodeCompatibleProfiles(raw: String): List<CompatibleProfile> =
@@ -772,12 +784,18 @@ class SettingsStore(private val values: KeyValueStore) {
                 if (fields.size < 5 || fields[0].isBlank()) {
                     null
                 } else {
+                    // Records saved before per-profile limits simply end at the
+                    // key field; missing numbers mean "follow the global ones".
                     CompatibleProfile(
                         id = fields[0],
                         name = fields[1],
                         baseUrl = fields[2],
                         model = fields[3],
                         keys = fields[4],
+                        timeoutSeconds = fields.getOrNull(5)?.toIntOrNull() ?: 0,
+                        maxAttempts = fields.getOrNull(6)?.toIntOrNull() ?: 0,
+                        maxCharsPerRequest = fields.getOrNull(7)?.toIntOrNull() ?: 0,
+                        chunkConcurrency = fields.getOrNull(8)?.toIntOrNull() ?: 0,
                     )
                 }
             }

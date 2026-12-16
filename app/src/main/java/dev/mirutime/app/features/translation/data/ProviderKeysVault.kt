@@ -286,8 +286,15 @@ fun applyProviderKeys(file: ProviderKeysFile): Int {
     val patched = existing.map { profile ->
         // Only patch a profile the file actually describes. A file may reuse
         // this id for a different gateway; that record is handled below.
-        val detail = details[profile.id]?.takeIf { it.sameEndpointAs(profile) }
-        val keys = detail?.keys?.takeIf(String::isNotBlank) ?: legacy[profile.id]
+        val record = details[profile.id]
+        val detail = record?.takeIf { it.sameEndpointAs(profile) }
+        // A detail record owns its id: the legacy id -> keys map would hand this
+        // profile the other gateway's key, which then gets sent to the wrong host.
+        val keys = if (record == null) {
+            legacy[profile.id]
+        } else {
+            detail?.keys?.takeIf(String::isNotBlank)
+        }
         if (detail == null && keys == null) return@map profile
         applied++
         profile.copy(

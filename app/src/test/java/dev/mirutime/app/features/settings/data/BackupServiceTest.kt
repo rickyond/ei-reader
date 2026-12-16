@@ -124,9 +124,11 @@ class BackupServiceTest {
 
         assertTrue(result.error, result.success)
         assertEquals(3, result.localBookCount)
-        assertEquals(4, result.localFileCount)
+        assertEquals(3, result.localFileCount)
         assertEquals(0, result.readerFileCount)
-        assertEquals(10, result.entryCount)
+        // The cover outside filesDir is not ours to pack (see the containment
+        // test); only files under filesDir are counted.
+        assertEquals(9, result.entryCount)
         assertFalse(snapshotTarget!!.exists())
 
         val entries = readZip(output.toByteArray())
@@ -141,13 +143,13 @@ class BackupServiceTest {
                 "files/local_books/local-books/novel.epub",
                 "files/local_books/local-books/novel/chapters/1.html",
                 "files/covers/7/cover",
-                "files/_external/10/cover/cover.jpg",
             ),
             entries.keys.filterNot { it.endsWith("/") }.toSet(),
         )
         assertTrue(entries.keys.none { it.contains("hidden.epub") })
         assertTrue(entries.keys.none { it.contains("image_cache") })
         assertTrue(entries.keys.none { it.contains("local-manga") })
+        assertTrue(entries.keys.none { it.contains("_external") })
         assertTrue(entries.keys.any { it == "files/covers/7/cover" })
 
         val manifest = BackupJson.decodeFromString(
@@ -166,7 +168,7 @@ class BackupServiceTest {
         assertEquals(sha256Hex(entries.getValue("database/mirutime.db")), manifest.database.sha256)
         assertEquals(sha256Hex(entries.getValue("settings.json")), manifest.settings?.sha256)
         assertEquals(3, manifest.counts.localBooks)
-        assertEquals(4, manifest.counts.localFiles)
+        assertEquals(3, manifest.counts.localFiles)
         manifest.files.forEach { file ->
             assertEquals(file.sha256, sha256Hex(entries.getValue(file.path)))
             assertEquals(file.size, entries.getValue(file.path).size.toLong())
@@ -196,33 +198,60 @@ class BackupServiceTest {
     }
 
     @Test
-    fun `a path outside the app data directory never enters the archive`() = runBlocking {
+    fun `restoring a keyless archive keeps the keys already on the device`() {
+        val live = PersistedSettings(
+            openAiKeys = "sk-live",
+            geminiKeys = "g-live",
+            yandexCloudFolderId = "folder-live",
+            compatibleProfiles = listOf(
+                CompatibleProfile(id = "p1", baseUrl = "https://a", keys = "k-live"),
+            ),
+        )
+        val archived = PersistedSettings(
+            compatibleProfiles = listOf(CompatibleProfile(id = "p1", baseUrl = "https://a")),
+        )
+
+        val restored = archived.withApiKeysFrom(live)
+
+        assertEquals("sk-live", restored.openAiKeys)
+        assertEquals("g-live", restored.geminiKeys)
+        assertEquals("folder-live", restored.yandexCloudFolderId)
+        assertEquals("k-live", restored.compatibleProfiles.single().keys)
+        // A key the archive does carry still wins.
+        assertEquals(
+            "g-archived",
+            PersistedSettings(geminiKeys = "g-archived").withApiKeysFrom(live).geminiKeys,
+        )
+    }
+
+    @Test
+    fun `a path outside filesDir never enters the archive`() = runBlocking {
         val root = tempDir()
         val appData = File(root, "data").apply { mkdirs() }
         val filesDir = File(appData, "files").apply { mkdirs() }
         val cacheDir = File(appData, "cache").apply { mkdirs() }
-        // Shaped like a crafted copyPath: readable, but not ours to pack.
+        // Shaped like crafted copyPaths: readable, but not ours to pack.
         val secret = write(root, "elsewhere/secret.txt", "not ours")
+        val prefs = write(appData, "shared_prefs/mirutime_settings.xml", "<map>sk-live</map>")
+        val opds = write(appData, "no_backup/opds_credentials.json", """{"a":{"password":"p"}}""")
+
+        fun book(id: Long, path: File) = LocalBackupBook(
+            bookId = id,
+            installId = "plugin-one",
+            title = "Crafted $id",
+            inLibrary = true,
+            copyPath = path.absolutePath,
+            format = "EPUB",
+            coverLocalPath = null,
+            bodyPaths = listOf(path.absolutePath),
+        )
 
         val service = BackupService(
             databasePath = File(appData, "live.db"),
             filesDir = filesDir,
             cacheDir = cacheDir,
             appVersion = "1.2.3",
-            localBooks = {
-                listOf(
-                    LocalBackupBook(
-                        bookId = 1,
-                        installId = "plugin-one",
-                        title = "Crafted",
-                        inLibrary = true,
-                        copyPath = secret.absolutePath,
-                        format = "EPUB",
-                        coverLocalPath = null,
-                        bodyPaths = listOf(secret.absolutePath),
-                    ),
-                )
-            },
+            localBooks = { listOf(book(1, secret), book(2, prefs), book(3, opds)) },
             settingsSnapshot = { PersistedSettings() },
             pluginKvSnapshot = { PluginKvBackup() },
             localSourcesSnapshot = { LocalSourcesBackup() },
@@ -239,6 +268,10 @@ class BackupServiceTest {
         assertTrue(result.error, result.success)
         val entries = readZip(output.toByteArray())
         assertTrue(entries.keys.none { it.contains("secret") })
+        // App data outside filesDir holds secrets: preferences with API keys and
+        // the OPDS password file. A DB row must not drag them into a shared zip.
+        assertTrue(entries.keys.none { it.contains("shared_prefs") })
+        assertTrue(entries.keys.none { it.contains("opds_credentials") })
     }
 
     @Test

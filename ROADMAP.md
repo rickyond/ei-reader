@@ -14,6 +14,32 @@ Catatan terbuka. Urut prioritas; centang saat selesai.
 
 - [ ] **Tidak ada test layar Provider API keys** (hanya unit test vault).
 
+### Temuan audit 2026-12-17
+
+Audit sebelum rilis v0.1.18: gate modul + lint + suite app hijau (1905 tes, 21 gagal baseline
+Windows). Enam defect nyata diperbaiki, masing-masing dengan tes regresi.
+
+- [x] ~~Import kunci API bisa menaruh kunci gateway lain ke profil lokal~~ — peta `profiles`
+  (id→kunci) tidak lagi dipakai saat berkas punya `profileDetails` untuk id itu; kunci gateway B
+  tidak lagi terkirim ke host A.
+- [x] ~~Switch "Sertakan kunci API" tidak sampai ke service backup~~ — `backupIntent()` dan
+  `fromIntent()` tidak membawa `includeApiKeys`, jadi opt-in user hilang dan arsip selalu tanpa
+  kunci.
+- [x] ~~`resolve()` backup berakar di direktori data app, bukan `filesDir`~~ — baris DB crafted
+  bisa mengemas `shared_prefs/mirutime_settings.xml` (kunci API plaintext) dan
+  `no_backup/opds_credentials.json`. Sekarang hanya isi `filesDir` yang boleh masuk arsip.
+- [x] ~~Restore arsip tanpa kunci menghapus kunci yang masih ada di device~~ — `withApiKeysFrom()`:
+  slot kosong di arsip berarti "tidak dikemas", bukan "dikosongkan"; kunci yang dibawa arsip tetap
+  menang.
+- [x] ~~Timeout per profil tidak pernah berlaku~~ — budget chapter memakai
+  `effectiveRequestTimeoutSeconds()` (profil aktif menang atas global), bukan `AppSettings.timeoutSeconds`.
+- [x] ~~Tulis translation memory masih memegang monitor saat I/O file~~ — baris di-snapshot di
+  bawah lock lalu ditulis di thread writer; append yang kalah balapan dengan `clearAll()` menghapus
+  berkas yang baru dibuatnya, tidak menghidupkannya kembali.
+
+Masih terbuka (bukan defect, butuh infra): tes `KeystoreCodec` (butuh instrumented test), tes
+round-trip intent backup (butuh `Context`), dan tes yang membuktikan arsip default tanpa kunci.
+
 ### Temuan audit 2026-12-16
 
 Semua butir sudah ditutup: diperbaiki, atau terbukti sengaja dengan bukti di kode (lihat bagian Selesai). Tidak ada butir terbuka.

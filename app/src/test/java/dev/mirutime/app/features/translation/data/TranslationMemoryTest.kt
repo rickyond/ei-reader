@@ -47,6 +47,23 @@ class TranslationMemoryTest {
     }
 
     @Test
+    fun aQueuedRewriteKeepsRowsWrittenBeforeIt() {
+        val file = temporaryFolder.newFile("queued-rewrite.tsv")
+        TranslationMemory.initialize(file)
+        // Appends and a rewrite are queued back to back; the rewrite writes a
+        // snapshot, so a row from an earlier queued append must not be lost.
+        TranslationMemory.put("one", "satu", "chapter://a")
+        TranslationMemory.put("two", "dua", "chapter://b")
+        TranslationMemory.put("one", "satu v2", "chapter://a")
+
+        TranslationMemory.clearForTests()
+        TranslationMemory.initialize(file)
+
+        assertEquals("satu v2", TranslationMemory.get("one"))
+        assertEquals("dua", TranslationMemory.get("two"))
+    }
+
+    @Test
     fun keyChangesWhenPromptOrSourceChanges() {
         val base = translationMemoryKey("book", "en", "id", "GEMINI", "prompt-1", "Mage enters")
 
@@ -79,8 +96,9 @@ class TranslationMemoryTest {
         val file = temporaryFolder.newFile("cleared-memory.tsv")
         TranslationMemory.initialize(file)
         TranslationMemory.put("one", "satu", "chapter://a")
-
+        // A write is queued; clearing must win over it, not race with it.
         TranslationMemory.clearAll()
+        TranslationMemory.flushWrites()
 
         assertEquals(0, TranslationMemory.count())
         assertFalse(file.exists())

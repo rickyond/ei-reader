@@ -30,6 +30,9 @@ object TranslationMemory {
 
     private data class Entry(var value: String, val book: String, val chapters: MutableSet<String>)
 
+    /** Immutable copy of one row, safe to write after the lock is released. */
+    private data class Row(val key: String, val value: String, val chapters: List<String>, val book: String)
+
     private val entries = LinkedHashMap<String, Entry>(MAX_ENTRIES, 0.75f, true)
     private val pendingOwnerRecords = linkedSetOf<Pair<String, String>>()
     private var backingFile: File? = null
@@ -41,19 +44,18 @@ object TranslationMemory {
         Thread(task, "translation-memory-writer").apply { isDaemon = true }
     }
     // Bumped by clearAll(): a write queued before the wipe must not resurrect
-    // the deleted file.
+    // the deleted file, even when it is already mid-flight.
+    @Volatile
     private var writeEpoch = 0
 
-    private fun scheduleWrite(block: () -> Unit) {
+    // The rows are snapshotted under the lock and written without it: holding
+    // the monitor for a 5 000-row rewrite would block every reader lookup.
+    private fun scheduleWrite(block: (Int) -> Unit) {
         val epoch = writeEpoch
-        runCatching {
-            writer.execute {
-                synchronized(this@TranslationMemory) {
-                    if (epoch == writeEpoch) block()
-                }
-            }
-        }
+        runCatching { writer.execute { block(epoch) } }
     }
+
+    private fun isStale(epoch: Int): Boolean = epoch != writeEpoch
 
     /** Waits for queued writes; tests and shutdown only. */
     internal fun flushWrites() {
@@ -109,19 +111,10 @@ object TranslationMemory {
         // hand the bytes to the background writer.
         val rows = pending.mapNotNull { (key, chapter) ->
             val entry = entries[key] ?: return@mapNotNull null
-            Triple(key, chapter, entry)
+            Row(key, entry.value, listOf(chapter), entry.book)
         }
         if (rows.isEmpty()) return
-        scheduleWrite {
-            runCatching {
-                file.parentFile?.mkdirs()
-                OutputStreamWriter(FileOutputStream(file, true), StandardCharsets.UTF_8).use { writer ->
-                    rows.forEach { (key, chapter, entry) ->
-                        writeRows(writer, key, entry.value, listOf(chapter), entry.book)
-                    }
-                }
-            }
-        }
+        scheduleWrite { epoch -> appendRows(file, rows, epoch) }
     }
 
     @Synchronized
@@ -315,40 +308,54 @@ object TranslationMemory {
         }
     }
 
+    /**
+     * Appends [rows] on the writer thread. A queued write can lose the race
+     * against `clearAll()`; the epoch check after the append deletes the file
+     * the stale write just created, instead of resurrecting it.
+     */
+    private fun appendRows(file: File, rows: List<Row>, epoch: Int) {
+        if (isStale(epoch)) return
+        runCatching {
+            file.parentFile?.mkdirs()
+            OutputStreamWriter(FileOutputStream(file, true), StandardCharsets.UTF_8).use { writer ->
+                rows.forEach { row -> writeRows(writer, row.key, row.value, row.chapters, row.book) }
+            }
+            if (isStale(epoch)) file.delete()
+        }
+    }
+
     private fun appendEntry(key: String, entry: Entry) {
         val file = backingFile ?: return
         // Snapshot the row now; the map keeps moving while the write waits its turn.
-        val value = entry.value
-        val chapters = entry.chapters.toList()
-        val book = entry.book
-        scheduleWrite {
-            runCatching {
-                file.parentFile?.mkdirs()
-                OutputStreamWriter(FileOutputStream(file, true), StandardCharsets.UTF_8).use { writer ->
-                    writeRows(writer, key, value, chapters, book)
-                }
-            }
-        }
+        val row = Row(key, entry.value, entry.chapters.toList(), entry.book)
+        scheduleWrite { epoch -> appendRows(file, listOf(row), epoch) }
     }
 
     private fun rewriteFile() {
         val file = backingFile ?: return
         pendingOwnerRecords.clear()
-        scheduleWrite {
-            runCatching {
-                writeSnapshot(file)
-            }
+        val rows = entries.map { (key, entry) ->
+            Row(key, entry.value, entry.chapters.toList(), entry.book)
+        }
+        scheduleWrite { epoch ->
+            if (isStale(epoch)) return@scheduleWrite
+            runCatching { writeSnapshot(file, rows, epoch) }
         }
     }
 
-    /** Full rewrite; runs on the writer thread so 5 000 rows never block a caller. */
-    private fun writeSnapshot(file: File) {
+    /** Full rewrite from [rows]; runs on the writer thread, never on a caller. */
+    private fun writeSnapshot(file: File, rows: List<Row>, epoch: Int) {
         file.parentFile?.mkdirs()
         val temporary = File(file.parentFile, "${file.name}.tmp")
         OutputStreamWriter(FileOutputStream(temporary, false), StandardCharsets.UTF_8).use { writer ->
-            entries.forEach { (key, entry) ->
-                writeRows(writer, key, entry.value, entry.chapters, entry.book)
+            rows.forEach { row ->
+                writeRows(writer, row.key, row.value, row.chapters, row.book)
             }
+        }
+        // clearAll() may have deleted the file while this write was running.
+        if (isStale(epoch)) {
+            temporary.delete()
+            return
         }
         if (!temporary.renameTo(file)) {
             temporary.copyTo(file, overwrite = true)

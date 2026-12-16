@@ -259,6 +259,9 @@ class ProviderKeysVaultTest {
 
         val applied = applyProviderKeys(
             ProviderKeysFile(
+                // The shared legacy map carries the same id; it belongs to the
+                // other gateway and must not be written onto the local profile.
+                profiles = mapOf("p1" to "their-key"),
                 profileDetails = listOf(
                     ProviderProfileRecord(
                         id = "p1",

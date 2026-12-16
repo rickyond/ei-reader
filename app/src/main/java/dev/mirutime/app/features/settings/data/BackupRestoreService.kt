@@ -732,8 +732,11 @@ class BackupRestoreService(
 
             previousSettings = runCatching { settingsStore.load() }.getOrNull()
             previousReader = runCatching { readerStore.snapshot() }.getOrNull()
-            // SAF folder picks belong to this device, not to the archive.
-            val settings = archivedSettings?.withDeviceLocalPathsFrom(previousSettings)
+            // SAF folder picks belong to this device, not to the archive, and a
+            // keyless archive must not blank the keys this device already has.
+            val settings = archivedSettings
+                ?.withDeviceLocalPathsFrom(previousSettings)
+                ?.withApiKeysFrom(previousSettings)
             prepareRollback(
                 previousSettings,
                 settings,

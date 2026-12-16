@@ -1,7 +1,6 @@
 package dev.mirutime.app.features.translation.data
 
 import dev.mirutime.core.log.MiruLog
-import dev.mirutime.app.features.settings.data.AppSettings
 import dev.mirutime.app.features.downloads.data.DownloadFileStore
 import dev.mirutime.app.features.translation.domain.TranslationEngine
 import dev.mirutime.core.api.MiruError
@@ -172,7 +171,7 @@ class DownloadTranslationRunner(
             if ((exact == null || exact.translationId == row.translationId) && !finished) {
                 mark(row, DownloadTranslationQueue.STATUS_PENDING, sourceHash = actualHash)
             }
-            val budget = chapterTimeout ?: chapterBudget(AppSettings.timeoutSeconds)
+            val budget = chapterTimeout ?: chapterBudget(effectiveRequestTimeoutSeconds())
             when (
                 val outcome = try {
                     withTimeout(budget) { engine.translateChapter(request) }

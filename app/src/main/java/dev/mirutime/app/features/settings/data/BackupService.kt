@@ -760,22 +760,23 @@ class BackupService(
     }
 
     /**
-     * Resolves a DB path inside the app's data directory. Anything outside (a
-     * crafted `copyPath`, a path from another app, a file on shared storage) is
-     * rejected so one bad row cannot pull arbitrary files into a backup the user
-     * may hand to someone else.
+     * Resolves a DB path inside [filesDir]. Anything else (a crafted `copyPath`,
+     * a path from another app, a file on shared storage) is rejected so one bad
+     * row cannot pull arbitrary files into a backup the user may hand to someone
+     * else. The app data directory is deliberately not the root: `shared_prefs/`
+     * holds API keys in clear text and `no_backup/` holds OPDS passwords.
      */
     private fun resolve(path: String): File? {
         val direct = if (File(path).isAbsolute) File(path) else File(filesDir, path)
         val candidate = runCatching { direct.canonicalFile }.getOrNull() ?: return null
-        val appData = runCatching { filesDir.canonicalFile.parentFile }.getOrNull() ?: return null
-        val root = appData.path.trimEnd(File.separatorChar)
+        val root = runCatching { filesDir.canonicalFile }.getOrNull()?.path
+            ?.trimEnd(File.separatorChar) ?: return null
         return candidate.takeIf { it.path.trimEnd(File.separatorChar).startsWith("$root${File.separator}") }
     }
 
-    // Keep the app-relative layout under files/ so restore can put every file
-    // back where the DB expects it. Paths outside filesDir use a book-scoped
-    // fallback instead of leaking arbitrary absolute paths into the archive.
+    // Every packed file sits under files/ so restore can put it back where the
+    // DB expects it. The `_external` fallback is only reachable for archives
+    // written by older builds.
     private fun entryPath(file: File, bookId: Long, kind: String): String {
         val relative = file.relativeToOrNull(filesDir)
         val safe = relative?.takeIf { !it.path.startsWith("..") }?.invariantSeparatorsPath
@@ -816,6 +817,35 @@ internal fun PersistedSettings.withDeviceLocalPathsFrom(
     backupDirectory = current?.backupDirectory.orEmpty(),
     exportDirectory = current?.exportDirectory.orEmpty(),
 )
+
+/**
+ * A backup usually carries no keys (`backupIncludeApiKeys` is off by default).
+ * Restoring it must not blank the keys this device still has: an empty archived
+ * slot means "not packed", not "cleared". A key the archive does carry wins.
+ */
+internal fun PersistedSettings.withApiKeysFrom(
+    current: PersistedSettings?,
+): PersistedSettings {
+    if (current == null) return this
+    fun keep(archived: String, live: String): String = archived.ifBlank { live }
+    return copy(
+        googlePaKeys = keep(googlePaKeys, current.googlePaKeys),
+        geminiKeys = keep(geminiKeys, current.geminiKeys),
+        openAiKeys = keep(openAiKeys, current.openAiKeys),
+        openAiCompatibleKeys = keep(openAiCompatibleKeys, current.openAiCompatibleKeys),
+        anthropicKeys = keep(anthropicKeys, current.anthropicKeys),
+        deeplKeys = keep(deeplKeys, current.deeplKeys),
+        yandexCloudKeys = keep(yandexCloudKeys, current.yandexCloudKeys),
+        yandexCloudFolderId = keep(yandexCloudFolderId, current.yandexCloudFolderId),
+        compatibleProfiles = compatibleProfiles.map { profile ->
+            val live = current.compatibleProfiles.firstOrNull {
+                it.id == profile.id &&
+                    it.baseUrl.trim().equals(profile.baseUrl.trim(), ignoreCase = true)
+            }
+            if (live == null || profile.keys.isNotBlank()) profile else profile.copy(keys = live.keys)
+        },
+    )
+}
 
 private suspend fun createSnapshot(
     databasePath: File,

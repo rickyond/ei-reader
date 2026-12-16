@@ -2,6 +2,7 @@ package dev.mirutime.app.features.translation.data
 
 import dev.mirutime.core.log.MiruLog
 import dev.mirutime.app.features.settings.data.AppSettings
+import dev.mirutime.app.features.settings.data.activeCompatibleProfile
 import dev.mirutime.app.features.translation.domain.TranslationEngine
 import dev.mirutime.app.features.translation.domain.TranslationRequest
 import dev.mirutime.core.api.MiruError
@@ -37,6 +38,18 @@ internal val DefaultChapterTimeout = 300.seconds
 
 internal fun chapterBudget(requestTimeoutSeconds: Int): Duration =
     maxOf(DefaultChapterTimeout, (requestTimeoutSeconds.coerceAtLeast(1) * 2).seconds)
+
+/**
+ * Timeout the engine will really run with: an active profile that sets its own
+ * (up to 600 s) wins over the global setting, exactly as the resolver does. The
+ * budget has to follow it, or it kills a slow-endpoint request before the
+ * timeout and its bisection can ever apply.
+ */
+internal fun effectiveRequestTimeoutSeconds(): Int =
+    (activeCompatibleProfile(AppSettings.compatibleProfiles, AppSettings.compatibleProfileId)
+        ?.timeoutSeconds ?: 0)
+        .takeIf { it > 0 }
+        ?: AppSettings.timeoutSeconds
 
 enum class ChapterTranslationStatus { Loading, Ready, Failed }
 
@@ -439,7 +452,7 @@ class TranslationController(
             }
             if (forgotten()) return
             var exceptionReason: String? = null
-            val budget = chapterTimeout ?: chapterBudget(AppSettings.timeoutSeconds)
+            val budget = chapterTimeout ?: chapterBudget(effectiveRequestTimeoutSeconds())
             val outcome = try {
                 withTimeout(budget) {
                     MiruLog.event(

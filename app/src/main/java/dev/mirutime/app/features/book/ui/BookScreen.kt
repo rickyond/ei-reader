@@ -226,12 +226,14 @@ import dev.mirutime.app.features.translation.data.BookTranslationJobs
 import dev.mirutime.app.features.translation.data.ChapterBulkTranslator
 import dev.mirutime.app.features.translation.data.ChapterTranslation
 import dev.mirutime.app.features.translation.data.GlossaryCheckResult
+import dev.mirutime.app.features.translation.data.MetadataTranslationStatus
 import dev.mirutime.app.features.translation.data.ChapterTranslationPlanner
 import dev.mirutime.app.features.translation.data.ChapterTranslationStatus
 import dev.mirutime.app.features.translation.data.activeTranslationMode
 import dev.mirutime.app.features.translation.data.detectSourceLanguage
 import dev.mirutime.app.features.translation.data.effectiveBookGlossary
 import dev.mirutime.data.library.DownloadTaskEntity
+import dev.mirutime.app.features.translation.data.descriptionConfigFor
 import dev.mirutime.app.features.translation.data.metadataConfigFor
 import dev.mirutime.app.features.translation.data.normalizedGenres
 import dev.mirutime.app.features.translation.data.translationPresentationFor
@@ -1647,6 +1649,17 @@ internal fun BookScreen(
     // metadata controller; the page itself keeps the originals.
     val metadata by readerGraph.metadataTranslations.state.collectAsState()
     val metadataConfig = metadataConfigFor(bookUrl)
+    // The synopsis has its own lane: standard scope translates chapters only,
+    // but the About card can still ask for the description on demand.
+    val descriptionConfig = descriptionConfigFor(bookUrl)
+    LaunchedEffect(current?.bookUrl, metadataConfig, descriptionConfig) {
+        val loaded = current ?: return@LaunchedEffect
+        val config = descriptionConfig ?: return@LaunchedEffect
+        // FULL already hydrates the same row; a standard scope would otherwise
+        // show the original synopsis even when a translation is on disk.
+        if (metadataConfig != null) return@LaunchedEffect
+        readerGraph.metadataTranslations.hydrate(loaded.bookUrl, config)
+    }
     // Wait for the chapter list: submitting an empty list here would stick
     // until an unrelated metadata change, so chapter titles stay untranslated.
     LaunchedEffect(current, metadataConfig, chaptersLoading, translationPresentation.chapterTitles) {
@@ -1668,6 +1681,7 @@ internal fun BookScreen(
         )
     }
     val metadataEntry = metadata[bookUrl]?.takeIf { it.config == metadataConfig }
+    val descriptionEntry = metadata[bookUrl]?.takeIf { it.config == descriptionConfig }
     val imeBottom = LocalImeBottom.current
     LazyColumn(
         state = if (current == null) loadingListState else pageListState,
@@ -1972,7 +1986,23 @@ internal fun BookScreen(
                 }
             } else {
                 item {
-                    AboutSection(description = metadataEntry?.description ?: current.description)
+                    AboutSection(
+                        description = current.description,
+                        translated = descriptionEntry?.description,
+                        translating = descriptionEntry?.status ==
+                            MetadataTranslationStatus.Loading,
+                        onTranslate = descriptionConfig
+                            ?.takeIf { metadataConfig == null }
+                            ?.let { config ->
+                                {
+                                    readerGraph.metadataTranslations.submitDescription(
+                                        current.bookUrl,
+                                        current.description,
+                                        config,
+                                    )
+                                }
+                            },
+                    )
                 }
             }
             if (!catalogEntry) chaptersFailure?.let { report ->
@@ -3763,9 +3793,19 @@ private fun ChapterDeleteErrorNotice(
 // synopsis (three lines max, inline "Read more" at the end of the third line,
 // toggling in place). Same construction as the genre block of the header.
 @Composable
-private fun AboutSection(description: String) {
+private fun AboutSection(
+    description: String,
+    translated: String? = null,
+    translating: Boolean = false,
+    onTranslate: (() -> Unit)? = null,
+) {
     if (description.isBlank()) return
-    var expanded by remember(description) { mutableStateOf(false) }
+    val translation = translated?.takeIf { it.isNotBlank() }
+    // The translation owns the card once it exists; the original stays one tap
+    // away, the same deal the reader gives chapter text.
+    var originalShown by remember(translation) { mutableStateOf(false) }
+    val shown = translation?.takeIf { !originalShown } ?: description
+    var expanded by remember(shown) { mutableStateOf(false) }
     val synopsisTitle = stringResource(R.string.book_synopsis)
     val extra = LocalMiruExtraColors.current
     MiruCard {
@@ -3791,12 +3831,35 @@ private fun AboutSection(description: String) {
         }
         Spacer(modifier = Modifier.height(MiruSpace.Xs))
         Text(
-            text = description,
+            text = shown,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = if (expanded) Int.MAX_VALUE else 3,
             overflow = TextOverflow.Ellipsis,
         )
+        if (translation != null || onTranslate != null) {
+            Spacer(modifier = Modifier.height(MiruSpace.Xs))
+            val label = when {
+                translation == null -> R.string.book_translate_synopsis
+                originalShown -> R.string.book_synopsis_translation
+                else -> R.string.book_synopsis_original
+            }
+            val click: (() -> Unit)? = when {
+                translation == null -> onTranslate?.takeIf { !translating }
+                originalShown -> ({ originalShown = false })
+                else -> ({ originalShown = true })
+            }
+            Text(
+                text = stringResource(label),
+                style = MaterialTheme.typography.labelSmall,
+                color = if (click != null) extra.accent else extra.muted,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(MiruRadius.Cover))
+                    .clickable(enabled = click != null, role = Role.Button) { click?.invoke() }
+                    .compactTouchTarget(MiruSize.ChipCompact)
+                    .padding(MiruSpace.Xs),
+            )
+        }
     }
 }
 

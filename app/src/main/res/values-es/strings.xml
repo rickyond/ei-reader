@@ -1967,4 +1967,7 @@
     <string name="st_ts_count_fmt">Coincidencias: %1$d</string>
     <string name="st_ts_hit_fmt">%1$s · %2$s</string>
     <string name="st_ts_loading">Buscando…</string>
+    <string name="book_translate_synopsis">Traducir sinopsis</string>
+    <string name="book_synopsis_original">Mostrar original</string>
+    <string name="book_synopsis_translation">Mostrar traducción</string>
 </resources>

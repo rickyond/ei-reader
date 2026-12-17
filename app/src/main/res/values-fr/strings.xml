@@ -1967,4 +1967,7 @@
     <string name="st_ts_count_fmt">Résultats : %1$d</string>
     <string name="st_ts_hit_fmt">%1$s · %2$s</string>
     <string name="st_ts_loading">Recherche…</string>
+    <string name="book_translate_synopsis">Traduire le synopsis</string>
+    <string name="book_synopsis_original">Afficher la version originale</string>
+    <string name="book_synopsis_translation">Afficher la traduction</string>
 </resources>

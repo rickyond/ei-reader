@@ -1953,4 +1953,7 @@
     <string name="st_ts_count_fmt">Treffer: %1$d</string>
     <string name="st_ts_hit_fmt">%1$s · %2$s</string>
     <string name="st_ts_loading">Suche läuft…</string>
+    <string name="book_translate_synopsis">Synopsis übersetzen</string>
+    <string name="book_synopsis_original">Original anzeigen</string>
+    <string name="book_synopsis_translation">Übersetzung anzeigen</string>
 </resources>

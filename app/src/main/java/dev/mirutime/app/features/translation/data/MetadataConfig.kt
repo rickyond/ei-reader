@@ -43,7 +43,18 @@ internal fun MetadataConfig.storeKey(): MetadataTranslationKey = MetadataTransla
  * metadata translation is off, has no complete pair, or the stored values do
  * not parse. The controller never touches settings itself (JVM-testable).
  */
-fun metadataConfigFor(bookUrl: String): MetadataConfig? {
+fun metadataConfigFor(bookUrl: String): MetadataConfig? =
+    resolveMetadataConfig(bookUrl, requireFull = true)
+
+/**
+ * Synopsis-only lane: the About card can ask for the description even in
+ * standard scope, where chapter text is the only thing that translates by
+ * itself. The identity is the same as FULL's, so one paid synopsis is reused.
+ */
+fun descriptionConfigFor(bookUrl: String): MetadataConfig? =
+    resolveMetadataConfig(bookUrl, requireFull = false)
+
+private fun resolveMetadataConfig(bookUrl: String, requireFull: Boolean): MetadataConfig? {
     val actualUrl = bookKeyUrl(bookUrl)
     val sourceId = bookKeyInstallId(bookUrl) ?: translationSourceId(actualUrl)
     val plugin = AppSettings.pluginTranslation[sourceId]
@@ -57,9 +68,12 @@ fun metadataConfigFor(bookUrl: String): MetadataConfig? {
         globalProvider = AppSettings.provider,
     ) ?: return null
     // Metadata (book title, description, chapter titles) belongs to the FULL
-    // scope only: "Главы" translates chapter text alone. A row cached by an
-    // earlier FULL run must not leak back after the switch to standard.
-    if (!mode.full || !mode.hasPair) return null
+    // scope: "Главы" translates chapter text alone. A row cached by an earlier
+    // FULL run must not leak back after the switch to standard, so the FULL
+    // lane still refuses a standard config; only the synopsis lane asks for a
+    // description explicitly.
+    if (!mode.hasPair) return null
+    if (requireFull && !mode.full) return null
 
     val target = runCatching { LanguageCode.parse(mode.target) }.getOrNull() ?: return null
     val source = runCatching { LanguageCode.parse(mode.source) }.getOrNull()

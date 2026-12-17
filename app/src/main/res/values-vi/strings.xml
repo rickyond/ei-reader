@@ -1939,4 +1939,7 @@
     <string name="st_ts_count_fmt">Kết quả: %1$d</string>
     <string name="st_ts_hit_fmt">%1$s · %2$s</string>
     <string name="st_ts_loading">Đang tìm…</string>
+    <string name="book_translate_synopsis">Dịch tóm tắt</string>
+    <string name="book_synopsis_original">Hiện bản gốc</string>
+    <string name="book_synopsis_translation">Hiện bản dịch</string>
 </resources>

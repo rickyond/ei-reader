@@ -1953,4 +1953,7 @@
     <string name="st_ts_count_fmt">Sonuç: %1$d</string>
     <string name="st_ts_hit_fmt">%1$s · %2$s</string>
     <string name="st_ts_loading">Aranıyor…</string>
+    <string name="book_translate_synopsis">Özeti çevir</string>
+    <string name="book_synopsis_original">Orijinali göster</string>
+    <string name="book_synopsis_translation">Çeviriyi göster</string>
 </resources>

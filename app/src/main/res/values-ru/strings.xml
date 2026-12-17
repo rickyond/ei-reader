@@ -1978,4 +1978,7 @@
     <string name="st_ts_count_fmt">Совпадений: %1$d</string>
     <string name="st_ts_hit_fmt">%1$s · %2$s</string>
     <string name="st_ts_loading">Поиск…</string>
+    <string name="book_translate_synopsis">Перевести описание</string>
+    <string name="book_synopsis_original">Показать оригинал</string>
+    <string name="book_synopsis_translation">Показать перевод</string>
 </resources>

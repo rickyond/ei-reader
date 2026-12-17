@@ -1960,4 +1960,7 @@
     <string name="st_ts_count_fmt">Matches: %1$d</string>
     <string name="st_ts_hit_fmt">%1$s · %2$s</string>
     <string name="st_ts_loading">Searching…</string>
+    <string name="book_translate_synopsis">Translate synopsis</string>
+    <string name="book_synopsis_original">Show original</string>
+    <string name="book_synopsis_translation">Show translation</string>
 </resources>

@@ -191,7 +191,7 @@ class MetadataTranslationController(
         }
         val units = buildList {
             job.title.takeIf { it.isNotBlank() }?.let { add(TranslationUnit("0", it)) }
-            job.description.takeIf { it.isNotBlank() }?.let { add(TranslationUnit("1", it)) }
+            job.description.takeIf { it.isNotBlank() }?.let { add(TranslationUnit(DESCRIPTION_ID.toString(), it)) }
             job.status?.takeIf { it.isNotBlank() }?.let {
                 add(TranslationUnit(STATUS_ID.toString(), it.trim()))
             }
@@ -226,6 +226,38 @@ class MetadataTranslationController(
                     prompt = job.config.prompt,
                 ),
                 kind = MetadataKind.Details,
+            ),
+        )
+    }
+
+    /**
+     * Synopsis alone, so the book page can translate the description in
+     * standard scope without touching the title, status or chapter titles.
+     * A separate kind keeps [detailsLoaded] false: a later FULL batch still
+     * runs instead of believing the whole details lane is done.
+     */
+    fun submitDescription(bookUrl: String, description: String, config: MetadataConfig) {
+        val text = description.trim()
+        if (text.isEmpty()) return
+        val existing = _state.value[bookUrl]?.takeIf { it.config == config }
+        if (existing?.description != null) return
+        val pendingKey = "desc:$bookUrl:${config.cacheKey()}"
+        markLoading(bookUrl, config, pendingKey)
+        enqueue(
+            Pending(
+                key = pendingKey,
+                books = listOf(bookUrl),
+                config = config,
+                request = MetadataRequest(
+                    bookId = bookUrl.hashCode().toLong(),
+                    key = "meta-desc:$bookUrl:${config.cacheKey()}",
+                    units = listOf(TranslationUnit(DESCRIPTION_ID.toString(), text)),
+                    source = config.source,
+                    target = config.target,
+                    provider = config.provider,
+                    prompt = config.prompt,
+                ),
+                kind = MetadataKind.Description,
             ),
         )
     }
@@ -419,7 +451,7 @@ class MetadataTranslationController(
                     }
                     MetadataKind.Details -> {
                         val title = translations[0]?.takeIf { it.isNotBlank() }
-                        val description = translations[1]?.takeIf { it.isNotBlank() }
+                        val description = translations[DESCRIPTION_ID]?.takeIf { it.isNotBlank() }
                         val statusSource = statusSourceOf(job.request)
                         val translatedStatus = translations[STATUS_ID]?.takeIf { it.isNotBlank() }
                         val genrePair = translatedGenresOf(job.request, translations)
@@ -456,6 +488,15 @@ class MetadataTranslationController(
                             pendingKey = null,
                         ))
                     }
+                    MetadataKind.Description -> {
+                        val description = translations[DESCRIPTION_ID]?.takeIf { it.isNotBlank() }
+                        next + (bookUrl to entry.copy(
+                            status = MetadataTranslationStatus.Ready,
+                            description = description ?: entry.description,
+                            provider = result.provider,
+                            pendingKey = null,
+                        ))
+                    }
                 }
                 applied += bookUrl
             }
@@ -484,7 +525,7 @@ class MetadataTranslationController(
                 )
                 MetadataKind.Details -> MetadataTranslationPatch(
                     title = translations[0]?.takeIf { it.isNotBlank() },
-                    description = translations[1]?.takeIf { it.isNotBlank() },
+                    description = translations[DESCRIPTION_ID]?.takeIf { it.isNotBlank() },
                     translatedStatus = statusSourceOf(job.request)?.let {
                         translations[STATUS_ID].orEmpty()
                     },
@@ -496,6 +537,9 @@ class MetadataTranslationController(
                 MetadataKind.Chapters -> MetadataTranslationPatch(
                     title = translations[0]?.takeIf { it.isNotBlank() },
                     chapterTitles = chapterTitlesOf(translations),
+                )
+                MetadataKind.Description -> MetadataTranslationPatch(
+                    description = translations[DESCRIPTION_ID]?.takeIf { it.isNotBlank() },
                 )
             }
             runCatching { store.save(bookUrl, key, patch) }
@@ -655,7 +699,7 @@ class MetadataTranslationController(
         }
     }
 
-    private enum class MetadataKind { Titles, Details, Chapters }
+    private enum class MetadataKind { Titles, Details, Chapters, Description }
 
     private data class Pending(
         val key: String,
@@ -667,6 +711,8 @@ class MetadataTranslationController(
 
     private companion object {
         const val FIRST_CHAPTER_ID = 2
+        // Synopsis unit id used by both the details batch and the synopsis lane.
+        const val DESCRIPTION_ID = 1
         // Negative so it never collides with title (0), synopsis (1) or
         // chapter indexes; chapterTitlesOf already ignores ids below 2.
         const val STATUS_ID = -1

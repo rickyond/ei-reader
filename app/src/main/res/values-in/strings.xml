@@ -1940,4 +1940,7 @@
     <string name="st_ts_count_fmt">Hasil: %1$d</string>
     <string name="st_ts_hit_fmt">%1$s · %2$s</string>
     <string name="st_ts_loading">Mencari…</string>
+    <string name="book_translate_synopsis">Terjemahkan sinopsis</string>
+    <string name="book_synopsis_original">Tampilkan asli</string>
+    <string name="book_synopsis_translation">Tampilkan terjemahan</string>
 </resources>

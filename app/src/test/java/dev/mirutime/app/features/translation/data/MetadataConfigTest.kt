@@ -57,4 +57,14 @@ class MetadataConfigTest {
         assertNull(store("GEMINI", full = false))
         assertNotNull(store("GEMINI", full = true))
     }
+
+    @Test
+    fun `synopsis lane resolves a config in standard scope`() {
+        // The About card asks for the description on demand; the FULL gate is
+        // what standard scope must not cross, not the whole config.
+        assertNull(store("GEMINI", full = false))
+        val description = descriptionConfigFor(bookUrl)
+        assertNotNull(description)
+        assertEquals("ru", description?.target?.value)
+    }
 }

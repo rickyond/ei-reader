@@ -586,6 +586,59 @@ class MetadataTranslationControllerTest {
     }
 
     @Test
+    fun `synopsis lane translates only the description`() = runTest {
+        val engine = FakeEngine(::echo)
+        val store = FakeMetadataStore()
+        val controller = MetadataTranslationController(engine, this, store)
+        val config = config()
+
+        controller.submitDescription("fake://a/one", "Synopsis", config)
+        advanceUntilIdle()
+
+        assertEquals(listOf("1"), engine.requests.single().units.map { it.id })
+        val entry = controller.state.value["fake://a/one"]
+        assertEquals("translated:Synopsis", entry?.description)
+        assertEquals(null, entry?.title)
+        // Not detailsLoaded: the FULL lane still owes title, status and genres.
+        assertEquals(false, entry?.detailsLoaded)
+        assertEquals(
+            "translated:Synopsis",
+            store.saved.getValue("fake://a/one" to store.keys.single()).description,
+        )
+
+        // A second tap must not pay for the same description again.
+        controller.submitDescription("fake://a/one", "Synopsis", config)
+        advanceUntilIdle()
+        assertEquals(1, engine.requests.size)
+    }
+
+    @Test
+    fun `synopsis lane does not block the full details batch`() = runTest {
+        val engine = FakeEngine(::echo)
+        val controller = MetadataTranslationController(engine, this)
+        val config = config()
+
+        controller.submitDescription("fake://a/one", "Synopsis", config)
+        advanceUntilIdle()
+        controller.submitBook(
+            BookMetadataJob(
+                bookUrl = "fake://a/one",
+                title = "One",
+                description = "Synopsis",
+                chapters = listOf(1 to "First"),
+                config = config,
+            ),
+        )
+        advanceUntilIdle()
+
+        assertEquals(2, engine.requests.size)
+        val entry = controller.state.value["fake://a/one"]
+        assertEquals("translated:One", entry?.title)
+        assertEquals("translated:Synopsis", entry?.description)
+        assertTrue(entry?.detailsLoaded == true)
+    }
+
+    @Test
     fun `hydrated details skip the provider call`() = runTest {
         val engine = FakeEngine(::echo)
         val store = FakeMetadataStore()

@@ -2008,4 +2008,7 @@
     <string name="st_ts_count_fmt">النتائج: %1$d</string>
     <string name="st_ts_hit_fmt">%1$s · %2$s</string>
     <string name="st_ts_loading">جارٍ البحث…</string>
+    <string name="book_translate_synopsis">ترجمة الملخص</string>
+    <string name="book_synopsis_original">إظهار الأصل</string>
+    <string name="book_synopsis_translation">إظهار الترجمة</string>
 </resources>

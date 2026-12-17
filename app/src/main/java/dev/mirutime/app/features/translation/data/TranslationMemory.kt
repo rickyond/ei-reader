@@ -374,12 +374,26 @@ internal fun translationMemoryKey(
     bookUrl: String,
     source: String,
     target: String,
+    promptHash: String,
+    text: String,
+): String = hashMemoryKey(listOf(bookUrl, source, target, promptHash, text))
+
+/**
+ * Keys written before v0.1.25 also carried the provider, so rotating free
+ * endpoints threw the whole memory away. Lookups still ask for that older key
+ * once: a cached text made by the same provider keeps working, and new rows are
+ * shared across providers.
+ */
+internal fun legacyTranslationMemoryKey(
+    bookUrl: String,
+    source: String,
+    target: String,
     provider: String,
     promptHash: String,
     text: String,
-): String {
-    val identity = listOf(bookUrl, source, target, provider, promptHash, text).joinToString("\u0000")
-    return MessageDigest.getInstance("SHA-256")
-        .digest(identity.toByteArray(StandardCharsets.UTF_8))
+): String = hashMemoryKey(listOf(bookUrl, source, target, provider, promptHash, text))
+
+private fun hashMemoryKey(fields: List<String>): String =
+    MessageDigest.getInstance("SHA-256")
+        .digest(fields.joinToString("\u0000").toByteArray(StandardCharsets.UTF_8))
         .joinToString("") { "%02x".format(it) }
-}

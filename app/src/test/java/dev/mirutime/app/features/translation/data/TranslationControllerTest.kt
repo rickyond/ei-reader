@@ -246,6 +246,25 @@ class TranslationControllerTest {
     }
 
     @Test
+    fun `memory made by one provider serves another provider`() = runTest {
+        val engine = FakeEngine { request -> ok(request, "Halo") }
+        val controller = TranslationController(engine, this)
+        val secondChapter = "https://example.com/book/chapter-2"
+
+        controller.submit(request())
+        advanceUntilIdle()
+        controller.submit(
+            request(chapterUrl = secondChapter).copy(provider = ProviderId.OPENAI_COMPATIBLE),
+        )
+        advanceUntilIdle()
+
+        // The cached text was reused, so the second chapter never reached the engine.
+        assertEquals(1, engine.requests.size)
+        assertEquals(ChapterTranslationStatus.Ready, controller.state.value[secondChapter]?.status)
+        assertEquals(mapOf(1 to "Halo"), controller.state.value[secondChapter]?.translations)
+    }
+
+    @Test
     fun `timeout fails the chapter and the worker continues`() = runTest {
         val nextUrl = "https://example.com/book/chapter-2"
         val engine = FakeEngine { request ->

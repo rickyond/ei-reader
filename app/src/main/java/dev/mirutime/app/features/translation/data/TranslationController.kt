@@ -773,11 +773,24 @@ class TranslationController(
                 bookUrl = request.bookUrl,
                 source = source,
                 target = request.target.value,
-                provider = request.provider.name,
                 promptHash = promptHash,
                 text = unit.text,
             )
-            TranslationMemory.get(key, request.chapterUrl)?.let { id to it }
+            // Rows from before v0.1.25 were keyed with the provider; ask once more
+            // so an upgrade does not silently drop the whole memory.
+            val hit = TranslationMemory.get(key, request.chapterUrl)
+                ?: TranslationMemory.get(
+                    legacyTranslationMemoryKey(
+                        bookUrl = request.bookUrl,
+                        source = source,
+                        target = request.target.value,
+                        provider = request.provider.name,
+                        promptHash = promptHash,
+                        text = unit.text,
+                    ),
+                    request.chapterUrl,
+                )
+            hit?.let { id to it }
         }.toMap()
         TranslationMemory.flushOwnerChanges()
         return hits
@@ -794,7 +807,6 @@ class TranslationController(
                     bookUrl = request.bookUrl,
                     source = source,
                     target = request.target.value,
-                    provider = request.provider.name,
                     promptHash = promptHash,
                     text = unit.text,
                 ),

@@ -65,10 +65,18 @@ class TranslationMemoryTest {
 
     @Test
     fun keyChangesWhenPromptOrSourceChanges() {
-        val base = translationMemoryKey("book", "en", "id", "GEMINI", "prompt-1", "Mage enters")
+        val base = translationMemoryKey("book", "en", "id", "prompt-1", "Mage enters")
 
-        assertNotEquals(base, translationMemoryKey("book", "en", "id", "GEMINI", "prompt-2", "Mage enters"))
-        assertNotEquals(base, translationMemoryKey("book", "en", "id", "GEMINI", "prompt-1", "Wizard enters"))
+        assertNotEquals(base, translationMemoryKey("book", "en", "id", "prompt-2", "Mage enters"))
+        assertNotEquals(base, translationMemoryKey("book", "en", "id", "prompt-1", "Wizard enters"))
+        assertNotEquals(base, translationMemoryKey("book", "id", "en", "prompt-1", "Mage enters"))
+        // No provider in the identity: rotating endpoints must keep the memory.
+        assertEquals(base, translationMemoryKey("book", "en", "id", "prompt-1", "Mage enters"))
+        // The pre-v0.1.25 key still differs, so the fallback lookup is not a no-op.
+        assertNotEquals(
+            base,
+            legacyTranslationMemoryKey("book", "en", "id", "GEMINI", "prompt-1", "Mage enters"),
+        )
     }
 
     @Test

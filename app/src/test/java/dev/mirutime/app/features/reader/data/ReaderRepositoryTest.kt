@@ -286,7 +286,6 @@ class ReaderRepositoryTest {
                 sourceUrl = bookUrl,
                 authUrl = null,
                 chapters = emptyList(),
-                reviews = emptyList(),
             )
         }
 

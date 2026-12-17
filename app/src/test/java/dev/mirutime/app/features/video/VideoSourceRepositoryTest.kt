@@ -300,5 +300,4 @@ private fun testDetails(bookUrl: String): BookDetails = BookDetails(
     sourceUrl = bookUrl,
     authUrl = null,
     chapters = testChapters(),
-    reviews = emptyList(),
 )

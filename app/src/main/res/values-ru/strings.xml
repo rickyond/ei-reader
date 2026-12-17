@@ -158,7 +158,6 @@
     <string name="book_export_cancelled">Экспорт отменён</string>
     <string name="book_export_failed_title">Экспорт не удался</string>
     <string name="book_export_busy">Другой экспорт уже выполняется</string>
-    <string name="book_review_translate_stub">Перевод выполняется переводчиком (заглушка)</string>
     <string name="book_plugin">плагин</string>
     <string name="book_by_author_fmt">автор: %1$s</string>
     <string name="book_came_from_search">Глобальный поиск появится на экране поиска</string>
@@ -299,12 +298,6 @@
     <string name="book_chapters_translations_deleted_fmt">Удалено переводов: %1$d</string>
     <string name="book_ch_translation_loading">Перевод главы</string>
     <string name="book_ch_retry_translation">Повторить перевод</string>
-    <string name="book_section_reviews_desc">Отзывы с источника</string>
-    <string name="book_reviews_empty">Отзывов пока нет</string>
-    <string name="book_reviews_auto_note">В полном режиме перевода отзывы переводятся автоматически.</string>
-    <string name="book_review_translate_cd">Перевести отзыв</string>
-    <string name="book_review_translated">Переведено</string>
-    <string name="book_review_rating_cd_fmt">Оценка %1$s из 5</string>
     <string name="book_toast_hint_caps">Долгое нажатие на название копирует его</string>
     <string name="book_ch_cd_downloaded">Скачано</string>
     <string name="book_ch_cd_translated">Переведено</string>
@@ -1777,7 +1770,6 @@
     <string name="book_tool_off">Выкл</string>
     <string name="book_tool_rules_fmt">Правил: %1$d</string>
     <string name="book_tool_chapters_fmt">Глав: %1$d</string>
-    <string name="book_notes_tab_cd_fmt">Заметки (%1$d)</string>
     <string name="book_filter_all">Все</string>
     <string name="book_filter_read">Прочитанные</string>
     <string name="book_filter_unread">Непрочитанные</string>

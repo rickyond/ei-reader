@@ -233,7 +233,6 @@ class BookMigrationWiringTest {
         sourceUrl = "https://new.test/book",
         authUrl = null,
         chapters = targetChapters(),
-        reviews = emptyList(),
         coverUrl = null,
     )
 

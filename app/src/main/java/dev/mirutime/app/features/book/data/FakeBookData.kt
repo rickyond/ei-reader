@@ -2,7 +2,6 @@ package dev.mirutime.app.features.book.data
 
 import dev.mirutime.app.features.book.domain.BookChapter
 import dev.mirutime.app.features.book.domain.BookDetails
-import dev.mirutime.app.features.book.domain.BookReview
 import dev.mirutime.app.features.library.domain.ContentType
 import dev.mirutime.core.reader.ChapterContent
 import kotlinx.coroutines.delay
@@ -186,29 +185,6 @@ object BookCatalog {
 
     // === Fixture seeds =====================================================
 
-    // Reader-note pools for synthesized books (0–2 reviews each). Seeded
-    // books carry their own curated sets inline below.
-    // NOTE: stays ABOVE `seeds` — seeds builds during <clinit>.
-    private val reviewAuthorPool = listOf(
-        "quiet_reader", "page_unseen", "margin_notes", "kettle_of_tea", "DungeonLurker",
-    )
-
-    private val reviewTextPool = listOf(
-        "Started this on a rainy evening and lost the whole weekend to it. The middle arc " +
-            "drags a little around the guild politics, but the payoff in the last third " +
-            "earns the patience it asks for. Would hand it to anyone who likes the quieter " +
-            "corners of the genre.",
-        "The translation is doing a lot of quiet work here — idioms land, the humor survives " +
-            "the trip, and only a couple of sentences a chapter feel stiff. Impressed by how " +
-            "readable it stays at this length.",
-        "Honest take: the first twenty chapters are rough and the author clearly finds " +
-            "their voice later. Push past the intro duel and it becomes something special — " +
-            "the side cast carries whole arcs on their own.",
-        "Been following since the early scans. The recent chapters slow down to one small " +
-            "scene each, which is fine, but the cliffhangers stopped landing for me. Still " +
-            "reading every week — the world is worth it.",
-    )
-
     // Deterministic placeholder art; the slug matches the library/dashboard
     // fixtures for the same book so a cover stays identical across screens.
     private fun testCoverUrl(bookUrl: String): String {
@@ -253,44 +229,6 @@ object BookCatalog {
                 readCount = 142,
                 downloadingIndex = 147,
             ),
-            reviews = listOf(
-                BookReview(
-                    author = "ShadowIndex",
-                    rating = 5f,
-                    dateLabel = "2 d ago",
-                    text = "Ten thousand lives and the pacing still stays tight. The regression " +
-                        "never turns into an info dump — every loop reveals exactly one new " +
-                        "piece of the archive and the rest stays buried where it belongs. " +
-                        "The art carries the quiet chapters better than the loud ones, which " +
-                        "is rare and very welcome.",
-                    translated = false,
-                ),
-                BookReview(
-                    author = "kettle_of_tea",
-                    rating = 4.5f,
-                    dateLabel = "5 d ago",
-                    text = "Consistently good, occasionally great. The duels respect the magic " +
-                        "system, and the protagonist actually remembers what he learned.",
-                    translated = false,
-                ),
-                BookReview(
-                    author = "RainNightFan",
-                    rating = 4f,
-                    dateLabel = "1 w ago",
-                    text = "The first dozen chapters wobble while the reboot settles, but the " +
-                        "archive subplot that starts around chapter forty is the best thing " +
-                        "this team has written. Only wish the update schedule matched the " +
-                        "ambition of the story.",
-                    translated = false,
-                ),
-                BookReview(
-                    author = "DungeonLurker",
-                    rating = 0f,
-                    dateLabel = "2 w ago",
-                    text = "Came for the rebirth gimmick, stayed for the debts ledger.",
-                    translated = false,
-                ),
-            ),
         ),
         BookDetails(
             bookUrl = "fake://novelnest/chronicles-seven-kingdoms",
@@ -327,51 +265,6 @@ object BookCatalog {
                 readCount = 1204,
                 downloadingIndex = 1209,
             ),
-            reviews = listOf(
-                BookReview(
-                    author = "Marguerite O.",
-                    rating = 5f,
-                    dateLabel = "yesterday",
-                    text = "The census that keeps updating itself is the single best hook I have " +
-                        "read all year. Every POV switch tightens the knot instead of loosening " +
-                        "it, and the archivist's coat that does not fit her is quietly the " +
-                        "saddest detail in the whole book.",
-                    translated = false,
-                ),
-                BookReview(
-                    author = "archivist_uno",
-                    rating = 4.5f,
-                    dateLabel = "3 d ago",
-                    text = "Slow burn done right: the first fifty chapters are letters and " +
-                        "arguments, and I would not cut a single one.",
-                    translated = false,
-                ),
-                BookReview(
-                    author = "P. Ivanova",
-                    rating = 4f,
-                    dateLabel = "1 w ago",
-                    text = "A kingdom-building epic that trusts its readers to keep track of six " +
-                        "guilds and two exiled houses, and mostly earns that trust. The middle " +
-                        "books of the middle act sag under their own lore, but the library " +
-                        "sequences are worth every detour.",
-                    translated = false,
-                ),
-                BookReview(
-                    author = "the_sixth_guild",
-                    rating = 3.5f,
-                    dateLabel = "2 w ago",
-                    text = "Beautiful prose, glacial plot. Decide which one you came for.",
-                    translated = false,
-                ),
-                BookReview(
-                    author = "NightLibrarian",
-                    rating = 5f,
-                    dateLabel = "3 w ago",
-                    text = "Translated a few chapters for a friend and ended up rereading the " +
-                        "whole first arc with them. The voice holds up even at reading speed.",
-                    translated = true,
-                ),
-            ),
         ),
         BookDetails(
             bookUrl = "fake://asurascans/solo-leveling",
@@ -402,34 +295,6 @@ object BookCatalog {
                 total = 179,
                 readCount = 122,
                 downloadingIndex = 127,
-            ),
-            reviews = listOf(
-                BookReview(
-                    author = "SystemWindow",
-                    rating = 5f,
-                    dateLabel = "4 h ago",
-                    text = "A one-man shadow army — every seat used to be the strongest, and " +
-                        "the series never lets you forget it.",
-                    translated = false,
-                ),
-                BookReview(
-                    author = "JinwooDefenseSquad",
-                    rating = 4.5f,
-                    dateLabel = "2 d ago",
-                    text = "Re-read the whole dungeon arc before this season and it is somehow " +
-                        "tighter than I remembered. The art on the monarch chapters is " +
-                        "genuinely absurd, in the best way.",
-                    translated = false,
-                ),
-                BookReview(
-                    author = "CriticNoName",
-                    rating = 4f,
-                    dateLabel = "1 w ago",
-                    text = "The weakest-hunter premise has been copied a hundred times since, " +
-                        "but this is the version everyone was copying for a reason. The daily " +
-                        "punishment gags get old; the raid structure never does.",
-                    translated = false,
-                ),
             ),
         ),
         // Completed book: exercises the Ongoing/Completed stat cell and the
@@ -462,44 +327,6 @@ object BookCatalog {
                 total = 108,
                 readCount = 108,
                 downloadingIndex = 0,
-            ),
-            reviews = listOf(
-                BookReview(
-                    author = "TimeLoopEnjoyer",
-                    rating = 5f,
-                    dateLabel = "2 w ago",
-                    text = "A study in patience and I failed the study: binged it in four days. " +
-                        "The loops never feel repetitive because Zorian never repeats a " +
-                        "mistake the same way twice. The ending lands, which for a time-loop " +
-                        "story is a small miracle.",
-                    translated = false,
-                ),
-                BookReview(
-                    author = "ZorianIsFineActually",
-                    rating = 5f,
-                    dateLabel = "1 mo ago",
-                    text = "Every competitor remembers a little longer than they should — best " +
-                        "description of this book I have seen.",
-                    translated = false,
-                ),
-                BookReview(
-                    author = "bells_and_bones",
-                    rating = 4.5f,
-                    dateLabel = "1 mo ago",
-                    text = "Memorize, experiment, die politely, repeat. The formula stays " +
-                        "fresh for the whole ride.",
-                    translated = false,
-                ),
-                BookReview(
-                    author = "red_robe_reader",
-                    rating = 4f,
-                    dateLabel = "2 mo ago",
-                    text = "The academy chapters are the strongest in the genre, but the city " +
-                        "rearranges itself slightly every loop and I wish the book lingered " +
-                        "there more. Still an easy recommendation for anyone who liked the " +
-                        "clever parts of the magic-school shelf.",
-                    translated = true,
-                ),
             ),
         ),
     ).map { it.copy(coverUrl = testCoverUrl(it.bookUrl)) }.associateBy { it.bookUrl }
@@ -569,23 +396,9 @@ object BookCatalog {
                 readCount = readCount,
                 downloadingIndex = if (readCount + 5 <= total) readCount + 5 else 0,
             ),
-            reviews = synthesizeReviews(hash),
             coverUrl = testCoverUrl(url),
         )
     }
-
-    // 0–2 reader notes for a synthesized book, deterministic from the hash —
-    // every third book shows the section's empty state on purpose.
-    private fun synthesizeReviews(hash: Int): List<BookReview> =
-        List(hash % 3) { position ->
-            BookReview(
-                author = reviewAuthorPool[(hash + position * 7) % reviewAuthorPool.size],
-                rating = 4f + ((hash + position * 3) % 10) / 10f,
-                dateLabel = listOf("2 d ago", "1 w ago", "3 w ago")[(hash + position) % 3],
-                text = reviewTextPool[(hash + position * 5) % reviewTextPool.size],
-                translated = (hash + position) % 6 == 0,
-            )
-        }
 
     // === Chapter generation ================================================
 

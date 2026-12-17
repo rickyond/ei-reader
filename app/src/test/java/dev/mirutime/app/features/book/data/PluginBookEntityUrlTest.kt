@@ -36,7 +36,6 @@ class PluginBookEntityUrlTest {
         sourceUrl = realUrl,
         authUrl = null,
         chapters = emptyList(),
-        reviews = emptyList(),
     )
 
     private fun existing(title: String = "Stored") = BookEntity(

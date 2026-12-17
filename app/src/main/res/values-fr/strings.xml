@@ -208,9 +208,6 @@
     <string name="book_download_needs_library">Ajoutez d\'abord le livre à votre bibliothèque — les téléchargements y sont stockés</string>
     <string name="book_read_more">Lire plus</string>
     <string name="book_read_less">Lire moins</string>
-    <!-- Characters stays dropped; Reader Notes is a fixture section at the
-         bottom of the page (strings below), real review parsing still
-         unconfirmed. -->
     <string name="book_section_tools">Outils du livre</string>
     <string name="tool_translator">Traducteur par roman</string>
     <string name="tool_translator_desc">Traduisez ce roman sans toucher au mode global</string>
@@ -295,15 +292,6 @@
     <string name="book_chapters_translations_deleted_fmt">%1$d traductions supprimées</string>
     <string name="book_ch_translation_loading">Traduction du chapitre</string>
     <string name="book_ch_retry_translation">Réessayer la traduction</string>
-    <!-- Reader notes (reviews) — fixture-only while plugin review parsing
-         remains unconfirmed. -->
-    <string name="book_section_reviews_desc">Avis provenant de la source</string>
-    <string name="book_reviews_empty">Aucun avis pour l\'instant</string>
-    <string name="book_reviews_auto_note">En mode de traduction complet, les avis sont traduits automatiquement.</string>
-    <string name="book_review_translate_cd">Traduire l\'avis</string>
-    <string name="book_review_translate_stub">La traduction passe par le traducteur (simulation)</string>
-    <string name="book_review_translated">Traduit</string>
-    <string name="book_review_rating_cd_fmt">Note %1$s sur 5</string>
 
     <!-- Library -->
     <string name="lib_search_hint">Rechercher un titre, un auteur, une source…</string>
@@ -1761,7 +1749,6 @@
     <string name="book_tool_off">Désactivé</string>
     <string name="book_tool_rules_fmt">%1$d règles</string>
     <string name="book_tool_chapters_fmt">%1$d chapitres</string>
-    <string name="book_notes_tab_cd_fmt">Notes du lecteur (%1$d)</string>
     <string name="book_filter_all">Tout</string>
     <string name="book_filter_read">Lus</string>
     <string name="book_filter_unread">Non lus</string>

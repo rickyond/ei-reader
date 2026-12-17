@@ -208,9 +208,6 @@
     <string name="book_download_needs_library">Önce kitabı kitaplığınıza ekleyin — indirmeler orada tutulur</string>
     <string name="book_read_more">Daha fazla oku</string>
     <string name="book_read_less">Daha az göster</string>
-    <!-- Characters stays dropped; Reader Notes is a fixture section at the
-         bottom of the page (strings below), real review parsing still
-         unconfirmed. -->
     <string name="book_section_tools">Kitap araçları</string>
     <string name="tool_translator">Roman bazlı çevirmen</string>
     <string name="tool_translator_desc">Genel moda dokunmadan bu romanı çevirin</string>
@@ -295,15 +292,6 @@
     <string name="book_chapters_translations_deleted_fmt">%1$d çeviri silindi</string>
     <string name="book_ch_translation_loading">Bölüm çevriliyor</string>
     <string name="book_ch_retry_translation">Çeviriyi yeniden dene</string>
-    <!-- Reader notes (reviews) — fixture-only while plugin review parsing
-         remains unconfirmed. -->
-    <string name="book_section_reviews_desc">Kaynaktan incelemeler</string>
-    <string name="book_reviews_empty">Henüz inceleme yok</string>
-    <string name="book_reviews_auto_note">TAM çeviri modunda incelemeler otomatik olarak çevrilir.</string>
-    <string name="book_review_translate_cd">İncelemeyi çevir</string>
-    <string name="book_review_translate_stub">Çeviri çevirmenle çalışır (taslak)</string>
-    <string name="book_review_translated">Çevrildi</string>
-    <string name="book_review_rating_cd_fmt">5 üzerinden %1$s puan</string>
 
     <!-- Library -->
     <string name="lib_search_hint">Başlık, yazar, kaynak ara…</string>
@@ -1747,7 +1735,6 @@
     <string name="book_tool_off">Kapalı</string>
     <string name="book_tool_rules_fmt">%1$d kural</string>
     <string name="book_tool_chapters_fmt">%1$d bölüm</string>
-    <string name="book_notes_tab_cd_fmt">Okuyucu notları (%1$d)</string>
     <string name="book_filter_all">Tümü</string>
     <string name="book_filter_read">Okunan</string>
     <string name="book_filter_unread">Okunmamış</string>

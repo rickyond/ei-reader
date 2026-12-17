@@ -29,7 +29,6 @@ class ReaderBookMapperTest {
         sourceUrl = "https://plugin.example/book",
         authUrl = null,
         chapters = emptyList(),
-        reviews = emptyList(),
     )
 
     @Test

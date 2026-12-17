@@ -208,9 +208,6 @@
     <string name="book_download_needs_library">Thêm sách vào thư viện trước — mục tải xuống nằm ở đó</string>
     <string name="book_read_more">Đọc thêm</string>
     <string name="book_read_less">Thu gọn</string>
-    <!-- Characters stays dropped; Reader Notes is a fixture section at the
-         bottom of the page (strings below), real review parsing still
-         unconfirmed. -->
     <string name="book_section_tools">Công cụ sách</string>
     <string name="tool_translator">Trình dịch riêng cho tiểu thuyết</string>
     <string name="tool_translator_desc">Dịch tiểu thuyết này mà không đổi chế độ toàn cầu</string>
@@ -295,15 +292,6 @@
     <string name="book_chapters_translations_deleted_fmt">Đã xóa %1$d bản dịch</string>
     <string name="book_ch_translation_loading">Đang dịch chương</string>
     <string name="book_ch_retry_translation">Thử lại dịch</string>
-    <!-- Reader notes (reviews) — fixture-only while plugin review parsing
-         remains unconfirmed. -->
-    <string name="book_section_reviews_desc">Đánh giá từ nguồn</string>
-    <string name="book_reviews_empty">Chưa có đánh giá</string>
-    <string name="book_reviews_auto_note">Ở chế độ dịch ĐẦY ĐỦ, đánh giá được dịch tự động.</string>
-    <string name="book_review_translate_cd">Dịch đánh giá</string>
-    <string name="book_review_translate_stub">Bản dịch chạy bằng trình dịch (bản thử)</string>
-    <string name="book_review_translated">Đã dịch</string>
-    <string name="book_review_rating_cd_fmt">Đánh giá %1$s trên 5</string>
 
     <!-- Library -->
     <string name="lib_search_hint">Tìm tiêu đề, tác giả, nguồn…</string>
@@ -1733,7 +1721,6 @@
     <string name="book_tool_off">Tắt</string>
     <string name="book_tool_rules_fmt">%1$d quy tắc</string>
     <string name="book_tool_chapters_fmt">%1$d chương</string>
-    <string name="book_notes_tab_cd_fmt">Ghi chú người đọc (%1$d)</string>
     <string name="book_filter_all">Tất cả</string>
     <string name="book_filter_read">Đã đọc</string>
     <string name="book_filter_unread">Chưa đọc</string>

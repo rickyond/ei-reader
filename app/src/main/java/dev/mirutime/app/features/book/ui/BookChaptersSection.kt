@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -66,7 +64,6 @@ import androidx.compose.ui.unit.dp
 import dev.mirutime.app.R
 import dev.mirutime.app.core.PluginErrorReport
 import dev.mirutime.app.features.book.domain.BookChapter
-import dev.mirutime.app.features.book.domain.BookReview
 import dev.mirutime.app.features.downloads.data.DownloadState
 import dev.mirutime.app.features.translation.data.ChapterTranslationStatus
 import dev.mirutime.app.features.video.data.VideoDownloadAction
@@ -538,146 +535,7 @@ internal fun ChapterRow(
     }
 }
 
-// READER NOTES: ONE card — header, hairline, then the
-// reviews from the source separated by hairlines; long texts collapse behind
-// the shared inline "Read more". The per-review translate icon is a stub
-// toast; FULL translation mode would flip the flags in the data layer — the
-// closing note says so. An empty list is a normal state (plugins may ship no
-// reviews) and gets a quiet line inside the same card.
-@Composable
-internal fun ReaderNotesSection(
-    reviews: List<BookReview>,
-    onTranslate: () -> Unit,
-) {
-    val extra = LocalMiruExtraColors.current
-    Column {
-        if (reviews.isEmpty()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = MiruSpace.L),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(MiruRadius.Control))
-                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
-                        .border(
-                            1.dp,
-                            MaterialTheme.colorScheme.outline,
-                            RoundedCornerShape(MiruRadius.Control),
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.ChatBubbleOutline,
-                        contentDescription = null,
-                        tint = extra.muted,
-                        modifier = Modifier.size(MiruSize.IconCompact),
-                    )
-                }
-                Spacer(modifier = Modifier.height(MiruSpace.S))
-                Text(
-                    text = stringResource(R.string.book_reviews_empty),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Spacer(modifier = Modifier.height(MiruSpace.Xxs))
-                Text(
-                    text = stringResource(R.string.book_section_reviews_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = extra.muted,
-                    textAlign = TextAlign.Center,
-                )
-            }
-        } else {
-            reviews.forEachIndexed { index, review ->
-                if (index > 0) {
-                    HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outline,
-                        modifier = Modifier.padding(vertical = MiruSpace.M),
-                    )
-                }
-                ReviewItem(review = review, onTranslate = onTranslate)
-            }
-            Spacer(modifier = Modifier.height(MiruSpace.M))
-            Text(
-                text = stringResource(R.string.book_reviews_auto_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = extra.muted,
-            )
-        }
-    }
-}
-
-@Composable
-private fun ReviewItem(review: BookReview, onTranslate: () -> Unit) {
-    val extra = LocalMiruExtraColors.current
-    val locale = LocalMiruLocale.current
-    Column {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(MiruSpace.Xs),
-                ) {
-                    Text(
-                        text = review.author,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    if (review.rating > 0f) {
-                        Icon(
-                            imageVector = Icons.Filled.Star,
-                            contentDescription = stringResource(
-                                R.string.book_review_rating_cd_fmt,
-                                formatRating(review.rating, locale),
-                            ),
-                            tint = extra.accent,
-                            modifier = Modifier.size(14.dp),
-                        )
-                        Text(
-                            text = formatRating(review.rating, locale),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = extra.accent,
-                            maxLines = 1,
-                        )
-                    }
-                }
-                Text(
-                    text = review.dateLabel,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = extra.muted,
-                    maxLines = 1,
-                )
-            }
-            if (review.translated) {
-                Text(
-                    text = stringResource(R.string.book_review_translated),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = extra.muted,
-                    modifier = Modifier.padding(start = MiruSpace.S),
-                )
-            } else {
-                MiruIconButton(
-                    icon = Icons.Filled.Translate,
-                    contentDescription = stringResource(R.string.book_review_translate_cd),
-                    tint = extra.accent,
-                    iconSize = MiruSize.IconCompact,
-                    onClick = onTranslate,
-                )
-            }
-        }
-        Spacer(modifier = Modifier.height(MiruSpace.S))
-        ExpandableBody(text = review.text, collapsedLines = 4)
-    }
-}
-
-// "4.5" / "5" from a float, no trailing zeros (stat strip + review stars).
+// "4.5" / "5" from a float, no trailing zeros (stat strip).
 internal fun formatRating(value: Float, locale: Locale): String = miruDecimal(value, 1, locale)
 
 // Honest sub-percent progress: 5/1432 must read 0.35%, not 0%.

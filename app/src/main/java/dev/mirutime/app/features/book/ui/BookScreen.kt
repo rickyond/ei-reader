@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -164,7 +163,6 @@ import dev.mirutime.uikit.MiruIconButton
 import dev.mirutime.uikit.MiruSearchBar
 import dev.mirutime.uikit.MiruSplitProgress
 import dev.mirutime.uikit.MiruSourceChip
-import dev.mirutime.uikit.MiruTabPill
 import dev.mirutime.uikit.MiruToolTile
 import dev.mirutime.uikit.MiruRowDivider
 import dev.mirutime.uikit.MiruSectionCard
@@ -194,7 +192,6 @@ import dev.mirutime.app.features.book.domain.BookActionKind
 import dev.mirutime.app.features.book.domain.BookChapter
 import dev.mirutime.app.features.book.domain.BookDetails
 import dev.mirutime.app.features.book.domain.BookDownloadOption
-import dev.mirutime.app.features.book.domain.BookReview
 import dev.mirutime.app.design.rememberPersistedEnum
 import dev.mirutime.app.features.book.domain.ChapterFilter
 import dev.mirutime.app.features.book.domain.bookActionState
@@ -282,9 +279,8 @@ private val ChapterWindowHeight = 310.dp
 // The provider keeps metadata in memory but the rendered page also holds the
 // chapter list. A tiny bounded snapshot lets a reader return paint the page
 // immediately; the provider/DB answer then revalidates it in place.
-// Characters stays dropped — no plugin character data confirmed yet. READER
-// NOTES lives at the bottom of this file on fixtures; real review parsing is
-// still pending.
+// Characters stays dropped — no plugin character data confirmed yet, and the
+// review section went with it: plugins serve no reviews.
 
 // One toast language: short toasts on every long or invisible action.
 internal fun bookToast(context: Context, message: String) {
@@ -2061,7 +2057,6 @@ internal fun BookScreen(
                         book = current,
                         newestFirst = newestFirst,
                         refreshing = chaptersRefreshing,
-                        notesCount = current.reviews.size,
                         onRefresh = { refreshChapters() },
                         onForceRefresh = { refreshChapters(forceFull = true) },
                         onToggleOrder = {
@@ -2307,17 +2302,6 @@ internal fun BookScreen(
                                 }
                             },
                         )
-                        },
-                        notesContent = {
-                            ReaderNotesSection(
-                                reviews = current.reviews,
-                                onTranslate = {
-                                    bookToast(
-                                        context,
-                                        resources.getString(R.string.book_review_translate_stub),
-                                    )
-                                },
-                            )
                         },
                     )
                 }
@@ -3863,7 +3847,7 @@ private fun AboutSection(
     }
 }
 
-// Shared inline expander (About + reader notes). The toggle is part of the
+// Shared inline expander (About). The toggle is part of the
 // text itself, never a sibling in a Row: a sibling stole its width from the
 // paragraph, so an expanded text stopped short of the card edge and left a
 // void next to the toggle.
@@ -4259,35 +4243,13 @@ private fun ChaptersSection(
     book: BookDetails,
     newestFirst: Boolean,
     refreshing: Boolean,
-    notesCount: Int,
     onRefresh: () -> Unit,
     onForceRefresh: () -> Unit,
     onToggleOrder: () -> Unit,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
-    notesContent: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
-    var tab by rememberSaveable { mutableIntStateOf(0) }
     val refreshLabel = stringResource(R.string.book_chapters_refreshing)
     val largeText = isLargeText()
-    val tabs: @Composable (Boolean) -> Unit = { wrap ->
-        if (wrap) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(MiruSpace.S),
-                verticalArrangement = Arrangement.spacedBy(MiruSpace.Xs),
-            ) {
-                BookChapterTabs(book.totalChapters, notesCount, tab, onTab = { tab = it })
-            }
-        } else {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(MiruSpace.S),
-            ) {
-                BookChapterTabs(book.totalChapters, notesCount, tab, onTab = { tab = it })
-            }
-        }
-    }
     val actions: @Composable () -> Unit = {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -4327,71 +4289,32 @@ private fun ChaptersSection(
     }
     MiruCard(contentPadding = PaddingValues(MiruSpace.M)) {
         if (largeText) {
-            if (notesCount > 0) {
-                tabs(true)
-            } else {
+            Text(
+                text = stringResource(R.string.book_chapters_header_fmt, book.totalChapters),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(modifier = Modifier.height(MiruSpace.Xs))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                actions()
+            }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = stringResource(R.string.book_chapters_header_fmt, book.totalChapters),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
                 )
-            }
-            if (tab == 0) {
-                Spacer(modifier = Modifier.height(MiruSpace.Xs))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    actions()
-                }
-            }
-        } else {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = Modifier.weight(1f)) {
-                    if (notesCount > 0) {
-                        tabs(false)
-                    } else {
-                        Text(
-                            text = stringResource(
-                                R.string.book_chapters_header_fmt,
-                                book.totalChapters,
-                            ),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                }
-                if (tab == 0) {
-                    Spacer(modifier = Modifier.width(MiruSpace.S))
-                    actions()
-                }
+                Spacer(modifier = Modifier.width(MiruSpace.S))
+                actions()
             }
         }
         Spacer(modifier = Modifier.height(MiruSpace.M))
-        if (tab == 0) content() else notesContent()
-    }
-}
-
-@Composable
-private fun BookChapterTabs(
-    totalChapters: Int,
-    notesCount: Int,
-    selectedTab: Int,
-    onTab: (Int) -> Unit,
-) {
-    MiruTabPill(
-        label = stringResource(R.string.book_chapters_header_fmt, totalChapters),
-        selected = selectedTab == 0,
-        onClick = { onTab(0) },
-    )
-    if (notesCount > 0) {
-        MiruTabPill(
-            label = notesCount.toString(),
-            selected = selectedTab == 1,
-            onClick = { onTab(1) },
-            icon = Icons.Filled.Star,
-            iconContentDescription = stringResource(R.string.book_notes_tab_cd_fmt, notesCount),
-        )
+        content()
     }
 }
 

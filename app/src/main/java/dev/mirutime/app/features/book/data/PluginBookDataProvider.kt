@@ -288,7 +288,6 @@ class PluginBookDataProvider(
             sourceUrl = entryUrl,
             authUrl = null,
             chapters = emptyList(),
-            reviews = emptyList(),
             coverUrl = entry?.coverUrl,
             action = action,
             downloadOptions = options.map { option ->
@@ -359,7 +358,6 @@ class PluginBookDataProvider(
             sourceUrl = entryUrl,
             authUrl = null,
             chapters = chapters,
-            reviews = emptyList(),
             coverUrl = row.coverUrl,
             action = if (row.inLibrary) {
                 BookActionKind.OpenLibrary
@@ -540,7 +538,6 @@ class PluginBookDataProvider(
             sourceUrl = resolveCoverUrl(realUrl(bookUrl), baseUrl) ?: realUrl(bookUrl),
             authUrl = null,
             chapters = emptyList(),
-            reviews = emptyList(),
             coverUrl = coverUrl ?: existing.coverUrl,
             subtitle = displaySubtitle(
                 subtitle = meta.extras["subtitle"] ?: existing.subtitle,
@@ -690,7 +687,6 @@ class PluginBookDataProvider(
             sourceUrl = resolveCoverUrl(realUrl(bookUrl), baseUrl) ?: realUrl(bookUrl),
             authUrl = null,     // stub: plugin login flow is a later stage
             chapters = emptyList(),
-            reviews = emptyList(), // stub: plugins do not expose reviews yet
             coverUrl = coverUrl,
             subtitle = displaySubtitle(
                 subtitle = meta.extras["subtitle"],
@@ -748,7 +744,6 @@ class PluginBookDataProvider(
         sourceUrl = row.url,
         authUrl = null,
         chapters = emptyList(),
-        reviews = emptyList(),
         coverUrl = coverStore?.localCoverUrl(row.bookId) ?: row.coverUrl,
         subtitle = displaySubtitle(
             subtitle = row.subtitle,
@@ -885,7 +880,6 @@ class PluginBookDataProvider(
             sourceUrl = bookUrl,
             authUrl = null,
             chapters = emptyList(),
-            reviews = emptyList(),
             originCatalogUrl = origin?.originCatalogUrl?.takeIf { it.isNotBlank() },
             coverUrl = coverUrl,
             subtitle = displaySubtitle(
@@ -941,7 +935,6 @@ class PluginBookDataProvider(
             sourceUrl = bookUrl,
             authUrl = null,
             chapters = emptyList(),
-            reviews = emptyList(),
             coverUrl = coverUrl,
             subtitle = displaySubtitle(
                 subtitle = row?.subtitle,

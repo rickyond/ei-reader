@@ -37,19 +37,6 @@ data class BookChapter(
     val sizeBytes: Long = 0,
 )
 
-// One reader note (READER NOTES section). Fixture-only for now: no plugin
-// has confirmed review parsing yet. The manual translate button is an icon +
-// stub toast; FULL translation mode would flip `translated` in the data layer.
-data class BookReview(
-    val author: String,
-    // 0f = the review came without a rating; the stars stay hidden.
-    val rating: Float,
-    val dateLabel: String,
-    val text: String,
-    // True shows the "Translated" tag instead of the translate button.
-    val translated: Boolean,
-)
-
 // The book page works on its own fuller model (synopsis, origins, reading
 // time, per-chapter states) — richer than the library slice LibraryBook,
 // but the catalog-opening fields (bookUrl, title, source) keep the same
@@ -89,9 +76,6 @@ data class BookDetails(
     // button (WebView flow — stubbed with a toast at this step).
     val authUrl: String?,
     val chapters: List<BookChapter>,
-    // Reader notes: empty for books whose plugin offered no reviews
-    // (the section shows its empty state).
-    val reviews: List<BookReview>,
     val coverUrl: String? = null,
     // Plugin-provided or first alt title; shown under the display title in the
     // shell header. Null means "no second name".

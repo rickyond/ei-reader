@@ -296,13 +296,6 @@
     <string name="book_ch_retry_translation">إعادة محاولة الترجمة</string>
     <!-- ملاحظات القارئ (المراجعات) — تجريبية فقط ما دام تحليل مراجعات
          الإضافة غير مؤكد. -->
-    <string name="book_section_reviews_desc">مراجعات من المصدر</string>
-    <string name="book_reviews_empty">لا مراجعات بعد</string>
-    <string name="book_reviews_auto_note">في وضع الترجمة الكامل تُترجم المراجعات تلقائيًا.</string>
-    <string name="book_review_translate_cd">ترجمة المراجعة</string>
-    <string name="book_review_translate_stub">تعمل الترجمة مع المترجم (نسخة تجريبية)</string>
-    <string name="book_review_translated">مترجم</string>
-    <string name="book_review_rating_cd_fmt">التقييم %1$s من 5</string>
 
     <!-- المكتبة -->
     <string name="lib_search_hint">ابحث في العنوان أو المؤلف أو المصدر…</string>
@@ -1802,7 +1795,6 @@
     <string name="book_tool_off">معطّل</string>
     <string name="book_tool_rules_fmt">%1$d قاعدة</string>
     <string name="book_tool_chapters_fmt">%1$d فصل</string>
-    <string name="book_notes_tab_cd_fmt">ملاحظات القارئ (%1$d)</string>
     <string name="book_filter_all">الكل</string>
     <string name="book_filter_read">مقروء</string>
     <string name="book_filter_unread">غير مقروء</string>

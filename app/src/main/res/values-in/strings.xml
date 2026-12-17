@@ -208,9 +208,6 @@
     <string name="book_download_needs_library">Tambahkan buku ke perpustakaan dulu — unduhan ada di sana</string>
     <string name="book_read_more">Baca selengkapnya</string>
     <string name="book_read_less">Baca lebih sedikit</string>
-    <!-- Characters stays dropped; Reader Notes is a fixture section at the
-         bottom of the page (strings below), real review parsing still
-         unconfirmed. -->
     <string name="book_section_tools">Alat buku</string>
     <string name="tool_translator">Penerjemah per novel</string>
     <string name="tool_translator_desc">Terjemahkan novel ini tanpa mengubah mode global</string>
@@ -295,15 +292,6 @@
     <string name="book_chapters_translations_deleted_fmt">%1$d terjemahan dihapus</string>
     <string name="book_ch_translation_loading">Menerjemahkan bab</string>
     <string name="book_ch_retry_translation">Coba lagi terjemahan</string>
-    <!-- Reader notes (reviews) — fixture-only while plugin review parsing
-         remains unconfirmed. -->
-    <string name="book_section_reviews_desc">Ulasan dari sumber</string>
-    <string name="book_reviews_empty">Belum ada ulasan</string>
-    <string name="book_reviews_auto_note">Dalam mode terjemahan PENUH, ulasan diterjemahkan otomatis.</string>
-    <string name="book_review_translate_cd">Terjemahkan ulasan</string>
-    <string name="book_review_translate_stub">Terjemahan berjalan dengan penerjemah (stub)</string>
-    <string name="book_review_translated">Diterjemahkan</string>
-    <string name="book_review_rating_cd_fmt">Peringkat %1$s dari 5</string>
 
     <!-- Library -->
     <string name="lib_search_hint">Cari judul, penulis, sumber…</string>
@@ -1750,7 +1738,6 @@
     <string name="book_tool_off">Nonaktif</string>
     <string name="book_tool_rules_fmt">%1$d aturan</string>
     <string name="book_tool_chapters_fmt">%1$d bab</string>
-    <string name="book_notes_tab_cd_fmt">Catatan pembaca (%1$d)</string>
     <string name="book_filter_all">Semua</string>
     <string name="book_filter_read">Dibaca</string>
     <string name="book_filter_unread">Belum dibaca</string>

@@ -68,7 +68,6 @@ class BookEpubExporterTest {
         sourceUrl = "",
         authUrl = null,
         chapters = chapters,
-        reviews = emptyList(),
         coverUrl = null,
     )
 

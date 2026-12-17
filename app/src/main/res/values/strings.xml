@@ -218,9 +218,6 @@
     <string name="book_download_needs_library">Add the book to your library first — downloads live there</string>
     <string name="book_read_more">Read more</string>
     <string name="book_read_less">Read less</string>
-    <!-- Characters stays dropped; Reader Notes is a fixture section at the
-         bottom of the page (strings below), real review parsing still
-         unconfirmed. -->
     <string name="book_section_tools">Book tools</string>
     <string name="tool_translator">Per-novel translator</string>
     <string name="tool_translator_desc">Translate this novel without touching the global mode</string>
@@ -305,15 +302,6 @@
     <string name="book_chapters_translations_deleted_fmt">%1$d translations deleted</string>
     <string name="book_ch_translation_loading">Translating chapter</string>
     <string name="book_ch_retry_translation">Retry translation</string>
-    <!-- Reader notes (reviews) — fixture-only while plugin review parsing
-         remains unconfirmed. -->
-    <string name="book_section_reviews_desc">Reviews from the source</string>
-    <string name="book_reviews_empty">No reviews yet</string>
-    <string name="book_reviews_auto_note">In FULL translation mode reviews are translated automatically.</string>
-    <string name="book_review_translate_cd">Translate review</string>
-    <string name="book_review_translate_stub">Translation runs with the translator (stub)</string>
-    <string name="book_review_translated">Translated</string>
-    <string name="book_review_rating_cd_fmt">Rating %1$s out of 5</string>
 
     <!-- Library -->
     <string name="lib_search_hint">Search title, author, source…</string>
@@ -1775,7 +1763,6 @@
     <string name="book_tool_off">Off</string>
     <string name="book_tool_rules_fmt">%1$d rules</string>
     <string name="book_tool_chapters_fmt">%1$d chapters</string>
-    <string name="book_notes_tab_cd_fmt">Reader notes (%1$d)</string>
     <string name="book_filter_all">All</string>
     <string name="book_filter_read">Read</string>
     <string name="book_filter_unread">Unread</string>

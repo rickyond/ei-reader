@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -969,6 +970,22 @@ fun ReaderScreen(
         if (failureToastShown[activeChapterUrl] == detail) return@LaunchedEffect
         failureToastShown = failureToastShown + (activeChapterUrl to detail)
         Toast.makeText(context, "$failedSuffix: $detail", Toast.LENGTH_LONG).show()
+    }
+    // Glossary drift is silent otherwise: the prompt asked for these terms, so
+    // one warning per chapter is enough to act on. Keyed by the term list, so a
+    // retranslation with the same result does not repeat it.
+    val glossaryDriftFormat = LocalResources.current.getString(R.string.rd_glossary_drift_toast)
+    var driftToastShown by remember { mutableStateOf(emptyMap<String, String>()) }
+    LaunchedEffect(activeChapterUrl, activeTranslation?.status, activeTranslation?.glossaryDrift) {
+        val drift = activeTranslation
+            ?.takeIf { it.status == ReaderTranslationStatus.Ready }
+            ?.glossaryDrift
+            ?.takeIf { it.isNotEmpty() }
+            ?: return@LaunchedEffect
+        val key = drift.joinToString(", ")
+        if (driftToastShown[activeChapterUrl] == key) return@LaunchedEffect
+        driftToastShown = driftToastShown + (activeChapterUrl to key)
+        Toast.makeText(context, glossaryDriftFormat.format(key), Toast.LENGTH_LONG).show()
     }
     val pagedTranslations: Map<BlockId, String> = remember(activeDocument, visibleTranslations) {
         activeDocument?.let { document ->

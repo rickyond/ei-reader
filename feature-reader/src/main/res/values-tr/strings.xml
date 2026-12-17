@@ -164,4 +164,5 @@
     <string name="tts_notifications_off">Bildirimler kapalı: sesli okuma uygulamada sürer, ancak oynatma kontrolleri gizlenir.</string>
     <string name="rd_manga_translation_progress">%1$d/%2$d</string>
     <string name="rd_manga_translation_cancel">Çeviriyi iptal et</string>
+    <string name="rd_glossary_drift_toast">Sözlük terimleri yok sayıldı: %1$s</string>
 </resources>

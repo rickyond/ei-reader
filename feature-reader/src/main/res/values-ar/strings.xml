@@ -164,4 +164,5 @@
     <string name="tts_notifications_off">الإشعارات معطّلة: تستمر القراءة بصوت عالٍ داخل التطبيق، لكن أدوات التحكم مخفية.</string>
     <string name="rd_manga_translation_progress">%1$d/%2$d</string>
     <string name="rd_manga_translation_cancel">إلغاء الترجمة</string>
+    <string name="rd_glossary_drift_toast">تم تجاهل مصطلحات المسرد: %1$s</string>
 </resources>

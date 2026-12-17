@@ -105,6 +105,7 @@ internal class AppReaderTranslationPort(
                         null -> null
                     },
                     failureDetail = value.failureDetail,
+                    glossaryDrift = value.glossaryDrift,
                 )
             }
         }

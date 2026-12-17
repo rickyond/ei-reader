@@ -92,6 +92,8 @@ data class ReaderChapterTranslation(
     val failure: ReaderTranslationFailure? = null,
     // One-line cause for the toast; the badge stays a short label.
     val failureDetail: String? = null,
+    // Glossary terms the text ignored; the reader warns once per chapter.
+    val glossaryDrift: List<String> = emptyList(),
 )
 
 /** The resolved translation pair of a book; null when translation is off. */

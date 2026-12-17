@@ -66,6 +66,9 @@ data class ChapterTranslation(
     // One-line cause from describeTranslationFailure(): the reader shows it so a
     // failed chapter is actionable without exporting the log.
     val failureDetail: String? = null,
+    // Glossary terms this chapter's source used but the text does not honour.
+    // Measured after the fact: a prompt instruction cannot be enforced by us.
+    val glossaryDrift: List<String> = emptyList(),
 )
 
 /**
@@ -549,6 +552,21 @@ class TranslationController(
                         )
                         return
                     }
+                    // Prompt-only glossary enforcement is not a guarantee: check
+                    // the finished text against the pairs the prompt demanded.
+                    val drift = glossaryDrift(
+                        sources = request.units.map { it.text },
+                        translations = completeResult.translations.values,
+                        pairs = glossaryPairsFromPrompt(request.prompt?.text.orEmpty()),
+                    )
+                    if (drift.isNotEmpty()) {
+                        MiruLog.event(
+                            "translation",
+                            "glossary-drift",
+                            "chapter" to chapterHash(request.chapterUrl),
+                            "terms" to drift.joinToString(","),
+                        )
+                    }
                     harvestTerms(request.bookUrl, request.source?.value, request.units.map { it.text })
                     rememberTranslationMemory(request, completeResult.translations)
                     // Tokens are billed per request, so a failed chapter never
@@ -592,6 +610,7 @@ class TranslationController(
                                 translations = completeResult.translations,
                                 configKey = key,
                                 bookUrl = request.bookUrl,
+                                glossaryDrift = drift,
                             ))
                         }
                     }

@@ -164,4 +164,5 @@
     <string name="tts_notifications_off">Les notifications sont désactivées : la lecture à voix haute continue dans l\'application, mais les commandes de lecture sont masquées.</string>
     <string name="rd_manga_translation_progress">%1$d/%2$d</string>
     <string name="rd_manga_translation_cancel">Annuler la traduction</string>
+    <string name="rd_glossary_drift_toast">Termes du glossaire ignorés : %1$s</string>
 </resources>

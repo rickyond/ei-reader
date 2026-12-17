@@ -8,6 +8,7 @@ import dev.mirutime.app.features.translation.domain.TranslationRequest
 import dev.mirutime.core.api.Outcome
 import dev.mirutime.core.api.PluginError
 import dev.mirutime.translator.LanguageCode
+import dev.mirutime.translator.PromptSpec
 import dev.mirutime.translator.ProviderId
 import dev.mirutime.translator.TranslationError
 import dev.mirutime.translator.TranslationRevision
@@ -243,6 +244,28 @@ class TranslationControllerTest {
         val entry = controller.state.value[CHAPTER_URL]
         assertEquals(ChapterTranslationStatus.Failed, entry?.status)
         assertTrue(entry?.failureDetail?.contains("source language") == true)
+    }
+
+    @Test
+    fun `glossary drift is measured on the finished chapter`() = runTest {
+        val engine = FakeEngine { request -> ok(request, "Penyihir itu masuk.") }
+        val controller = TranslationController(engine, this)
+        val prompt = PromptSpec(
+            "Translate." + ChapterTranslationPlanner.GLOSSARY_MARKER + "\n\"mage\" → \"mage\"",
+        )
+
+        controller.submit(
+            request().copy(
+                units = listOf(TranslationUnit(id = "1", text = "The mage enters.")),
+                prompt = prompt,
+            ),
+        )
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf("mage"),
+            controller.state.value[CHAPTER_URL]?.glossaryDrift,
+        )
     }
 
     @Test

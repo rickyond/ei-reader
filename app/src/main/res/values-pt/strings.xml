@@ -1954,4 +1954,13 @@
     <string name="st_tm_export_failed">Não foi possível exportar a memória</string>
     <string name="st_tm_imported_fmt">Blocos combinados: %1$d</string>
     <string name="st_tm_import_failed">Arquivo errado ou cache danificado</string>
+    <string name="st_ts_title">Pesquisar traduções</string>
+    <string name="st_ts_header_desc">Encontre onde uma palavra ou frase aparece nos capítulos traduzidos.</string>
+    <string name="st_ts_row_desc">Pesquisar em todos os capítulos já traduzidos neste dispositivo</string>
+    <string name="st_ts_search">Pesquisar capítulos traduzidos</string>
+    <string name="st_ts_hint">Digite pelo menos 2 caracteres.</string>
+    <string name="st_ts_no_match">Nenhum capítulo traduzido contém esse texto.</string>
+    <string name="st_ts_count_fmt">Resultados: %1$d</string>
+    <string name="st_ts_hit_fmt">%1$s · %2$s</string>
+    <string name="st_ts_loading">Pesquisando…</string>
 </resources>

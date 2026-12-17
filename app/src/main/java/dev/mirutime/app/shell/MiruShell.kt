@@ -140,6 +140,7 @@ import dev.mirutime.app.features.settings.ui.RegexRulesScreen
 import dev.mirutime.app.features.settings.ui.SettingsRoutes
 import dev.mirutime.app.features.settings.ui.SettingsScreen
 import dev.mirutime.app.features.settings.ui.TranslationMemoryScreen
+import dev.mirutime.app.features.settings.ui.TranslationSearchScreen
 import dev.mirutime.app.features.settings.ui.TranslationSettingsScreen
 import dev.mirutime.app.features.settings.ui.UpdatesSettingsScreen
 import dev.mirutime.app.features.settings.ui.settingsHeaderRes
@@ -771,6 +772,18 @@ fun MiruShell(
             composable(SettingsRoutes.NovelPrompts) { NovelPromptsScreen(contentPadding = padding) }
             composable(SettingsRoutes.TranslationMemory) {
                 TranslationMemoryScreen(contentPadding = padding)
+            }
+            composable(SettingsRoutes.TranslationSearch) {
+                TranslationSearchScreen(
+                    contentPadding = padding,
+                    library = (context.applicationContext as dev.mirutime.app.MiruApp)
+                        .libraryRepository,
+                    onOpenChapter = { bookUrl, chapterIndex ->
+                        navController.navigate(
+                            "reader/${Uri.encode(bookUrl)}/$chapterIndex?restore=false",
+                        )
+                    },
+                )
             }
             composable(SettingsRoutes.ProviderKeys) {
                 ProviderKeysScreen(contentPadding = padding)

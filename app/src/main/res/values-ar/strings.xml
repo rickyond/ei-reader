@@ -1996,4 +1996,13 @@
     <string name="st_tm_export_failed">تعذّر تصدير الذاكرة</string>
     <string name="st_tm_imported_fmt">تم دمج %1$d كتلة</string>
     <string name="st_tm_import_failed">ملف خاطئ أو ذاكرة تالفة</string>
+    <string name="st_ts_title">البحث في الترجمات</string>
+    <string name="st_ts_header_desc">اعثر على موضع كلمة أو عبارة في الفصول المترجمة.</string>
+    <string name="st_ts_row_desc">ابحث في كل الفصول المترجمة على هذا الجهاز</string>
+    <string name="st_ts_search">ابحث في الفصول المترجمة</string>
+    <string name="st_ts_hint">اكتب حرفين على الأقل.</string>
+    <string name="st_ts_no_match">لا يحتوي أي فصل مترجم على هذا النص.</string>
+    <string name="st_ts_count_fmt">النتائج: %1$d</string>
+    <string name="st_ts_hit_fmt">%1$s · %2$s</string>
+    <string name="st_ts_loading">جارٍ البحث…</string>
 </resources>

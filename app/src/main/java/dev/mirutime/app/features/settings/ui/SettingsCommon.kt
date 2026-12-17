@@ -24,6 +24,7 @@ object SettingsRoutes {
     const val Translation = "settings/section/translation"
     const val NovelPrompts = "settings/translation/novels"
     const val TranslationMemory = "settings/translation/memory"
+    const val TranslationSearch = "settings/translation/search"
     const val ProviderKeys = "settings/translation/keys"
     const val NovelTranslation = "settings/translation/books"
     const val PluginTranslation = "settings/translation/plugins"
@@ -44,6 +45,7 @@ object SettingsRoutes {
         Translation -> "translation"
         NovelPrompts -> "novel_prompts"
         TranslationMemory -> "translation_memory"
+        TranslationSearch -> "translation_search"
         ProviderKeys -> "provider_keys"
         NovelTranslation -> "novel_translation"
         PluginTranslation -> "plugin_translation"
@@ -170,6 +172,7 @@ fun settingsHeaderRes(route: String?): Pair<Int, Int>? = when (SettingsRoutes.ti
     "translation" -> R.string.st_translation to R.string.st_translation_header_desc
     "novel_prompts" -> R.string.st_tr_novel_prompts to R.string.st_np_header_desc
     "translation_memory" -> R.string.st_tm_title to R.string.st_tm_header_desc
+    "translation_search" -> R.string.st_ts_title to R.string.st_ts_header_desc
     "provider_keys" -> R.string.st_keys_title to R.string.st_keys_header_desc
     "novel_translation" -> R.string.st_tr_novels to R.string.st_tr_novels_header_desc
     "plugin_translation" -> R.string.st_tr_plugins to R.string.st_pt_header_desc

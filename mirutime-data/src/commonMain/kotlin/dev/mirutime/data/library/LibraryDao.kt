@@ -1625,6 +1625,26 @@ interface LibraryDao {
     @Query("SELECT * FROM translation_blocks WHERE translationId IN (:translationIds)")
     suspend fun translationBlocksFor(translationIds: List<Long>): List<TranslationBlockEntity>
 
+    /**
+     * Full-text scan of the stored translated blocks, joined to the chapter and
+     * book that own them. The caller supplies the LIKE pattern (wildcards in the
+     * user query are escaped), so `%` here only matches what the caller meant.
+     */
+    @Query(
+        """
+        SELECT c.chapterId AS chapterId, c.idx AS chapterIndex, c.title AS chapterTitle,
+               b.url AS bookUrl, b.title AS bookTitle, tb.translatedText AS translatedText
+        FROM translation_blocks tb
+        INNER JOIN chapter_translations t ON t.translationId = tb.translationId
+        INNER JOIN chapters c ON c.chapterId = t.chapterId
+        INNER JOIN books b ON b.bookId = c.bookId
+        WHERE c.removedAt IS NULL AND tb.translatedText LIKE :pattern ESCAPE '\'
+        ORDER BY b.title, c.idx, tb.blockIndex
+        LIMIT :limit
+        """,
+    )
+    suspend fun searchTranslationBlocks(pattern: String, limit: Int): List<TranslationSearchHit>
+
     @Upsert
     suspend fun upsertTranslationBlocks(blocks: List<TranslationBlockEntity>)
 

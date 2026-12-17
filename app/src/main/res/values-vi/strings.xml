@@ -1927,4 +1927,13 @@
     <string name="st_tm_export_failed">Không xuất được bộ nhớ</string>
     <string name="st_tm_imported_fmt">Đã hợp nhất %1$d khối</string>
     <string name="st_tm_import_failed">Tệp sai hoặc bộ nhớ bị hỏng</string>
+    <string name="st_ts_title">Tìm trong bản dịch</string>
+    <string name="st_ts_header_desc">Tìm nơi một từ hoặc cụm từ xuất hiện trong các chương đã dịch.</string>
+    <string name="st_ts_row_desc">Tìm trong mọi chương đã dịch trên thiết bị này</string>
+    <string name="st_ts_search">Tìm trong chương đã dịch</string>
+    <string name="st_ts_hint">Nhập ít nhất 2 ký tự.</string>
+    <string name="st_ts_no_match">Không có chương đã dịch nào chứa đoạn văn này.</string>
+    <string name="st_ts_count_fmt">Kết quả: %1$d</string>
+    <string name="st_ts_hit_fmt">%1$s · %2$s</string>
+    <string name="st_ts_loading">Đang tìm…</string>
 </resources>

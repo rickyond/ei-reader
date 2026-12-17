@@ -580,6 +580,16 @@ data class TranslationBlockEntity(
     val sentenceSpansJson: String? = null,
 )
 
+/** Join projection of a translated block with the chapter and book that own it. */
+data class TranslationSearchHit(
+    val chapterId: Long,
+    val chapterIndex: Int,
+    val chapterTitle: String,
+    val bookUrl: String,
+    val bookTitle: String,
+    val translatedText: String,
+)
+
 @Entity(
     tableName = "book_translations",
     foreignKeys = [

@@ -1966,4 +1966,13 @@
     <string name="st_tm_export_failed">Не удалось экспортировать память</string>
     <string name="st_tm_imported_fmt">Объединено блоков: %1$d</string>
     <string name="st_tm_import_failed">Неверный файл или повреждённый кэш</string>
+    <string name="st_ts_title">Поиск по переводам</string>
+    <string name="st_ts_header_desc">Найдите, где слово или фраза встречается в переведённых главах.</string>
+    <string name="st_ts_row_desc">Искать во всех уже переведённых главах на этом устройстве</string>
+    <string name="st_ts_search">Искать в переведённых главах</string>
+    <string name="st_ts_hint">Введите не менее 2 символов.</string>
+    <string name="st_ts_no_match">Ни одна переведённая глава не содержит этот текст.</string>
+    <string name="st_ts_count_fmt">Совпадений: %1$d</string>
+    <string name="st_ts_hit_fmt">%1$s · %2$s</string>
+    <string name="st_ts_loading">Поиск…</string>
 </resources>

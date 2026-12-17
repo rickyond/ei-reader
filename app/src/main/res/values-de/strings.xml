@@ -1941,4 +1941,13 @@
     <string name="st_tm_export_failed">Speicher konnte nicht exportiert werden</string>
     <string name="st_tm_imported_fmt">Blöcke zusammengeführt: %1$d</string>
     <string name="st_tm_import_failed">Falsche Datei oder beschädigter Cache</string>
+    <string name="st_ts_title">Übersetzungen durchsuchen</string>
+    <string name="st_ts_header_desc">Finde, wo ein Wort oder Satz in deinen übersetzten Kapiteln vorkommt.</string>
+    <string name="st_ts_row_desc">Alle bereits übersetzten Kapitel dieses Geräts durchsuchen</string>
+    <string name="st_ts_search">Übersetzte Kapitel durchsuchen</string>
+    <string name="st_ts_hint">Mindestens 2 Zeichen eingeben.</string>
+    <string name="st_ts_no_match">Kein übersetztes Kapitel enthält diesen Text.</string>
+    <string name="st_ts_count_fmt">Treffer: %1$d</string>
+    <string name="st_ts_hit_fmt">%1$s · %2$s</string>
+    <string name="st_ts_loading">Suche läuft…</string>
 </resources>

@@ -1928,4 +1928,13 @@
     <string name="st_tm_export_failed">Gagal mengekspor memori</string>
     <string name="st_tm_imported_fmt">Blok digabungkan: %1$d</string>
     <string name="st_tm_import_failed">Berkas salah atau cache rusak</string>
+    <string name="st_ts_title">Cari di terjemahan</string>
+    <string name="st_ts_header_desc">Temukan tempat sebuah kata atau frasa muncul di bab yang sudah diterjemahkan.</string>
+    <string name="st_ts_row_desc">Cari di semua bab yang sudah diterjemahkan di perangkat ini</string>
+    <string name="st_ts_search">Cari di bab terjemahan</string>
+    <string name="st_ts_hint">Ketik minimal 2 karakter.</string>
+    <string name="st_ts_no_match">Tidak ada bab terjemahan yang memuat teks itu.</string>
+    <string name="st_ts_count_fmt">Hasil: %1$d</string>
+    <string name="st_ts_hit_fmt">%1$s · %2$s</string>
+    <string name="st_ts_loading">Mencari…</string>
 </resources>

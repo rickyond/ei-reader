@@ -1948,4 +1948,13 @@
     <string name="st_tm_export_failed">Could not export the memory</string>
     <string name="st_tm_imported_fmt">Merged %1$d blocks</string>
     <string name="st_tm_import_failed">Wrong file or damaged cache file</string>
+    <string name="st_ts_title">Search translations</string>
+    <string name="st_ts_header_desc">Find where a word or phrase appears in your translated chapters.</string>
+    <string name="st_ts_row_desc">Search every chapter this device already translated</string>
+    <string name="st_ts_search">Search translated chapters</string>
+    <string name="st_ts_hint">Type at least 2 characters.</string>
+    <string name="st_ts_no_match">No translated chapter contains that text.</string>
+    <string name="st_ts_count_fmt">Matches: %1$d</string>
+    <string name="st_ts_hit_fmt">%1$s · %2$s</string>
+    <string name="st_ts_loading">Searching…</string>
 </resources>

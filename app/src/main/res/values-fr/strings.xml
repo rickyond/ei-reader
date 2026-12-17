@@ -1955,4 +1955,13 @@
     <string name="st_tm_export_failed">Impossible d\'exporter la mémoire</string>
     <string name="st_tm_imported_fmt">Blocs fusionnés : %1$d</string>
     <string name="st_tm_import_failed">Fichier incorrect ou cache endommagé</string>
+    <string name="st_ts_title">Rechercher dans les traductions</string>
+    <string name="st_ts_header_desc">Trouvez où un mot ou une phrase apparaît dans vos chapitres traduits.</string>
+    <string name="st_ts_row_desc">Rechercher dans tous les chapitres déjà traduits sur cet appareil</string>
+    <string name="st_ts_search">Rechercher dans les chapitres traduits</string>
+    <string name="st_ts_hint">Saisissez au moins 2 caractères.</string>
+    <string name="st_ts_no_match">Aucun chapitre traduit ne contient ce texte.</string>
+    <string name="st_ts_count_fmt">Résultats : %1$d</string>
+    <string name="st_ts_hit_fmt">%1$s · %2$s</string>
+    <string name="st_ts_loading">Recherche…</string>
 </resources>

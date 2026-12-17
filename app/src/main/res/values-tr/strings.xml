@@ -1941,4 +1941,13 @@
     <string name="st_tm_export_failed">Bellek dışa aktarılamadı</string>
     <string name="st_tm_imported_fmt">Birleştirilen blok: %1$d</string>
     <string name="st_tm_import_failed">Yanlış dosya veya bozuk önbellek</string>
+    <string name="st_ts_title">Çevirilerde ara</string>
+    <string name="st_ts_header_desc">Bir kelimenin veya ifadenin çevrilmiş bölümlerde nerede geçtiğini bulun.</string>
+    <string name="st_ts_row_desc">Bu cihazda zaten çevrilmiş tüm bölümlerde ara</string>
+    <string name="st_ts_search">Çevrilmiş bölümlerde ara</string>
+    <string name="st_ts_hint">En az 2 karakter yazın.</string>
+    <string name="st_ts_no_match">Hiçbir çevrilmiş bölüm bu metni içermiyor.</string>
+    <string name="st_ts_count_fmt">Sonuç: %1$d</string>
+    <string name="st_ts_hit_fmt">%1$s · %2$s</string>
+    <string name="st_ts_loading">Aranıyor…</string>
 </resources>

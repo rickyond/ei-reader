@@ -473,6 +473,13 @@ fun TranslationSettingsScreen(
                     )
                     MiruRowDivider()
                     SettingsValueRow(
+                        title = stringResource(R.string.st_ts_title),
+                        subtitle = stringResource(R.string.st_ts_row_desc),
+                        value = "",
+                        onClick = { onOpen(SettingsRoutes.TranslationSearch) },
+                    )
+                    MiruRowDivider()
+                    SettingsValueRow(
                         title = stringResource(R.string.st_keys_title),
                         subtitle = stringResource(R.string.st_keys_row_desc),
                         value = stringResource(R.string.st_keys_value_fmt, providerKeysCount()),

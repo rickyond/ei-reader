@@ -1562,6 +1562,23 @@ class LibraryRepository(
     suspend fun translationBlocks(translationId: Long): List<TranslationBlockEntity> =
         dao.translationBlocks(translationId)
 
+    /**
+     * Searches stored translated text across every cached chapter. One hit per
+     * (chapter, block text): the same block is cached once per provider/target
+     * pair, and the reader only jumps to the chapter anyway.
+     *
+     * SQLite LIKE folds case for ASCII only; Cyrillic/CJK queries match exactly.
+     */
+    suspend fun searchTranslationBlocks(
+        query: String,
+        limit: Int = 100,
+    ): List<TranslationSearchHit> {
+        val trimmed = query.trim()
+        if (trimmed.isEmpty() || limit <= 0) return emptyList()
+        return dao.searchTranslationBlocks(translationSearchPattern(trimmed), limit)
+            .distinctBy { it.chapterId to it.translatedText }
+    }
+
     suspend fun deleteTranslationBlocks(translationId: Long) = dao.deleteTranslationBlocks(translationId)
 
     /** Deletes every target/provider translation row for the selected chapters. */
@@ -1846,3 +1863,13 @@ val DefaultShelves: List<ShelfEntity> = listOf(
 )
 
 private val SystemShelfIds = DefaultShelves.map { it.id }.toSet()
+
+/**
+ * LIKE pattern for one user query: `%`/`_`/`\` in the text are literals, so a
+ * search for "100%" does not match every block.
+ */
+internal fun translationSearchPattern(query: String): String =
+    "%" + query
+        .replace("\\", "\\\\")
+        .replace("%", "\\%")
+        .replace("_", "\\_") + "%"

@@ -16,4 +16,9 @@
     </plurals>
     <string name="book_continue_title_fmt">Продолжить · %1$s</string>
     <string name="book_read_again_title_fmt">Перечитать · %1$s</string>
+    <string name="book_tool_translate_all">Перевести всё</string>
+    <string name="book_tool_translate_all_desc">Каждая глава один раз; прерванный проход продолжится при следующем запуске.</string>
+    <string name="book_tool_translate_all_on">Вкл</string>
+    <string name="book_translate_all_started">Перевод всей книги идёт. Проход продолжится в фоне.</string>
+    <string name="book_translate_all_stopped">Проход по всей книге остановлен. Уже поставленные в очередь главы будут завершены.</string>
 </resources>

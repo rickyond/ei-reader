@@ -221,6 +221,7 @@ import dev.mirutime.feature.reader.ReaderOpenResolver
 import dev.mirutime.app.features.manga.MangaFeature
 import dev.mirutime.app.features.settings.data.AppSettings
 import dev.mirutime.app.features.translation.data.BookMetadataJob
+import dev.mirutime.app.features.translation.data.BookTranslationJobs
 import dev.mirutime.app.features.translation.data.ChapterBulkTranslator
 import dev.mirutime.app.features.translation.data.ChapterTranslation
 import dev.mirutime.app.features.translation.data.ChapterTranslationPlanner
@@ -680,6 +681,7 @@ internal fun BookScreen(
     val translationMode = activeTranslationMode(bookUrl)
     val translationPresentation = translationPresentationFor(bookUrl)
     val translationConfigured = ChapterTranslationPlanner.config(bookUrl, translationMode) != null
+    val wholeBookActive by BookTranslationJobs.active.collectAsState()
     val bulkTranslator = remember(provider, readerGraph) {
         ChapterBulkTranslator(
             provider = provider,
@@ -1851,7 +1853,7 @@ internal fun BookScreen(
                         isVideoBook -> 2
                         mangaBook && MangaFeature.available(context) -> 3
                         mangaBook -> 2
-                        else -> 4
+                        else -> 5
                     },
                     toolsExpanded = toolsExpanded,
                     onContinue = {
@@ -1912,6 +1914,25 @@ internal fun BookScreen(
                         cbzProgress = cbzProgressLabel,
                         migrateEnabled = migration != null && current.inLibrary &&
                             !current.bookUrl.startsWith("local"),
+                        translateAllActive = current.bookUrl in wholeBookActive,
+                        translateAllEnabled = translationConfigured,
+                        onTranslateAll = {
+                            val app = context.applicationContext
+                                as dev.mirutime.app.MiruApp
+                            if (current.bookUrl in wholeBookActive) {
+                                app.stopWholeBookTranslation(current.bookUrl)
+                                bookToast(
+                                    context,
+                                    resources.getString(R.string.book_translate_all_stopped),
+                                )
+                            } else {
+                                app.startWholeBookTranslation(current.bookUrl)
+                                bookToast(
+                                    context,
+                                    resources.getString(R.string.book_translate_all_started),
+                                )
+                            }
+                        },
                         onTranslator = { translatorSheetOpen = true },
                         onEpub = { if (!exportBusy) epubSheetOpen = true },
                         onCbz = { if (!exportBusy) cbzSheetOpen = true },
@@ -3820,6 +3841,9 @@ private fun ToolsSection(
     cbzBusy: Boolean,
     cbzProgress: String?,
     migrateEnabled: Boolean,
+    translateAllActive: Boolean,
+    translateAllEnabled: Boolean,
+    onTranslateAll: () -> Unit,
     onTranslator: () -> Unit,
     onEpub: () -> Unit,
     onCbz: () -> Unit,
@@ -3840,6 +3864,26 @@ private fun ToolsSection(
             ),
             badgeHighlighted = translatorOn,
             onClick = onTranslator,
+            modifier = modifier,
+        )
+    }
+    // Whole-book pass: every chapter once. The request file keeps it alive, so
+    // a kill mid-pass resumes on the next launch.
+    val translateAllTile: @Composable (Modifier) -> Unit = { modifier ->
+        MiruToolTile(
+            icon = Icons.Filled.Translate,
+            title = stringResource(R.string.book_tool_translate_all),
+            subtitle = stringResource(R.string.book_tool_translate_all_desc),
+            badge = stringResource(
+                if (translateAllActive) {
+                    R.string.book_tool_translate_all_on
+                } else {
+                    R.string.book_tool_off
+                },
+            ),
+            badgeHighlighted = translateAllActive,
+            enabled = translateAllEnabled || translateAllActive,
+            onClick = onTranslateAll,
             modifier = modifier,
         )
     }
@@ -3942,6 +3986,7 @@ private fun ToolsSection(
         if (largeText) {
             Column(verticalArrangement = Arrangement.spacedBy(MiruSpace.S)) {
                 if (translatorTool) translatorTile(Modifier.fillMaxWidth())
+                if (textTools) translateAllTile(Modifier.fillMaxWidth())
                 exportTile(Modifier.fillMaxWidth())
                 if (textTools) regexTile(Modifier.fillMaxWidth())
                 migrateTile(Modifier.fillMaxWidth())
@@ -3958,6 +4003,7 @@ private fun ToolsSection(
                     verticalArrangement = Arrangement.spacedBy(MiruSpace.S),
                 ) {
                     if (translatorTool) translatorTile(Modifier.fillMaxWidth())
+                    if (textTools) translateAllTile(Modifier.fillMaxWidth())
                     if (textTools) regexTile(Modifier.fillMaxWidth())
                 }
                 Column(

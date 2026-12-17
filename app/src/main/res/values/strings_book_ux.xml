@@ -15,4 +15,9 @@
     </plurals>
     <string name="book_continue_title_fmt">Continue · %1$s</string>
     <string name="book_read_again_title_fmt">Read again · %1$s</string>
+    <string name="book_tool_translate_all">Translate all</string>
+    <string name="book_tool_translate_all_desc">Every chapter once; an interrupted pass resumes on the next launch.</string>
+    <string name="book_tool_translate_all_on">On</string>
+    <string name="book_translate_all_started">Translating the whole book. The pass continues in the background.</string>
+    <string name="book_translate_all_stopped">Whole-book pass stopped. Chapters already queued still finish.</string>
 </resources>

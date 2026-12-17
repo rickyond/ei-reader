@@ -14,4 +14,9 @@
     </plurals>
     <string name="book_continue_title_fmt">Tiếp tục · %1$s</string>
     <string name="book_read_again_title_fmt">Đọc lại · %1$s</string>
+    <string name="book_tool_translate_all">Dịch toàn bộ</string>
+    <string name="book_tool_translate_all_desc">Mỗi chương một lần; lượt bị gián đoạn sẽ tiếp tục ở lần mở sau.</string>
+    <string name="book_tool_translate_all_on">Bật</string>
+    <string name="book_translate_all_started">Đang dịch toàn bộ sách. Lượt dịch tiếp tục ở nền.</string>
+    <string name="book_translate_all_stopped">Đã dừng lượt dịch toàn bộ sách. Các chương đã xếp hàng vẫn sẽ hoàn tất.</string>
 </resources>

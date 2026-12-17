@@ -18,4 +18,9 @@
     </plurals>
     <string name="book_continue_title_fmt">متابعة · %1$s</string>
     <string name="book_read_again_title_fmt">إعادة القراءة · %1$s</string>
+    <string name="book_tool_translate_all">ترجمة الكل</string>
+    <string name="book_tool_translate_all_desc">كل فصل مرة واحدة؛ تُستأنف الجولة المتوقفة عند الفتح التالي.</string>
+    <string name="book_tool_translate_all_on">مفعّل</string>
+    <string name="book_translate_all_started">جارٍ ترجمة الكتاب كله. تستمر الجولة في الخلفية.</string>
+    <string name="book_translate_all_stopped">أُوقفت جولة الكتاب كله. الفصول التي دخلت قائمة الانتظار ستُكمل.</string>
 </resources>

@@ -14,4 +14,9 @@
     </plurals>
     <string name="book_continue_title_fmt">Lanjutkan · %1$s</string>
     <string name="book_read_again_title_fmt">Baca lagi · %1$s</string>
+    <string name="book_tool_translate_all">Terjemahkan semua</string>
+    <string name="book_tool_translate_all_desc">Setiap bab sekali; proses yang terputus dilanjutkan saat aplikasi dibuka lagi.</string>
+    <string name="book_tool_translate_all_on">Aktif</string>
+    <string name="book_translate_all_started">Menerjemahkan seluruh buku. Proses berlanjut di latar belakang.</string>
+    <string name="book_translate_all_stopped">Proses seluruh buku dihentikan. Bab yang sudah masuk antrean tetap diselesaikan.</string>
 </resources>

@@ -75,6 +75,8 @@ import dev.mirutime.app.features.settings.data.SettingsStore
 import dev.mirutime.app.features.settings.data.SharedPreferencesKeyValueStore
 import dev.mirutime.app.features.settings.data.StorageUsageService
 import dev.mirutime.app.features.settings.backup.AutoBackupScheduler
+import dev.mirutime.app.features.translation.data.BookTranslationJobs
+import dev.mirutime.app.features.translation.data.ChapterBulkTranslator
 import dev.mirutime.app.features.translation.data.ChapterTranslationPlanner
 import dev.mirutime.app.features.translation.data.ChapterTranslationStatus
 import dev.mirutime.app.features.translation.data.DownloadTranslationQueue
@@ -103,8 +105,10 @@ import dev.mirutime.imageloader.buildImageLoader
 import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
@@ -439,6 +443,54 @@ class MiruApp : Application(), SingletonImageLoader.Factory {
             .any { it.status.equals(DownloadTranslationQueue.STATUS_PENDING, ignoreCase = true) }
         if (pending) translationScheduler.enqueue(bookId)
     }
+
+    // One whole-book pass per book. The request is persisted before the pass so
+    // a kill mid-pass resumes on the next launch; stopping cancels the job and
+    // drops the request.
+    private val wholeBookTranslationJobs = java.util.concurrent.ConcurrentHashMap<String, Job>()
+
+    fun startWholeBookTranslation(bookUrl: String) {
+        if (bookUrl.isBlank()) return
+        BookTranslationJobs.markRequested(bookUrl)
+        if (wholeBookTranslationJobs[bookUrl]?.isActive == true) return
+        // Lazy start: the map must hold the job before it can finish, and the
+        // finally only removes its own job (a stop+start pair keeps the new one).
+        val job = appScope.launch(start = CoroutineStart.LAZY) {
+            try {
+                runWholeBookTranslation(bookUrl)
+            } finally {
+                wholeBookTranslationJobs.remove(bookUrl, coroutineContext[Job])
+            }
+        }
+        wholeBookTranslationJobs[bookUrl] = job
+        job.start()
+    }
+
+    fun stopWholeBookTranslation(bookUrl: String) {
+        wholeBookTranslationJobs.remove(bookUrl)?.cancel()
+        BookTranslationJobs.clear(bookUrl)
+    }
+
+    private suspend fun runWholeBookTranslation(bookUrl: String) {
+        // The stored list may outlive a deleted book or an uninstalled source;
+        // a pass that cannot even list chapters keeps the request for later.
+        val chapters = runCatching { pluginBookProvider.chapters(bookUrl) }.getOrNull().orEmpty()
+        if (chapters.isEmpty()) return
+        val translator = ChapterBulkTranslator(
+            provider = pluginBookProvider,
+            controller = readerGraph.translations,
+            loadDocument = readerGraph.repository::documentForTranslation,
+        )
+        // No per-chapter cursor on purpose: the queue is memory-only, so a
+        // cursor could skip chapters that were submitted but never finished.
+        // Re-reading the finished prefix is the price of not losing work.
+        val result = runCatching { translator.translate(bookUrl, chapters.map { it.index }) }
+            .getOrNull() ?: return
+        // Nothing left to retry: a book with no config, or one whose chapters
+        // all loaded. Unloaded chapters are the only resume reason.
+        if (!result.configured || result.unloaded.isEmpty()) BookTranslationJobs.clear(bookUrl)
+    }
+
     // Manual backup: consistent DB snapshot + settings + in-library local
     // book files. Restore is a separate lane.
     val readerBackupStore: PrefsReaderBackupStore by lazy {
@@ -761,6 +813,7 @@ class MiruApp : Application(), SingletonImageLoader.Factory {
         runBlocking(Dispatchers.IO) {
             TranslationMemory.initialize(File(filesDir, "translation-memory.tsv"))
             TranslationUsageStore.initialize(File(filesDir, "translation-usage.tsv"))
+            BookTranslationJobs.initialize(File(filesDir, "book-translations.txt"))
         }
         startSettingsPersistence()
         registerNetworkRetry()
@@ -844,6 +897,9 @@ class MiruApp : Application(), SingletonImageLoader.Factory {
         }
         // Warm the installed-plugin list once; screens read graph.installed.
         pluginGraph.bootstrap()
+        // Persisted whole-book passes continue only now: the plugin graph is
+        // ready, so resolving chapters rarely fails on a cold start.
+        BookTranslationJobs.books().forEach(::startWholeBookTranslation)
         // The TTS overlay must know when the whole app leaves the foreground:
         // one Activity stopping (reader -> library) is not "left the app".
         ProcessLifecycleOwner.get().lifecycle.addObserver(

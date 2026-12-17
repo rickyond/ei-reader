@@ -16,4 +16,9 @@
     </plurals>
     <string name="book_continue_title_fmt">Continuer · %1$s</string>
     <string name="book_read_again_title_fmt">Relire · %1$s</string>
+    <string name="book_tool_translate_all">Tout traduire</string>
+    <string name="book_tool_translate_all_desc">Chaque chapitre une fois ; une passe interrompue reprend au prochain lancement.</string>
+    <string name="book_tool_translate_all_on">Oui</string>
+    <string name="book_translate_all_started">Traduction du livre entier en cours. La passe continue en arrière-plan.</string>
+    <string name="book_translate_all_stopped">Passe du livre entier arrêtée. Les chapitres déjà en file seront terminés.</string>
 </resources>

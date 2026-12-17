@@ -15,4 +15,9 @@
     </plurals>
     <string name="book_continue_title_fmt">Devam · %1$s</string>
     <string name="book_read_again_title_fmt">Yeniden oku · %1$s</string>
+    <string name="book_tool_translate_all">Tümünü çevir</string>
+    <string name="book_tool_translate_all_desc">Her bölüm bir kez; yarıda kalan geçiş sonraki açılışta sürer.</string>
+    <string name="book_tool_translate_all_on">Açık</string>
+    <string name="book_translate_all_started">Tüm kitap çevriliyor. Geçiş arka planda sürer.</string>
+    <string name="book_translate_all_stopped">Tüm kitap geçişi durduruldu. Sıraya girmiş bölümler yine de tamamlanacak.</string>
 </resources>

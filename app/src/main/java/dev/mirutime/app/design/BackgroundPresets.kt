@@ -580,7 +580,7 @@ private suspend fun fetchPresetFile(
                         }
                     }
                 }
-                if (tmp.renameTo(target)) {
+                if (moveIntoPlace(tmp, target)) {
                     writePresetEtag(target, conn.getHeaderField("ETag"))
                     MiruLog.event("theme", "preset_download", "ok" to true)
                     PresetFetch.Fetched(target)
@@ -612,6 +612,12 @@ private suspend fun fetchPresetFile(
         PresetFetch.Failed
     }
 }
+
+// File.renameTo replaces an existing destination on Android but not on the JVM
+// (Windows), where the refresh test runs. One retry after removing the old
+// picture keeps the "already downloaded" path working on both.
+private fun moveIntoPlace(tmp: File, target: File): Boolean =
+    tmp.renameTo(target) || (target.delete() && tmp.renameTo(target))
 
 // A preset tile preview: a small thumb plus the in-place preset path (so the
 // tile can show the "active" ring). Only a file already in the preset folder

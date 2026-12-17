@@ -27,11 +27,9 @@ gradlew :core-reader-model:test :ui-kit:testDebugUnitTest :ui-kit:lintDebug \
   :app:testPlainDebugUnitTest :app:lintPlainDebug
 ```
 
-Known on Windows only (21 tests, all path-separator fixtures, green on Ubuntu):
-`ArchitectureBoundaryTest`, `BookCoverResolverTest`, `BookCoverStoreTest`,
-`CoverRefreshTest`, `InlineChapterHtmlTest`, `PreparedChapterBodyTest`,
-`PresetBackgroundsTest`, `ShelfSummaryCoverTest`, `LibraryBackupPathsTest` (in
-`:mirutime-data`). Treat that exact set as the baseline; a new name is a regression.
+Windows used to fail nine path-separator fixtures here; since v0.1.24 all of
+them are green on Windows too (the fixtures now derive their expected URI/path
+from the same `File`), so any failure name is a regression.
 `lintPlainDebug` also fails locally on the gitignored `local.properties`
 (`PropertyEscape`); CI has no such file, so run lint with
 `-P...` unset / `ANDROID_HOME` or ignore that one error.

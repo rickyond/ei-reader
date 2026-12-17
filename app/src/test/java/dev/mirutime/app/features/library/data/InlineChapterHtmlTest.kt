@@ -56,9 +56,11 @@ class InlineChapterHtmlTest {
             java.io.File("/data/books"),
             listOf("pdfpage://7/0", "chapters/1/00002.jpg"),
         )
+        // File.toURI() differs per platform (file:/data/... vs file:/C:/data/...).
+        val pageUri = java.io.File(java.io.File("/data/books"), "chapters/1/00002.jpg").toURI()
         assertEquals(
             "<p><img src=\"pdfpage://7/0\"/></p>" +
-                "<p><img src=\"file:/data/books/chapters/1/00002.jpg\"/></p>",
+                "<p><img src=\"$pageUri\"/></p>",
             html,
         )
     }

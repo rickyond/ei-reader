@@ -369,7 +369,11 @@ class BookCoverStore(
         val version = sha256?.takeIf { it.length >= SHA_PREFIX }?.take(SHA_PREFIX)
             ?: sizeFallback.toString()
         // File.toURI() stats the path (isDirectory); list screens run on Main.
-        val uri = java.net.URI("file", null, file.absolutePath, null).toASCIIString()
+        // URI() also demands a path starting with "/", which a Windows drive
+        // (C:\...) is not, so the path is normalized before it is handed over.
+        val path = file.absolutePath.replace('\\', '/')
+            .let { if (it.startsWith('/')) it else "/$it" }
+        val uri = java.net.URI("file", null, path, null).toASCIIString()
         return "$uri#v=$version"
     }
 

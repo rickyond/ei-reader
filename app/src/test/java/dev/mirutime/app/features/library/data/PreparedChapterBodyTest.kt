@@ -102,7 +102,10 @@ class PreparedChapterBodyTest {
         assertArrayEquals(png, fs.read("local_books/local-books/sha/images/1/1.png"))
         val html = fs.read(prepared.path)!!.decodeToString()
         assertTrue(html.contains("<p>First paragraph.</p>"))
-        assertTrue(html.contains("<p><img src=\"file:/files/local_books/local-books/sha/images/1/1.png\"/></p>"))
+        // The root is absolute, so its URI carries the platform prefix
+        // (file:/files/... on Android, file:/C:/files/... on Windows).
+        val imageUri = File(File("/files"), "local_books/local-books/sha/images/1/1.png").toURI()
+        assertTrue(html.contains("<p><img src=\"$imageUri\"/></p>"))
         assertTrue(html.contains("<p>Second paragraph.</p>"))
         assertEquals(html.encodeToByteArray().size.toLong(), prepared.size)
         assertEquals(sha256Hex(html.encodeToByteArray()), prepared.sha256)

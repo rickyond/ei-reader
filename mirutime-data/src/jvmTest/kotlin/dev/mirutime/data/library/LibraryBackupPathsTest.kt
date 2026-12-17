@@ -59,9 +59,11 @@ class LibraryBackupPathsTest {
 
         val rewrites = rewriteCachedBodyPaths(db.absolutePath, root, ::sha256Hex)
 
+        // The rewrite stores forward slashes whatever the platform root looks like.
+        val normalizedRoot = root.replace('\\', '/')
         assertEquals(1, rewrites)
         assertEquals(
-            root + "/downloads/bodies/" + sha256Hex("downloads/text/1/11.html") + ".html",
+            normalizedRoot + "/downloads/bodies/" + sha256Hex("downloads/text/1/11.html") + ".html",
             bodyPath(db, 11),
         )
         assertEquals(localBody, bodyPath(db, 21))
@@ -70,7 +72,7 @@ class LibraryBackupPathsTest {
         assertEquals(outsideBody, bodyPath(db, 51))
         // A second pass over the same snapshot must not move anything again.
         assertEquals(0, rewriteCachedBodyPaths(db.absolutePath, root, ::sha256Hex))
-        assertTrue(bodyPath(db, 11).startsWith("$root/downloads/bodies/"))
+        assertTrue(bodyPath(db, 11).startsWith("$normalizedRoot/downloads/bodies/"))
     }
 
     private fun SQLiteConnection.insertBook(bookId: Long, installId: String) {

@@ -93,7 +93,7 @@ class ArchitectureBoundaryTest {
         if (!appSource.isDirectory) fail("Missing source: ${appSource.path}")
         val violations = appSource.walkTopDown()
             .filter { it.isFile && it.extension == "kt" }
-            .filterNot { it.path.contains("/dev/mirutime/app/pdf/") }
+            .filterNot { it.path.replace('\\', '/').contains("/dev/mirutime/app/pdf/") }
             .filter { file ->
                 file.readLines().any { line ->
                     val value = line.trim()

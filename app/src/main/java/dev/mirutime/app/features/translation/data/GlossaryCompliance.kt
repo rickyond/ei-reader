@@ -13,7 +13,7 @@ data class TranslationCacheIdentity(
     val pipelineVersion: String,
 )
 
-/** One chapter whose every COMPLETE translation was made with an older identity. */
+/** One chapter whose every COMPLETE translation predates the current glossary. */
 data class StaleTranslationChapter(val index: Int, val title: String)
 
 /** What the book's stored translations look like against the current identity. */
@@ -39,17 +39,21 @@ fun translationCacheIdentity(config: ChapterTranslationConfig): TranslationCache
 }
 
 /**
- * Chapters that have at least one COMPLETE translation but none matching
- * [identity]: the reader would translate them again, so the stored text
- * predates the current glossary/prompt. Rows of one chapter collapse to its
- * lowest index; [ChapterTranslationIdentityRow] already carries the title.
+ * Chapters whose stored text is no longer what the current config would produce.
+ *
+ * A chapter counts as current when one of its rows matches [identity] AND was
+ * written at or after [glossaryEditedAt]. The prompt hash cannot carry the
+ * glossary - it is excluded on purpose so harvesting a term does not invalidate
+ * finished text - so "translated before the last glossary edit" is the signal
+ * the reader cannot derive from the row itself.
  */
 fun staleTranslationChapters(
     rows: List<ChapterTranslationIdentityRow>,
     identity: TranslationCacheIdentity,
+    glossaryEditedAt: Long = 0,
 ): List<StaleTranslationChapter> {
     val current = rows
-        .filter { it.matches(identity) }
+        .filter { it.matches(identity) && it.updatedAt >= glossaryEditedAt }
         .mapTo(HashSet()) { it.chapterIndex }
     return rows
         .filter { it.chapterIndex !in current }

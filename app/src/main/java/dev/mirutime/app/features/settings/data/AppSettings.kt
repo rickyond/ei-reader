@@ -262,6 +262,11 @@ object AppSettings {
     var autoEnableGlossaryTerms by mutableStateOf(true)
     // Master switch for the whole glossary path (injection, harvest, auto-activate).
     var glossaryEnabled by mutableStateOf(true)
+    // When each book's effective glossary last changed (epoch ms, key =
+    // glossary storage key). A chapter translated before that time predates the
+    // current terms; the prompt hash intentionally ignores the glossary, so
+    // this is the only record that lets the compliance check see an edit.
+    val glossaryEditAt = mutableStateMapOf<String, Long>()
 
     // TRANSLATION_FAVORITE_LANGUAGES / TRANSLATION_RECENT_PAIRS:
     // pinned ISO codes and up to five recent pairs, newest first. Both are user
@@ -509,6 +514,7 @@ object AppSettings {
         glossaryOffBooks = glossaryOffBooks.toList(),
         autoEnableGlossaryTerms = autoEnableGlossaryTerms,
         glossaryEnabled = glossaryEnabled,
+        glossaryEditAt = glossaryEditAt.toMap(),
         translationFavorites = translationFavorites.toList(),
         translationRecentPairs = translationRecentPairs.toList(),
         globalRegexRules = globalRegexRules.toList(),
@@ -627,6 +633,8 @@ object AppSettings {
         glossaryOffBooks.addAll(settings.glossaryOffBooks)
         autoEnableGlossaryTerms = settings.autoEnableGlossaryTerms
         glossaryEnabled = settings.glossaryEnabled
+        glossaryEditAt.clear()
+        glossaryEditAt.putAll(settings.glossaryEditAt)
         translationFavorites.clear()
         translationFavorites.addAll(settings.translationFavorites)
         translationRecentPairs.clear()

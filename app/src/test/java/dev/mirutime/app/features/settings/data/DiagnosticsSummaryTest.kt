@@ -13,6 +13,10 @@ class DiagnosticsSummaryTest {
         assertEquals("127.0.0.1:11434", hostOf("http://127.0.0.1:11434"))
         // Credentials embedded in the url must not survive.
         assertEquals("gateway.test", hostOf("https://user:pass@gateway.test/v1"))
+        // A baseUrl whose path was dropped still leaks a query key if the
+        // query is kept; only host:port may leave the device.
+        assertEquals("gateway.test", hostOf("https://gateway.test?key=sk-secret"))
+        assertEquals("gateway.test:8443", hostOf("https://gateway.test:8443/v1?api_key=x#f"))
         assertEquals("-", hostOf(""))
         assertEquals("bare.test", hostOf("bare.test"))
     }

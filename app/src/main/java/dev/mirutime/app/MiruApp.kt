@@ -88,6 +88,7 @@ import dev.mirutime.app.features.translation.data.TranslationMemory
 import dev.mirutime.app.features.translation.data.TranslationUsageStore
 import dev.mirutime.app.features.translation.data.WorkManagerTranslationScheduler
 import dev.mirutime.app.features.translation.data.activeTranslationMode
+import dev.mirutime.app.features.translation.data.glossaryStorageKey
 import dev.mirutime.app.features.translation.data.pluginIdOf
 import dev.mirutime.app.features.translation.data.staleTranslationChapters
 import dev.mirutime.app.features.translation.data.translationCacheIdentity
@@ -487,17 +488,29 @@ class MiruApp : Application(), SingletonImageLoader.Factory {
             val identity = translationCacheIdentity(config)
                 ?: return@withContext GlossaryCheckResult(0, emptyList())
             val rows = libraryRepository.chapterTranslationIdentityRows(bookUrl)
+            val editedAt = AppSettings.glossaryEditAt[glossaryStorageKey(bookUrl)] ?: 0L
             GlossaryCheckResult(
                 translatedChapters = rows.distinctBy { it.chapterIndex }.size,
-                stale = staleTranslationChapters(rows, identity),
+                stale = staleTranslationChapters(rows, identity, editedAt),
             )
         }
 
     private suspend fun runWholeBookTranslation(bookUrl: String) {
-        // The stored list may outlive a deleted book or an uninstalled source;
-        // a pass that cannot even list chapters keeps the request for later.
-        val chapters = runCatching { pluginBookProvider.chapters(bookUrl) }.getOrNull().orEmpty()
-        if (chapters.isEmpty()) return
+        // Listing is the only network call the pass itself makes before the
+        // queue. A throw is transient (offline, CF): keep the request so the
+        // next launch retries. An empty list is not: the book was deleted or
+        // its source no longer lists it, and replaying that forever is noise.
+        val chapters = try {
+            pluginBookProvider.chapters(bookUrl)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return
+        }
+        if (chapters.isEmpty()) {
+            BookTranslationJobs.clear(bookUrl)
+            return
+        }
         val translator = ChapterBulkTranslator(
             provider = pluginBookProvider,
             controller = readerGraph.translations,
@@ -506,8 +519,14 @@ class MiruApp : Application(), SingletonImageLoader.Factory {
         // No per-chapter cursor on purpose: the queue is memory-only, so a
         // cursor could skip chapters that were submitted but never finished.
         // Re-reading the finished prefix is the price of not losing work.
-        val result = runCatching { translator.translate(bookUrl, chapters.map { it.index }) }
-            .getOrNull() ?: return
+        val result = try {
+            translator.translate(bookUrl, chapters.map { it.index })
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Unfinished pass: the stored request is the resume ticket.
+            return
+        }
         // Nothing left to retry: a book with no config, or one whose chapters
         // all loaded. Unloaded chapters are the only resume reason.
         if (!result.configured || result.unloaded.isEmpty()) BookTranslationJobs.clear(bookUrl)

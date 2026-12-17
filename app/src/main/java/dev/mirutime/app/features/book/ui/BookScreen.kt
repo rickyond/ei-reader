@@ -2483,7 +2483,7 @@ internal fun BookScreen(
                     val indexes = glossaryCheck?.stale.orEmpty().map { it.index }
                     glossaryCheckOpen = false
                     ioScope.launch {
-                        val result = bulkTranslator.translate(current.bookUrl, indexes)
+                        val result = bulkTranslator.translate(current.bookUrl, indexes, force = true)
                         if (result.configured) {
                             bookToast(
                                 context,

@@ -4,6 +4,12 @@ import dev.mirutime.translator.TokenUsage
 import java.io.File
 import java.nio.charset.StandardCharsets
 
+/** One book has one row whether it was opened from the library key or a raw URL. */
+private fun usageKey(bookUrl: String): String {
+    val trimmed = bookUrl.trim()
+    return if (trimmed.isEmpty()) "" else dev.mirutime.data.library.bookKeyUrl(trimmed)
+}
+
 /** Tokens one book's translations have cost, as the endpoints reported them. */
 data class BookTokenUsage(
     val promptTokens: Long = 0,
@@ -66,7 +72,7 @@ object TranslationUsageStore {
     /** Called from the translation worker; a blank book or a zero report is ignored. */
     @Synchronized
     fun record(bookUrl: String, usage: TokenUsage, now: Long = System.currentTimeMillis()) {
-        val book = bookUrl.trim()
+        val book = usageKey(bookUrl)
         if (book.isEmpty() || usage.total <= 0) return
         val current = rows.remove(book) ?: BookTokenUsage()
         rows[book] = current.plus(usage, now)
@@ -75,7 +81,7 @@ object TranslationUsageStore {
     }
 
     @Synchronized
-    fun forBook(bookUrl: String): BookTokenUsage? = rows[bookUrl.trim()]
+    fun forBook(bookUrl: String): BookTokenUsage? = rows[usageKey(bookUrl)]
 
     @Synchronized
     fun total(): BookTokenUsage =

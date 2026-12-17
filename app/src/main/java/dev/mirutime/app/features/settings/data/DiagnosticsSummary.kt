@@ -58,11 +58,13 @@ internal fun diagnosticsHeader(
     appendLine("== end diagnostics ==")
 }
 
-/** Scheme, credentials and path dropped: only `host:port` survives. */
+/** Scheme, credentials, path, query and fragment dropped: only `host:port` survives. */
 internal fun hostOf(baseUrl: String): String {
     val trimmed = baseUrl.trim()
     if (trimmed.isEmpty()) return "-"
-    val withoutScheme = trimmed.substringAfter("://", trimmed)
-    val authority = withoutScheme.substringBefore('/')
-    return authority.substringAfterLast('@').ifBlank { "-" }
+    // A bare host (no scheme) is accepted by the settings screens; URI needs one.
+    val withScheme = if ("://" in trimmed) trimmed else "http://$trimmed"
+    val uri = runCatching { java.net.URI(withScheme) }.getOrNull() ?: return "-"
+    val host = uri.host?.takeIf { it.isNotBlank() } ?: return "-"
+    return if (uri.port > 0) "$host:${uri.port}" else host
 }

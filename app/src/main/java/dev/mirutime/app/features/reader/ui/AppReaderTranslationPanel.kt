@@ -94,11 +94,9 @@ fun AppReaderTranslationPanel(
             MiruRowDivider()
             // Token meter: endpoints that report usage (OpenAI-compatible) leave a
             // row per book; the free providers leave none, so the line is hidden
-            // instead of showing a fake zero.
-            val usage = remember(bookUrl) {
-                TranslationUsageStore.forBook(bookUrl)
-                    ?: TranslationUsageStore.forBook(dev.mirutime.data.library.bookKeyUrl(bookUrl))
-            }
+            // instead of showing a fake zero. Read per recomposition: a chapter
+            // finishing while the panel is open must move the number.
+            val usage = TranslationUsageStore.forBook(bookUrl)
             usage?.let { row ->
                 Text(
                     text = stringResource(

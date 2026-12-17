@@ -61,6 +61,8 @@ class GlossaryComplianceQueryTest {
                 rows.filter { it.chapterIndex == 1 }.mapTo(HashSet()) { it.promptHash },
             )
             assertEquals("One", rows.first().chapterTitle)
+            // The glossary clock compares against this timestamp.
+            assertEquals(1L, rows.first().updatedAt)
             assertTrue(rows.none { it.chapterIndex == 2 })
             // Routes carry the opaque library key; the repository decodes it.
             assertEquals(

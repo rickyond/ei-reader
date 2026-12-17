@@ -594,6 +594,10 @@ data class TranslationSearchHit(
  * Cache identity of one COMPLETE chapter translation. The glossary check
  * compares these against the book's current prompt; a chapter whose rows all
  * carry another identity was translated before the current glossary.
+ * [updatedAt] is when the row's text was produced, which is what the glossary
+ * edit timestamp is compared against: the prompt hash deliberately ignores the
+ * glossary (auto-harvest must not invalidate finished text), so recency is the
+ * only honest signal that a chapter predates the current terms.
  */
 data class ChapterTranslationIdentityRow(
     val chapterIndex: Int,
@@ -603,6 +607,7 @@ data class ChapterTranslationIdentityRow(
     val provider: String,
     val promptHash: String,
     val pipelineVersion: String,
+    val updatedAt: Long,
 )
 
 @Entity(

@@ -38,9 +38,6 @@ object BookTranslationJobs {
     }
 
     @Synchronized
-    fun isRequested(bookUrl: String): Boolean = bookUrl in requested
-
-    @Synchronized
     fun books(): List<String> = requested.toList()
 
     @Synchronized
@@ -72,12 +69,17 @@ object BookTranslationJobs {
 
     private fun write() {
         val file = backingFile ?: return
+        // Atomic publish: a kill mid-write must not leave a half list that the
+        // next launch decodes as "no pending books".
         runCatching {
             file.parentFile?.mkdirs()
-            file.writeText(
-                requested.joinToString("\n", postfix = "\n") { encode(it) },
-                StandardCharsets.UTF_8,
-            )
+            val text = requested.joinToString("\n", postfix = "\n") { encode(it) }
+            val tmp = File(file.path + ".tmp")
+            tmp.writeText(text, StandardCharsets.UTF_8)
+            if (!tmp.renameTo(file)) {
+                file.writeText(text, StandardCharsets.UTF_8)
+                tmp.delete()
+            }
         }
     }
 

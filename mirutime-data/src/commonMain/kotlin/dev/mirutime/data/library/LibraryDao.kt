@@ -1629,17 +1629,22 @@ interface LibraryDao {
      * Full-text scan of the stored translated blocks, joined to the chapter and
      * book that own them. The caller supplies the LIKE pattern (wildcards in the
      * user query are escaped), so `%` here only matches what the caller meant.
+     * DISTINCT runs before LIMIT: the same block text is cached once per
+     * provider/target pair, and those duplicates must not eat the quota.
      */
     @Query(
         """
-        SELECT c.chapterId AS chapterId, c.idx AS chapterIndex, c.title AS chapterTitle,
-               b.url AS bookUrl, b.title AS bookTitle, tb.translatedText AS translatedText
-        FROM translation_blocks tb
-        INNER JOIN chapter_translations t ON t.translationId = tb.translationId
-        INNER JOIN chapters c ON c.chapterId = t.chapterId
-        INNER JOIN books b ON b.bookId = c.bookId
-        WHERE c.removedAt IS NULL AND tb.translatedText LIKE :pattern ESCAPE '\'
-        ORDER BY b.title, c.idx, tb.blockIndex
+        SELECT DISTINCT chapterId, chapterIndex, chapterTitle, bookUrl, bookTitle, translatedText
+        FROM (
+            SELECT c.chapterId AS chapterId, c.idx AS chapterIndex, c.title AS chapterTitle,
+                   b.url AS bookUrl, b.title AS bookTitle, tb.translatedText AS translatedText
+            FROM translation_blocks tb
+            INNER JOIN chapter_translations t ON t.translationId = tb.translationId
+            INNER JOIN chapters c ON c.chapterId = t.chapterId
+            INNER JOIN books b ON b.bookId = c.bookId
+            WHERE c.removedAt IS NULL AND tb.translatedText LIKE :pattern ESCAPE '\'
+        )
+        ORDER BY bookTitle, chapterIndex, translatedText
         LIMIT :limit
         """,
     )
@@ -1654,7 +1659,8 @@ interface LibraryDao {
         """
         SELECT c.idx AS chapterIndex, c.title AS chapterTitle,
             t.source AS source, t.target AS target, t.provider AS provider,
-            t.promptHash AS promptHash, t.pipelineVersion AS pipelineVersion
+            t.promptHash AS promptHash, t.pipelineVersion AS pipelineVersion,
+            t.updatedAt AS updatedAt
         FROM chapter_translations t
         INNER JOIN chapters c ON c.chapterId = t.chapterId
         INNER JOIN books b ON b.bookId = c.bookId

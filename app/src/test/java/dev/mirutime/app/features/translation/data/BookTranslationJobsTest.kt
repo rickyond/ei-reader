@@ -23,7 +23,7 @@ class BookTranslationJobsTest {
         BookTranslationJobs.initialize(file)
         BookTranslationJobs.markRequested("https://example.test/book")
 
-        assertTrue(BookTranslationJobs.isRequested("https://example.test/book"))
+        assertTrue(BookTranslationJobs.books().contains("https://example.test/book"))
         assertEquals(setOf("https://example.test/book"), BookTranslationJobs.active.value)
 
         // Process restart: same file, empty memory.
@@ -34,7 +34,7 @@ class BookTranslationJobsTest {
         BookTranslationJobs.clear("https://example.test/book")
         BookTranslationJobs.clearForTests()
         BookTranslationJobs.initialize(file)
-        assertFalse(BookTranslationJobs.isRequested("https://example.test/book"))
+        assertFalse(BookTranslationJobs.books().contains("https://example.test/book"))
     }
 
     @Test

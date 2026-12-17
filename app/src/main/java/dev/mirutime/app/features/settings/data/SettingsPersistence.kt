@@ -101,6 +101,9 @@ data class PersistedSettings(
     val autoEnableGlossaryTerms: Boolean = true,
     // Master switch: off drops glossary injection, auto-harvest and auto-activate.
     val glossaryEnabled: Boolean = true,
+    // Per-book epoch ms of the last effective glossary change; absence means
+    // "no edit recorded", so no chapter is stale by that measure.
+    val glossaryEditAt: Map<String, Long> = emptyMap(),
     val translationFavorites: List<String> = emptyList(),
     val translationRecentPairs: List<TranslationPair> = emptyList(),
     val globalRegexRules: List<RegexRule> = emptyList(),
@@ -385,6 +388,9 @@ class SettingsStore(private val values: KeyValueStore) {
                 ?: defaults.autoEnableGlossaryTerms,
             glossaryEnabled = values.getBoolean(KEY_GLOSSARY_ENABLED)
                 ?: defaults.glossaryEnabled,
+            glossaryEditAt = values.getString(KEY_GLOSSARY_EDIT_AT)
+                ?.let(::decodeGlossaryEditAt)
+                ?: defaults.glossaryEditAt,
             translationFavorites = values.getString(KEY_TRANSLATION_FAVORITES)
                 ?.let(::decodeStringList)
                 ?: defaults.translationFavorites,
@@ -513,6 +519,7 @@ class SettingsStore(private val values: KeyValueStore) {
                 KEY_GLOSSARY_OFF_BOOKS to encodeStringList(settings.glossaryOffBooks),
                 KEY_GLOSSARY_AUTO_ENABLE to settings.autoEnableGlossaryTerms,
                 KEY_GLOSSARY_ENABLED to settings.glossaryEnabled,
+                KEY_GLOSSARY_EDIT_AT to encodeGlossaryEditAt(settings.glossaryEditAt),
                 KEY_TRANSLATION_FAVORITES to encodeStringList(settings.translationFavorites),
                 KEY_TRANSLATION_RECENT_PAIRS to encodePairs(settings.translationRecentPairs),
                 KEY_GLOBAL_REGEX_RULES to encodeRules(settings.globalRegexRules),
@@ -621,6 +628,7 @@ class SettingsStore(private val values: KeyValueStore) {
         private const val KEY_GLOSSARY_OFF_BOOKS = "TRANSLATION_BOOK_GLOSSARY_OFF"
         private const val KEY_GLOSSARY_AUTO_ENABLE = "TRANSLATION_GLOSSARY_AUTO_ENABLE_TERMS"
         private const val KEY_GLOSSARY_ENABLED = "TRANSLATION_GLOSSARY_ENABLED"
+private const val KEY_GLOSSARY_EDIT_AT = "TRANSLATION_GLOSSARY_EDIT_AT"
         private const val KEY_TRANSLATION_FAVORITES = "TRANSLATION_FAVORITE_LANGUAGES"
         private const val KEY_TRANSLATION_RECENT_PAIRS = "TRANSLATION_RECENT_PAIRS"
         private const val KEY_GLOBAL_REGEX_RULES = "USER_REGEX_CLEANUP_RULES"
@@ -737,6 +745,18 @@ class SettingsStore(private val values: KeyValueStore) {
             decodeRecords(raw).forEach { fields ->
                 if (fields.size < 11) return@forEach
                 result[fields[0]] = translationFromFields(fields.drop(1))
+            }
+            return result
+        }
+
+        internal fun encodeGlossaryEditAt(map: Map<String, Long>): String =
+            encodeRecords(map.map { (key, at) -> listOf(key, at.toString()) })
+
+        internal fun decodeGlossaryEditAt(raw: String): Map<String, Long> {
+            val result = linkedMapOf<String, Long>()
+            decodeRecords(raw).forEach { fields ->
+                if (fields.size < 2 || fields[0].isBlank()) return@forEach
+                fields[1].toLongOrNull()?.let { result[fields[0]] = it }
             }
             return result
         }

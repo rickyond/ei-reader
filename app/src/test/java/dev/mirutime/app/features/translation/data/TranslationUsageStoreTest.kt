@@ -38,6 +38,19 @@ class TranslationUsageStoreTest {
     }
 
     @Test
+    fun `library key and raw url are the same book`() {
+        TranslationUsageStore.initialize(file)
+        val key = dev.mirutime.data.library.libraryBookKey("install", "https://book.test/1")
+
+        TranslationUsageStore.record(key, TokenUsage(10, 5), now = 1L)
+        TranslationUsageStore.record("https://book.test/1", TokenUsage(10, 5), now = 2L)
+
+        assertEquals(1, TranslationUsageStore.books())
+        assertEquals(30L, TranslationUsageStore.forBook(key)?.total)
+        assertEquals(30L, TranslationUsageStore.forBook("https://book.test/1")?.total)
+    }
+
+    @Test
     fun `rows survive a reload from disk`() {
         TranslationUsageStore.initialize(file)
         TranslationUsageStore.record("book-a", TokenUsage(100, 40), now = 1L)

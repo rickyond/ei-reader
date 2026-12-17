@@ -47,6 +47,26 @@ class GlossaryComplianceTest {
     }
 
     @Test
+    fun `chapters translated before the last glossary edit are stale`() {
+        val rows = listOf(row(1, updatedAt = 100), row(2, updatedAt = 300))
+
+        assertEquals(
+            listOf(1),
+            staleTranslationChapters(rows, identity, glossaryEditedAt = 200).map { it.index },
+        )
+        // The row written after the edit is current; nothing is stale when the
+        // edit clock never moved.
+        assertEquals(
+            1,
+            staleTranslationChapters(rows, identity, glossaryEditedAt = 299).size,
+        )
+        assertEquals(
+            emptyList<StaleTranslationChapter>(),
+            staleTranslationChapters(rows, identity, glossaryEditedAt = 0),
+        )
+    }
+
+    @Test
     fun `identity comes from the config the reader would use`() {
         val config = ChapterTranslationConfig(
             mode = TranslationMode(source = "en", target = "id", provider = "GEMINI"),
@@ -73,6 +93,7 @@ class GlossaryComplianceTest {
         provider: String = "GEMINI",
         target: String = "id",
         pipelineVersion: String = pipeline,
+        updatedAt: Long = 1L,
     ) = ChapterTranslationIdentityRow(
         chapterIndex = index,
         chapterTitle = "Chapter $index",
@@ -81,5 +102,6 @@ class GlossaryComplianceTest {
         provider = provider,
         promptHash = promptHash,
         pipelineVersion = pipelineVersion,
+        updatedAt = updatedAt,
     )
 }

@@ -51,11 +51,16 @@ fun isBookGlossaryEnabled(bookUrl: String): Boolean {
 fun setBookGlossaryEnabled(bookUrl: String, enabled: Boolean) {
     synchronized(AppSettings) {
         val key = glossaryStorageKey(bookUrl)
+        val wasOff = key in AppSettings.glossaryOffBooks
         if (enabled) {
             AppSettings.glossaryOffBooks.removeAll { it == key || it == bookUrl }
         } else if (key !in AppSettings.glossaryOffBooks) {
             AppSettings.glossaryOffBooks.add(key)
         }
+        // The switch changes the effective terms, so the same edit clock the
+        // glossary editor uses must move: chapters translated while it was off
+        // did not receive these terms.
+        if (wasOff != !enabled) AppSettings.glossaryEditAt[key] = System.currentTimeMillis()
     }
 }
 
@@ -91,5 +96,12 @@ fun updateBookGlossary(
 ): List<GlossaryTerm> = synchronized(AppSettings) {
     val key = glossaryStorageKey(bookUrl)
     val current = AppSettings.novelGlossaries[key] ?: defaultGlossaryForSource(sourceLanguage)
-    transform(current).also { AppSettings.novelGlossaries[key] = it }
+    val updated = transform(current)
+    if (updated != current) {
+        AppSettings.novelGlossaries[key] = updated
+        // Only an actual change moves the clock: saving the editor without
+        // touching a term must not mark the whole book stale.
+        AppSettings.glossaryEditAt[key] = System.currentTimeMillis()
+    }
+    updated
 }

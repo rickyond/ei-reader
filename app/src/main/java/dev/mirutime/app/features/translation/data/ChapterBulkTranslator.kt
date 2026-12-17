@@ -4,6 +4,7 @@ import dev.mirutime.app.features.book.data.BookDataProvider
 import dev.mirutime.app.features.reader.document.ReaderDocument
 import dev.mirutime.app.features.settings.data.AppSettings
 import dev.mirutime.data.library.bookKeyUrl
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -32,6 +33,9 @@ class ChapterBulkTranslator(
     suspend fun translate(
         bookUrl: String,
         chapterIndexes: Collection<Int>,
+        // Glossary retranslation: the cached row matches on every identity the
+        // cache uses, so only a forced submit actually calls the provider.
+        force: Boolean = false,
     ): BulkTranslationResult {
         val config = configFor(bookUrl)
             ?: return BulkTranslationResult(
@@ -54,7 +58,15 @@ class ChapterBulkTranslator(
         var skipped = 0
         val unloaded = LinkedHashSet<Int>()
         for (index in indexes) {
-            val document = withContext(Dispatchers.IO) { loadDocument(bookUrl, index) }
+            // One unreadable chapter (offline, CF, removed) must not abort the
+            // rest of the selection; it is recorded as resume evidence instead.
+            val document = try {
+                withContext(Dispatchers.IO) { loadDocument(bookUrl, index) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
             if (document == null) {
                 unloaded += index
                 continue
@@ -64,7 +76,8 @@ class ChapterBulkTranslator(
                 skipped++
                 continue
             }
-            if (controller.submit(request)) enqueued++ else alreadyCurrent++
+            val submitted = if (force) controller.submitForced(request) else controller.submit(request)
+            if (submitted) enqueued++ else alreadyCurrent++
         }
         return BulkTranslationResult(
             configured = true,

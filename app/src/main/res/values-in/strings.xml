@@ -993,6 +993,9 @@
     <string name="st_tr_pair">Pasangan global</string>
     <string name="st_tr_global_needs_pair">Pilih bahasa target dulu</string>
     <string name="st_tr_source">Bahasa sumber</string>
+    <string name="st_tr_detect_source">Deteksi bahasa sumber</string>
+    <string name="st_tr_detecting">Mendeteksi…</string>
+    <string name="st_tr_detect_failed">Bahasa sumber tidak terdeteksi. Pilih manual.</string>
     <string name="st_tr_target">Bahasa target</string>
     <string name="st_tr_not_set">Belum diatur</string>
     <string name="st_tr_pair_desc">Pilih bahasa.</string>

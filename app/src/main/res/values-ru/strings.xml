@@ -1025,6 +1025,9 @@
     <string name="st_tr_pair">Глобальная пара</string>
     <string name="st_tr_global_needs_pair">Сначала выберите язык перевода</string>
     <string name="st_tr_source">Язык оригинала</string>
+    <string name="st_tr_detect_source">Определить исходный язык</string>
+    <string name="st_tr_detecting">Определение…</string>
+    <string name="st_tr_detect_failed">Не удалось определить исходный язык. Выберите вручную.</string>
     <string name="st_tr_target">Язык перевода</string>
     <string name="st_tr_not_set">Не задан</string>
     <string name="st_tr_pair_desc">Выберите язык.</string>

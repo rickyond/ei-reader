@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -40,6 +41,7 @@ import dev.mirutime.app.features.settings.ui.TranslationConfigContent
 import dev.mirutime.app.features.settings.ui.isTranslationSaveEnabled
 import dev.mirutime.app.features.translation.data.GlossaryCheckResult
 import dev.mirutime.uikit.MiruTextField
+import kotlinx.coroutines.launch
 
 // === All book-page bottom sheets (one AppBottomSheet language) ===========
 
@@ -109,9 +111,15 @@ fun TranslatorSheet(
     onClose: () -> Unit,
     // Manga lettering reads a fixed set of scripts, so its source list is narrowed.
     manga: Boolean = false,
+    // Samples the book's text so the source can be guessed; null in hosts that
+    // have no chapter to read. Runs on the caller's scope.
+    detectSource: (suspend () -> String?)? = null,
 ) {
     val s = AppSettings
     var config by remember { mutableStateOf(s.novelTranslation[bookUrl] ?: s.novelTranslation[dev.mirutime.data.library.bookKeyUrl(bookUrl)] ?: TranslationConfig()) }
+    val scope = rememberCoroutineScope()
+    var detectingSource by remember { mutableStateOf(false) }
+    var detectFailed by remember { mutableStateOf(false) }
     AppBottomSheet(
         title = stringResource(R.string.tool_translator),
         description = stringResource(R.string.tool_translator_desc),
@@ -139,6 +147,22 @@ fun TranslatorSheet(
             } else {
                 null
             },
+            onDetectSource = detectSource?.let { detect ->
+                {
+                    scope.launch {
+                        detectingSource = true
+                        detectFailed = false
+                        val code = runCatching { detect() }.getOrNull()
+                        detectingSource = false
+                        if (code.isNullOrBlank()) {
+                            detectFailed = true
+                        } else {
+                            config = config.copy(source = code)
+                        }
+                    }
+                }
+            },
+            detectingSource = detectingSource,
             sourceFilter = if (manga) {
                 dev.mirutime.app.features.manga.MangaFeature
                     .supportedSources(androidx.compose.ui.platform.LocalContext.current)
@@ -147,6 +171,13 @@ fun TranslatorSheet(
                 null
             },
         ) { config = it }
+        if (detectFailed) {
+            Text(
+                text = stringResource(R.string.st_tr_detect_failed),
+                style = MaterialTheme.typography.bodySmall,
+                color = LocalMiruExtraColors.current.muted,
+            )
+        }
     }
 }
 

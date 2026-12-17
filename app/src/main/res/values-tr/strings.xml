@@ -1001,6 +1001,9 @@
     <string name="st_tr_pair">Genel çift</string>
     <string name="st_tr_global_needs_pair">Önce bir hedef dil seçin</string>
     <string name="st_tr_source">Kaynak dil</string>
+    <string name="st_tr_detect_source">Kaynak dili algıla</string>
+    <string name="st_tr_detecting">Algılanıyor…</string>
+    <string name="st_tr_detect_failed">Kaynak dil algılanamadı. Elle seçin.</string>
     <string name="st_tr_target">Hedef dil</string>
     <string name="st_tr_not_set">Ayarlanmadı</string>
     <string name="st_tr_pair_desc">Bir dil seçin.</string>

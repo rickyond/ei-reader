@@ -990,6 +990,9 @@
     <string name="st_tr_pair">Cặp toàn cầu</string>
     <string name="st_tr_global_needs_pair">Chọn ngôn ngữ đích trước</string>
     <string name="st_tr_source">Ngôn ngữ nguồn</string>
+    <string name="st_tr_detect_source">Nhận diện ngôn ngữ nguồn</string>
+    <string name="st_tr_detecting">Đang nhận diện…</string>
+    <string name="st_tr_detect_failed">Không nhận diện được ngôn ngữ nguồn. Hãy chọn thủ công.</string>
     <string name="st_tr_target">Ngôn ngữ đích</string>
     <string name="st_tr_not_set">Chưa đặt</string>
     <string name="st_tr_pair_desc">Chọn một ngôn ngữ.</string>

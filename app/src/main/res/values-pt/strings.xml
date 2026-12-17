@@ -1012,6 +1012,9 @@
     <string name="st_tr_pair">Par global</string>
     <string name="st_tr_global_needs_pair">Escolha um idioma de destino primeiro</string>
     <string name="st_tr_source">Idioma de origem</string>
+    <string name="st_tr_detect_source">Detectar idioma de origem</string>
+    <string name="st_tr_detecting">Detectando…</string>
+    <string name="st_tr_detect_failed">Não foi possível detectar o idioma de origem. Escolha manualmente.</string>
     <string name="st_tr_target">Idioma de destino</string>
     <string name="st_tr_not_set">Não definido</string>
     <string name="st_tr_pair_desc">Escolha um idioma.</string>

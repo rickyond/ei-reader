@@ -1044,6 +1044,9 @@
     <string name="st_tr_pair">الزوج العام</string>
     <string name="st_tr_global_needs_pair">اختر اللغة الهدف أولاً</string>
     <string name="st_tr_source">لغة المصدر</string>
+    <string name="st_tr_detect_source">اكتشاف لغة المصدر</string>
+    <string name="st_tr_detecting">جارٍ الاكتشاف…</string>
+    <string name="st_tr_detect_failed">تعذّر اكتشاف لغة المصدر. اخترها يدويًا.</string>
     <string name="st_tr_target">اللغة الهدف</string>
     <string name="st_tr_not_set">غير محددة</string>
     <string name="st_tr_pair_desc">اختر لغة.</string>

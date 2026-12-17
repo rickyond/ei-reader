@@ -429,6 +429,10 @@ internal fun TranslationPairControls(
     sectionTitle: String? = null,
     // Manga can only read scripts it has an OCR model for; the source picker honours that.
     sourceFilter: Set<String>? = null,
+    // Per-book sheets can sample the book's text: the caller fills `source`
+    // from the guess. Null hides the action (global/plugin levels have no book).
+    onDetectSource: (() -> Unit)? = null,
+    detectingSource: Boolean = false,
 ) {
     val s = AppSettings
     val extra = LocalMiruExtraColors.current
@@ -505,6 +509,16 @@ internal fun TranslationPairControls(
                 color = extra.muted,
                 modifier = Modifier.padding(top = MiruSpace.S),
             )
+        }
+        if (onDetectSource != null) {
+            TextButton(onClick = onDetectSource, enabled = !detectingSource) {
+                Text(
+                    text = stringResource(
+                        if (detectingSource) R.string.st_tr_detecting else R.string.st_tr_detect_source,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
         }
     }
 

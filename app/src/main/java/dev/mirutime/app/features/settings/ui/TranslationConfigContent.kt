@@ -25,6 +25,9 @@ internal fun TranslationConfigContent(
     afterPair: (@Composable () -> Unit)? = null,
     // Manga: only the scripts it can recognise are offered as a source.
     sourceFilter: Set<String>? = null,
+    // Per-book editors pass a detector; settings levels leave it null.
+    onDetectSource: (() -> Unit)? = null,
+    detectingSource: Boolean = false,
     onChange: (TranslationConfig) -> Unit,
 ) {
     val s = AppSettings
@@ -65,6 +68,8 @@ internal fun TranslationConfigContent(
         target = config.target,
         onPairChange = { src, tgt -> onChange(config.copy(source = src, target = tgt)) },
         sourceFilter = sourceFilter,
+        onDetectSource = onDetectSource,
+        detectingSource = detectingSource,
     )
     afterPair?.invoke()
     if (showScope) {

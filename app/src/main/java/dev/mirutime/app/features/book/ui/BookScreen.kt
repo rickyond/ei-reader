@@ -217,6 +217,7 @@ import dev.mirutime.app.features.opds.domain.OpdsFailure
 import dev.mirutime.app.features.opds.ui.opdsFailureText
 import dev.mirutime.app.features.reader.data.toReaderBook
 import dev.mirutime.app.features.reader.document.chapterKey
+import dev.mirutime.app.features.reader.document.BlockKind
 import dev.mirutime.feature.reader.ReaderOpenResolver
 import dev.mirutime.app.features.manga.MangaFeature
 import dev.mirutime.app.features.settings.data.AppSettings
@@ -228,6 +229,7 @@ import dev.mirutime.app.features.translation.data.GlossaryCheckResult
 import dev.mirutime.app.features.translation.data.ChapterTranslationPlanner
 import dev.mirutime.app.features.translation.data.ChapterTranslationStatus
 import dev.mirutime.app.features.translation.data.activeTranslationMode
+import dev.mirutime.app.features.translation.data.detectSourceLanguage
 import dev.mirutime.app.features.translation.data.effectiveBookGlossary
 import dev.mirutime.data.library.DownloadTaskEntity
 import dev.mirutime.app.features.translation.data.metadataConfigFor
@@ -2455,6 +2457,22 @@ internal fun BookScreen(
                 bookTitle = current.title,
                 onClose = { translatorSheetOpen = false },
                 manga = mangaBook,
+                detectSource = {
+                    val index = book?.chapters?.firstOrNull()?.index
+                    if (index == null) {
+                        null
+                    } else {
+                        val document = readerGraph.repository
+                            .documentForTranslation(current.bookUrl, index)
+                        document?.blocks
+                            ?.asSequence()
+                            ?.filter {
+                                it.kind == BlockKind.Heading || it.kind == BlockKind.Paragraph
+                            }
+                            ?.joinToString("\n") { it.original }
+                            ?.let(::detectSourceLanguage)
+                    }
+                },
             )
         }
         if (glossaryCheckOpen) {

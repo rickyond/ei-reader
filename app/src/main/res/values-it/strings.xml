@@ -1012,6 +1012,9 @@
     <string name="st_tr_pair">Coppia globale</string>
     <string name="st_tr_global_needs_pair">Scegli prima la lingua di destinazione</string>
     <string name="st_tr_source">Lingua di partenza</string>
+    <string name="st_tr_detect_source">Rileva lingua di partenza</string>
+    <string name="st_tr_detecting">Rilevamento…</string>
+    <string name="st_tr_detect_failed">Impossibile rilevare la lingua di partenza. Sceglila manualmente.</string>
     <string name="st_tr_target">Lingua di destinazione</string>
     <string name="st_tr_not_set">Non impostata</string>
     <string name="st_tr_pair_desc">Scegli una lingua.</string>

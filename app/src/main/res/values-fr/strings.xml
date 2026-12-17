@@ -1012,6 +1012,9 @@
     <string name="st_tr_pair">Paire globale</string>
     <string name="st_tr_global_needs_pair">Choisissez d\'abord une langue cible</string>
     <string name="st_tr_source">Langue source</string>
+    <string name="st_tr_detect_source">Détecter la langue source</string>
+    <string name="st_tr_detecting">Détection…</string>
+    <string name="st_tr_detect_failed">Impossible de détecter la langue source. Choisissez-la manuellement.</string>
     <string name="st_tr_target">Langue cible</string>
     <string name="st_tr_not_set">Non définie</string>
     <string name="st_tr_pair_desc">Choisissez une langue.</string>

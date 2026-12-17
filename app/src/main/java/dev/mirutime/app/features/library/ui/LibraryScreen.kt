@@ -63,6 +63,7 @@ import dev.mirutime.uikit.MiruButtonStyle
 import dev.mirutime.uikit.MiruCard
 import dev.mirutime.uikit.MiruCompactButton
 import dev.mirutime.uikit.MiruContinueCard
+import dev.mirutime.uikit.MiruEmptyState
 import dev.mirutime.uikit.MiruRadius
 import dev.mirutime.uikit.MiruSize
 import dev.mirutime.uikit.MiruSpace
@@ -993,32 +994,15 @@ fun LibraryScreen(
                 }
                 if (shown.isEmpty()) {
                     item {
-                        Surface(
-                            shape = MaterialTheme.shapes.medium,
-                            color = miruCardSurface(),
-                            shadowElevation = miruCardElevation(),
-                            border = miruCardBorder(),
+                        MiruEmptyState(
+                            title = stringResource(R.string.lib_empty_title),
+                            description = stringResource(R.string.lib_empty_hint),
+                            actionLabel = stringResource(R.string.import_title),
+                            onAction = { importOpen = true },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(top = MiruSpace.M),
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(MiruSpace.Xl),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.lib_empty_title),
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                )
-                                Spacer(modifier = Modifier.height(MiruSpace.Xs))
-                                Text(
-                                    text = stringResource(R.string.lib_empty_hint),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = LocalMiruExtraColors.current.muted,
-                                )
-                            }
-                        }
+                        )
                     }
                 } else if (layout == LayoutMode.Grid && cardStyle != CardStyle.Horizontal) {
                     gridRows.forEach { row ->

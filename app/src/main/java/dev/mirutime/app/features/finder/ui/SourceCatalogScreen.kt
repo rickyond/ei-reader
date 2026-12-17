@@ -84,6 +84,7 @@ import dev.mirutime.app.design.components.PluginErrorState
 import dev.mirutime.app.design.components.toMiruBadge
 import dev.mirutime.uikit.MiruCard
 import dev.mirutime.uikit.MiruContentKind
+import dev.mirutime.uikit.MiruEmptyState
 import dev.mirutime.uikit.MiruRoundIconButton
 import dev.mirutime.uikit.MiruSearchBar
 import dev.mirutime.app.features.book.data.MembershipResult
@@ -1116,22 +1117,11 @@ private fun CatalogNotePlate(
 
 @Composable
 private fun EmptyState(canReset: Boolean, onReset: () -> Unit) {
-    MiruCard(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.finder_no_results),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        if (canReset) {
-            Spacer(modifier = Modifier.height(MiruSpace.M))
-            MiruButton(
-                onClick = onReset,
-                style = MiruButtonStyle.Primary,
-            ) {
-                Text(text = stringResource(R.string.finder_reset_filters))
-            }
-        }
-    }
+    MiruEmptyState(
+        title = stringResource(R.string.finder_no_results),
+        actionLabel = if (canReset) stringResource(R.string.finder_reset_filters) else null,
+        onAction = if (canReset) onReset else null,
+    )
 }
 
 @Composable

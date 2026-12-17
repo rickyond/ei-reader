@@ -62,6 +62,7 @@ import dev.mirutime.uikit.CoverInset
 import dev.mirutime.uikit.LocalMiruExtraColors
 import dev.mirutime.uikit.MiruCard
 import dev.mirutime.uikit.MiruCompactButton
+import dev.mirutime.uikit.MiruEmptyState
 import dev.mirutime.uikit.MiruIconButton
 import dev.mirutime.uikit.MiruRadius
 import dev.mirutime.uikit.MiruSelectionPlate
@@ -340,21 +341,11 @@ private fun HistoryDeleteSheet(
 
 @Composable
 private fun HistoryEmptyState(modifier: Modifier = Modifier) {
-    MiruCard(
+    MiruEmptyState(
+        title = stringResource(R.string.dash_history),
+        description = stringResource(R.string.dash_history_empty),
         modifier = modifier,
-        contentPadding = PaddingValues(MiruSpace.L),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = stringResource(R.string.dash_history_empty),
-                style = MaterialTheme.typography.bodySmall,
-                color = LocalMiruExtraColors.current.muted,
-            )
-        }
-    }
+    )
 }
 
 @Composable

@@ -47,6 +47,7 @@ import dev.mirutime.uikit.MiruButton
 import dev.mirutime.uikit.MiruButtonStyle
 import dev.mirutime.uikit.MiruCard
 import dev.mirutime.uikit.MiruContinueCard
+import dev.mirutime.uikit.MiruEmptyState
 import dev.mirutime.uikit.SectionHeader
 import dev.mirutime.uikit.MiruSpace
 import dev.mirutime.uikit.SkeletonBar
@@ -254,21 +255,10 @@ fun DashboardScreen(
 
         item(key = "history") {
             if (display.history.isEmpty()) {
-                MiruCard(
-                    contentPadding = PaddingValues(MiruSpace.M),
-                ) {
-                    Text(
-                        text = stringResource(R.string.dash_history),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Spacer(modifier = Modifier.height(MiruSpace.Xxs))
-                    Text(
-                        text = stringResource(R.string.dash_history_empty),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = LocalMiruExtraColors.current.muted,
-                    )
-                }
+                MiruEmptyState(
+                    title = stringResource(R.string.dash_history),
+                    description = stringResource(R.string.dash_history_empty),
+                )
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(MiruSpace.Xs)) {
                     SectionHeader(

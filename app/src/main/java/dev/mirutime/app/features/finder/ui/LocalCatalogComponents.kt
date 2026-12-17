@@ -65,6 +65,7 @@ import dev.mirutime.app.features.settings.data.AppSettings
 import dev.mirutime.uikit.MiruBookCard
 import dev.mirutime.uikit.MiruCardType
 import dev.mirutime.uikit.MiruContentKind
+import dev.mirutime.uikit.MiruEmptyState
 import dev.mirutime.uikit.MiruActionRow
 import dev.mirutime.uikit.MiruCard
 import dev.mirutime.uikit.MiruRowDivider
@@ -198,31 +199,12 @@ private fun localCardMeta(book: CatalogBook, importing: Boolean): String = when 
 // sheet instead of the plugin-style "Nothing found".
 @Composable
 internal fun LocalCatalogEmptyState(onManageFolders: () -> Unit) {
-    val extra = LocalMiruExtraColors.current
-    MiruCard(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.finder_local_catalog_empty),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Text(
-            text = stringResource(R.string.finder_local_catalog_empty_desc),
-            style = MaterialTheme.typography.bodySmall,
-            color = extra.muted,
-            modifier = Modifier.padding(top = MiruSpace.Xs),
-        )
-        Spacer(modifier = Modifier.height(MiruSpace.M))
-        Button(
-            onClick = onManageFolders,
-            modifier = Modifier.height(MiruSize.Button),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.onBackground,
-                contentColor = MaterialTheme.colorScheme.background,
-            ),
-        ) {
-            Text(text = stringResource(R.string.finder_local_manage))
-        }
-    }
+    MiruEmptyState(
+        title = stringResource(R.string.finder_local_catalog_empty),
+        description = stringResource(R.string.finder_local_catalog_empty_desc),
+        actionLabel = stringResource(R.string.finder_local_manage),
+        onAction = onManageFolders,
+    )
 }
 
 // Folder management for one local source. Historically a separate screen;

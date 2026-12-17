@@ -96,6 +96,7 @@ import dev.mirutime.uikit.MiruIconButton
 import dev.mirutime.uikit.MiruIconButtonStyle
 import dev.mirutime.uikit.MiruRadius
 import dev.mirutime.uikit.MiruRowDivider
+import dev.mirutime.uikit.SettingsHint
 import dev.mirutime.uikit.MiruRoundIconButton
 import dev.mirutime.uikit.MiruSearchBar
 import dev.mirutime.uikit.MiruSectionCard
@@ -1372,12 +1373,7 @@ private fun installRejectionText(reason: PluginFileRejection?, detail: String): 
 // Short message inside a section card (loading / empty / filtered empty).
 @Composable
 private fun SectionMessage(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = LocalMiruExtraColors.current.muted,
-        modifier = Modifier.padding(MiruSpace.L),
-    )
+    SettingsHint(text = text)
 }
 
 @Composable

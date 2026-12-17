@@ -74,6 +74,7 @@ import dev.mirutime.uikit.MiruActionRow
 import dev.mirutime.uikit.MiruCard
 import dev.mirutime.uikit.MiruFilterChip
 import dev.mirutime.uikit.MiruRowDivider
+import dev.mirutime.uikit.SettingsHint
 import dev.mirutime.uikit.MiruSectionCard
 import dev.mirutime.uikit.SettingsPage
 import dev.mirutime.uikit.SkeletonBar
@@ -980,10 +981,5 @@ private fun DownloadsSkeleton() {
 // Short message inside a section card (empty queue / empty downloads).
 @Composable
 private fun SectionMessage(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = LocalMiruExtraColors.current.muted,
-        modifier = Modifier.padding(MiruSpace.L),
-    )
+    SettingsHint(text = text)
 }

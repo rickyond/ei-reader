@@ -53,6 +53,7 @@ import dev.mirutime.uikit.MiruButton
 import dev.mirutime.uikit.MiruButtonStyle
 import dev.mirutime.uikit.MiruCard
 import dev.mirutime.uikit.MiruCardTitleText
+import dev.mirutime.uikit.MiruEmptyState
 import dev.mirutime.uikit.MiruRowDivider
 import dev.mirutime.uikit.MiruSectionCard
 import dev.mirutime.uikit.MiruActionRow
@@ -219,10 +220,10 @@ fun UpdatesScreen(
         }
         if (loaded && updates.isEmpty()) {
             item(key = "updates-empty") {
-                MiruSectionCard(
+                MiruEmptyState(
                     title = stringResource(R.string.updates_empty_title),
                     description = stringResource(R.string.updates_empty_desc),
-                ) {}
+                )
             }
         } else if (!loaded) {
             // Three rows in the final geometry instead of a blank list while

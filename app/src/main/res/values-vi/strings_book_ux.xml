@@ -19,4 +19,13 @@
     <string name="book_tool_translate_all_on">Bật</string>
     <string name="book_translate_all_started">Đang dịch toàn bộ sách. Lượt dịch tiếp tục ở nền.</string>
     <string name="book_translate_all_stopped">Đã dừng lượt dịch toàn bộ sách. Các chương đã xếp hàng vẫn sẽ hoàn tất.</string>
+    <string name="book_tool_glossary_check">Kiểm tra glossary</string>
+    <string name="book_tool_glossary_check_desc">Tìm các chương được dịch trước các thuật ngữ glossary hiện tại.</string>
+    <string name="book_gc_terms_fmt">Thuật ngữ: %1$d</string>
+    <string name="book_gc_checking">Đang kiểm tra bản dịch đã lưu…</string>
+    <string name="book_gc_none">Chưa có chương nào được dịch để kiểm tra.</string>
+    <string name="book_gc_all_current">Mọi chương đã dịch đều dùng glossary hiện tại.</string>
+    <string name="book_gc_stale_fmt">Bản dịch cũ: %1$d</string>
+    <string name="book_gc_retranslate">Dịch lại các chương cũ</string>
+    <string name="book_gc_row_fmt">Chương %1$d · %2$s</string>
 </resources>

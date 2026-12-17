@@ -81,12 +81,16 @@ import dev.mirutime.app.features.translation.data.ChapterTranslationPlanner
 import dev.mirutime.app.features.translation.data.ChapterTranslationStatus
 import dev.mirutime.app.features.translation.data.DownloadTranslationQueue
 import dev.mirutime.app.features.translation.data.DownloadTranslationRunner
+import dev.mirutime.app.features.translation.data.GlossaryCheckResult
 import dev.mirutime.app.features.translation.data.RoomTranslationCache
 import dev.mirutime.app.features.translation.data.RoomTranslationQueueStore
 import dev.mirutime.app.features.translation.data.TranslationMemory
 import dev.mirutime.app.features.translation.data.TranslationUsageStore
 import dev.mirutime.app.features.translation.data.WorkManagerTranslationScheduler
+import dev.mirutime.app.features.translation.data.activeTranslationMode
 import dev.mirutime.app.features.translation.data.pluginIdOf
+import dev.mirutime.app.features.translation.data.staleTranslationChapters
+import dev.mirutime.app.features.translation.data.translationCacheIdentity
 import dev.mirutime.app.features.translation.data.translationMode
 import dev.mirutime.app.features.translation.domain.ManagerTranslationEngine
 import dev.mirutime.app.features.updates.data.AppUpdateScheduler
@@ -470,6 +474,24 @@ class MiruApp : Application(), SingletonImageLoader.Factory {
         wholeBookTranslationJobs.remove(bookUrl)?.cancel()
         BookTranslationJobs.clear(bookUrl)
     }
+
+    /**
+     * Chapters whose stored translation was made with another prompt/glossary.
+     * Reads the identity the reader's cache uses, so an empty result means the
+     * current glossary is what every translated chapter was built with.
+     */
+    suspend fun glossaryCheck(bookUrl: String): GlossaryCheckResult =
+        withContext(Dispatchers.IO) {
+            val config = ChapterTranslationPlanner.config(bookUrl, activeTranslationMode(bookUrl))
+                ?: return@withContext GlossaryCheckResult(0, emptyList())
+            val identity = translationCacheIdentity(config)
+                ?: return@withContext GlossaryCheckResult(0, emptyList())
+            val rows = libraryRepository.chapterTranslationIdentityRows(bookUrl)
+            GlossaryCheckResult(
+                translatedChapters = rows.distinctBy { it.chapterIndex }.size,
+                stale = staleTranslationChapters(rows, identity),
+            )
+        }
 
     private suspend fun runWholeBookTranslation(bookUrl: String) {
         // The stored list may outlive a deleted book or an uninstalled source;

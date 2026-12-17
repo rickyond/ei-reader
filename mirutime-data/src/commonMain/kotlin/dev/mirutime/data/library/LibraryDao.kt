@@ -1645,6 +1645,26 @@ interface LibraryDao {
     )
     suspend fun searchTranslationBlocks(pattern: String, limit: Int): List<TranslationSearchHit>
 
+    /**
+     * COMPLETE rows of one book with the identity the reader's cache lookup
+     * uses. Several rows per chapter are normal (glossary edits change the
+     * prompt hash); the caller decides which one is current.
+     */
+    @Query(
+        """
+        SELECT c.idx AS chapterIndex, c.title AS chapterTitle,
+            t.source AS source, t.target AS target, t.provider AS provider,
+            t.promptHash AS promptHash, t.pipelineVersion AS pipelineVersion
+        FROM chapter_translations t
+        INNER JOIN chapters c ON c.chapterId = t.chapterId
+        INNER JOIN books b ON b.bookId = c.bookId
+        WHERE b.url = :bookUrl AND c.removedAt IS NULL
+            AND UPPER(t.status) = 'COMPLETE'
+        ORDER BY c.idx, t.updatedAt DESC
+        """,
+    )
+    suspend fun chapterTranslationIdentityRows(bookUrl: String): List<ChapterTranslationIdentityRow>
+
     @Upsert
     suspend fun upsertTranslationBlocks(blocks: List<TranslationBlockEntity>)
 

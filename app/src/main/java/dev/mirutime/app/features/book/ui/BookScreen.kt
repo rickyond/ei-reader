@@ -224,9 +224,11 @@ import dev.mirutime.app.features.translation.data.BookMetadataJob
 import dev.mirutime.app.features.translation.data.BookTranslationJobs
 import dev.mirutime.app.features.translation.data.ChapterBulkTranslator
 import dev.mirutime.app.features.translation.data.ChapterTranslation
+import dev.mirutime.app.features.translation.data.GlossaryCheckResult
 import dev.mirutime.app.features.translation.data.ChapterTranslationPlanner
 import dev.mirutime.app.features.translation.data.ChapterTranslationStatus
 import dev.mirutime.app.features.translation.data.activeTranslationMode
+import dev.mirutime.app.features.translation.data.effectiveBookGlossary
 import dev.mirutime.data.library.DownloadTaskEntity
 import dev.mirutime.app.features.translation.data.metadataConfigFor
 import dev.mirutime.app.features.translation.data.normalizedGenres
@@ -444,6 +446,9 @@ internal fun BookScreen(
     var downloadPanelOpen by rememberSaveable { mutableStateOf(false) }
     var toolsExpanded by rememberSaveable { mutableStateOf(false) }
     var translatorSheetOpen by rememberSaveable { mutableStateOf(false) }
+    var glossaryCheckOpen by rememberSaveable { mutableStateOf(false) }
+    // Null while the scan runs; the sheet reads it as the loading state.
+    var glossaryCheck by remember { mutableStateOf<GlossaryCheckResult?>(null) }
     var migrationSheetOpen by rememberSaveable { mutableStateOf(false) }
     var epubSheetOpen by rememberSaveable { mutableStateOf(false) }
     var selectSheetOpen by rememberSaveable { mutableStateOf(false) }
@@ -681,6 +686,7 @@ internal fun BookScreen(
     val translationMode = activeTranslationMode(bookUrl)
     val translationPresentation = translationPresentationFor(bookUrl)
     val translationConfigured = ChapterTranslationPlanner.config(bookUrl, translationMode) != null
+    val glossaryTermCount = effectiveBookGlossary(bookUrl, translationMode?.source).size
     val wholeBookActive by BookTranslationJobs.active.collectAsState()
     val bulkTranslator = remember(provider, readerGraph) {
         ChapterBulkTranslator(
@@ -1853,7 +1859,7 @@ internal fun BookScreen(
                         isVideoBook -> 2
                         mangaBook && MangaFeature.available(context) -> 3
                         mangaBook -> 2
-                        else -> 5
+                        else -> 6
                     },
                     toolsExpanded = toolsExpanded,
                     onContinue = {
@@ -1933,6 +1939,16 @@ internal fun BookScreen(
                                 )
                             }
                         },
+                        onGlossaryCheck = {
+                            glossaryCheckOpen = true
+                            glossaryCheck = null
+                            ioScope.launch {
+                                val app = context.applicationContext
+                                    as dev.mirutime.app.MiruApp
+                                glossaryCheck = app.glossaryCheck(current.bookUrl)
+                            }
+                        },
+                        glossaryTerms = glossaryTermCount,
                         onTranslator = { translatorSheetOpen = true },
                         onEpub = { if (!exportBusy) epubSheetOpen = true },
                         onCbz = { if (!exportBusy) cbzSheetOpen = true },
@@ -2439,6 +2455,34 @@ internal fun BookScreen(
                 bookTitle = current.title,
                 onClose = { translatorSheetOpen = false },
                 manga = mangaBook,
+            )
+        }
+        if (glossaryCheckOpen) {
+            GlossaryCheckSheet(
+                result = glossaryCheck,
+                canRetranslate = translationConfigured,
+                onRetranslate = {
+                    val indexes = glossaryCheck?.stale.orEmpty().map { it.index }
+                    glossaryCheckOpen = false
+                    ioScope.launch {
+                        val result = bulkTranslator.translate(current.bookUrl, indexes)
+                        if (result.configured) {
+                            bookToast(
+                                context,
+                                resources.getString(
+                                    R.string.book_chapters_translating_fmt,
+                                    result.enqueued,
+                                ),
+                            )
+                        } else {
+                            bookToast(
+                                context,
+                                resources.getString(R.string.book_translate_not_configured),
+                            )
+                        }
+                    }
+                },
+                onClose = { glossaryCheckOpen = false },
             )
         }
         if (videoSourceSheetOpen) {
@@ -3844,6 +3888,8 @@ private fun ToolsSection(
     translateAllActive: Boolean,
     translateAllEnabled: Boolean,
     onTranslateAll: () -> Unit,
+    glossaryTerms: Int,
+    onGlossaryCheck: () -> Unit,
     onTranslator: () -> Unit,
     onEpub: () -> Unit,
     onCbz: () -> Unit,
@@ -3884,6 +3930,20 @@ private fun ToolsSection(
             badgeHighlighted = translateAllActive,
             enabled = translateAllEnabled || translateAllActive,
             onClick = onTranslateAll,
+            modifier = modifier,
+        )
+    }
+    // Glossary compliance: stored translations built before the current terms.
+    // Enabled with translation since the check compares the two directly.
+    val glossaryCheckTile: @Composable (Modifier) -> Unit = { modifier ->
+        MiruToolTile(
+            icon = Icons.Filled.CheckCircle,
+            title = stringResource(R.string.book_tool_glossary_check),
+            subtitle = stringResource(R.string.book_tool_glossary_check_desc),
+            badge = stringResource(R.string.book_gc_terms_fmt, glossaryTerms),
+            badgeHighlighted = glossaryTerms > 0,
+            enabled = translateAllEnabled,
+            onClick = onGlossaryCheck,
             modifier = modifier,
         )
     }
@@ -3987,6 +4047,7 @@ private fun ToolsSection(
             Column(verticalArrangement = Arrangement.spacedBy(MiruSpace.S)) {
                 if (translatorTool) translatorTile(Modifier.fillMaxWidth())
                 if (textTools) translateAllTile(Modifier.fillMaxWidth())
+                if (textTools) glossaryCheckTile(Modifier.fillMaxWidth())
                 exportTile(Modifier.fillMaxWidth())
                 if (textTools) regexTile(Modifier.fillMaxWidth())
                 migrateTile(Modifier.fillMaxWidth())
@@ -4004,6 +4065,7 @@ private fun ToolsSection(
                 ) {
                     if (translatorTool) translatorTile(Modifier.fillMaxWidth())
                     if (textTools) translateAllTile(Modifier.fillMaxWidth())
+                    if (textTools) glossaryCheckTile(Modifier.fillMaxWidth())
                     if (textTools) regexTile(Modifier.fillMaxWidth())
                 }
                 Column(

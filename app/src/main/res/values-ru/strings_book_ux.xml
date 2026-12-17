@@ -21,4 +21,13 @@
     <string name="book_tool_translate_all_on">Вкл</string>
     <string name="book_translate_all_started">Перевод всей книги идёт. Проход продолжится в фоне.</string>
     <string name="book_translate_all_stopped">Проход по всей книге остановлен. Уже поставленные в очередь главы будут завершены.</string>
+    <string name="book_tool_glossary_check">Проверка глоссария</string>
+    <string name="book_tool_glossary_check_desc">Найти главы, переведённые до текущих терминов глоссария.</string>
+    <string name="book_gc_terms_fmt">Терминов: %1$d</string>
+    <string name="book_gc_checking">Проверка сохранённых переводов…</string>
+    <string name="book_gc_none">Пока нет переведённых глав для проверки.</string>
+    <string name="book_gc_all_current">Каждая переведённая глава использует текущий глоссарий.</string>
+    <string name="book_gc_stale_fmt">Устаревшие переводы: %1$d</string>
+    <string name="book_gc_retranslate">Перевести устаревшие главы заново</string>
+    <string name="book_gc_row_fmt">Глава %1$d · %2$s</string>
 </resources>

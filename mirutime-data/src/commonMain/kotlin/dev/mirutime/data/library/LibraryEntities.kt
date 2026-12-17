@@ -590,6 +590,21 @@ data class TranslationSearchHit(
     val translatedText: String,
 )
 
+/**
+ * Cache identity of one COMPLETE chapter translation. The glossary check
+ * compares these against the book's current prompt; a chapter whose rows all
+ * carry another identity was translated before the current glossary.
+ */
+data class ChapterTranslationIdentityRow(
+    val chapterIndex: Int,
+    val chapterTitle: String,
+    val source: String,
+    val target: String,
+    val provider: String,
+    val promptHash: String,
+    val pipelineVersion: String,
+)
+
 @Entity(
     tableName = "book_translations",
     foreignKeys = [

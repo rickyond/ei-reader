@@ -20,4 +20,13 @@
     <string name="book_tool_translate_all_on">An</string>
     <string name="book_translate_all_started">Das ganze Buch wird übersetzt. Der Durchlauf läuft im Hintergrund weiter.</string>
     <string name="book_translate_all_stopped">Gesamtdurchlauf gestoppt. Bereits eingereihte Kapitel werden noch fertig.</string>
+    <string name="book_tool_glossary_check">Glossar-Prüfung</string>
+    <string name="book_tool_glossary_check_desc">Kapitel finden, die vor den aktuellen Glossarbegriffen übersetzt wurden.</string>
+    <string name="book_gc_terms_fmt">Begriffe: %1$d</string>
+    <string name="book_gc_checking">Gespeicherte Übersetzungen werden geprüft…</string>
+    <string name="book_gc_none">Noch keine übersetzten Kapitel zum Prüfen.</string>
+    <string name="book_gc_all_current">Jedes übersetzte Kapitel nutzt das aktuelle Glossar.</string>
+    <string name="book_gc_stale_fmt">Veraltete Übersetzungen: %1$d</string>
+    <string name="book_gc_retranslate">Veraltete Kapitel neu übersetzen</string>
+    <string name="book_gc_row_fmt">Kapitel %1$d · %2$s</string>
 </resources>

@@ -21,4 +21,13 @@
     <string name="book_tool_translate_all_on">Sim</string>
     <string name="book_translate_all_started">Traduzindo o livro inteiro. A passagem continua em segundo plano.</string>
     <string name="book_translate_all_stopped">Passagem do livro inteiro parada. Os capítulos já na fila ainda serão concluídos.</string>
+    <string name="book_tool_glossary_check">Verificação do glossário</string>
+    <string name="book_tool_glossary_check_desc">Encontre capítulos traduzidos antes dos termos atuais do glossário.</string>
+    <string name="book_gc_terms_fmt">Termos: %1$d</string>
+    <string name="book_gc_checking">Verificando traduções salvas…</string>
+    <string name="book_gc_none">Ainda não há capítulos traduzidos para verificar.</string>
+    <string name="book_gc_all_current">Todo capítulo traduzido usa o glossário atual.</string>
+    <string name="book_gc_stale_fmt">Traduções desatualizadas: %1$d</string>
+    <string name="book_gc_retranslate">Retraduzir capítulos desatualizados</string>
+    <string name="book_gc_row_fmt">Capítulo %1$d · %2$s</string>
 </resources>

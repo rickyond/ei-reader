@@ -21,4 +21,13 @@
     <string name="book_tool_translate_all_on">Sì</string>
     <string name="book_translate_all_started">Traduzione dell\'intero libro in corso. La passata continua in background.</string>
     <string name="book_translate_all_stopped">Traduzione dell\'intero libro fermata. I capitoli già in coda verranno completati.</string>
+    <string name="book_tool_glossary_check">Controllo glossario</string>
+    <string name="book_tool_glossary_check_desc">Trova i capitoli tradotti prima dei termini attuali del glossario.</string>
+    <string name="book_gc_terms_fmt">Termini: %1$d</string>
+    <string name="book_gc_checking">Controllo delle traduzioni salvate…</string>
+    <string name="book_gc_none">Nessun capitolo tradotto da controllare.</string>
+    <string name="book_gc_all_current">Ogni capitolo tradotto usa il glossario attuale.</string>
+    <string name="book_gc_stale_fmt">Traduzioni obsolete: %1$d</string>
+    <string name="book_gc_retranslate">Ritraduci i capitoli obsoleti</string>
+    <string name="book_gc_row_fmt">Capitolo %1$d · %2$s</string>
 </resources>

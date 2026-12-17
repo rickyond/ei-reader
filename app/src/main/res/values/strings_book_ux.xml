@@ -20,4 +20,13 @@
     <string name="book_tool_translate_all_on">On</string>
     <string name="book_translate_all_started">Translating the whole book. The pass continues in the background.</string>
     <string name="book_translate_all_stopped">Whole-book pass stopped. Chapters already queued still finish.</string>
+    <string name="book_tool_glossary_check">Glossary check</string>
+    <string name="book_tool_glossary_check_desc">Find chapters translated before the current glossary terms.</string>
+    <string name="book_gc_terms_fmt">Terms: %1$d</string>
+    <string name="book_gc_checking">Checking stored translations…</string>
+    <string name="book_gc_none">No translated chapters to check yet.</string>
+    <string name="book_gc_all_current">Every translated chapter was built with the current glossary.</string>
+    <string name="book_gc_stale_fmt">Stale translations: %1$d</string>
+    <string name="book_gc_retranslate">Retranslate stale chapters</string>
+    <string name="book_gc_row_fmt">Chapter %1$d · %2$s</string>
 </resources>

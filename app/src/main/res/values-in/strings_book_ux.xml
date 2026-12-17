@@ -19,4 +19,13 @@
     <string name="book_tool_translate_all_on">Aktif</string>
     <string name="book_translate_all_started">Menerjemahkan seluruh buku. Proses berlanjut di latar belakang.</string>
     <string name="book_translate_all_stopped">Proses seluruh buku dihentikan. Bab yang sudah masuk antrean tetap diselesaikan.</string>
+    <string name="book_tool_glossary_check">Pemeriksaan glosarium</string>
+    <string name="book_tool_glossary_check_desc">Temukan bab yang diterjemahkan sebelum istilah glosarium saat ini.</string>
+    <string name="book_gc_terms_fmt">Istilah: %1$d</string>
+    <string name="book_gc_checking">Memeriksa terjemahan tersimpan…</string>
+    <string name="book_gc_none">Belum ada bab terjemahan untuk diperiksa.</string>
+    <string name="book_gc_all_current">Setiap bab terjemahan memakai glosarium saat ini.</string>
+    <string name="book_gc_stale_fmt">Terjemahan usang: %1$d</string>
+    <string name="book_gc_retranslate">Terjemahkan ulang bab usang</string>
+    <string name="book_gc_row_fmt">Bab %1$d · %2$s</string>
 </resources>

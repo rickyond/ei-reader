@@ -1581,6 +1581,10 @@ class LibraryRepository(
 
     suspend fun deleteTranslationBlocks(translationId: Long) = dao.deleteTranslationBlocks(translationId)
 
+    /** COMPLETE translation identities of one book; see [LibraryDao.chapterTranslationIdentityRows]. */
+    suspend fun chapterTranslationIdentityRows(bookUrl: String): List<ChapterTranslationIdentityRow> =
+        dao.chapterTranslationIdentityRows(bookKeyUrl(bookUrl))
+
     /** Deletes every target/provider translation row for the selected chapters. */
     suspend fun deleteChapterTranslations(bookUrl: String, chapterIndexes: Set<Int>): Int {
         if (chapterIndexes.isEmpty()) return 0

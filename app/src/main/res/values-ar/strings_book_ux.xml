@@ -23,4 +23,13 @@
     <string name="book_tool_translate_all_on">مفعّل</string>
     <string name="book_translate_all_started">جارٍ ترجمة الكتاب كله. تستمر الجولة في الخلفية.</string>
     <string name="book_translate_all_stopped">أُوقفت جولة الكتاب كله. الفصول التي دخلت قائمة الانتظار ستُكمل.</string>
+    <string name="book_tool_glossary_check">فحص المصطلحات</string>
+    <string name="book_tool_glossary_check_desc">اعثر على الفصول المترجمة قبل مصطلحات القاموس الحالية.</string>
+    <string name="book_gc_terms_fmt">المصطلحات: %1$d</string>
+    <string name="book_gc_checking">جارٍ فحص الترجمات المحفوظة…</string>
+    <string name="book_gc_none">لا توجد فصول مترجمة لفحصها بعد.</string>
+    <string name="book_gc_all_current">كل فصل مترجم يستخدم القاموس الحالي.</string>
+    <string name="book_gc_stale_fmt">ترجمات قديمة: %1$d</string>
+    <string name="book_gc_retranslate">أعد ترجمة الفصول القديمة</string>
+    <string name="book_gc_row_fmt">الفصل %1$d · %2$s</string>
 </resources>

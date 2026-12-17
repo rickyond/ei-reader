@@ -20,4 +20,13 @@
     <string name="book_tool_translate_all_on">Açık</string>
     <string name="book_translate_all_started">Tüm kitap çevriliyor. Geçiş arka planda sürer.</string>
     <string name="book_translate_all_stopped">Tüm kitap geçişi durduruldu. Sıraya girmiş bölümler yine de tamamlanacak.</string>
+    <string name="book_tool_glossary_check">Sözlük denetimi</string>
+    <string name="book_tool_glossary_check_desc">Geçerli sözlük terimlerinden önce çevrilen bölümleri bul.</string>
+    <string name="book_gc_terms_fmt">Terimler: %1$d</string>
+    <string name="book_gc_checking">Kayıtlı çeviriler denetleniyor…</string>
+    <string name="book_gc_none">Denetlenecek çevrilmiş bölüm yok.</string>
+    <string name="book_gc_all_current">Çevrilen her bölüm geçerli sözlüğü kullanıyor.</string>
+    <string name="book_gc_stale_fmt">Eski çeviriler: %1$d</string>
+    <string name="book_gc_retranslate">Eski bölümleri yeniden çevir</string>
+    <string name="book_gc_row_fmt">Bölüm %1$d · %2$s</string>
 </resources>

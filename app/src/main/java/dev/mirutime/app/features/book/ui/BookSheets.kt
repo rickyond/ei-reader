@@ -38,6 +38,7 @@ import dev.mirutime.app.features.settings.data.AppSettings
 import dev.mirutime.app.features.settings.data.TranslationConfig
 import dev.mirutime.app.features.settings.ui.TranslationConfigContent
 import dev.mirutime.app.features.settings.ui.isTranslationSaveEnabled
+import dev.mirutime.app.features.translation.data.GlossaryCheckResult
 import dev.mirutime.uikit.MiruTextField
 
 // === All book-page bottom sheets (one AppBottomSheet language) ===========
@@ -380,5 +381,46 @@ fun DeleteTranslationsSheet(
         onDone = onConfirm,
     ) {
         // No extra content: the description carries the whole warning.
+    }
+}
+
+// Chapters whose stored translation predates the current glossary/prompt. The
+// scan runs once when the sheet opens; a null result is the running state.
+@Composable
+fun GlossaryCheckSheet(
+    result: GlossaryCheckResult?,
+    canRetranslate: Boolean,
+    onRetranslate: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val stale = result?.stale.orEmpty()
+    val retranslate = stale.isNotEmpty() && canRetranslate
+    val muted = LocalMiruExtraColors.current.muted
+    AppBottomSheet(
+        title = stringResource(R.string.book_tool_glossary_check),
+        description = stringResource(R.string.book_tool_glossary_check_desc),
+        onClose = onClose,
+        doneLabel = if (retranslate) stringResource(R.string.book_gc_retranslate) else null,
+        onDone = if (retranslate) onRetranslate else null,
+    ) {
+        Text(
+            text = when {
+                result == null -> stringResource(R.string.book_gc_checking)
+                result.translatedChapters == 0 -> stringResource(R.string.book_gc_none)
+                stale.isEmpty() -> stringResource(R.string.book_gc_all_current)
+                else -> stringResource(R.string.book_gc_stale_fmt, stale.size)
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = muted,
+        )
+        // The count line above states the total; a very long list is only a
+        // sample so the sheet stays responsive.
+        stale.take(100).forEach { chapter ->
+            Text(
+                text = stringResource(R.string.book_gc_row_fmt, chapter.index, chapter.title),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = MiruSpace.Xs),
+            )
+        }
     }
 }

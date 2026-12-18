@@ -24,7 +24,7 @@ const val TtsSleepTimerMaxChapters = 99
 val TtsSleepTimerPresetMinutes: List<Int> = listOf(15, 30, 45, 60)
 
 /** One-tap chapter presets, shown inside the Chapters row before the custom field. */
-val TtsSleepTimerPresetChapters: List<Int> = listOf(2, 5, 8, 12, 15)
+val TtsSleepTimerPresetChapters: List<Int> = listOf(1, 2, 5, 8, 12, 15)
 
 fun isSleepTimerPresetActive(timer: TtsSleepTimerState?, minutes: Int): Boolean =
     timer != null &&

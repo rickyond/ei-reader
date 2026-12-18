@@ -133,6 +133,35 @@ class SentenceSplitterTest {
     }
 
     @Test
+    fun `single quoted sentence keeps its closing quote and emits no stray span`() {
+        val input = "'Stop.'"
+        assertEquals(listOf(input), segments(input))
+        assertValidSpans(input)
+
+        val two = "'He's here.' She left."
+        assertEquals(listOf("'He's here.'", "She left."), segments(two))
+        assertValidSpans(two)
+    }
+
+    @Test
+    fun `inline single quoted dialogue stays one sentence`() {
+        val input = "He said 'Stop.' Then he left."
+        assertEquals(listOf("He said 'Stop.'", "Then he left."), segments(input))
+        assertValidSpans(input)
+    }
+
+    @Test
+    fun `apostrophes inside words never open quotes`() {
+        val input = "Don't stop. It's fine."
+        assertEquals(listOf("Don't stop.", "It's fine."), segments(input))
+        assertValidSpans(input)
+
+        val slang = "We love rock 'n' roll. Next."
+        assertEquals(listOf("We love rock 'n' roll.", "Next."), segments(slang))
+        assertValidSpans(slang)
+    }
+
+    @Test
     fun `paragraph wrapped in quotes is split into sentences`() {
         val input = "\"Junior Brothers and Sisters, you must cross the Daluo Immortal Bridge every morning to attend the lectures given by the Elders, and you must remember this rule well and never forget it. Otherwise, unless there is a truly valid reason, missing the morning class will result in a serious punishment for the whole group of newly inducted disciples.\""
         assertEquals(2, segments(input).size)

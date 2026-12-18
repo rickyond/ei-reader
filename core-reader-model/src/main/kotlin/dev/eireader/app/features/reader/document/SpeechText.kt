@@ -62,9 +62,27 @@ object SpeechText {
             start = end + 1
         }
         for (index in chars.indices) {
-            if (isWhitespaceControl(chars[index])) chars[index] = ' '
+            when {
+                isWhitespaceControl(chars[index]) -> chars[index] = ' '
+                // Formatting ticks/emphasis are never spoken; an apostrophe
+                // inside a word stays so contractions keep their shape.
+                chars[index] in SPEECH_NOISE_SYMBOLS -> chars[index] = ' '
+                isQuoteMark(chars[index]) && !insideWord(chars, index) -> chars[index] = ' '
+            }
         }
         return String(chars)
+    }
+
+    private fun insideWord(chars: CharArray, index: Int): Boolean {
+        val prev = chars.getOrNull(index - 1) ?: return false
+        val next = chars.getOrNull(index + 1) ?: return false
+        return prev.isLetterOrDigit() && next.isLetterOrDigit()
+    }
+
+    private fun isQuoteMark(ch: Char): Boolean = when (ch) {
+        '\'', '"', '\u2018', '\u2019', '\u201C', '\u201D', '\u201E',
+        '\u00AB', '\u00BB', '\u2039', '\u203A', '\u300C', '\u300D', '\u300E', '\u300F' -> true
+        else -> false
     }
 
     private fun stripEdges(line: String): String {
@@ -100,6 +118,8 @@ object SpeechText {
         if (length >= 3) return true
         return length == 1 && TextStructure.isFrameCodePoint(chars[from].code)
     }
+
+    private val SPEECH_NOISE_SYMBOLS = setOf('*', '_', '`', '~')
 
     private fun isWhitespaceControl(ch: Char): Boolean = when (ch) {
         '\r', '\n', '\t', '\u00A0', '\u200B', '\u200C', '\u200D', '\uFEFF' -> true

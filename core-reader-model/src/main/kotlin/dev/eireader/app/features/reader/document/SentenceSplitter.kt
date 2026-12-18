@@ -304,6 +304,14 @@ object SentenceSplitter {
         while (i < text.length) {
             val ch = text[i]
             when {
+                ch == '\'' -> {
+                    if (quotes.isNotEmpty() && quotes.last() == ch && isStraightQuoteClosing(text, i)) {
+                        quotes.removeLast()
+                        addClosingQuoteBoundary(text, i, quotes, brackets, boundaries)
+                    } else if (isStraightQuoteOpening(text, i)) {
+                        quotes.addLast(ch)
+                    }
+                }
                 CLOSING_TO_OPENING_QUOTES.containsKey(ch) -> {
                     val opener = CLOSING_TO_OPENING_QUOTES.getValue(ch)
                     if (quotes.isNotEmpty() && quotes.last() == opener) {
@@ -311,15 +319,7 @@ object SentenceSplitter {
                         // A terminator directly before a closing quote-pair is
                         // attached to it: the boundary is placed right after the
                         // closing quote ("大丈夫だ。」 そして去った。" → 2 segments).
-                        val prev = text.getOrNull(i - 1)
-                        if (quotes.isEmpty() && brackets.isEmpty() && prev != null &&
-                            prev in ALL_TERMINATORS &&
-                            i + 1 < text.length &&
-                            text[i + 1] !in ALL_TERMINATORS &&
-                            isBoundaryValid(text, prev, i - 1, i + 1)
-                        ) {
-                            boundaries.add(i)
-                        }
+                        addClosingQuoteBoundary(text, i, quotes, brackets, boundaries)
                     } else if (ch in OPENING_QUOTES) {
                         quotes.addLast(ch)
                     }
@@ -338,10 +338,10 @@ object SentenceSplitter {
                     if (rightAfter == null || rightAfter !in ALL_TERMINATORS) {
                         // The closing quote owns a terminator right before it; adding
                         // a boundary here as well would produce a "»"-only span.
-                        val nextSig = nextSignificantChar(text, i + 1)
-                        val closingQuoteNext = nextSig != null &&
+                        val nextSigIndex = nextSignificantIndex(text, i + 1)
+                        val closingQuoteNext = nextSigIndex >= 0 &&
                             quotes.isNotEmpty() &&
-                            CLOSING_TO_OPENING_QUOTES[nextSig]?.let { it == quotes.last() } == true
+                            closesQuote(text, nextSigIndex, quotes.last())
                         val insideSplittableQuote = quotes.isEmpty() || quoteWrappedParagraph
                         if (!closingQuoteNext && brackets.isEmpty() &&
                             insideSplittableQuote &&
@@ -357,24 +357,84 @@ object SentenceSplitter {
         return boundaries
     }
 
+    /** Keeps a terminator and its closing quote together in one sentence. */
+    private fun addClosingQuoteBoundary(
+        text: String,
+        index: Int,
+        quotes: ArrayDeque<Char>,
+        brackets: ArrayDeque<Char>,
+        boundaries: MutableList<Int>,
+    ) {
+        val prev = text.getOrNull(index - 1)
+        if (quotes.isEmpty() && brackets.isEmpty() && prev != null &&
+            prev in ALL_TERMINATORS &&
+            index + 1 < text.length &&
+            text[index + 1] !in ALL_TERMINATORS &&
+            isBoundaryValid(text, prev, index - 1, index + 1)
+        ) {
+            boundaries.add(index)
+        }
+    }
+
+    private fun closesQuote(text: String, index: Int, opener: Char): Boolean {
+        val ch = text.getOrNull(index) ?: return false
+        if (ch == '\'') return opener == '\'' && isStraightQuoteClosing(text, index)
+        return CLOSING_TO_OPENING_QUOTES[ch] == opener
+    }
+
+    private fun isQuoteOpening(text: String, index: Int): Boolean {
+        val ch = text.getOrNull(index) ?: return false
+        if (ch == '\'') return isStraightQuoteOpening(text, index)
+        return ch in OPENING_QUOTES
+    }
+
+    // ASCII ' is both an apostrophe (don't, dogs') and a quotation mark
+    // ('Stop.'). Treat it as a quote only at a word edge, and only when a
+    // closing mark exists, so contractions never open a quote stack.
+
+    private fun isStraightQuoteOpening(text: String, index: Int): Boolean {
+        if (text.getOrNull(index) != '\'') return false
+        val prev = text.getOrNull(index - 1)
+        if (prev != null && prev.isLetterOrDigit()) return false
+        val next = text.getOrNull(index + 1) ?: return false
+        if (next.isWhitespace()) return false
+        return hasStraightQuoteClosing(text, index + 1)
+    }
+
+    private fun isStraightQuoteClosing(text: String, index: Int): Boolean {
+        if (text.getOrNull(index) != '\'') return false
+        val prev = text.getOrNull(index - 1) ?: return false
+        if (prev.isWhitespace()) return false
+        val next = text.getOrNull(index + 1)
+        // don't / l'homme: an apostrophe inside a word belongs to the word.
+        return !(prev.isLetterOrDigit() && next != null && next.isLetterOrDigit())
+    }
+
+    private fun hasStraightQuoteClosing(text: String, from: Int): Boolean {
+        var i = from
+        while (i < text.length) {
+            if (text[i] == '\'' && isStraightQuoteClosing(text, i)) return true
+            i++
+        }
+        return false
+    }
+
     /**
      * Index of the closing quote that ends the quote block opened at [start],
      * or null if that quote never closes. Used to detect a paragraph that is
      * exactly one quoted block (it may then be split into sentences).
      */
     private fun quotedBlockEnd(text: String, start: Int): Int? {
-        val opener = text.getOrNull(start) ?: return null
-        if (opener !in OPENING_QUOTES) return null
+        if (!isQuoteOpening(text, start)) return null
         val stack = ArrayDeque<Char>()
-        stack.addLast(opener)
+        stack.addLast(text[start])
         var i = start + 1
         while (i < text.length) {
             val ch = text[i]
-            val openerForClose = CLOSING_TO_OPENING_QUOTES[ch]
-            if (openerForClose != null && stack.isNotEmpty() && stack.last() == openerForClose) {
+            if (closesQuote(text, i, stack.last())) {
                 stack.removeLast()
                 if (stack.isEmpty()) return i
-            } else if (ch in OPENING_QUOTES) {
+            } else if (isQuoteOpening(text, i)) {
                 stack.addLast(ch)
             }
             i++
@@ -430,10 +490,15 @@ object SentenceSplitter {
         return true
     }
 
-    private fun nextSignificantChar(text: String, from: Int): Char? {
+    private fun nextSignificantIndex(text: String, from: Int): Int {
         var i = from
         while (i < text.length && text[i].isWhitespace()) i++
-        return if (i < text.length) text[i] else null
+        return if (i < text.length) i else -1
+    }
+
+    private fun nextSignificantChar(text: String, from: Int): Char? {
+        val index = nextSignificantIndex(text, from)
+        return if (index >= 0) text[index] else null
     }
 
     /** The last contiguous run of Latin/Cyrillic letters ending right before the terminator. */

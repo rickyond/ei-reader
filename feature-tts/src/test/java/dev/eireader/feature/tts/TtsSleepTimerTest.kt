@@ -54,8 +54,8 @@ class TtsSleepTimerTest {
     }
 
     @Test
-    fun `chapter presets are the four short stops`() {
-        assertEquals(listOf(2, 5, 8, 12, 15), TtsSleepTimerPresetChapters)
+    fun `chapter presets include one-tap end of current chapter`() {
+        assertEquals(listOf(1, 2, 5, 8, 12, 15), TtsSleepTimerPresetChapters)
     }
 
     @Test

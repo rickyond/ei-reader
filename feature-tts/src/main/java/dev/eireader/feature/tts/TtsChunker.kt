@@ -57,6 +57,9 @@ object TtsChunker {
                 val first = firstNonSpace(spoken, start, end)
                 if (first < 0) return@forEachIndexed
                 val last = lastNonSpace(spoken, start, end)
+                // A stray quote/dash span has nothing to say; speaking it makes
+                // some engines utter the symbol itself.
+                if (!hasSpokenText(spoken, first, last + 1)) return@forEachIndexed
                 while (paragraph < paragraphs.lastIndex && first >= paragraphs[paragraph].end) paragraph++
                 splitLong(block.id, index, paragraph, spoken, first, last + 1, translated != null)
                     .forEach { out += it }
@@ -103,6 +106,13 @@ object TtsChunker {
             cursor = actualEnd
         }
         return result
+    }
+
+    private fun hasSpokenText(text: String, from: Int, to: Int): Boolean {
+        for (index in from until to) {
+            if (text[index].isLetterOrDigit()) return true
+        }
+        return false
     }
 
     private fun firstNonSpace(text: String, from: Int, to: Int): Int {

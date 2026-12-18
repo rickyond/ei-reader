@@ -108,4 +108,23 @@ class SpeechTextTest {
         assertEquals("Hello world.", SpeechText.mask("Hello world."))
         assertEquals("— Не шути.", SpeechText.mask("— Не шути."))
     }
+
+    @Test
+    fun `mask blanks quote marks outside words but keeps contractions`() {
+        assertEquals(" Hello. ", SpeechText.mask("'Hello.'"))
+        assertEquals("Don't stop.", SpeechText.mask("Don't stop."))
+        assertEquals(" It's fine. ", SpeechText.mask("\"It's fine.\""))
+    }
+
+    @Test
+    fun `mask blanks markdown emphasis symbols but keeps length`() {
+        val text = "*Hello* `world` ~again~"
+        val masked = SpeechText.mask(text)
+        assertEquals(text.length, masked.length)
+        assertFalse(masked.contains('*'))
+        assertFalse(masked.contains('`'))
+        assertFalse(masked.contains('~'))
+        assertTrue(masked.contains("Hello"))
+        assertTrue(masked.contains("world"))
+    }
 }

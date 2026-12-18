@@ -118,6 +118,20 @@ class TtsChunkerTest {
     }
 
     @Test
+    fun `single quoted speech keeps quotes out of chunks and skips punctuation spans`() {
+        val doc = document(
+            paragraph(0, "'Don't go.' She left."),
+            paragraph(1, "Signal.\u2014", listOf(SentenceSpan(0, 7), SentenceSpan(7, 8))),
+        )
+
+        val chunks = TtsChunker.chunks(doc)
+
+        assertEquals(listOf("Don't go.", "She left.", "Signal."), chunks.map { it.text })
+        assertEquals("Don't go.", chunks.first().text)
+        assertEquals(1, chunks.first().startOffset)
+    }
+
+    @Test
     fun `blank-line paragraphs index their chunks`() {
         val doc = document(paragraph(0, "One. Two.\n\nThree. Four."))
 

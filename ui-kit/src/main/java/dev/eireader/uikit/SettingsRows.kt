@@ -63,7 +63,7 @@ fun SettingsPage(
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
             modifier = Modifier.widthIn(max = EiSize.ContentMaxWidth).fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(EiSize.Gap),
+            verticalArrangement = Arrangement.spacedBy(EiSize.SectionGap),
             contentPadding = PaddingValues(
                 start = EiSize.ScreenPad,
                 end = EiSize.ScreenPad,
@@ -108,7 +108,7 @@ fun SettingsSwitchRow(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     enabled: Boolean = true,
-    horizontalPadding: Dp = EiPad.CardH,
+    horizontalPadding: Dp = EiSpace.L,
 ) {
     val extra = LocalEiExtraColors.current
     Row(
@@ -187,12 +187,14 @@ fun SettingsValueRow(
             horizontalArrangement = Arrangement.spacedBy(EiSpace.M),
         ) {
             RowTexts(title, subtitle, Modifier.weight(1f), enabled)
-            Text(
-                text = value,
-                style = MaterialTheme.typography.bodyMedium,
-                color = valueColor ?: if (enabled) extra.accent else extra.muted,
-                modifier = Modifier.widthIn(max = maxValueWidth).padding(start = EiSpace.S),
-            )
+            if (value.isNotBlank()) {
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = valueColor ?: if (enabled) extra.accent else extra.muted,
+                    modifier = Modifier.widthIn(max = maxValueWidth).padding(start = EiSpace.S),
+                )
+            }
             if (trailing != null) {
                 trailing()
             } else {

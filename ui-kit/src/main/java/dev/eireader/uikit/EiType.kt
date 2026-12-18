@@ -66,6 +66,12 @@ private fun displayStyle(
     tracking: Double = 0.0,
 ) = style(weight, size, line, tracking, family = Alegreya)
 
+// Section card headings: the display serif one step below the screen title,
+// so a settings page reads as a stack of folios instead of a flat list.
+object EiSectionType {
+    val Title = displayStyle(FontWeight.Bold, 18, 24, tracking = -0.05)
+}
+
 // Scale (sp / line height). Nothing readable is below 12; 11 is for caps
 // micro-labels only. The card meta/num is a deliberate 10 sp exception.
 // Every screen takes its text from here — no per-screen fontSize overrides.

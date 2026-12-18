@@ -11,9 +11,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +38,7 @@ import dev.eireader.uikit.LocalEiExtraColors
 import dev.eireader.uikit.EiActionRow
 import dev.eireader.uikit.EiRowDivider
 import dev.eireader.uikit.EiSectionCard
+import dev.eireader.uikit.EiSize
 import dev.eireader.uikit.SettingsPage
 import dev.eireader.app.features.updates.data.AppRelease
 import dev.eireader.app.features.settings.data.AppSettings
@@ -137,6 +140,16 @@ fun AboutSettingsScreen(contentPadding: PaddingValues) {
                     icon = Icons.Filled.Info,
                     title = stringResource(R.string.st_about_version),
                     subtitle = version,
+                    // A copy still shows the navigation arrow by default, which
+                    // promises a drill-in; the copy glyph names the real action.
+                    trailing = {
+                        Icon(
+                            imageVector = Icons.Filled.ContentCopy,
+                            contentDescription = null,
+                            tint = LocalEiExtraColors.current.muted,
+                            modifier = Modifier.size(EiSize.Indicator),
+                        )
+                    },
                     onClick = {
                         clipboard.setText(AnnotatedString(version))
                         Toast.makeText(

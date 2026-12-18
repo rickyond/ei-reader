@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -33,6 +32,8 @@ import dev.eireader.uikit.LocalEiExtraColors
 import dev.eireader.uikit.AppBottomSheet
 import dev.eireader.uikit.ChoiceOption
 import dev.eireader.uikit.ChoiceSheet
+import dev.eireader.uikit.EiButton
+import dev.eireader.uikit.EiButtonStyle
 import dev.eireader.uikit.EiRowDivider
 import dev.eireader.uikit.EiSectionCard
 import dev.eireader.uikit.SettingsHint
@@ -308,12 +309,16 @@ fun UpdatesSettingsScreen(contentPadding: PaddingValues) {
                     )
                 }
                 when (val current = result) {
-                    is AppUpdateResult.Available -> TextButton(
+                    is AppUpdateResult.Available -> EiButton(
                         onClick = { uriHandler.openUri(current.url) },
+                        style = EiButtonStyle.Text,
                     ) {
                         Text(stringResource(R.string.st_updates_open_release))
                     }
-                    is AppUpdateResult.Error -> TextButton(onClick = { attempt++ }) {
+                    is AppUpdateResult.Error -> EiButton(
+                        onClick = { attempt++ },
+                        style = EiButtonStyle.Text,
+                    ) {
                         Text(stringResource(R.string.st_updates_retry))
                     }
                     else -> Unit

@@ -142,10 +142,16 @@ fun EiSectionCard(
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = EiSize.RowCompact)
                     .padding(
-                        start = EiPad.HeaderH,
-                        end = if (actionLabel != null || trailing != null) EiSpace.Xs else EiPad.HeaderH,
-                        top = EiPad.HeaderV,
-                        bottom = EiPad.HeaderV,
+                        start = if (compact) EiPad.HeaderH else EiSpace.L,
+                        end = if (actionLabel != null || trailing != null) {
+                            EiSpace.Xs
+                        } else if (compact) {
+                            EiPad.HeaderH
+                        } else {
+                            EiSpace.L
+                        },
+                        top = if (compact) EiPad.HeaderV else EiSpace.S,
+                        bottom = if (compact) EiPad.HeaderV else EiSpace.S,
                     ),
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
@@ -173,10 +179,10 @@ private fun HeaderRow(
                     style = if (compact) {
                         MaterialTheme.typography.labelSmall
                     } else {
-                        MaterialTheme.typography.titleMedium
+                        EiSectionType.Title
                     },
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
+                    maxLines = if (compact) 1 else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (description != null) {

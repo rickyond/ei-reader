@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,6 +48,7 @@ fun SettingsScreen(
 ) {
     val settings = AppSettings
     val perNovel = !settings.translationGlobalMode
+    val readingTone = MaterialTheme.colorScheme.secondary
     val locale = LocalEiLocale.current
     val context = LocalContext.current
     val storage = remember(context) {
@@ -124,6 +126,7 @@ fun SettingsScreen(
             ) {
                 EiActionRow(
                     icon = Icons.Filled.MenuBook,
+                    tone = readingTone,
                     title = stringResource(R.string.st_reader),
                     subtitle = stringResource(
                         R.string.st_reader_summary_fmt,
@@ -135,6 +138,7 @@ fun SettingsScreen(
                 EiRowDivider()
                 EiActionRow(
                     icon = Icons.Filled.Translate,
+                    tone = readingTone,
                     title = stringResource(R.string.st_translation),
                     subtitle = providerLabel(settings.provider) + " · " + stringResource(
                         if (perNovel) R.string.st_mode_per_novel else R.string.st_mode_global,
@@ -144,6 +148,7 @@ fun SettingsScreen(
                 EiRowDivider()
                 EiActionRow(
                     icon = Icons.Filled.FindReplace,
+                    tone = readingTone,
                     title = stringResource(R.string.st_regex),
                     subtitle = stringResource(
                         R.string.st_regex_summary_fmt,

@@ -2,7 +2,6 @@ package dev.eireader.app.features.settings.ui
 
 import android.app.Activity
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -70,7 +69,7 @@ fun AppearanceSettingsScreen(
             EiSectionCard(
                 title = stringResource(R.string.st_scale),
                 description = stringResource(R.string.st_scale_desc),
-                contentPadding = PaddingValues(EiSpace.L),
+                contentPadding = PaddingValues(horizontal = EiSpace.L, vertical = EiSpace.S),
             ) {
                 ScaleSlider(
                     label = stringResource(R.string.st_text_scale),
@@ -78,7 +77,7 @@ fun AppearanceSettingsScreen(
                     contentDescriptionRes = R.string.st_scale_a11y_fmt,
                     onChange = { AppSettings.textScale = it },
                 )
-                Spacer(modifier = Modifier.height(EiSpace.L))
+                Spacer(modifier = Modifier.height(EiSpace.S))
                 ScaleSlider(
                     label = stringResource(R.string.st_ui_scale),
                     value = AppSettings.uiScale,
@@ -141,18 +140,18 @@ private fun ScaleSlider(
     Column {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
             )
             Text(
                 text = stringResource(R.string.st_scale_value_fmt, shown),
-                style = MaterialTheme.typography.bodyMedium,
-                color = extra.muted,
+                style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                color = extra.accent,
             )
         }
         EiSlider(

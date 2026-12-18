@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -41,10 +42,17 @@ fun EiActionRow(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     destructive: Boolean = false,
+    // Defaults to the gold accent; a section can pass the plum secondary so
+    // the reader group reads as its own voice next to App and System.
+    tone: Color? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val extra = LocalEiExtraColors.current
-    val mainTone = if (destructive) MaterialTheme.colorScheme.error else extra.accent
+    val mainTone = when {
+        destructive -> MaterialTheme.colorScheme.error
+        tone != null -> tone
+        else -> extra.accent
+    }
     val badgeBg = if (enabled) mainTone.copy(alpha = 0.14f) else extra.muted.copy(alpha = 0.10f)
     val badgeShape = RoundedCornerShape(EiRadius.Control)
     Row(
@@ -110,7 +118,7 @@ fun EiRowDivider() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = EiPad.CardH)
+            .padding(horizontal = EiSpace.L)
             .height(EiSize.Stroke)
             .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
     )

@@ -2,7 +2,7 @@
 <resources>
     <!-- Theme names, hints and the background picker -->
     <string name="theme_title">Тема</string>
-    <string name="theme_desc">Бумага, ночь, сепия и другие — или следуйте за системой с динамическим цветом.</string>
+    <string name="theme_desc">Ателье, ночь, сепия и другие — или следуйте за системой с динамическим цветом.</string>
     <string name="theme_section_scheme">Цветовая схема</string>
     <string name="theme_atelier">Ателье</string>
     <string name="theme_atelier_hint">Слоновая бумага, чернила и античное золото — облик читальни</string>
@@ -74,7 +74,7 @@
     <string name="theme_custom_err_size">Картинка больше 25 МБ.</string>
     <string name="theme_custom_err_image">По ссылке не картинка.</string>
     <string name="theme_bg_delete_title">Удалить фон?</string>
-    <string name="theme_bg_delete_desc">Сохранённая картинка будет удалена из приложения. Если она сейчас активна, тема вернётся на «Бумагу».</string>
+    <string name="theme_bg_delete_desc">Сохранённая картинка будет удалена из приложения. Если она сейчас активна, тема вернётся в «Ателье».</string>
     <string name="theme_bg_delete">Удалить</string>
     <string name="theme_custom_ok">ОК</string>
     <!-- Shared components -->

@@ -706,6 +706,7 @@ private fun RemoveAssetButton(
 
 @Composable
 private fun fontLabel(key: String): String = when (ReaderFontCatalog.canonicalKey(key)) {
+    "alegreya" -> stringResource(R.string.rd_font_alegreya)
     "serif" -> stringResource(R.string.rd_font_serif)
     "sans-serif" -> stringResource(R.string.rd_font_sans)
     "monospace" -> stringResource(R.string.rd_font_mono)

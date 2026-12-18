@@ -78,6 +78,7 @@
     <string name="rd_font_mono">Monoespaciada</string>
     <string name="rd_font_sans">Sans</string>
     <string name="rd_font_serif">Serif</string>
+    <string name="rd_font_alegreya">Alegreya</string>
     <string name="rd_font_size">Tamaño de fuente</string>
     <string name="rd_font_search">Buscar fuentes</string>
     <string name="rd_font_search_empty">No se encontraron fuentes</string>

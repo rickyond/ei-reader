@@ -78,6 +78,7 @@
     <string name="rd_font_mono">Моноширинный</string>
     <string name="rd_font_sans">Без засечек</string>
     <string name="rd_font_serif">С засечками</string>
+    <string name="rd_font_alegreya">Alegreya</string>
     <string name="rd_font_size">Размер шрифта</string>
     <string name="rd_font_search">Поиск шрифтов</string>
     <string name="rd_font_search_empty">Шрифты не найдены</string>

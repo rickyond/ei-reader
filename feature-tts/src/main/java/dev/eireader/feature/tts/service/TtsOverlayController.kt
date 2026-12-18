@@ -8,7 +8,6 @@ import android.view.Gravity
 import android.view.WindowManager
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -190,7 +189,7 @@ class TtsOverlayController(
                 val settings by controller.settings.collectAsState()
                 val playerText by controller.playerText.collectAsState()
                 val info by chapter.collectAsState()
-                EiTheme(if (isSystemInDarkTheme()) ThemeMode.Night else ThemeMode.Paper) {
+                EiTheme(ThemeMode.Atelier) {
                     OverlayContent(
                         state = state,
                         settings = settings,

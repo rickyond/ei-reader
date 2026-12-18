@@ -282,7 +282,7 @@ class MainActivity : ComponentActivity() {
                                 customBg = null
                                 // Only the active Custom theme loses its picture;
                                 // any other theme the user is on stays.
-                                if (themeMode == ThemeMode.Custom) themeMode = ThemeMode.Paper
+                                if (themeMode == ThemeMode.Custom) themeMode = ThemeMode.Atelier
                                 persist()
                             }
                         },
@@ -294,7 +294,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun DatabaseLoadingScreen() {
-    EiTheme(mode = ThemeMode.Paper) {
+    EiTheme(mode = ThemeMode.Atelier) {
         Box(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center,
@@ -314,7 +314,7 @@ private fun DatabaseUnavailableScreen(
         EiFileLogger.logFile()?.absolutePath
             ?: EiFileLogger.currentDirectory()?.absolutePath
     }
-    EiTheme(mode = ThemeMode.Paper) {
+    EiTheme(mode = ThemeMode.Atelier) {
         Column(
             modifier = Modifier
                 .fillMaxSize()

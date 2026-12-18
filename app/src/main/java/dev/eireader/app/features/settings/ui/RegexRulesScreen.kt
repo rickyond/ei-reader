@@ -66,8 +66,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import dev.eireader.app.R
@@ -89,6 +87,7 @@ import dev.eireader.uikit.EiCard
 import dev.eireader.uikit.EiCompactButton
 import dev.eireader.uikit.EiFilterChip
 import dev.eireader.uikit.EiInlineField
+import dev.eireader.uikit.EiMonoType
 import dev.eireader.uikit.EiRadius
 import dev.eireader.uikit.EiSearchBar
 import dev.eireader.uikit.EiSize
@@ -633,7 +632,7 @@ fun RegexRulesScreen(
         ) {
             Text(
                 text = rule.pattern.ifBlank { "—" },
-                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                style = EiMonoType.Code,
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }
@@ -884,10 +883,7 @@ private fun WholeWordsBadge(
         ) {
             Text(
                 text = "W",
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.SemiBold,
-                ),
+                style = EiMonoType.Label,
                 color = if (active) extra.accent else extra.muted,
             )
         }
@@ -923,10 +919,7 @@ private fun WholeWordsMaster(active: Boolean, onClick: () -> Unit) {
             ) {
                 Text(
                     text = "W",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.SemiBold,
-                    ),
+                    style = EiMonoType.Label,
                     color = if (active) extra.onAccent else extra.muted,
                     modifier = Modifier
                         .clip(RoundedCornerShape(EiRadius.Badge))

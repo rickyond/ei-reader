@@ -70,9 +70,10 @@ class ReaderFontCatalogTest {
             listOf("Roboto", "sans", "sans-serif", "Roboto", "roboto"),
         )
 
-        assertEquals("serif", merged.first())
-        assertEquals("sans-serif", merged[1])
-        assertEquals("monospace", merged[2])
+        assertEquals("alegreya", merged.first())
+        assertEquals("serif", merged[1])
+        assertEquals("sans-serif", merged[2])
+        assertEquals("monospace", merged[3])
         assertEquals(1, merged.count { it == "Roboto" })
         assertEquals(1, merged.count { it == "sans-serif" })
     }
@@ -91,5 +92,13 @@ class ReaderFontCatalogTest {
     fun createsHumanReadableNames() {
         assertEquals("Sans Serif Condensed Light", ReaderFontCatalog.displayName("sans-serif-condensed-light"))
         assertEquals("Noto Sans CJK SC", ReaderFontCatalog.displayName("Noto Sans CJK SC"))
+    }
+
+    @Test
+    fun `alegreya is a first-class reading choice`() {
+        assertTrue(ReaderFontCatalog.legacyOptions().contains("alegreya"))
+        assertTrue(ReaderFontCatalog.mergeNames(emptyList()).contains("alegreya"))
+        assertEquals("Alegreya", ReaderFontCatalog.displayName("alegreya"))
+        assertEquals("alegreya", ReaderFontCatalog.canonicalKey("alegreya"))
     }
 }

@@ -22,10 +22,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import dev.eireader.app.R
 import dev.eireader.uikit.LocalEiExtraColors
+import dev.eireader.uikit.EiMonoType
 import dev.eireader.uikit.EiSpace
 import dev.eireader.uikit.AppBottomSheet
 import dev.eireader.app.features.finder.data.FinderDataProvider
@@ -89,10 +89,7 @@ fun PluginSourceSheet(
                 else -> SelectionContainer {
                     Text(
                         text = source.orEmpty(),
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = FontFamily.Monospace,
-                            lineHeight = MaterialTheme.typography.bodySmall.lineHeight,
-                        ),
+                        style = EiMonoType.Code,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                 }

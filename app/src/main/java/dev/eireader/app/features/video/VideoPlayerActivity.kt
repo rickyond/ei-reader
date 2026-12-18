@@ -98,7 +98,7 @@ class VideoPlayerActivity : ComponentActivity() {
         )
         val theme = loadThemePrefs(applicationContext).first
             ?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
-            ?: ThemeMode.Night
+            ?: ThemeMode.Atelier
 
         setContent {
             EiTheme(mode = theme, locale = uiLocale()) {

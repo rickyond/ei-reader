@@ -2,7 +2,7 @@
 <resources>
     <!-- Theme names, hints and the background picker -->
     <string name="theme_title">Tema</string>
-    <string name="theme_desc">Papel, noite, sépia e mais — ou siga o sistema com cor dinâmica.</string>
+    <string name="theme_desc">Atelier, noite, sépia e mais — ou siga o sistema com cor dinâmica.</string>
     <string name="theme_section_scheme">Esquema de cores</string>
     <string name="theme_atelier">Atelier</string>
     <string name="theme_atelier_hint">Papel marfim, tinta e ouro antigo — o ar de uma casa de leitura</string>
@@ -74,7 +74,7 @@
     <string name="theme_custom_err_size">A imagem tem mais de 25 MB.</string>
     <string name="theme_custom_err_image">O link não aponta para uma imagem.</string>
     <string name="theme_bg_delete_title">Excluir fundo?</string>
-    <string name="theme_bg_delete_desc">A imagem salva será removida do app. Se ela estiver ativa agora, o tema volta para Papel.</string>
+    <string name="theme_bg_delete_desc">A imagem salva será removida do app. Se ela estiver ativa agora, o tema volta para Atelier.</string>
     <string name="theme_bg_delete">Excluir</string>
     <string name="theme_custom_ok">OK</string>
     <!-- Shared components -->

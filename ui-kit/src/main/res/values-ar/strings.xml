@@ -2,7 +2,7 @@
 <resources>
     <!-- أسماء السمات والتلميحات ومنتقي الخلفية -->
     <string name="theme_title">السمة</string>
-    <string name="theme_desc">ورق، ليل، سيبيا وغيرها — أو اتبع النظام بالألوان الديناميكية.</string>
+    <string name="theme_desc">الأتيليه، ليل، سيبيا وغيرها — أو اتبع النظام بالألوان الديناميكية.</string>
     <string name="theme_section_scheme">نظام الألوان</string>
     <string name="theme_atelier">الأتيليه</string>
     <string name="theme_atelier_hint">ورق عاجي وحبر وذهب عتيق — مظهر دار القراءة</string>
@@ -74,7 +74,7 @@
     <string name="theme_custom_err_size">حجم الصورة أكبر من 25 ميغابايت.</string>
     <string name="theme_custom_err_image">هذا الرابط ليس صورة.</string>
     <string name="theme_bg_delete_title">حذف الخلفية؟</string>
-    <string name="theme_bg_delete_desc">ستُزال الصورة المحفوظة من التطبيق. وإذا كانت مفعّلة الآن فستعود السمة إلى ورق.</string>
+    <string name="theme_bg_delete_desc">ستُزال الصورة المحفوظة من التطبيق. وإذا كانت مفعّلة الآن فستعود السمة إلى الأتيليه.</string>
     <string name="theme_bg_delete">حذف</string>
     <string name="theme_custom_ok">حسنًا</string>
     <!-- مكوّنات مشتركة -->

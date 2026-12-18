@@ -4,7 +4,7 @@ import androidx.compose.runtime.Immutable
 
 @Immutable
 data class ReaderStyle(
-    val fontFamily: String = "serif",   // serif | sans-serif | monospace | sys:<family>
+    val fontFamily: String = "alegreya",   // alegreya | serif | sans-serif | monospace | sys:<family>
     val customFontPath: String? = null,
     val customFontName: String? = null,
     val fontSizeSp: Int = 14,
@@ -35,8 +35,8 @@ data class ReaderStyle(
     val autoScrollSpeed: Int = 40,
     val manualHighlight: Boolean = false,
     val ttsHighlight: Boolean = false,
-    val highlightColor: Long = 0xFFFF6D00,
-    val paragraphHighlightColor: Long = 0xFFFF6D00,
+    val highlightColor: Long = 0xFFD9B36A,
+    val paragraphHighlightColor: Long = 0xFFC9A6CC,
 ) {
     fun sanitized(): ReaderStyle = copy(
         customFontPath = customFontPath?.takeIf { it.isNotBlank() },
@@ -78,32 +78,37 @@ data class ReaderBackground(
     val textArgb: Long,
 )
 
+// Backgrounds keep their ids and light/dark intent, recolored to the Atelier
+// parchment/ink family so the page and the app chrome read as one house.
 object ReaderPalette {
     val backgrounds = listOf(
-        ReaderBackground("auto", 0xFFFFFFFF, 0xFF333333),
-        ReaderBackground("paper", 0xFFF7F3E8, 0xFF2B2A26),
-        ReaderBackground("cream", 0xFFFFF8E7, 0xFF3A3325),
-        ReaderBackground("sepia", 0xFFF3E5CF, 0xFF4A3B2A),
-        ReaderBackground("sand", 0xFFE8DCC8, 0xFF3B3327),
-        ReaderBackground("gray", 0xFFE6E6E6, 0xFF262626),
-        ReaderBackground("slate", 0xFF37474F, 0xFFECEFF1),
-        ReaderBackground("dark", 0xFF1E1E1E, 0xFFE8E8E8),
-        ReaderBackground("black", 0xFF000000, 0xFFDDDDDD),
-        ReaderBackground("night", 0xFF121826, 0xFFD7DEEA),
-        ReaderBackground("forest", 0xFF1B2A20, 0xFFDCE7DA),
-        ReaderBackground("ocean", 0xFF102A33, 0xFFD6E9EE),
-        ReaderBackground("rose", 0xFF2C1B1F, 0xFFF0DADD),
-        ReaderBackground("lavender", 0xFF241E33, 0xFFE5DCF5),
+        ReaderBackground("auto", 0xFFFAF6EE, 0xFF1F1B16),
+        ReaderBackground("paper", 0xFFFFFDF7, 0xFF2B2620),
+        ReaderBackground("cream", 0xFFF7F0E1, 0xFF332C22),
+        ReaderBackground("sepia", 0xFFEFE3CC, 0xFF403425),
+        ReaderBackground("sand", 0xFFE6DAC5, 0xFF342E25),
+        ReaderBackground("gray", 0xFFE8E3D9, 0xFF27231D),
+        ReaderBackground("slate", 0xFF2E2C36, 0xFFE4DED2),
+        ReaderBackground("dark", 0xFF1E1D25, 0xFFECE6DA),
+        ReaderBackground("black", 0xFF0E0D12, 0xFFE4DED2),
+        ReaderBackground("night", 0xFF15141A, 0xFFE6DFD2),
+        ReaderBackground("forest", 0xFF1B2620, 0xFFDCE7D9),
+        ReaderBackground("ocean", 0xFF122630, 0xFFD6E7EA),
+        ReaderBackground("rose", 0xFF2A1D23, 0xFFF0DDE0),
+        ReaderBackground("lavender", 0xFF221E30, 0xFFE5DDF0),
     )
 
+    // Ink and jewel tones from the Atelier palette: ink, cream, terracotta,
+    // antique gold, sage, deep teal, ink blue and plum.
     val textColors = listOf(
-        0xFF000000, 0xFF333333, 0xFF555555, 0xFFFFFFFF, 0xFFFFF5D6, 0xFFE53935,
-        0xFFFB8C00, 0xFFFFC107, 0xFF43A047, 0xFF00897B, 0xFF1E88E5, 0xFF8E24AA,
+        0xFF1F1B16, 0xFF3A332A, 0xFF5A5142, 0xFFFFFDF7, 0xFFF3E7CC, 0xFF9A4E3F,
+        0xFFB8732A, 0xFFC99A3A, 0xFF4F6B4A, 0xFF3F6B6A, 0xFF3E5C7A, 0xFF6B4A6E,
     )
 
+    // Highlight palette starts with Atelier gold and plum instead of orange.
     val highlightColors = listOf(
-        0xFFFF6D00, 0xFFFFD600, 0xFF00C853, 0xFF00B0FF, 0xFFAA00FF, 0xFFFF1744,
-        0xFFFF9100, 0xFF76FF03, 0xFF1DE9B6, 0xFF651FFF, 0xFFFF4081, 0xFF9E9E9E,
+        0xFFD9B36A, 0xFFC9A6CC, 0xFFB98BC2, 0xFF9FC3A0, 0xFF7FB5A8, 0xFF8FB1D1,
+        0xFFD98B6E, 0xFFE07A6A, 0xFFE8C36E, 0xFFB8A99A, 0xFF8A84A8, 0xFFE3C88E,
     )
 
     fun background(id: String): ReaderBackground =

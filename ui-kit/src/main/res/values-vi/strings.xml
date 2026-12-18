@@ -2,7 +2,7 @@
 <resources>
     <!-- Theme names, hints and the background picker -->
     <string name="theme_title">Chủ đề</string>
-    <string name="theme_desc">Giấy, ban đêm, nâu vàng và nhiều hơn nữa — hoặc theo hệ thống với màu động.</string>
+    <string name="theme_desc">Xưởng sách, ban đêm, nâu vàng và nhiều hơn nữa — hoặc theo hệ thống với màu động.</string>
     <string name="theme_section_scheme">Bảng màu</string>
     <string name="theme_atelier">Xưởng sách</string>
     <string name="theme_atelier_hint">Giấy ngà, mực và vàng cổ — giao diện nhà đọc sách</string>
@@ -74,7 +74,7 @@
     <string name="theme_custom_err_size">Ảnh lớn hơn 25 MB.</string>
     <string name="theme_custom_err_image">Liên kết đó không phải ảnh.</string>
     <string name="theme_bg_delete_title">Xóa nền?</string>
-    <string name="theme_bg_delete_desc">Ảnh đã lưu sẽ bị xóa khỏi ứng dụng. Nếu đang dùng, chủ đề sẽ quay về Giấy.</string>
+    <string name="theme_bg_delete_desc">Ảnh đã lưu sẽ bị xóa khỏi ứng dụng. Nếu đang dùng, chủ đề sẽ quay về Xưởng sách.</string>
     <string name="theme_bg_delete">Xóa</string>
     <string name="theme_custom_ok">OK</string>
     <!-- Shared components -->

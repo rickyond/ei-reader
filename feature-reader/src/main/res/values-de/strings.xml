@@ -78,6 +78,7 @@
     <string name="rd_font_mono">Mono</string>
     <string name="rd_font_sans">Sans</string>
     <string name="rd_font_serif">Serif</string>
+    <string name="rd_font_alegreya">Alegreya</string>
     <string name="rd_font_size">Schriftgröße</string>
     <string name="rd_font_search">Schriften suchen</string>
     <string name="rd_font_search_empty">Keine Schriften gefunden</string>

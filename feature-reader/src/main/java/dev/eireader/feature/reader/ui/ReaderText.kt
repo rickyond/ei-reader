@@ -78,6 +78,7 @@ import dev.eireader.feature.reader.ReaderStyle
 import dev.eireader.feature.reader.paged.parallelPairs
 import dev.eireader.feature.tts.api.TtsHighlight
 import dev.eireader.uikit.EiRadius
+import dev.eireader.uikit.EiSerifFamily
 import coil3.compose.AsyncImage
 import java.io.File
 import kotlin.math.min
@@ -1083,10 +1084,11 @@ private fun ReaderStyle.resolvedFontFamily(): FontFamily =
     customFontPath?.let(::loadCustomFontFamily) ?: fontFamily.toFontFamily()
 
 private fun String.toFontFamily(): FontFamily = when (this) {
+    "alegreya" -> EiSerifFamily
     "sans", "sans-serif" -> FontFamily.SansSerif
     "mono", "monospace" -> FontFamily.Monospace
     "serif" -> FontFamily.Serif
-    else -> ReaderFontCatalog.systemName(this)?.let(::systemFontFamily) ?: FontFamily.Serif
+    else -> ReaderFontCatalog.systemName(this)?.let(::systemFontFamily) ?: EiSerifFamily
 }
 
 // Typeface.create() silently returns the default face for an unknown family,

@@ -1,15 +1,32 @@
 package dev.eireader.feature.reader
 
+import androidx.compose.ui.graphics.Color
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReaderStyleTest {
+    private fun luminance(color: Color): Double {
+        fun channel(value: Float): Double {
+            val v = value.toDouble()
+            return if (v <= 0.03928) v / 12.92 else Math.pow((v + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * channel(color.red) +
+            0.7152 * channel(color.green) +
+            0.0722 * channel(color.blue)
+    }
+
+    private fun ratio(a: Color, b: Color): Double {
+        val la = luminance(a)
+        val lb = luminance(b)
+        return (maxOf(la, lb) + 0.05) / (minOf(la, lb) + 0.05)
+    }
+
     @Test
     fun `defaults match the approved reader tokens`() {
         val s = ReaderStyle.Default
-        assertEquals("serif", s.fontFamily)
+        assertEquals("alegreya", s.fontFamily)
         assertEquals(17, s.fontSizeSp)
         assertEquals(1.55f, s.lineHeight, 0.001f)
         assertEquals(16, s.paragraphSpacingDp)
@@ -67,5 +84,23 @@ class ReaderStyleTest {
     @Test
     fun `unknown background falls back to auto`() {
         assertEquals(ReaderPalette.background("auto"), ReaderPalette.background("nope"))
+    }
+
+    @Test
+    fun `default highlights use atelier gold and plum`() {
+        assertEquals(ReaderPalette.highlightColors.first(), ReaderStyle.Default.highlightColor)
+        assertEquals(0xFFD9B36A, ReaderStyle.Default.highlightColor)
+        assertEquals(0xFFC9A6CC, ReaderStyle.Default.paragraphHighlightColor)
+        assertFalse(ReaderPalette.highlightColors.contains(0xFFFF6D00))
+    }
+
+    @Test
+    fun `every reading palette keeps its ink readable at the body floor`() {
+        for (bg in ReaderPalette.backgrounds) {
+            val fill = Color(bg.backgroundArgb)
+            val ink = Color(bg.textArgb)
+            val contrast = ratio(ink, fill)
+            assertTrue("${bg.id} contrast $contrast < 4.5", contrast >= 4.5)
+        }
     }
 }

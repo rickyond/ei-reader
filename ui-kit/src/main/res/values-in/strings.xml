@@ -2,7 +2,7 @@
 <resources>
     <!-- Theme names, hints and the background picker -->
     <string name="theme_title">Tema</string>
-    <string name="theme_desc">Kertas, malam, sepia, dan lainnya — atau ikuti sistem dengan warna dinamis.</string>
+    <string name="theme_desc">Atelier, malam, sepia, dan lainnya — atau ikuti sistem dengan warna dinamis.</string>
     <string name="theme_section_scheme">Skema warna</string>
     <string name="theme_atelier">Atelier</string>
     <string name="theme_atelier_hint">Kertas gading, tinta, dan emas antik — tampilan khas rumah baca</string>
@@ -74,7 +74,7 @@
     <string name="theme_custom_err_size">Gambar lebih besar dari 25 MB.</string>
     <string name="theme_custom_err_image">Tautan itu bukan gambar.</string>
     <string name="theme_bg_delete_title">Hapus latar?</string>
-    <string name="theme_bg_delete_desc">Gambar tersimpan akan dihapus dari aplikasi. Jika sedang aktif, tema kembali ke Kertas.</string>
+    <string name="theme_bg_delete_desc">Gambar tersimpan akan dihapus dari aplikasi. Jika sedang aktif, tema kembali ke Atelier.</string>
     <string name="theme_bg_delete">Hapus</string>
     <string name="theme_custom_ok">OK</string>
     <!-- Shared components -->

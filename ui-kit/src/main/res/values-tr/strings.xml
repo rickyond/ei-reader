@@ -2,7 +2,7 @@
 <resources>
     <!-- Theme names, hints and the background picker -->
     <string name="theme_title">Tema</string>
-    <string name="theme_desc">Kağıt, gece, sepya ve daha fazlası — veya dinamik renkle sistemi izleyin.</string>
+    <string name="theme_desc">Atölye, gece, sepya ve daha fazlası — veya dinamik renkle sistemi izleyin.</string>
     <string name="theme_section_scheme">Renk şeması</string>
     <string name="theme_atelier">Atölye</string>
     <string name="theme_atelier_hint">Fildişi kâğıt, mürekkep ve antik altın — okuma evi görünümü</string>
@@ -74,7 +74,7 @@
     <string name="theme_custom_err_size">Resim 25 MB\'tan büyük.</string>
     <string name="theme_custom_err_image">Bu bağlantı bir görsel değil.</string>
     <string name="theme_bg_delete_title">Arka plan silinsin mi?</string>
-    <string name="theme_bg_delete_desc">Kayıtlı resim uygulamadan kaldırılacak. Şu anda etkinse tema Kağıt\'a geri döner.</string>
+    <string name="theme_bg_delete_desc">Kayıtlı resim uygulamadan kaldırılacak. Şu anda etkinse tema Atölye\'ye geri döner.</string>
     <string name="theme_bg_delete">Sil</string>
     <string name="theme_custom_ok">Tamam</string>
     <!-- Shared components -->

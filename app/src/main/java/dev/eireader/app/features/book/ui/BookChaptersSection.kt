@@ -57,7 +57,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -75,6 +74,7 @@ import dev.eireader.core.api.PluginError
 import dev.eireader.uikit.LocalEiExtraColors
 import dev.eireader.uikit.LocalEiLocale
 import dev.eireader.uikit.EiCardType
+import dev.eireader.uikit.EiMonoType
 import dev.eireader.uikit.EiCompactButton
 import dev.eireader.uikit.EiIconButton
 import dev.eireader.uikit.EiRadius
@@ -356,9 +356,7 @@ internal fun ChapterRow(
             }
             Text(
                 text = chapter.index.toString(),
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = FontFamily.Monospace,
-                ),
+                style = EiMonoType.Code,
                 color = extra.muted,
                 maxLines = 1,
                 textAlign = TextAlign.End,

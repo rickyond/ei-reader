@@ -22,18 +22,22 @@ import dev.eireader.uikit.R
 // Display family: Alegreya (OFL), a literary serif used only for display and
 // screen/book titles. It gives the house look its atelier/scriptorium voice
 // while controls, body copy and metadata stay on the clean Noto Sans scale.
-private val NotoSans = FontFamily(
+val EiSansFamily = FontFamily(
     Font(R.font.noto_sans_regular, FontWeight.Normal),
     Font(R.font.noto_sans_medium, FontWeight.Medium),
     Font(R.font.noto_sans_semibold, FontWeight.SemiBold),
     Font(R.font.noto_sans_bold, FontWeight.Bold),
 )
 
-private val Alegreya = FontFamily(
+val EiSerifFamily = FontFamily(
     Font(R.font.alegreya_regular, FontWeight.Normal),
     Font(R.font.alegreya_medium, FontWeight.Medium),
     Font(R.font.alegreya_bold, FontWeight.Bold),
 )
+
+// Single mono role for code, ids, patterns and regex markers. UI code must
+// reference EiMonoType rather than switching families on its own.
+val EiMonoFamily: FontFamily = FontFamily.Monospace
 
 // Noto has tall ascenders/descenders (Cyrillic and Vietnamese diacritics
 // need the room), so line height is centred inside the line box instead of
@@ -49,7 +53,7 @@ private fun style(
     size: Int,
     line: Int,
     tracking: Double = 0.0,
-    family: FontFamily = NotoSans,
+    family: FontFamily = EiSansFamily,
 ) = TextStyle(
     fontFamily = family,
     fontWeight = weight,
@@ -64,7 +68,7 @@ private fun displayStyle(
     size: Int,
     line: Int,
     tracking: Double = 0.0,
-) = style(weight, size, line, tracking, family = Alegreya)
+) = style(weight, size, line, tracking, family = EiSerifFamily)
 
 // Section card headings: the display serif one step below the screen title,
 // so a settings page reads as a stack of folios instead of a flat list.
@@ -116,4 +120,11 @@ object EiCardType {
     // Source chip on a cover: one step smaller than the list meta.
     val CoverMeta = style(FontWeight.Normal, 10, 13)
     val Num = style(FontWeight.SemiBold, 11, 14)
+}
+
+// Mono roles for code-like UI: chapter numbers, URLs, regex patterns and the
+// whole-word marker. Same scale as bodySmall/labelSmall, one family token.
+object EiMonoType {
+    val Code = style(FontWeight.Normal, 12, 17, family = EiMonoFamily)
+    val Label = style(FontWeight.SemiBold, 11, 14, tracking = 0.5, family = EiMonoFamily)
 }

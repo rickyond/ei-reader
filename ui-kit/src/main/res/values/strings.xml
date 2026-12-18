@@ -2,7 +2,7 @@
 <resources>
     <!-- Theme names, hints and the background picker -->
     <string name="theme_title">Theme</string>
-    <string name="theme_desc">Paper, night, sepia and more — or follow the system with dynamic color.</string>
+    <string name="theme_desc">Atelier, night, sepia and more — or follow the system with dynamic color.</string>
     <string name="theme_section_scheme">Color scheme</string>
     <string name="theme_atelier">Atelier</string>
     <string name="theme_atelier_hint">Parchment, ink and antique gold — the reading house look</string>
@@ -74,7 +74,7 @@
     <string name="theme_custom_err_size">The picture is larger than 25 MB.</string>
     <string name="theme_custom_err_image">That link is not an image.</string>
     <string name="theme_bg_delete_title">Delete background?</string>
-    <string name="theme_bg_delete_desc">The saved picture will be removed from the app. If it is active now, the theme switches back to Paper.</string>
+    <string name="theme_bg_delete_desc">The saved picture will be removed from the app. If it is active now, the theme switches back to Atelier.</string>
     <string name="theme_bg_delete">Delete</string>
     <string name="theme_custom_ok">OK</string>
     <!-- Shared components -->

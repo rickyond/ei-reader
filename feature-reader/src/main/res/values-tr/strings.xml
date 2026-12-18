@@ -78,6 +78,7 @@
     <string name="rd_font_mono">Mono</string>
     <string name="rd_font_sans">Sans</string>
     <string name="rd_font_serif">Serif</string>
+    <string name="rd_font_alegreya">Alegreya</string>
     <string name="rd_font_size">Yazı tipi boyutu</string>
     <string name="rd_font_search">Yazı tiplerinde ara</string>
     <string name="rd_font_search_empty">Yazı tipi bulunamadı</string>

@@ -8,7 +8,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Reader font choices: the three generic families plus every family the
+ * Reader font choices: the bundled Alegreya serif, the three generic families
+ * plus every family the
  * device declares in its fonts.xml files. Android has no public API that
  * returns system family names together with a renderable Typeface, so the
  * families are read from the same XML files the platform uses.
@@ -19,7 +20,7 @@ import kotlinx.coroutines.withContext
 object ReaderFontCatalog {
     private const val SystemPrefix = "sys:"
 
-    private val GenericKeys = listOf("serif", "sans-serif", "monospace")
+    private val GenericKeys = listOf("alegreya", "serif", "sans-serif", "monospace")
 
     // Only used when no fonts.xml could be read; these are the platform names
     // that exist on stock Android and are resolved by Typeface.create().
@@ -39,6 +40,7 @@ object ReaderFontCatalog {
     )
 
     private val KnownLabels = mapOf(
+        "alegreya" to "Alegreya",
         "serif" to "Serif",
         "sans-serif" to "Sans Serif",
         "monospace" to "Monospace",
@@ -59,7 +61,7 @@ object ReaderFontCatalog {
     @Volatile
     private var cached: List<String>? = null
 
-    /** The three built-in choices shown before the system list finishes loading. */
+    /** The built-in choices shown before the system list finishes loading. */
     fun legacyOptions(): List<String> = GenericKeys
 
     fun systemKey(name: String): String = "$SystemPrefix$name"

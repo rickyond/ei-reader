@@ -78,6 +78,7 @@
     <string name="rd_font_mono">ثابت العرض</string>
     <string name="rd_font_sans">بلا حواف</string>
     <string name="rd_font_serif">بحواف</string>
+    <string name="rd_font_alegreya">Alegreya</string>
     <string name="rd_font_size">حجم الخط</string>
     <string name="rd_font_search">بحث في الخطوط</string>
     <string name="rd_font_search_empty">لم يتم العثور على خطوط</string>

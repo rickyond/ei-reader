@@ -163,10 +163,10 @@ private suspend fun loadBgPalette(context: Context, source: String): BgPalette? 
         // Band measurement rides the same decode and ALWAYS succeeds for a
         // decodable picture: a bad swatch no longer drops the veil rule.
         // Seed: most populated vibrant swatch, else dominant/muted, else the
-        // Night accent. Ungated — final readability is enforced downstream in
+        // Atelier gold accent. Ungated - final readability is enforced downstream in
         // the theme builder (ensureContrastOn), not here.
         val swatch = pickSwatch(palette)
-        val rgb = swatch?.rgb ?: 0xFFB2BCA8.toInt()
+        val rgb = swatch?.rgb ?: 0xFFD9B36A.toInt()
         val derived = BgPalette(
             accent = Color(rgb),
             veilBands = bands.veil.toList(),

@@ -44,11 +44,10 @@ import androidx.compose.foundation.isSystemInDarkTheme
 
 // Theme modes. Atelier is the house look (Scriptorium: parchment, ink and
 // antique gold) and follows the system light/dark setting; it is the default
-// for new installs. Paper/Night/Sepia carry the prototype token values
-// verbatim; every color comes from a theme token. Nord/Catppuccin/Mocha mirror
-// NoveLA's signature dark palettes (same hex roles). System follows the OS
-// with Material dynamic color on Android 12+ and falls back to Paper/Night
-// below.
+// for new installs. Classic palettes keep their signature hue but share the
+// Atelier hierarchy, container ladder, semantic tokens and gold hairline.
+// System follows the OS with Material dynamic color on Android 12+ and falls
+// back to Atelier below.
 enum class ThemeMode(
     @StringRes val titleRes: Int,
     @StringRes val hintRes: Int,
@@ -77,7 +76,8 @@ enum class ThemeMode(
     Matrix(R.string.theme_matrix, R.string.theme_matrix_hint),
     Sapphire(R.string.theme_sapphire, R.string.theme_sapphire_hint),
     // Custom carries a user background image (file or link, persisted as a
-    // URI string) on top of the Night palette; without one it is plain Night.
+    // URI string) over the Atelier dark chrome; without one it is plain
+    // Atelier dark.
     Custom(R.string.theme_custom_bg, R.string.theme_custom_hint),
     System(R.string.theme_system, R.string.theme_system_hint),
 }
@@ -89,9 +89,9 @@ fun ThemeMode.title(): String = stringResource(titleRes)
 fun ThemeMode.hint(): String = stringResource(hintRes)
 
 // Extra tokens that have no Material3 slot (muted text, warm rating accent,
-// card accent family). No Color() literals live outside this file: cards and
-// dashboard read everything through LocalEiExtraColors. accent/onAccent
-// follow each theme's secondary roles, warm follows primary.
+// card accent family, Atelier semantic status colors and media overlays). No
+// Color() literals live outside this file: cards and dashboard read
+// everything through LocalEiExtraColors.
 @Immutable
 data class EiExtraColors(
     val muted: Color,
@@ -99,13 +99,28 @@ data class EiExtraColors(
     // Card accents: per-theme secondary roles, readable on surfaces.
     val accent: Color,
     val onAccent: Color,
+    // Atelier semantic tokens shared by every palette: plum secondary voice,
+    // gold hairline, status colors (danger mirrors the error role) and the
+    // photo/media overlay inks.
+    val plum: Color = AtelierPlumLight,
+    val hairline: Color = AtelierHairlineLight,
+    val success: Color = AtelierSuccessLight,
+    val onSuccess: Color = AtelierOnSuccessLight,
+    val warning: Color = AtelierWarningLight,
+    val onWarning: Color = AtelierOnWarningLight,
+    val danger: Color = AtelierErrorLight,
+    val onDanger: Color = AtelierOnErrorLight,
+    val veil: Color = AtelierVeil,
+    val mediaOverlay: Color = AtelierMediaOverlay,
+    val onMedia: Color = AtelierOnMedia,
+    val onMediaMuted: Color = AtelierOnMediaMuted,
     // On-cover tokens: scrim gradient end, scrim title, scrim source, dark
     // rating pill background.
-    val scrim: Color,
-    val onScrim: Color,
-    val scrimMuted: Color,
-    val pillBg: Color,
-    val scrimStar: Color = Color(0xFFFFD166),
+    val scrim: Color = CardScrim,
+    val onScrim: Color = CardOnScrim,
+    val scrimMuted: Color = CardScrimMuted,
+    val pillBg: Color = CardPillBg,
+    val scrimStar: Color = AtelierScrimStar,
     // Photo-zone ink roles (custom background only): the per-band veil presses
     // each strip until white ink holds, so the zone only carries ink, soft ink
     // and the text shadow. Defaults = the dark-strip language classic
@@ -115,14 +130,134 @@ data class EiExtraColors(
     val photoBottom: PhotoZoneInk = DarkPhotoZone,
 )
 
+// === Atelier semantic tokens ===
+// Status colors are house-wide: every theme uses the same terracotta danger,
+// sage success and amber warning so meaning never shifts with the palette.
+private val AtelierSuccessLight = Color(0xFF3F6B45)
+private val AtelierOnSuccessLight = Color(0xFFFFFDF7)
+private val AtelierSuccessDark = Color(0xFF8FC79A)
+private val AtelierOnSuccessDark = Color(0xFF12301A)
+private val AtelierWarningLight = Color(0xFF8A5A12)
+private val AtelierOnWarningLight = Color(0xFFFFFDF7)
+private val AtelierWarningDark = Color(0xFFE7B866)
+private val AtelierOnWarningDark = Color(0xFF2E1F05)
+private val AtelierErrorLight = Color(0xFF9A4E3F)
+private val AtelierOnErrorLight = Color(0xFFFFFDF7)
+private val AtelierErrorDark = Color(0xFFDB8C7E)
+private val AtelierOnErrorDark = Color(0xFF3A120C)
+private val AtelierPlumLight = Color(0xFF6B4A6E)
+private val AtelierPlumDark = Color(0xFFC9A6CC)
+private val AtelierHairlineLight = Color(0xFFD6C6A2)
+private val AtelierHairlineDark = Color(0xFF4C4332)
+private val AtelierVeil = Color(0xFF0F0D12)
+private val AtelierMediaOverlay = Color(0xFF0E0C12)
+private val AtelierOnMedia = Color(0xFFF6EFE2)
+private val AtelierOnMediaMuted = Color(0xFFC9C0B0)
+private val AtelierScrimStar = Color(0xFFE3BE70)
+private val AtelierLightInk = Color(0xFFFFFDF7)
+private val AtelierDarkInk = Color(0xFF1F1B16)
+
 // Cover tokens: gradient end and pill stay semi-transparent per user rule
 // (readable text + element, cover shows through) — never opaque black.
 // Chrome standard (header/nav on a custom image): one translucent veil so
 // the element AND the background stay visible.
-private val CardScrim = Color(0xFF000000).copy(alpha = 0.5f)
-private val CardOnScrim = Color(0xFFFFFFFF)
-private val CardScrimMuted = Color(0xFFC9C6BD)
-private val CardPillBg = Color(0xFF000000).copy(alpha = 0.62f)
+private val CardScrim = AtelierVeil.copy(alpha = 0.52f)
+private val CardOnScrim = AtelierOnMedia
+private val CardScrimMuted = Color(0xFFD6CDBB)
+private val CardPillBg = AtelierMediaOverlay.copy(alpha = 0.66f)
+
+// === Pure color math for palette building ===
+// Channel blending and WCAG checks run on Compose Colors directly so palette
+// schemes stay deterministic in local JVM tests (ColorUtils is a stub there).
+private fun blend(a: Color, b: Color, t: Float): Color {
+    val k = t.coerceIn(0f, 1f)
+    return Color(
+        red = a.red + (b.red - a.red) * k,
+        green = a.green + (b.green - a.green) * k,
+        blue = a.blue + (b.blue - a.blue) * k,
+        alpha = 1f,
+    )
+}
+
+private fun colorLuminance(c: Color): Double {
+    fun channel(v: Float): Double {
+        val d = v.toDouble()
+        return if (d <= 0.03928) d / 12.92 else Math.pow((d + 0.055) / 1.055, 2.4)
+    }
+    return 0.2126 * channel(c.red) + 0.7152 * channel(c.green) + 0.0722 * channel(c.blue)
+}
+
+private fun contrastOf(a: Color, b: Color): Double {
+    val la = colorLuminance(a)
+    val lb = colorLuminance(b)
+    return (maxOf(la, lb) + 0.05) / (minOf(la, lb) + 0.05)
+}
+
+private fun contrastInk(fill: Color): Color =
+    if (contrastOf(AtelierLightInk, fill) >= contrastOf(AtelierDarkInk, fill)) {
+        AtelierLightInk
+    } else {
+        AtelierDarkInk
+    }
+
+// Filled roles need an ink that holds the body floor. When a mid-tone fill
+// lands between both house inks, nudge the fill away from the winning ink
+// (lighter for dark ink, darker for light ink) until it clears.
+private fun legibleFill(fill: Color): Pair<Color, Color> {
+    val ink = contrastInk(fill)
+    if (contrastOf(ink, fill) >= ContrastFloor.Body) return fill to ink
+    val away = if (ink == AtelierDarkInk) Color.White else Color.Black
+    for (step in 1..10) {
+        val f = blend(fill, away, step / 10f)
+        if (contrastOf(ink, f) >= ContrastFloor.Body) return f to ink
+    }
+    return fill to ink
+}
+
+private fun readable(fg: Color, a: Color, b: Color = a, floor: Double = ContrastFloor.Body): Color {
+    val backs = listOf(a, b).filter { it.alpha > 0f }
+    if (backs.isEmpty() || backs.all { contrastOf(fg, it) >= floor }) return fg
+    val darkBackdrop = backs.all { colorLuminance(it) < 0.179 }
+    val toward = if (darkBackdrop) AtelierLightInk else AtelierDarkInk
+    for (step in 1..20) {
+        val c = blend(fg, toward, step / 20f)
+        if (backs.all { contrastOf(c, it) >= floor }) return c
+    }
+    return toward
+}
+
+private fun extraFor(
+    dark: Boolean,
+    muted: Color,
+    accent: Color,
+    warm: Color = accent,
+    plum: Color = if (dark) AtelierPlumDark else AtelierPlumLight,
+): EiExtraColors {
+    val (accentFill, accentInk) = legibleFill(accent)
+    return EiExtraColors(
+        muted = muted,
+        warm = warm,
+        accent = accentFill,
+        onAccent = accentInk,
+        plum = plum,
+        hairline = if (dark) AtelierHairlineDark else AtelierHairlineLight,
+        success = if (dark) AtelierSuccessDark else AtelierSuccessLight,
+        onSuccess = if (dark) AtelierOnSuccessDark else AtelierOnSuccessLight,
+        warning = if (dark) AtelierWarningDark else AtelierWarningLight,
+        onWarning = if (dark) AtelierOnWarningDark else AtelierOnWarningLight,
+        danger = if (dark) AtelierErrorDark else AtelierErrorLight,
+        onDanger = if (dark) AtelierOnErrorDark else AtelierOnErrorLight,
+        veil = AtelierVeil,
+        mediaOverlay = AtelierMediaOverlay,
+        onMedia = AtelierOnMedia,
+        onMediaMuted = AtelierOnMediaMuted,
+        scrim = CardScrim,
+        onScrim = CardOnScrim,
+        scrimMuted = CardScrimMuted,
+        pillBg = CardPillBg,
+        scrimStar = AtelierScrimStar,
+    )
+}
 
 // === Photo zones: ink per strip over a custom background image ===
 // BgPalette presses each band with its own black veil (light ink holds 4.5:1
@@ -144,11 +279,11 @@ data class PhotoZoneInk(
 // before measurement, so failed/no-palette decodes and every classic-theme
 // constructor stay put.
 private val DarkPhotoZone = PhotoZoneInk(
-    ink = Color(0xFFFFFFFF),
-    soft = Color(0xFFFFFFFF).copy(alpha = 0.90f),
-    pillInk = Color(0xFFFFFFFF),
+    ink = AtelierOnMedia,
+    soft = AtelierOnMedia.copy(alpha = 0.90f),
+    pillInk = AtelierLightInk,
     shadow = Shadow(
-        color = Color(0xFF000000).copy(alpha = 0.85f),
+        color = AtelierVeil.copy(alpha = 0.85f),
         offset = Offset(0f, 2f),
         blurRadius = 10f,
     ),
@@ -165,10 +300,10 @@ private val DarkPhotoZone = PhotoZoneInk(
 // it) — scrolled text is erased, not dimmed. Only the tail (last 8%) eases
 // out below the plate as a soft apron, never a hard band.
 private val DarkTopVeil = Brush.verticalGradient(
-    0f to Color(0xFF000000).copy(alpha = 0.92f),
-    0.92f to Color(0xFF000000).copy(alpha = 0.92f),
-    0.955f to Color(0xFF000000).copy(alpha = 0.45f),
-    0.985f to Color(0xFF000000).copy(alpha = 0.10f),
+    0f to AtelierVeil.copy(alpha = 0.92f),
+    0.92f to AtelierVeil.copy(alpha = 0.92f),
+    0.955f to AtelierVeil.copy(alpha = 0.45f),
+    0.985f to AtelierVeil.copy(alpha = 0.10f),
     1f to Color.Transparent,
 )
 private const val BgVeilAlpha = 0.30f
@@ -349,6 +484,7 @@ private val AtelierLightScheme = lightColorScheme(
     onPrimary = Color(0xFFFFFDF7),
     primaryContainer = Color(0xFFF0E2C4),
     onPrimaryContainer = Color(0xFF4A3510),
+    inversePrimary = Color(0xFFD9B36A),
     secondary = Color(0xFF6B4A6E),
     onSecondary = Color(0xFFFFFDF7),
     secondaryContainer = Color(0xFFEADDEB),
@@ -370,6 +506,11 @@ private val AtelierLightScheme = lightColorScheme(
     surfaceContainerHighest = Color(0xFFE5DCC9),
     outline = Color(0xFFB9AE99),
     outlineVariant = Color(0xFFD6CCB8),
+    surfaceBright = Color(0xFFFFFEFB),
+    surfaceDim = Color(0xFFE9E1D1),
+    surfaceTint = Color(0xFF8A6420),
+    inverseSurface = Color(0xFF2A251E),
+    inverseOnSurface = Color(0xFFFAF6EE),
     error = Color(0xFF9A4E3F),
     onError = Color(0xFFFFFDF7),
     errorContainer = Color(0xFFF5DAD4),
@@ -377,15 +518,11 @@ private val AtelierLightScheme = lightColorScheme(
     scrim = Color(0xFF000000),
 )
 
-private val AtelierLightExtra = EiExtraColors(
+private val AtelierLightExtra = extraFor(
+    dark = false,
     muted = Color(0xFF6B6355),
-    warm = Color(0xFF8A6420),
     accent = Color(0xFF8A6420),
-    onAccent = Color(0xFFFFFDF7),
-    scrim = CardScrim,
-    onScrim = CardOnScrim,
-    scrimMuted = CardScrimMuted,
-    pillBg = CardPillBg,
+    warm = Color(0xFF8A6420),
 )
 
 private val AtelierDarkScheme = darkColorScheme(
@@ -393,6 +530,7 @@ private val AtelierDarkScheme = darkColorScheme(
     onPrimary = Color(0xFF2A2110),
     primaryContainer = Color(0xFF4A3718),
     onPrimaryContainer = Color(0xFFF0D9A6),
+    inversePrimary = Color(0xFF7A5518),
     secondary = Color(0xFFC9A6CC),
     onSecondary = Color(0xFF2E1F30),
     secondaryContainer = Color(0xFF4A3550),
@@ -414,6 +552,11 @@ private val AtelierDarkScheme = darkColorScheme(
     surfaceContainerHighest = Color(0xFF393545),
     outline = Color(0xFF7A7262),
     outlineVariant = Color(0xFF3D3947),
+    surfaceBright = Color(0xFF3E3A4B),
+    surfaceDim = Color(0xFF100F14),
+    surfaceTint = Color(0xFFD9B36A),
+    inverseSurface = Color(0xFFEDE7DB),
+    inverseOnSurface = Color(0xFF1F1B16),
     error = Color(0xFFDB8C7E),
     onError = Color(0xFF3A120C),
     errorContainer = Color(0xFF5A2A22),
@@ -421,15 +564,11 @@ private val AtelierDarkScheme = darkColorScheme(
     scrim = Color(0xFF000000),
 )
 
-private val AtelierDarkExtra = EiExtraColors(
+private val AtelierDarkExtra = extraFor(
+    dark = true,
     muted = Color(0xFFB9B0A1),
-    warm = Color(0xFFD9B36A),
     accent = Color(0xFFD9B36A),
-    onAccent = Color(0xFF2A2110),
-    scrim = CardScrim,
-    onScrim = CardOnScrim,
-    scrimMuted = CardScrimMuted,
-    pillBg = CardPillBg,
+    warm = Color(0xFFD9B36A),
 )
 
 // Exposed for palette contrast tests in this module.
@@ -439,638 +578,537 @@ internal fun atelierScheme(dark: Boolean): ColorScheme =
 internal fun atelierExtra(dark: Boolean): EiExtraColors =
     if (dark) AtelierDarkExtra else AtelierLightExtra
 
-private val PaperScheme = lightColorScheme(
+// === Classic palettes, aligned to Atelier ===
+// Every theme keeps its signature hue, but hierarchy, containers, outlines
+// and semantic roles follow Atelier: full role coverage (no Material default
+// purple), a strict tonal ladder and the shared terracotta/gold/plum tokens.
+
+private fun eiScheme(
+    dark: Boolean,
+    background: Color,
+    surface: Color,
+    ink: Color,
+    inkVariant: Color,
+    primary: Color,
+    secondary: Color,
+    primaryContainer: Color? = null,
+    onPrimaryContainer: Color? = null,
+    secondaryContainer: Color? = null,
+    onSecondaryContainer: Color? = null,
+): ColorScheme {
+    val variant = readable(inkVariant, surface, background)
+    val lowest = if (dark) blend(surface, Color.Black, 0.22f) else blend(surface, Color.White, 0.25f)
+    val low = blend(surface, ink, 0.03f)
+    val container = blend(surface, ink, 0.055f)
+    val high = blend(surface, ink, 0.08f)
+    val highest = blend(surface, ink, 0.105f)
+    val surfaceVariant = blend(surface, ink, 0.05f)
+    val pc = primaryContainer ?: if (dark) blend(primary, surface, 0.70f) else blend(primary, surface, 0.82f)
+    val pcon = readable(onPrimaryContainer ?: contrastInk(pc), pc)
+    val sc = secondaryContainer ?: if (dark) blend(secondary, surface, 0.68f) else blend(secondary, surface, 0.82f)
+    val scon = readable(onSecondaryContainer ?: contrastInk(sc), sc)
+    val errorScheme = if (dark) AtelierDarkScheme else AtelierLightScheme
+    // Text accents must read on the page first; the fill/ink pair then holds
+    // the floor for solid buttons and chips.
+    val (primaryFill, onPrimary) = legibleFill(readable(primary, surface, background))
+    val (secondaryFill, onSecondary) = legibleFill(readable(secondary, surface, background))
+    val inverseSurface = if (dark) AtelierLightScheme.surface else AtelierDarkScheme.surface
+    val inverseOnSurface = if (dark) AtelierLightScheme.onSurface else AtelierDarkScheme.onSurface
+    val inversePrimary = readable(
+        if (dark) blend(primaryFill, Color.Black, 0.45f) else blend(primaryFill, Color.White, 0.45f),
+        inverseSurface,
+    )
+    return (if (dark) darkColorScheme() else lightColorScheme()).copy(
+        primary = primaryFill,
+        onPrimary = onPrimary,
+        primaryContainer = pc,
+        onPrimaryContainer = pcon,
+        inversePrimary = inversePrimary,
+        secondary = secondaryFill,
+        onSecondary = onSecondary,
+        secondaryContainer = sc,
+        onSecondaryContainer = scon,
+        tertiary = secondaryFill,
+        onTertiary = onSecondary,
+        tertiaryContainer = sc,
+        onTertiaryContainer = scon,
+        background = background,
+        onBackground = ink,
+        surface = surface,
+        onSurface = ink,
+        surfaceVariant = surfaceVariant,
+        onSurfaceVariant = variant,
+        surfaceTint = primaryFill,
+        inverseSurface = inverseSurface,
+        inverseOnSurface = inverseOnSurface,
+        error = errorScheme.error,
+        onError = errorScheme.onError,
+        errorContainer = errorScheme.errorContainer,
+        onErrorContainer = errorScheme.onErrorContainer,
+        outline = blend(surface, ink, if (dark) 0.36f else 0.32f),
+        outlineVariant = blend(surface, ink, if (dark) 0.18f else 0.14f),
+        scrim = Color(0xFF000000),
+        surfaceBright = if (dark) blend(surface, ink, 0.14f) else blend(surface, Color.White, 0.25f),
+        surfaceContainer = container,
+        surfaceContainerHigh = high,
+        surfaceContainerHighest = highest,
+        surfaceContainerLow = low,
+        surfaceContainerLowest = lowest,
+        surfaceDim = if (dark) blend(surface, Color.Black, 0.25f) else blend(surface, ink, 0.06f),
+    )
+}
+
+private fun classicExtra(
+    scheme: ColorScheme,
+    dark: Boolean,
+    muted: Color,
+    accent: Color,
+    warm: Color = accent,
+): EiExtraColors = extraFor(
+    dark = dark,
+    muted = readable(muted, scheme.surface, scheme.background),
+    accent = readable(accent, scheme.surface, scheme.background),
+    warm = readable(warm, scheme.surface, scheme.background),
+)
+
+private val PaperScheme = eiScheme(
+    dark = false,
     background = Color(0xFFF5F3ED),
     surface = Color(0xFFFBFAF6),
-    surfaceVariant = Color(0xFFEFEDE6),
-    surfaceContainerLow = Color(0xFFEFEDE6),
-    onBackground = Color(0xFF242622),
-    onSurface = Color(0xFF242622),
-    onSurfaceVariant = Color(0xFF424640),
-    outline = Color(0xFFDEDED5),
-    outlineVariant = Color(0xFFDEDED5),
+    ink = Color(0xFF242622),
+    inkVariant = Color(0xFF424640),
     primary = Color(0xFF53604B),
-    onPrimary = Color(0xFFFBFAF6),
+    secondary = Color(0xFFA17C4D),
     primaryContainer = Color(0xFFE6E9DF),
     onPrimaryContainer = Color(0xFF53604B),
-    secondary = Color(0xFFA17C4D),
-    error = Color(0xFFA65A4C),
 )
 
-private val PaperExtra = EiExtraColors(
+private val PaperExtra = classicExtra(
+    scheme = PaperScheme,
+    dark = false,
     muted = Color(0xFF64675F),
-    warm = Color(0xFF53604B),
     accent = Color(0xFF7A5F36),
-    onAccent = Color(0xFFFBFAF6),
-    scrim = CardScrim,
-    onScrim = CardOnScrim,
-    scrimMuted = CardScrimMuted,
-    pillBg = CardPillBg,
+    warm = Color(0xFF53604B),
 )
 
-private val NightScheme = darkColorScheme(
+private val NightScheme = eiScheme(
+    dark = true,
     background = Color(0xFF171916),
     surface = Color(0xFF20231F),
-    surfaceVariant = Color(0xFF292C27),
-    surfaceContainerLow = Color(0xFF292C27),
-    onBackground = Color(0xFFE9E9E1),
-    onSurface = Color(0xFFE9E9E1),
-    onSurfaceVariant = Color(0xFFD0D2C9),
-    outline = Color(0xFF383C35),
-    outlineVariant = Color(0xFF4A4F46),
+    ink = Color(0xFFE9E9E1),
+    inkVariant = Color(0xFFD0D2C9),
     primary = Color(0xFFB2BCA8),
-    onPrimary = Color(0xFF171916),
+    secondary = Color(0xFFD2AD7C),
     primaryContainer = Color(0xFF30372E),
     onPrimaryContainer = Color(0xFFB2BCA8),
-    secondary = Color(0xFFD2AD7C),
-    error = Color(0xFFDB8C7E),
 )
 
-private val NightExtra = EiExtraColors(
+private val NightExtra = classicExtra(
+    scheme = NightScheme,
+    dark = true,
     muted = Color(0xFFA4A79E),
-    warm = Color(0xFFB2BCA8),
     accent = Color(0xFFD2AD7C),
-    onAccent = Color(0xFF171916),
-    scrim = CardScrim,
-    onScrim = CardOnScrim,
-    scrimMuted = CardScrimMuted,
-    pillBg = CardPillBg,
+    warm = Color(0xFFB2BCA8),
 )
 
-private val SepiaScheme = lightColorScheme(
+private val SepiaScheme = eiScheme(
+    dark = false,
     background = Color(0xFFEDE5D6),
     surface = Color(0xFFF6F0E4),
-    surfaceVariant = Color(0xFFE9DFCC),
-    surfaceContainerLow = Color(0xFFE9DFCC),
-    onBackground = Color(0xFF302D27),
-    onSurface = Color(0xFF302D27),
-    onSurfaceVariant = Color(0xFF4A4439),
-    outline = Color(0xFFD8CEBB),
-    outlineVariant = Color(0xFFC3B69F),
+    ink = Color(0xFF302D27),
+    inkVariant = Color(0xFF4A4439),
     primary = Color(0xFF6D6952),
-    onPrimary = Color(0xFFF6F0E4),
+    secondary = Color(0xFF9A7446),
     primaryContainer = Color(0xFFE2DAC5),
     onPrimaryContainer = Color(0xFF6D6952),
-    secondary = Color(0xFF9A7446),
-    error = Color(0xFFA65A4C),
 )
 
-private val SepiaExtra = EiExtraColors(
+private val SepiaExtra = classicExtra(
+    scheme = SepiaScheme,
+    dark = false,
     muted = Color(0xFF6E6557),
-    warm = Color(0xFF6D6952),
     accent = Color(0xFF83613A),
-    onAccent = Color(0xFFF6F0E4),
-    scrim = CardScrim,
-    onScrim = CardOnScrim,
-    scrimMuted = CardScrimMuted,
-    pillBg = CardPillBg,
+    warm = Color(0xFF6D6952),
 )
 
-// Nord/Catppuccin/Mocha mirror NoveLA's signature dark palettes (same hex
-// roles, subset our UI reads).
-private val NordScheme = darkColorScheme(
+private val NordScheme = eiScheme(
+    dark = true,
     background = Color(0xFF242933),
     surface = Color(0xFF2E3440),
-    surfaceVariant = Color(0xFF414C5C),
-    surfaceContainerLow = Color(0xFF38404F),
-    onBackground = Color(0xFFECEFF4),
-    onSurface = Color(0xFFECEFF4),
-    onSurfaceVariant = Color(0xFFECEFF4),
-    outline = Color(0xFF6D717B),
-    outlineVariant = Color(0xFF90939A),
+    ink = Color(0xFFECEFF4),
+    inkVariant = Color(0xFFECEFF4),
     primary = Color(0xFF88C0D0),
-    onPrimary = Color(0xFF2E3440),
+    secondary = Color(0xFF81A1C1),
     primaryContainer = Color(0xFF2A5060),
     onPrimaryContainer = Color(0xFFB8E0EA),
-    secondary = Color(0xFF81A1C1),
-    error = Color(0xFFBF616A),
 )
 
-private val NordExtra = EiExtraColors(
+private val NordExtra = classicExtra(
+    scheme = NordScheme,
+    dark = true,
     muted = Color(0xFF9AA5B8),
-    warm = Color(0xFF88C0D0),
     accent = Color(0xFF81A1C1),
-    onAccent = Color(0xFF2E3440),
-    scrim = CardScrim,
-    onScrim = CardOnScrim,
-    scrimMuted = CardScrimMuted,
-    pillBg = CardPillBg,
+    warm = Color(0xFF88C0D0),
 )
 
-private val CatppuccinScheme = darkColorScheme(
+private val CatppuccinScheme = eiScheme(
+    dark = true,
     background = Color(0xFF141420),
     surface = Color(0xFF1E1E2E),
-    surfaceVariant = Color(0xFF313244),
-    surfaceContainerLow = Color(0xFF28283D),
-    onBackground = Color(0xFFCDD6F4),
-    onSurface = Color(0xFFCDD6F4),
-    onSurfaceVariant = Color(0xFFCDD6F4),
-    outline = Color(0xFFCBA6F7),
-    outlineVariant = Color(0xFF585B70),
+    ink = Color(0xFFCDD6F4),
+    inkVariant = Color(0xFFCDD6F4),
     primary = Color(0xFFCBA6F7),
-    onPrimary = Color(0xFF11111B),
+    secondary = Color(0xFF89B4FA),
     primaryContainer = Color(0xFF4A2080),
     onPrimaryContainer = Color(0xFFE8D0FF),
-    secondary = Color(0xFF89B4FA),
-    error = Color(0xFFF38BA8),
 )
 
-private val CatppuccinExtra = EiExtraColors(
+private val CatppuccinExtra = classicExtra(
+    scheme = CatppuccinScheme,
+    dark = true,
     muted = Color(0xFFA6ADC8),
-    warm = Color(0xFFCBA6F7),
     accent = Color(0xFF89B4FA),
-    onAccent = Color(0xFF001E4A),
-    scrim = CardScrim,
-    onScrim = CardOnScrim,
-    scrimMuted = CardScrimMuted,
-    pillBg = CardPillBg,
+    warm = Color(0xFFCBA6F7),
 )
 
-private val MochaScheme = darkColorScheme(
+private val MochaScheme = eiScheme(
+    dark = true,
     background = Color(0xFF140E09),
     surface = Color(0xFF201711),
-    surfaceVariant = Color(0xFF52443C),
-    surfaceContainerLow = Color(0xFF2B2018),
-    onBackground = Color(0xFFEFDFD6),
-    onSurface = Color(0xFFF0DFD6),
-    onSurfaceVariant = Color(0xFFD7C3B8),
-    outline = Color(0xFF9F8D83),
-    outlineVariant = Color(0xFF52443C),
+    ink = Color(0xFFEFDFD6),
+    inkVariant = Color(0xFFD7C3B8),
     primary = Color(0xFFFFB77F),
-    onPrimary = Color(0xFF4E2600),
+    secondary = Color(0xFFF6BC70),
     primaryContainer = Color(0xFF6C3A08),
     onPrimaryContainer = Color(0xFFFFDCC3),
-    secondary = Color(0xFFF6BC70),
-    error = Color(0xFFFFB4AB),
 )
 
-private val MochaExtra = EiExtraColors(
+private val MochaExtra = classicExtra(
+    scheme = MochaScheme,
+    dark = true,
     muted = Color(0xFFB8A99E),
-    warm = Color(0xFFFFB77F),
     accent = Color(0xFFF6BC70),
-    onAccent = Color(0xFF462B00),
-    scrim = CardScrim,
-    onScrim = CardOnScrim,
-    scrimMuted = CardScrimMuted,
-    pillBg = CardPillBg,
+    warm = Color(0xFFFFB77F),
 )
 
-// Remaining NoveLA mirrors: signature dark palettes, same hex roles
-// (subset our UI reads). Extras derive accent/warm from theme roles; muted
-// is a dim tone of each theme.
-private val TachiyomiScheme = darkColorScheme(
+private val TachiyomiScheme = eiScheme(
+    dark = true,
     background = Color(0xFF0B0C0E),
     surface = Color(0xFF15171A),
-    surfaceVariant = Color(0xFF252930),
-    surfaceContainerLow = Color(0xFF1E2126),
-    onBackground = Color(0xFFEBEEF1),
-    onSurface = Color(0xFFEBEEF1),
-    onSurfaceVariant = Color(0xBFE1E6EB),
-    outline = Color(0xFF4B535E),
-    outlineVariant = Color(0xFF3A414A),
+    ink = Color(0xFFEBEEF1),
+    inkVariant = Color(0xFFE1E6EB),
     primary = Color(0xFF0088FF),
-    onPrimary = Color(0xFFFFFFFF),
+    secondary = Color(0xFF0088FF),
     primaryContainer = Color(0xFF003A7A),
     onPrimaryContainer = Color(0xFFB0D0F0),
-    secondary = Color(0xFF0088FF),
-    error = Color(0xFFCF6679),
 )
 
-private val TachiyomiExtra = EiExtraColors(
+private val TachiyomiExtra = classicExtra(
+    scheme = TachiyomiScheme,
+    dark = true,
     muted = Color(0xFF8A939E),
-    warm = Color(0xFF0088FF),
     accent = Color(0xFF0088FF),
-    onAccent = Color(0xFF001E3D),
-    scrim = CardScrim,
-    onScrim = CardOnScrim,
-    scrimMuted = CardScrimMuted,
-    pillBg = CardPillBg,
+    warm = Color(0xFF0088FF),
 )
 
-private val GreenAppleScheme = darkColorScheme(
+private val GreenAppleScheme = eiScheme(
+    dark = true,
     background = Color(0xFF0B100C),
     surface = Color(0xFF151D16),
-    surfaceVariant = Color(0xFF3F493F),
-    surfaceContainerLow = Color(0xFF1E2820),
-    onBackground = Color(0xFFDFE4DB),
-    onSurface = Color(0xFFDFE4DB),
-    onSurfaceVariant = Color(0xFFBECABC),
-    outline = Color(0xFF889487),
-    outlineVariant = Color(0xFF3F493F),
+    ink = Color(0xFFDFE4DB),
+    inkVariant = Color(0xFFBECABC),
     primary = Color(0xFF7ADB8F),
-    onPrimary = Color(0xFF003917),
+    secondary = Color(0xFF7ADB8F),
     primaryContainer = Color(0xFF005320),
     onPrimaryContainer = Color(0xFF80FF9A),
-    secondary = Color(0xFF7ADB8F),
-    error = Color(0xFFFFB4AB),
 )
 
-private val GreenAppleExtra = EiExtraColors(
+private val GreenAppleExtra = classicExtra(
+    scheme = GreenAppleScheme,
+    dark = true,
     muted = Color(0xFF93A295),
-    warm = Color(0xFF7ADB8F),
     accent = Color(0xFF7ADB8F),
-    onAccent = Color(0xFF003917),
-    scrim = CardScrim,
-    onScrim = CardOnScrim,
-    scrimMuted = CardScrimMuted,
-    pillBg = CardPillBg,
+    warm = Color(0xFF7ADB8F),
 )
 
-private val LavenderScheme = darkColorScheme(
+private val LavenderScheme = eiScheme(
+    dark = true,
     background = Color(0xFF0D0D20),
     surface = Color(0xFF171633),
-    surfaceVariant = Color(0xFF3D2F6B),
-    surfaceContainerLow = Color(0xFF211F42),
-    onBackground = Color(0xFFE7E0EC),
-    onSurface = Color(0xFFE7E0EC),
-    onSurfaceVariant = Color(0xFFCBC3D6),
-    outline = Color(0xFF958E9F),
-    outlineVariant = Color(0xFF4A4453),
+    ink = Color(0xFFE7E0EC),
+    inkVariant = Color(0xFFCBC3D6),
     primary = Color(0xFFA177FF),
-    onPrimary = Color(0xFF3D0090),
+    secondary = Color(0xFFA177FF),
     primaryContainer = Color(0xFF3E2080),
     onPrimaryContainer = Color(0xFFE8D0FF),
-    secondary = Color(0xFFA177FF),
-    error = Color(0xFFFFB4AB),
 )
 
-private val LavenderExtra = EiExtraColors(
+private val LavenderExtra = classicExtra(
+    scheme = LavenderScheme,
+    dark = true,
     muted = Color(0xFFA89DBD),
-    warm = Color(0xFFA177FF),
     accent = Color(0xFFA177FF),
-    onAccent = Color(0xFF2A1656),
-    scrim = CardScrim,
-    onScrim = CardOnScrim,
-    scrimMuted = CardScrimMuted,
-    pillBg = CardPillBg,
+    warm = Color(0xFFA177FF),
 )
 
-private val MidnightDuskScheme = darkColorScheme(
+private val MidnightDuskScheme = eiScheme(
+    dark = true,
     background = Color(0xFF121018),
     surface = Color(0xFF1C1824),
-    surfaceVariant = Color(0xFF281624),
-    surfaceContainerLow = Color(0xFF271F30),
-    onBackground = Color(0xFFE5E1E5),
-    onSurface = Color(0xFFE5E1E5),
-    onSurfaceVariant = Color(0xFFD6C1C4),
-    outline = Color(0xFF9F8C8F),
-    outlineVariant = Color(0xFF3D1A28),
+    ink = Color(0xFFE5E1E5),
+    inkVariant = Color(0xFFD6C1C4),
     primary = Color(0xFFF02475),
-    onPrimary = Color(0xFFFFFFFF),
+    secondary = Color(0xFFF02475),
     primaryContainer = Color(0xFF8A0035),
     onPrimaryContainer = Color(0xFFFFD9E1),
-    secondary = Color(0xFFF02475),
 )
 
-private val MidnightDuskExtra = EiExtraColors(
+private val MidnightDuskExtra = classicExtra(
+    scheme = MidnightDuskScheme,
+    dark = true,
     muted = Color(0xFFAB9DA0),
-    warm = Color(0xFFF02475),
     accent = Color(0xFFF02475),
-    onAccent = Color(0xFF0D0B10),
-    scrim = CardScrim,
-    onScrim = CardOnScrim,
-    scrimMuted = CardScrimMuted,
-    pillBg = CardPillBg,
+    warm = Color(0xFFF02475),
 )
 
-private val StrawberryDaiquiriScheme = darkColorScheme(
+private val StrawberryDaiquiriScheme = eiScheme(
+    dark = true,
     background = Color(0xFF181313),
     surface = Color(0xFF241D1D),
-    surfaceVariant = Color(0xFF322727),
-    surfaceContainerLow = Color(0xFF302626),
-    onBackground = Color(0xFFF7DCDD),
-    onSurface = Color(0xFFF7DCDD),
-    onSurfaceVariant = Color(0xFFE1BEC0),
-    outline = Color(0xFFA9898B),
-    outlineVariant = Color(0xFF594042),
+    ink = Color(0xFFF7DCDD),
+    inkVariant = Color(0xFFE1BEC0),
     primary = Color(0xFFFFB2B8),
-    onPrimary = Color(0xFF67001D),
+    secondary = Color(0xFFED4A65),
     primaryContainer = Color(0xFFA00030),
     onPrimaryContainer = Color(0xFFFFD0D8),
-    secondary = Color(0xFFED4A65),
-    error = Color(0xFFFFB4AB),
 )
 
-private val StrawberryDaiquiriExtra = EiExtraColors(
+private val StrawberryDaiquiriExtra = classicExtra(
+    scheme = StrawberryDaiquiriScheme,
+    dark = true,
     muted = Color(0xFFB29597),
-    warm = Color(0xFFFFB2B8),
     accent = Color(0xFFED4A65),
-    onAccent = Color(0xFF201A1A),
-    scrim = CardScrim,
-    onScrim = CardOnScrim,
-    scrimMuted = CardScrimMuted,
-    pillBg = CardPillBg,
+    warm = Color(0xFFFFB2B8),
 )
 
-private val TakoScheme = darkColorScheme(
+private val TakoScheme = eiScheme(
+    dark = true,
     background = Color(0xFF191924),
     surface = Color(0xFF232332),
-    surfaceVariant = Color(0xFF2A2A3C),
-    surfaceContainerLow = Color(0xFF2D2D40),
-    onBackground = Color(0xFFE3E0F2),
-    onSurface = Color(0xFFE3E0F2),
-    onSurfaceVariant = Color(0xFFCBC4CE),
-    outline = Color(0xFF958F99),
-    outlineVariant = Color(0xFF3D3848),
+    ink = Color(0xFFE3E0F2),
+    inkVariant = Color(0xFFCBC4CE),
     primary = Color(0xFFF3B375),
-    onPrimary = Color(0xFF38294E),
+    secondary = Color(0xFFC8A0D8),
     primaryContainer = Color(0xFF5C3D1E),
     onPrimaryContainer = Color(0xFFFFD9B0),
-    secondary = Color(0xFFC8A0D8),
-    error = Color(0xFFFFB4AB),
 )
 
-private val TakoExtra = EiExtraColors(
+private val TakoExtra = classicExtra(
+    scheme = TakoScheme,
+    dark = true,
     muted = Color(0xFFA79DA8),
-    warm = Color(0xFFF3B375),
     accent = Color(0xFFC8A0D8),
-    onAccent = Color(0xFF2D1040),
-    scrim = CardScrim,
-    onScrim = CardOnScrim,
-    scrimMuted = CardScrimMuted,
-    pillBg = CardPillBg,
+    warm = Color(0xFFF3B375),
 )
 
-private val TealTurquoiseScheme = darkColorScheme(
+private val TealTurquoiseScheme = eiScheme(
+    dark = true,
     background = Color(0xFF16181B),
     surface = Color(0xFF202428),
-    surfaceVariant = Color(0xFF233133),
-    surfaceContainerLow = Color(0xFF283035),
-    onBackground = Color(0xFFDFDEDA),
-    onSurface = Color(0xFFDFDEDA),
-    onSurfaceVariant = Color(0xFFDFDEDA),
-    outline = Color(0xFF899391),
-    outlineVariant = Color(0xFF2A4040),
+    ink = Color(0xFFDFDEDA),
+    inkVariant = Color(0xFFDFDEDA),
     primary = Color(0xFF40E0D0),
-    onPrimary = Color(0xFF004D48),
+    secondary = Color(0xFF40E0D0),
     primaryContainer = Color(0xFF004D48),
     onPrimaryContainer = Color(0xFF80F0E8),
-    secondary = Color(0xFF40E0D0),
 )
 
-private val TealTurquoiseExtra = EiExtraColors(
+private val TealTurquoiseExtra = classicExtra(
+    scheme = TealTurquoiseScheme,
+    dark = true,
     muted = Color(0xFF9BA6A2),
-    warm = Color(0xFF40E0D0),
     accent = Color(0xFF40E0D0),
-    onAccent = Color(0xFF000000),
-    scrim = CardScrim,
-    onScrim = CardOnScrim,
-    scrimMuted = CardScrimMuted,
-    pillBg = CardPillBg,
+    warm = Color(0xFF40E0D0),
 )
 
-private val TidalWaveScheme = darkColorScheme(
+private val TidalWaveScheme = eiScheme(
+    dark = true,
     background = Color(0xFF00142B),
     surface = Color(0xFF062242),
-    surfaceVariant = Color(0xFF082B4B),
-    surfaceContainerLow = Color(0xFF0D2E54),
-    onBackground = Color(0xFFD5E3FF),
-    onSurface = Color(0xFFD5E3FF),
-    onSurfaceVariant = Color(0xFFBFC8CC),
-    outline = Color(0xFF8A9296),
-    outlineVariant = Color(0xFF1A3A5C),
+    ink = Color(0xFFD5E3FF),
+    inkVariant = Color(0xFFBFC8CC),
     primary = Color(0xFF5ED4FC),
-    onPrimary = Color(0xFF003544),
+    secondary = Color(0xFF5ED4FC),
     primaryContainer = Color(0xFF004D61),
     onPrimaryContainer = Color(0xFFB8EAFF),
-    secondary = Color(0xFF5ED4FC),
 )
 
-private val TidalWaveExtra = EiExtraColors(
+private val TidalWaveExtra = classicExtra(
+    scheme = TidalWaveScheme,
+    dark = true,
     muted = Color(0xFF93A0A6),
-    warm = Color(0xFF5ED4FC),
     accent = Color(0xFF5ED4FC),
-    onAccent = Color(0xFF003544),
-    scrim = CardScrim,
-    onScrim = CardOnScrim,
-    scrimMuted = CardScrimMuted,
-    pillBg = CardPillBg,
+    warm = Color(0xFF5ED4FC),
 )
 
-private val YotsubaScheme = darkColorScheme(
+private val YotsubaScheme = eiScheme(
+    dark = true,
     background = Color(0xFF191311),
     surface = Color(0xFF251D1A),
-    surfaceVariant = Color(0xFF332723),
-    surfaceContainerLow = Color(0xFF312622),
-    onBackground = Color(0xFFEDE0DD),
-    onSurface = Color(0xFFEDE0DD),
-    onSurfaceVariant = Color(0xFFD8C2BC),
-    outline = Color(0xFFA08C87),
-    outlineVariant = Color(0xFF4A3028),
+    ink = Color(0xFFEDE0DD),
+    inkVariant = Color(0xFFD8C2BC),
     primary = Color(0xFFFFB59D),
-    onPrimary = Color(0xFF5F1600),
+    secondary = Color(0xFFFFB59D),
     primaryContainer = Color(0xFF862200),
     onPrimaryContainer = Color(0xFFFFDBCF),
-    secondary = Color(0xFFFFB59D),
 )
 
-private val YotsubaExtra = EiExtraColors(
+private val YotsubaExtra = classicExtra(
+    scheme = YotsubaScheme,
+    dark = true,
     muted = Color(0xFFAC978F),
-    warm = Color(0xFFFFB59D),
     accent = Color(0xFFFFB59D),
-    onAccent = Color(0xFF5F1600),
-    scrim = CardScrim,
-    onScrim = CardOnScrim,
-    scrimMuted = CardScrimMuted,
-    pillBg = CardPillBg,
+    warm = Color(0xFFFFB59D),
 )
 
-private val MonochromeScheme = darkColorScheme(
+private val MonochromeScheme = eiScheme(
+    dark = true,
     background = Color(0xFF000000),
     surface = Color(0xFF000000),
-    surfaceVariant = Color(0xFF000000),
-    surfaceContainerLow = Color(0xFF000000),
-    onBackground = Color(0xFFFFFFFF),
-    onSurface = Color(0xFFFFFFFF),
-    onSurfaceVariant = Color(0xFFFFFFFF),
-    outline = Color(0xFFFFFFFF),
-    outlineVariant = Color(0xFFFFFFFF),
+    ink = Color(0xFFFFFFFF),
+    inkVariant = Color(0xFFFFFFFF),
     primary = Color(0xFFFFFFFF),
-    onPrimary = Color(0xFF000000),
+    secondary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFFFFFFFF),
     onPrimaryContainer = Color(0xFF000000),
-    secondary = Color(0xFFFFFFFF),
-    error = Color(0xFFFFFFFF),
 )
 
-private val MonochromeExtra = EiExtraColors(
+private val MonochromeExtra = classicExtra(
+    scheme = MonochromeScheme,
+    dark = true,
     muted = Color(0xFF9A9A9A),
-    warm = Color(0xFFFFFFFF),
     accent = Color(0xFFFFFFFF),
-    onAccent = Color(0xFF000000),
-    scrim = CardScrim,
-    onScrim = CardOnScrim,
-    scrimMuted = CardScrimMuted,
-    pillBg = CardPillBg,
+    warm = Color(0xFFFFFFFF),
 )
 
-private val YinYangScheme = darkColorScheme(
+private val YinYangScheme = eiScheme(
+    dark = true,
     background = Color(0xFF141414),
     surface = Color(0xFF1F1F1F),
-    surfaceVariant = Color(0xFF313131),
-    surfaceContainerLow = Color(0xFF2A2A2A),
-    onBackground = Color(0xFFE6E6E6),
-    onSurface = Color(0xFFE6E6E6),
-    onSurfaceVariant = Color(0xFFD1D1D1),
-    outline = Color(0xFF999999),
-    outlineVariant = Color(0xFF444444),
+    ink = Color(0xFFE6E6E6),
+    inkVariant = Color(0xFFD1D1D1),
     primary = Color(0xFFFFFFFF),
-    onPrimary = Color(0xFF5A5A5A),
+    secondary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFFFFFFFF),
     onPrimaryContainer = Color(0xFF000000),
-    secondary = Color(0xFFFFFFFF),
 )
 
-private val YinYangExtra = EiExtraColors(
+private val YinYangExtra = classicExtra(
+    scheme = YinYangScheme,
+    dark = true,
     muted = Color(0xFF9A9A9A),
-    warm = Color(0xFFFFFFFF),
     accent = Color(0xFFFFFFFF),
-    onAccent = Color(0xFF5A5A5A),
-    scrim = CardScrim,
-    onScrim = CardOnScrim,
-    scrimMuted = CardScrimMuted,
-    pillBg = CardPillBg,
+    warm = Color(0xFFFFFFFF),
 )
 
-private val CloudflareScheme = darkColorScheme(
+private val CloudflareScheme = eiScheme(
+    dark = true,
     background = Color(0xFF131318),
     surface = Color(0xFF1D1D25),
-    surfaceVariant = Color(0xFF3F3F46),
-    surfaceContainerLow = Color(0xFF272731),
-    onBackground = Color(0xFFEFF2F5),
-    onSurface = Color(0xFFEFF2F5),
-    onSurfaceVariant = Color(0xFFD0CDD4),
-    outline = Color(0xFF8A7060),
-    outlineVariant = Color(0xFF3A3028),
+    ink = Color(0xFFEFF2F5),
+    inkVariant = Color(0xFFD0CDD4),
     primary = Color(0xFFF38020),
-    onPrimary = Color(0xFF2A1800),
+    secondary = Color(0xFFF5A623),
     primaryContainer = Color(0xFF6A3500),
     onPrimaryContainer = Color(0xFFFFE0C0),
-    secondary = Color(0xFFF5A623),
 )
 
-private val CloudflareExtra = EiExtraColors(
+private val CloudflareExtra = classicExtra(
+    scheme = CloudflareScheme,
+    dark = true,
     muted = Color(0xFF9E928A),
-    warm = Color(0xFFF38020),
     accent = Color(0xFFF5A623),
-    onAccent = Color(0xFF2A1800),
-    scrim = CardScrim,
-    onScrim = CardOnScrim,
-    scrimMuted = CardScrimMuted,
-    pillBg = CardPillBg,
+    warm = Color(0xFFF38020),
 )
 
-private val CottonCandyScheme = darkColorScheme(
+private val CottonCandyScheme = eiScheme(
+    dark = true,
     background = Color(0xFF140D0E),
     surface = Color(0xFF201617),
-    surfaceVariant = Color(0xFF524343),
-    surfaceContainerLow = Color(0xFF2B1E20),
-    onBackground = Color(0xFFF0DEDE),
-    onSurface = Color(0xFFF0DEDF),
-    onSurfaceVariant = Color(0xFFD7C1C1),
-    outline = Color(0xFFA08C8C),
-    outlineVariant = Color(0xFF524343),
+    ink = Color(0xFFF0DEDE),
+    inkVariant = Color(0xFFD7C1C1),
     primary = Color(0xFFFFB3B4),
-    onPrimary = Color(0xFF561D21),
+    secondary = Color(0xFF80D4D8),
     primaryContainer = Color(0xFF733336),
     onPrimaryContainer = Color(0xFFFFDAD9),
-    secondary = Color(0xFF80D4D8),
-    error = Color(0xFFFFB4AB),
 )
 
-private val CottonCandyExtra = EiExtraColors(
+private val CottonCandyExtra = classicExtra(
+    scheme = CottonCandyScheme,
+    dark = true,
     muted = Color(0xFFA89393),
-    warm = Color(0xFFFFB3B4),
     accent = Color(0xFF80D4D8),
-    onAccent = Color(0xFF003739),
-    scrim = CardScrim,
-    onScrim = CardOnScrim,
-    scrimMuted = CardScrimMuted,
-    pillBg = CardPillBg,
+    warm = Color(0xFFFFB3B4),
 )
 
-private val DoomScheme = darkColorScheme(
+private val DoomScheme = eiScheme(
+    dark = true,
     background = Color(0xFF121212),
     surface = Color(0xFF1D1D1D),
-    surfaceVariant = Color(0xFF303030),
-    surfaceContainerLow = Color(0xFF272727),
-    onBackground = Color(0xFFFFFFFF),
-    onSurface = Color(0xFFFFFFFF),
-    onSurfaceVariant = Color(0xFFD0CCCC),
-    outline = Color(0xFF8A4040),
-    outlineVariant = Color(0xFF3D2020),
+    ink = Color(0xFFFFFFFF),
+    inkVariant = Color(0xFFD0CCCC),
     primary = Color(0xFFFF0000),
-    onPrimary = Color(0xFFFAFAFA),
+    secondary = Color(0xFFCC2200),
     primaryContainer = Color(0xFF5C0000),
     onPrimaryContainer = Color(0xFFFFB3B3),
-    secondary = Color(0xFFCC2200),
 )
 
-private val DoomExtra = EiExtraColors(
+private val DoomExtra = classicExtra(
+    scheme = DoomScheme,
+    dark = true,
     muted = Color(0xFF9C9A9A),
-    warm = Color(0xFFFF0000),
     accent = Color(0xFFCC2200),
-    onAccent = Color(0xFFFAFAFA),
-    scrim = CardScrim,
-    onScrim = CardOnScrim,
-    scrimMuted = CardScrimMuted,
-    pillBg = CardPillBg,
+    warm = Color(0xFFFF0000),
 )
 
-private val MatrixScheme = darkColorScheme(
+private val MatrixScheme = eiScheme(
+    dark = true,
     background = Color(0xFF0A0D0A),
     surface = Color(0xFF141914),
-    surfaceVariant = Color(0xFF212121),
-    surfaceContainerLow = Color(0xFF1C231C),
-    onBackground = Color(0xFFFFFFFF),
-    onSurface = Color(0xFFFFFFFF),
-    onSurfaceVariant = Color(0xFFD0D0D0),
-    outline = Color(0xFF006600),
-    outlineVariant = Color(0xFF002200),
+    ink = Color(0xFFFFFFFF),
+    inkVariant = Color(0xFFD0D0D0),
     primary = Color(0xFF00FF00),
-    onPrimary = Color(0xFF001A00),
+    secondary = Color(0xFF00CC00),
     primaryContainer = Color(0xFF003300),
     onPrimaryContainer = Color(0xFF80FF80),
-    secondary = Color(0xFF00CC00),
 )
 
-private val MatrixExtra = EiExtraColors(
+private val MatrixExtra = classicExtra(
+    scheme = MatrixScheme,
+    dark = true,
     muted = Color(0xFF8F9C8F),
-    warm = Color(0xFF00FF00),
     accent = Color(0xFF00CC00),
-    onAccent = Color(0xFF001A00),
-    scrim = CardScrim,
-    onScrim = CardOnScrim,
-    scrimMuted = CardScrimMuted,
-    pillBg = CardPillBg,
+    warm = Color(0xFF00FF00),
 )
 
-private val SapphireScheme = darkColorScheme(
+private val SapphireScheme = eiScheme(
+    dark = true,
     background = Color(0xFF14171C),
     surface = Color(0xFF1E2229),
-    surfaceVariant = Color(0xFF424242),
-    surfaceContainerLow = Color(0xFF272D36),
-    onBackground = Color(0xFFFFFFFF),
-    onSurface = Color(0xFFFFFFFF),
-    onSurfaceVariant = Color(0xFFD0D0D0),
-    outline = Color(0xFF607080),
-    outlineVariant = Color(0xFF2A3848),
+    ink = Color(0xFFFFFFFF),
+    inkVariant = Color(0xFFD0D0D0),
     primary = Color(0xFF1E88E5),
-    onPrimary = Color(0xFF002244),
+    secondary = Color(0xFF42A5F5),
     primaryContainer = Color(0xFF003A7A),
     onPrimaryContainer = Color(0xFFC0E0FF),
-    secondary = Color(0xFF42A5F5),
 )
 
-private val SapphireExtra = EiExtraColors(
+private val SapphireExtra = classicExtra(
+    scheme = SapphireScheme,
+    dark = true,
     muted = Color(0xFF93A0AC),
-    warm = Color(0xFF1E88E5),
     accent = Color(0xFF42A5F5),
-    onAccent = Color(0xFF002244),
-    scrim = CardScrim,
-    onScrim = CardOnScrim,
-    scrimMuted = CardScrimMuted,
-    pillBg = CardPillBg,
+    warm = Color(0xFF1E88E5),
 )
 
 val LocalEiExtraColors = staticCompositionLocalOf { PaperExtra }
@@ -1096,7 +1134,9 @@ private fun photoThemeColors(p: BgPalette): ThemeColors {
     val tint = a[1].coerceIn(0.12f, 0.45f)
     val background = hslColor(hue, tint, 0.08f)
     val surface = hslColor(hue, tint, 0.13f)
+    val surfaceLowest = hslColor(hue, tint, 0.06f)
     val surfaceLow = hslColor(hue, tint, 0.16f)
+    val surfaceContainer = hslColor(hue, tint, 0.19f)
     val surfaceHigh = hslColor(hue, tint, 0.22f)
     val surfaceHighest = hslColor(hue, tint, 0.27f)
     val outlineVariant = hslColor(hue, tint, 0.31f)
@@ -1109,23 +1149,28 @@ private fun photoThemeColors(p: BgPalette): ThemeColors {
 
     val accentSat = a[1].coerceIn(0.45f, 0.90f)
     val primary = hslColor(hue, accentSat, 0.72f).ensureContrastOn(backs, ContrastFloor.Body)
-    val onPrimary = contrastInkFor(primary, false, listOf(Color(0xFF171916)))
+    val onPrimary = contrastInkFor(primary, false, listOf(AtelierDarkInk))
     val primaryContainer = hslColor(hue, (accentSat * 0.7f).coerceIn(0.20f, 0.50f), 0.24f)
     val onPrimaryContainer = hslColor(hue, 0.50f, 0.90f)
         .ensureContrastOn(listOf(primaryContainer), ContrastFloor.Strong)
     val error = Color(0xFFDB8C7E).ensureContrastOn(backs, ContrastFloor.Body)
+    val onError = contrastInkFor(error, false, listOf(AtelierOnErrorDark))
 
-    val scheme = NightScheme.copy(
+    val scheme = AtelierDarkScheme.copy(
         background = background,
         onBackground = onSurface,
         surface = surface,
         onSurface = onSurface,
         surfaceVariant = surfaceLow,
         onSurfaceVariant = onSurfaceVariant,
+        surfaceContainerLowest = surfaceLowest,
         surfaceContainerLow = surfaceLow,
-        surfaceContainer = surfaceLow,
+        surfaceContainer = surfaceContainer,
         surfaceContainerHigh = surfaceHigh,
         surfaceContainerHighest = surfaceHighest,
+        surfaceBright = surfaceHighest,
+        surfaceDim = background,
+        surfaceTint = primary,
         outline = outline,
         outlineVariant = outlineVariant,
         primary = primary,
@@ -1134,13 +1179,26 @@ private fun photoThemeColors(p: BgPalette): ThemeColors {
         onPrimaryContainer = onPrimaryContainer,
         secondary = primary,
         onSecondary = onPrimary,
+        secondaryContainer = primaryContainer,
+        onSecondaryContainer = onPrimaryContainer,
+        tertiary = primary,
+        onTertiary = onPrimary,
+        tertiaryContainer = primaryContainer,
+        onTertiaryContainer = onPrimaryContainer,
         error = error,
+        onError = onError,
     )
-    val extra = NightExtra.copy(
+    val extra = AtelierDarkExtra.copy(
         accent = primary,
         onAccent = onPrimary,
         warm = primary,
         muted = muted,
+        plum = primary,
+        hairline = hslColor(hue, 0.20f, 0.34f),
+        success = AtelierSuccessDark.ensureContrastOn(backs, ContrastFloor.Body),
+        warning = AtelierWarningDark.ensureContrastOn(backs, ContrastFloor.Body),
+        danger = error,
+        onDanger = onError,
     )
     return ThemeColors(scheme, extra)
 }
@@ -1149,7 +1207,7 @@ private fun photoThemeColors(p: BgPalette): ThemeColors {
 private fun photoVeilBrush(bands: List<Float>?): Brush {
     val alphas = bands ?: List(BgBands) { BgVeilAlpha }
     val n = alphas.size
-    val stops = Array(n) { i -> ((i + 0.5f) / n) to Color.Black.copy(alpha = alphas[i]) }
+    val stops = Array(n) { i -> ((i + 0.5f) / n) to AtelierVeil.copy(alpha = alphas[i]) }
     return Brush.verticalGradient(*stops)
 }
 
@@ -1181,33 +1239,43 @@ internal fun classicThemeColors(mode: ThemeMode, dark: Boolean = false): ThemeCo
     ThemeMode.Doom -> ThemeColors(DoomScheme, DoomExtra)
     ThemeMode.Matrix -> ThemeColors(MatrixScheme, MatrixExtra)
     ThemeMode.Sapphire -> ThemeColors(SapphireScheme, SapphireExtra)
-    // Custom rides the Night palette; the image (if any) is drawn
-    // separately behind the content.
-    ThemeMode.Custom -> ThemeColors(NightScheme, NightExtra)
+    // Custom rides the Atelier ink palette; the image (if any) is drawn
+    // separately behind the content with the Atelier veil.
+    ThemeMode.Custom -> ThemeColors(AtelierDarkScheme, AtelierDarkExtra)
     ThemeMode.System -> null
 }
+
+private fun dynamicExtra(scheme: ColorScheme, dark: Boolean): EiExtraColors = extraFor(
+    dark = dark,
+    muted = readable(if (dark) Color(0xFFB9B0A1) else Color(0xFF6B6355), scheme.surface, scheme.background),
+    accent = readable(scheme.primary, scheme.surface, scheme.background),
+    warm = readable(scheme.primary, scheme.surface, scheme.background),
+    plum = readable(scheme.secondary, scheme.surface, scheme.background),
+)
 
 @Composable
 private fun themeColorsFor(mode: ThemeMode, bgPalette: BgPalette? = null): ThemeColors {
     // Custom with a decoded image palette: the whole theme is built from
     // the picture M3-dynamic-color style - the vibrant seed re-tints the
     // primary/accent roles AND the dark/muted swatches carry the surface
-    // family and dividers. Every role falls back to its Night value on a
-    // missing/bad swatch (never a crash, never unreadable).
+    // family and dividers. Every role falls back to the Atelier ink value on
+    // a missing/bad swatch (never a crash, never unreadable).
     if (mode == ThemeMode.Custom && bgPalette != null) return photoThemeColors(bgPalette)
     val dark = isSystemInDarkTheme()
     classicThemeColors(mode, dark)?.let { return it }
     return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         val context = LocalContext.current
         if (dark) {
-            ThemeColors(dynamicDarkColorScheme(context), NightExtra)
+            val scheme = dynamicDarkColorScheme(context)
+            ThemeColors(scheme, dynamicExtra(scheme, true))
         } else {
-            ThemeColors(dynamicLightColorScheme(context), PaperExtra)
+            val scheme = dynamicLightColorScheme(context)
+            ThemeColors(scheme, dynamicExtra(scheme, false))
         }
     } else if (dark) {
-        ThemeColors(NightScheme, NightExtra)
+        ThemeColors(AtelierDarkScheme, AtelierDarkExtra)
     } else {
-        ThemeColors(PaperScheme, PaperExtra)
+        ThemeColors(AtelierLightScheme, AtelierLightExtra)
     }
 }
 
@@ -1224,8 +1292,8 @@ fun EiTheme(
     content: @Composable () -> Unit,
 ) {
     val bgSource = (background as? ThemeBackground.Image)?.source
-    // Palette rides the same source: image colors re-tint Custom (Night
-    // fallback while loading or on bad swatches — never a crash).
+    // Palette rides the same source: image colors re-tint Custom (Atelier
+    // fallback while loading or on bad swatches - never a crash).
     val bgPalette = if (mode == ThemeMode.Custom) rememberBgPalette(bgSource) else null
     val colors = themeColorsFor(mode, bgPalette)
     val veilBrush = remember(bgPalette) { photoVeilBrush(bgPalette?.veilBands) }

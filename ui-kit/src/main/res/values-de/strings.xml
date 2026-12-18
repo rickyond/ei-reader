@@ -2,7 +2,7 @@
 <resources>
     <!-- Theme names, hints and the background picker -->
     <string name="theme_title">Design</string>
-    <string name="theme_desc">Papier, Nacht, Sepia und mehr — oder dem System mit dynamischen Farben folgen.</string>
+    <string name="theme_desc">Atelier, Nacht, Sepia und mehr — oder dem System mit dynamischen Farben folgen.</string>
     <string name="theme_section_scheme">Farbschema</string>
     <string name="theme_atelier">Atelier</string>
     <string name="theme_atelier_hint">Elfenbeinpapier, Tinte und antikes Gold — der Lesesaal-Look</string>
@@ -74,7 +74,7 @@
     <string name="theme_custom_err_size">Das Bild ist größer als 25 MB.</string>
     <string name="theme_custom_err_image">Der Link ist kein Bild.</string>
     <string name="theme_bg_delete_title">Hintergrund löschen?</string>
-    <string name="theme_bg_delete_desc">Das gespeicherte Bild wird aus der App entfernt. Ist es gerade aktiv, wechselt das Design zurück zu Papier.</string>
+    <string name="theme_bg_delete_desc">Das gespeicherte Bild wird aus der App entfernt. Ist es gerade aktiv, wechselt das Design zurück zu Atelier.</string>
     <string name="theme_bg_delete">Löschen</string>
     <string name="theme_custom_ok">OK</string>
     <!-- Shared components -->

@@ -4,8 +4,10 @@
     <string name="theme_title">Thème</string>
     <string name="theme_desc">Papier, nuit, sépia et plus — ou suivez le système avec la couleur dynamique.</string>
     <string name="theme_section_scheme">Palette de couleurs</string>
+    <string name="theme_atelier">Atelier</string>
+    <string name="theme_atelier_hint">Papier ivoire, encre et or antique — l\'esprit d\'une maison de lecture</string>
     <string name="theme_paper">Papier</string>
-    <string name="theme_paper_hint">Papier clair et chaleureux, l\'aspect par défaut</string>
+    <string name="theme_paper_hint">Papier clair et chaleureux</string>
     <string name="theme_night">Nuit</string>
     <string name="theme_night_hint">Encre sombre pour lire la nuit</string>
     <string name="theme_sepia">Sépia</string>

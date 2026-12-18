@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -21,7 +20,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,8 +50,6 @@ import dev.mirutime.uikit.SectionHeader
 import dev.mirutime.uikit.MiruSpace
 import dev.mirutime.uikit.SkeletonBar
 import dev.mirutime.uikit.SkeletonBox
-import dev.mirutime.uikit.miruCardBorder
-import dev.mirutime.uikit.miruCardSurface
 import dev.mirutime.app.features.dashboard.data.DashboardDataProvider
 import dev.mirutime.app.features.dashboard.domain.DashboardBook
 import dev.mirutime.app.features.dashboard.domain.HistoryEntry
@@ -110,12 +106,8 @@ private data class DashboardState(
     val failed: Boolean = false,
 )
 
-// The floating MiruShell tab panel (photo themes) overlays the scroll —
-// content must end above its icons, so the bottom padding carries the
-// panel height on top of the shell padding.
-private val BottomFloatClearance = 48.dp
-
-// Dashboard order: time stats, continue reading, history, updates.
+// Dashboard order: continue reading (hero), time stats, history, updates.
+// The tab bar is docked, so the shell's content padding already clears it.
 @Composable
 fun DashboardScreen(
     contentPadding: PaddingValues,
@@ -184,7 +176,7 @@ fun DashboardScreen(
                 start = MiruSize.ScreenPad,
                 end = MiruSize.ScreenPad,
                 top = contentPadding.calculateTopPadding(),
-                bottom = contentPadding.calculateBottomPadding() + BottomFloatClearance,
+                bottom = contentPadding.calculateBottomPadding(),
             ),
         ) {
             item {
@@ -214,7 +206,7 @@ fun DashboardScreen(
                 start = MiruSize.ScreenPad,
                 end = MiruSize.ScreenPad,
                 top = contentPadding.calculateTopPadding(),
-                bottom = contentPadding.calculateBottomPadding() + BottomFloatClearance,
+                bottom = contentPadding.calculateBottomPadding(),
             ),
         ) {
             item { DashboardSkeleton() }
@@ -229,27 +221,33 @@ fun DashboardScreen(
             start = MiruSize.ScreenPad,
             end = MiruSize.ScreenPad,
             top = contentPadding.calculateTopPadding(),
-            bottom = contentPadding.calculateBottomPadding() + BottomFloatClearance,
+            bottom = contentPadding.calculateBottomPadding(),
         ),
     ) {
-        item(key = "today") {
-            MiruCard(
-                contentPadding = PaddingValues(MiruSpace.M),
-            ) {
-                TimeStatsPanel(stats = display.stats!!)
-            }
-        }
-
         display.continueBook?.let { continueBook ->
             item(key = "continue") {
                 val lastSession = remember(display.history, continueBook.bookKey) {
                     display.history.firstOrNull { it.book.bookKey == continueBook.bookKey }
                 }
-                ContinueCard(
-                    book = continueBook,
-                    lastSession = lastSession,
-                    onOpenBook = onBookOpen,
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(MiruSpace.Xs)) {
+                    SectionHeader(
+                        title = stringResource(R.string.lib_section_continue),
+                        compact = true,
+                    )
+                    ContinueCard(
+                        book = continueBook,
+                        lastSession = lastSession,
+                        onOpenBook = onBookOpen,
+                    )
+                }
+            }
+        }
+
+        item(key = "today") {
+            MiruCard(
+                contentPadding = PaddingValues(MiruSpace.M),
+            ) {
+                TimeStatsPanel(stats = display.stats!!)
             }
         }
 
@@ -393,11 +391,18 @@ private fun ContinueCard(
     )
 }
 
-// Loading skeleton in the final geometry: stat panel + a rail of tiles +
-// update rows, so first paint never jumps when the single data commit lands.
+// Loading skeleton in the final geometry: continue hero, stat panel, then the
+// library-tile rails, so first paint never jumps when the single data commit
+// lands.
 @Composable
 private fun DashboardSkeleton() {
     Column(modifier = Modifier.fillMaxWidth()) {
+        SkeletonBar(
+            modifier = Modifier.fillMaxWidth(),
+            height = 132.dp,
+            corner = MiruRadius.Card,
+        )
+        Spacer(modifier = Modifier.height(MiruSpace.M))
         SkeletonBar(
             modifier = Modifier.fillMaxWidth(),
             height = 144.dp,
@@ -407,34 +412,6 @@ private fun DashboardSkeleton() {
         Row(horizontalArrangement = Arrangement.spacedBy(MiruSpace.M)) {
             repeat(2) {
                 SkeletonBox(width = BookTileWidth, height = 272.dp, corner = MiruRadius.Card)
-            }
-        }
-        Spacer(modifier = Modifier.height(16.dp))
-        Surface(
-            shape = MaterialTheme.shapes.medium,
-            color = miruCardSurface(),
-            border = miruCardBorder(),
-        ) {
-            Column(modifier = Modifier.padding(horizontal = MiruSpace.L, vertical = MiruSpace.S)) {
-                repeat(3) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = MiruSpace.M),
-                    ) {
-                        SkeletonBox(width = 48.dp, height = 72.dp, corner = MiruRadius.Cover)
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(horizontal = 12.dp),
-                        ) {
-                            SkeletonBar(modifier = Modifier.fillMaxWidth(0.7f))
-                            Spacer(modifier = Modifier.height(8.dp))
-                            SkeletonBar(modifier = Modifier.fillMaxWidth(0.5f))
-                        }
-                    }
-                }
             }
         }
     }

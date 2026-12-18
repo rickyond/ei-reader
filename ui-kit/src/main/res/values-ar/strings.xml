@@ -4,8 +4,10 @@
     <string name="theme_title">السمة</string>
     <string name="theme_desc">ورق، ليل، سيبيا وغيرها — أو اتبع النظام بالألوان الديناميكية.</string>
     <string name="theme_section_scheme">نظام الألوان</string>
+    <string name="theme_atelier">الأتيليه</string>
+    <string name="theme_atelier_hint">ورق عاجي وحبر وذهب عتيق — مظهر دار القراءة</string>
     <string name="theme_paper">ورق</string>
-    <string name="theme_paper_hint">ورق فاتح دافئ، المظهر الافتراضي</string>
+    <string name="theme_paper_hint">ورق فاتح دافئ</string>
     <string name="theme_night">ليل</string>
     <string name="theme_night_hint">حبر داكن للقراءة ليلاً</string>
     <string name="theme_sepia">سيبيا</string>

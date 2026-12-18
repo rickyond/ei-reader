@@ -4,8 +4,10 @@
     <string name="theme_title">Design</string>
     <string name="theme_desc">Papier, Nacht, Sepia und mehr — oder dem System mit dynamischen Farben folgen.</string>
     <string name="theme_section_scheme">Farbschema</string>
+    <string name="theme_atelier">Atelier</string>
+    <string name="theme_atelier_hint">Elfenbeinpapier, Tinte und antikes Gold — der Lesesaal-Look</string>
     <string name="theme_paper">Papier</string>
-    <string name="theme_paper_hint">Warmes helles Papier, der Standard-Look</string>
+    <string name="theme_paper_hint">Warmes helles Papier</string>
     <string name="theme_night">Nacht</string>
     <string name="theme_night_hint">Dunkle Tinte fürs Lesen bei Nacht</string>
     <string name="theme_sepia">Sepia</string>

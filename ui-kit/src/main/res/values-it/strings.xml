@@ -4,8 +4,10 @@
     <string name="theme_title">Tema</string>
     <string name="theme_desc">Carta, notte, seppia e altro — oppure segui il sistema con il colore dinamico.</string>
     <string name="theme_section_scheme">Schema colori</string>
+    <string name="theme_atelier">Atelier</string>
+    <string name="theme_atelier_hint">Carta avorio, inchiostro e oro antico — l\'aria di una casa di lettura</string>
     <string name="theme_paper">Carta</string>
-    <string name="theme_paper_hint">Carta chiara e calda, l\'aspetto predefinito</string>
+    <string name="theme_paper_hint">Carta chiara e calda</string>
     <string name="theme_night">Notte</string>
     <string name="theme_night_hint">Inchiostro scuro per leggere di notte</string>
     <string name="theme_sepia">Seppia</string>

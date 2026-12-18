@@ -795,11 +795,20 @@ fun ReaderStyle.toTextStyle(): TextStyle = TextStyle(
     shadow = textShadow(),
 )
 
-fun ReaderStyle.headingTextStyle(): TextStyle = toTextStyle().copy(
-    fontSize = 25.sp,
-    lineHeight = 32.sp,
-    fontWeight = FontWeight.SemiBold,
-)
+// Chapter headings follow the user's body size instead of a fixed 25sp:
+// at the 17sp default the scale lands on the original 25/32 pair, and larger
+// or smaller reader sizes keep the heading proportional.
+private const val HeadingScale = 25f / 17f
+private const val HeadingLineHeightScale = 32f / 25f
+
+fun ReaderStyle.headingTextStyle(): TextStyle {
+    val size = fontSizeSp * HeadingScale
+    return toTextStyle().copy(
+        fontSize = size.sp,
+        lineHeight = (size * HeadingLineHeightScale).sp,
+        fontWeight = FontWeight.SemiBold,
+    )
+}
 
 private fun ReaderStyle.textShadow(): Shadow? =
     if (shadow) {

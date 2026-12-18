@@ -4,8 +4,10 @@
     <string name="theme_title">Tema</string>
     <string name="theme_desc">Kertas, malam, sepia, dan lainnya — atau ikuti sistem dengan warna dinamis.</string>
     <string name="theme_section_scheme">Skema warna</string>
+    <string name="theme_atelier">Atelier</string>
+    <string name="theme_atelier_hint">Kertas gading, tinta, dan emas antik — tampilan khas rumah baca</string>
     <string name="theme_paper">Kertas</string>
-    <string name="theme_paper_hint">Kertas terang hangat, tampilan bawaan</string>
+    <string name="theme_paper_hint">Kertas terang hangat</string>
     <string name="theme_night">Malam</string>
     <string name="theme_night_hint">Tinta gelap untuk membaca malam</string>
     <string name="theme_sepia">Sepia</string>

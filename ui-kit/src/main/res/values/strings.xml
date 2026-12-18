@@ -4,8 +4,10 @@
     <string name="theme_title">Theme</string>
     <string name="theme_desc">Paper, night, sepia and more — or follow the system with dynamic color.</string>
     <string name="theme_section_scheme">Color scheme</string>
+    <string name="theme_atelier">Atelier</string>
+    <string name="theme_atelier_hint">Parchment, ink and antique gold — the reading house look</string>
     <string name="theme_paper">Paper</string>
-    <string name="theme_paper_hint">Warm light paper, the default look</string>
+    <string name="theme_paper_hint">Warm light paper</string>
     <string name="theme_night">Night</string>
     <string name="theme_night_hint">Dark ink for night reading</string>
     <string name="theme_sepia">Sepia</string>

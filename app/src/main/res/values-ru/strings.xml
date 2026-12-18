@@ -68,6 +68,7 @@
     <string name="dl_cleanup_video_sub">Скачанные видео</string>
     <string name="dl_cleanup_toast_fmt">Освобождено: %1$s</string>
     <string name="dl_confirm_delete_desc">Удалить скачанные главы с устройства?</string>
+    <string name="dl_confirm_cancel_desc">Остановить эту загрузку и убрать её из очереди? Скачанные главы останутся на устройстве.</string>
     <string name="dl_confirm_cleanup_desc">Отменить это нельзя. Будет освобождено: %1$s.</string>
     <string name="dl_source_summary_fmt">Скачано глав: %1$d из %2$d</string>
     <string name="dl_work_chapters_fmt">%1$d из %2$d глав</string>
@@ -1094,6 +1095,8 @@
     <string name="st_tr_prompt_placeholders">Доступные плейсхолдеры: {source_language}, {target_language}</string>
     <string name="st_tr_presets">Сохранённые пресеты</string>
     <string name="st_tr_presets_empty">Пресетов пока нет.</string>
+    <string name="st_tr_preset_delete_title">Удалить шаблон?</string>
+    <string name="st_tr_preset_delete_message">Сохранённый шаблон запроса удаляется с этого устройства.</string>
     <string name="st_tr_preset_name">Название пресета</string>
     <string name="st_tr_preset_save">Сохранить как пресет</string>
     <string name="st_tr_english_names">Английские названия языков в промпте</string>
@@ -1916,6 +1919,8 @@
     <string name="st_tm_chapters_fmt">Ð¸ÑÐ¿Ð¾Ð»ÑŒÐ·ÑƒÐµÑ‚ÑÑ Ð² %1$d Ð³Ð»Ð°Ð²Ð°Ñ…</string>
     <string name="st_tm_clear">ÐžÑ‡Ð¸ÑÑ‚Ð¸Ñ‚ÑŒ Ð²ÑÑ‘</string>
     <string name="st_tm_clear_message">Ð’ÑÐµ ÑÐ¾Ñ…Ñ€Ð°Ð½Ñ‘Ð½Ð½Ñ‹Ðµ Ð±Ð»Ð¾ÐºÐ¸ ÑƒÐ´Ð°Ð»ÑÑŽÑ‚ÑÑ. Ð“Ð»Ð°Ð²Ñ‹ Ð±ÑƒÐ´ÑƒÑ‚ Ð¿ÐµÑ€ÐµÐ²ÐµÐ´ÐµÐ½Ñ‹ Ð·Ð°Ð½Ð¾Ð²Ð¾ Ð¿Ñ€Ð¸ ÑÐ»ÐµÐ´ÑƒÑŽÑ‰ÐµÐ¼ Ð¾Ñ‚ÐºÑ€Ñ‹Ñ‚Ð¸Ð¸.</string>
+    <string name="st_tm_delete_title">Удалить эту запись?</string>
+    <string name="st_tm_delete_message">Сохранённый перевод будет удалён. Глава переведётся заново, когда понадобится.</string>
     <string name="st_tm_clear_title">ÐžÑ‡Ð¸ÑÑ‚Ð¸Ñ‚ÑŒ Ð¿Ð°Ð¼ÑÑ‚ÑŒ Ð¿ÐµÑ€ÐµÐ²Ð¾Ð´Ð¾Ð²?</string>
     <string name="st_tm_count_fmt">%1$d Ð·Ð°Ð¿Ð¸ÑÐµÐ¹</string>
     <string name="st_usage_total_fmt">Провайдеры сообщили %1$s токенов по %2$d книгам</string>

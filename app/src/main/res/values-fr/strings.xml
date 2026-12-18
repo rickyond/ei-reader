@@ -63,6 +63,7 @@
     <string name="dl_cleanup_video_sub">Vidéos téléchargées</string>
     <string name="dl_cleanup_toast_fmt">Libéré : %1$s</string>
     <string name="dl_confirm_delete_desc">Supprimer les chapitres téléchargés de cet appareil ?</string>
+    <string name="dl_confirm_cancel_desc">Arrêter ce téléchargement et le retirer de la file d\'attente ? Les chapitres téléchargés restent sur cet appareil.</string>
     <string name="dl_confirm_cleanup_desc">Cette action est irréversible. %1$s seront libérés.</string>
     <string name="dl_source_summary_fmt">Chapitres téléchargés : %1$d sur %2$d</string>
     <string name="dl_work_chapters_fmt">%1$d chapitres sur %2$d</string>
@@ -1076,6 +1077,8 @@
     <string name="st_tr_prompt_placeholders">Espaces réservés disponibles : {source_language}, {target_language}</string>
     <string name="st_tr_presets">Préréglages enregistrés</string>
     <string name="st_tr_presets_empty">Aucun préréglage pour l\'instant.</string>
+    <string name="st_tr_preset_delete_title">Supprimer le préréglage ?</string>
+    <string name="st_tr_preset_delete_message">Le préréglage d\'invite enregistré est supprimé de cet appareil.</string>
     <string name="st_tr_preset_name">Nom du préréglage</string>
     <string name="st_tr_preset_save">Enregistrer comme préréglage</string>
     <string name="st_tr_english_names">Noms de langues en anglais dans l\'invite</string>
@@ -1900,6 +1903,8 @@
     <string name="st_tm_chapters_fmt">utilisÃ© dans %1$d chapitres</string>
     <string name="st_tm_clear">Tout effacer</string>
     <string name="st_tm_clear_message">Tous les blocs enregistrÃ©s sont supprimÃ©s. Les chapitres seront retraduits Ã  leur prochaine ouverture.</string>
+    <string name="st_tm_delete_title">Supprimer cette entrée ?</string>
+    <string name="st_tm_delete_message">La traduction enregistrée est supprimée. Le chapitre sera retraduit lorsqu\'il sera nécessaire.</string>
     <string name="st_tm_clear_title">Effacer la mÃ©moire de traduction ?</string>
     <string name="st_tm_count_fmt">%1$d entrÃ©es</string>
     <string name="st_usage_total_fmt">Les fournisseurs ont signalé %1$s jetons sur %2$d livres</string>

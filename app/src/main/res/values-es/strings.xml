@@ -63,6 +63,7 @@
     <string name="dl_cleanup_video_sub">Vídeos descargados</string>
     <string name="dl_cleanup_toast_fmt">Liberados %1$s</string>
     <string name="dl_confirm_delete_desc">¿Quitar los capítulos descargados de este dispositivo?</string>
+    <string name="dl_confirm_cancel_desc">¿Detener esta descarga y quitarla de la cola? Los capítulos descargados se quedan en este dispositivo.</string>
     <string name="dl_confirm_cleanup_desc">Esta acción no se puede deshacer. Se liberarán %1$s.</string>
     <string name="dl_source_summary_fmt">Descargados %1$d de %2$d capítulos</string>
     <string name="dl_work_chapters_fmt">%1$d de %2$d capítulos</string>
@@ -1076,6 +1077,8 @@
     <string name="st_tr_prompt_placeholders">Marcadores disponibles: {source_language}, {target_language}</string>
     <string name="st_tr_presets">Preajustes guardados</string>
     <string name="st_tr_presets_empty">Aún no hay preajustes.</string>
+    <string name="st_tr_preset_delete_title">¿Eliminar preajuste?</string>
+    <string name="st_tr_preset_delete_message">El preajuste de prompt guardado se elimina de este dispositivo.</string>
     <string name="st_tr_preset_name">Nombre del preajuste</string>
     <string name="st_tr_preset_save">Guardar como preajuste</string>
     <string name="st_tr_english_names">Nombres de idioma en inglés en la indicación</string>
@@ -1900,6 +1903,8 @@
     <string name="st_tm_chapters_fmt">usado en %1$d capÃ­tulos</string>
     <string name="st_tm_clear">Borrar todo</string>
     <string name="st_tm_clear_message">Se eliminan todos los bloques guardados. Los capÃ­tulos se traducirÃ¡n de nuevo al abrirlos.</string>
+    <string name="st_tm_delete_title">¿Eliminar esta entrada?</string>
+    <string name="st_tm_delete_message">Se elimina la traducción guardada. El capítulo se volverá a traducir cuando sea necesario.</string>
     <string name="st_tm_clear_title">Â¿Borrar la memoria de traducciÃ³n?</string>
     <string name="st_tm_count_fmt">%1$d entradas</string>
     <string name="st_usage_total_fmt">Los proveedores informaron %1$s tokens en %2$d libros</string>

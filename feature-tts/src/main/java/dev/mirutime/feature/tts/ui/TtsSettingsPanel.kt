@@ -1461,7 +1461,7 @@ private fun TtsSavedVoicesSheet(
             Text(
                 text = stringResource(R.string.rd_tts_saved_empty),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = LocalMiruExtraColors.current.muted,
                 modifier = Modifier.padding(vertical = MiruSpace.M),
             )
         } else {

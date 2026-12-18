@@ -63,6 +63,7 @@
     <string name="dl_cleanup_video_sub">Vídeos baixados</string>
     <string name="dl_cleanup_toast_fmt">Liberados %1$s</string>
     <string name="dl_confirm_delete_desc">Remover os capítulos baixados deste aparelho?</string>
+    <string name="dl_confirm_cancel_desc">Interromper este download e removê-lo da fila? Os capítulos baixados permanecem neste dispositivo.</string>
     <string name="dl_confirm_cleanup_desc">Isso não pode ser desfeito. %1$s serão liberados.</string>
     <string name="dl_source_summary_fmt">Baixados %1$d de %2$d capítulos</string>
     <string name="dl_work_chapters_fmt">%1$d de %2$d capítulos</string>
@@ -1076,6 +1077,8 @@
     <string name="st_tr_prompt_placeholders">Placeholders disponíveis: {source_language}, {target_language}</string>
     <string name="st_tr_presets">Predefinições salvas</string>
     <string name="st_tr_presets_empty">Nenhuma predefinição ainda.</string>
+    <string name="st_tr_preset_delete_title">Excluir predefinição?</string>
+    <string name="st_tr_preset_delete_message">A predefinição de prompt salva é removida deste dispositivo.</string>
     <string name="st_tr_preset_name">Nome da predefinição</string>
     <string name="st_tr_preset_save">Salvar como predefinição</string>
     <string name="st_tr_english_names">Nomes de idioma em inglês no prompt</string>
@@ -1899,6 +1902,8 @@
     <string name="st_tm_chapters_fmt">usado em %1$d capÃ­tulos</string>
     <string name="st_tm_clear">Limpar tudo</string>
     <string name="st_tm_clear_message">Todos os blocos salvos serÃ£o removidos. Os capÃ­tulos serÃ£o traduzidos de novo ao abri-los.</string>
+    <string name="st_tm_delete_title">Excluir esta entrada?</string>
+    <string name="st_tm_delete_message">A tradução armazenada é removida. O capítulo será traduzido novamente quando for necessário.</string>
     <string name="st_tm_clear_title">Limpar a memÃ³ria de traduÃ§Ã£o?</string>
     <string name="st_tm_count_fmt">%1$d entradas</string>
     <string name="st_usage_total_fmt">Os provedores informaram %1$s tokens em %2$d livros</string>

@@ -7,8 +7,10 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,8 +19,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
@@ -28,18 +30,13 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -53,10 +50,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import dev.mirutime.app.R
 import dev.mirutime.app.features.settings.data.AppSettings
+import dev.mirutime.uikit.LocalMiruExtraColors
+import dev.mirutime.uikit.MiruCard
+import dev.mirutime.uikit.MiruConfirmDialog
+import dev.mirutime.uikit.MiruPlateHeader
+import dev.mirutime.uikit.MiruRowDivider
+import dev.mirutime.uikit.MiruSize
+import dev.mirutime.uikit.MiruSpace
+import dev.mirutime.uikit.MiruTextField
+import dev.mirutime.uikit.SettingsSwitchRow
 import dev.mirutime.app.features.settings.data.GlossaryTerm
 import dev.mirutime.app.features.translation.data.ensureDefaultGlossary
 import dev.mirutime.app.features.translation.data.exportGlossary
@@ -72,7 +81,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GlossaryEditorScreen(
     bookUrl: String,
@@ -176,23 +184,17 @@ fun GlossaryEditorScreen(
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(stringResource(R.string.glossary_title))
-                        if (bookTitle.isNotBlank()) {
-                            Text(
-                                text = bookTitle,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                },
-                navigationIcon = {
+            MiruPlateHeader(
+                title = stringResource(R.string.glossary_title),
+                subtitle = bookTitle,
+                navigation = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = null)
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.header_back),
+                        )
                     }
                 },
                 actions = {
@@ -230,6 +232,7 @@ fun GlossaryEditorScreen(
             }
         },
     ) { padding ->
+        val extra = LocalMiruExtraColors.current
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -238,74 +241,79 @@ fun GlossaryEditorScreen(
             if (!AppSettings.glossaryEnabled) {
                 // Terms stay editable, but nothing is applied while the master
                 // switch is off. Say so instead of a silently inert list.
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.glossary_master_off_title)) },
-                    supportingContent = {
-                        Text(
-                            text = stringResource(R.string.glossary_master_off_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    },
-                )
+                MiruCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = MiruSize.ScreenPad)
+                        .padding(top = MiruSpace.Xs),
+                ) {
+                    Text(
+                        text = stringResource(R.string.glossary_master_off_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = stringResource(R.string.glossary_master_off_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = extra.muted,
+                    )
+                }
             }
             val bookEnabled = isBookGlossaryEnabled(bookUrl)
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.glossary_book_switch)) },
-                supportingContent = {
-                    Text(
-                        text = stringResource(R.string.glossary_book_switch_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                },
-                trailingContent = {
-                    Switch(
-                        checked = bookEnabled,
-                        onCheckedChange = { on ->
-                            setBookGlossaryEnabled(bookUrl, on)
-                            // Enabling seeds the defaults again if this book never
-                            // had its own list; stored terms come back untouched.
-                            if (on) ensureDefaultGlossary(bookUrl, sourceLanguage)
-                        },
-                    )
-                },
-            )
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.glossary_auto_enable_title)) },
-                supportingContent = {
-                    Text(
-                        text = stringResource(R.string.glossary_auto_enable_summary),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                },
-                trailingContent = {
-                    Switch(
-                        checked = AppSettings.autoEnableGlossaryTerms,
-                        onCheckedChange = { AppSettings.autoEnableGlossaryTerms = it },
-                    )
-                },
-            )
+            MiruCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = MiruSize.ScreenPad)
+                    .padding(top = MiruSpace.Xs),
+                contentPadding = PaddingValues(0.dp),
+            ) {
+                SettingsSwitchRow(
+                    title = stringResource(R.string.glossary_book_switch),
+                    subtitle = stringResource(R.string.glossary_book_switch_desc),
+                    checked = bookEnabled,
+                    onChange = { on ->
+                        setBookGlossaryEnabled(bookUrl, on)
+                        // Enabling seeds the defaults again if this book never
+                        // had its own list; stored terms come back untouched.
+                        if (on) ensureDefaultGlossary(bookUrl, sourceLanguage)
+                    },
+                )
+                MiruRowDivider()
+                SettingsSwitchRow(
+                    title = stringResource(R.string.glossary_auto_enable_title),
+                    subtitle = stringResource(R.string.glossary_auto_enable_summary),
+                    checked = AppSettings.autoEnableGlossaryTerms,
+                    onChange = { AppSettings.autoEnableGlossaryTerms = it },
+                )
+            }
             if (terms.isEmpty()) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(24.dp),
+                        .padding(MiruSpace.Xl),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
                     Text(
                         text = stringResource(R.string.glossary_empty),
                         style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = extra.muted,
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(MiruSpace.S))
                     Text(
                         text = stringResource(R.string.glossary_empty_hint),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = extra.muted,
                     )
                 }
             } else {
-                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        top = MiruSpace.Xs,
+                        bottom = MiruSize.Touch + MiruSpace.Xl,
+                    ),
+                ) {
                     items(terms.withIndex().toList(), key = { it.index }) { (index, term) ->
                         GlossaryTermItem(
                             term = term,
@@ -348,23 +356,16 @@ fun GlossaryEditorScreen(
     }
 
     deletingIndex?.let { index ->
-        AlertDialog(
-            onDismissRequest = { deletingIndex = null },
-            title = { Text(stringResource(R.string.glossary_delete_title)) },
-            text = { Text(stringResource(R.string.glossary_delete_message)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    removeTermAt(index)
-                    deletingIndex = null
-                }) {
-                    Text(stringResource(R.string.st_delete))
-                }
+        MiruConfirmDialog(
+            title = stringResource(R.string.glossary_delete_title),
+            message = stringResource(R.string.glossary_delete_message),
+            confirmLabel = stringResource(R.string.st_delete),
+            cancelLabel = stringResource(R.string.st_cancel),
+            onConfirm = {
+                removeTermAt(index)
+                deletingIndex = null
             },
-            dismissButton = {
-                TextButton(onClick = { deletingIndex = null }) {
-                    Text(stringResource(R.string.st_cancel))
-                }
-            },
+            onDismiss = { deletingIndex = null },
         )
     }
 }
@@ -377,56 +378,66 @@ private fun GlossaryTermItem(
     onDelete: () -> Unit,
     onToggle: () -> Unit,
 ) {
-    ListItem(
-        modifier = Modifier.combinedClickable(
-            onClick = onEdit,
-            onLongClick = onDelete,
-        ),
-        headlineContent = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+    val extra = LocalMiruExtraColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .combinedClickable(
+                onClick = onEdit,
+                onLongClick = onDelete,
+            )
+            .defaultMinSize(minHeight = MiruSize.Row)
+            .padding(start = MiruSpace.L, end = MiruSpace.Xs, top = MiruSpace.S, bottom = MiruSpace.S),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MiruSpace.S),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            // One annotated string instead of three side-by-side Texts: at
+            // large text the pair wraps like a sentence instead of clipping.
+            Text(
+                text = buildAnnotatedString {
+                    withStyle(
+                        SpanStyle(
+                            fontWeight = FontWeight.Medium,
+                            color = if (term.enabled) {
+                                MaterialTheme.colorScheme.onSurface
+                            } else {
+                                extra.muted
+                            },
+                        ),
+                    ) { append(term.source) }
+                    withStyle(SpanStyle(color = extra.muted)) { append(" \u2192 ") }
+                    withStyle(
+                        SpanStyle(
+                            fontWeight = FontWeight.Medium,
+                            color = if (term.enabled) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                extra.muted
+                            },
+                        ),
+                    ) { append(term.target) }
+                },
+            )
+            if (term.note.isNotBlank()) {
                 Text(
-                    text = term.source,
-                    fontWeight = FontWeight.Medium,
-                    color = if (term.enabled) {
-                        MaterialTheme.colorScheme.onSurface
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                )
-                Text(
-                    text = " → ",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = term.target,
-                    fontWeight = FontWeight.Medium,
-                    color = if (term.enabled) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
+                    text = term.note,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = extra.muted,
                 )
             }
-        },
-        supportingContent = if (term.note.isNotBlank()) {
-            { Text(term.note, style = MaterialTheme.typography.bodySmall) }
-        } else null,
-        trailingContent = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(
-                    checked = term.enabled,
-                    onCheckedChange = { onToggle() },
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                IconButton(onClick = onEdit) {
-                    Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.st_edit))
-                }
-                IconButton(onClick = onDelete) {
-                    Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.st_delete))
-                }
-            }
-        },
-    )
+        }
+        Checkbox(
+            checked = term.enabled,
+            onCheckedChange = { onToggle() },
+        )
+        IconButton(onClick = onEdit) {
+            Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.st_edit))
+        }
+        IconButton(onClick = onDelete) {
+            Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.st_delete))
+        }
+    }
 }
 
 @Composable
@@ -450,26 +461,27 @@ private fun GlossaryTermDialog(
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TextField(
+            Column(verticalArrangement = Arrangement.spacedBy(MiruSpace.M)) {
+                MiruTextField(
                     value = source,
                     onValueChange = { source = it },
-                    label = { Text(stringResource(R.string.glossary_source)) },
+                    label = stringResource(R.string.glossary_source),
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                 )
-                TextField(
+                MiruTextField(
                     value = target,
                     onValueChange = { target = it },
-                    label = { Text(stringResource(R.string.glossary_target)) },
+                    label = stringResource(R.string.glossary_target),
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                 )
-                TextField(
+                MiruTextField(
                     value = note,
                     onValueChange = { note = it },
-                    label = { Text(stringResource(R.string.glossary_note)) },
+                    label = stringResource(R.string.glossary_note),
                     modifier = Modifier.fillMaxWidth(),
+                    singleLine = false,
                     maxLines = 3,
                 )
             }

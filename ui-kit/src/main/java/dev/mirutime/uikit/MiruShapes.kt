@@ -8,20 +8,21 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 // === Shape scale ===
-// Crisp geometry: cards are 8dp, controls 6dp, chips 8dp, covers 6dp.
-// Nested radius = outer radius − padding where practical; a card (8) with a
-// 3dp cover inset holds a cover (6), keeping corners crisp with minimal gutters.
+// Clean Google-style geometry (AndroidHarness / Material 3): tight controls
+// at 8dp, filled tonal cards at 12dp, floating chrome at 16dp, sheets 24dp.
+// Nested radius = outer radius − padding; a card (12) with a 3dp cover inset
+// holds a cover (8), keeping corners crisp with minimal gutters.
 object MiruRadius {
     val Badge = 6.dp      // tiny tags on covers
     val Split = 4.dp      // split-progress and small plates
-    val Cover = 6.dp      // book covers, inner thumbnails
+    val Cover = 8.dp      // book covers, inner thumbnails
     val Chip = 8.dp       // filter chips
-    val Control = 6.dp    // buttons, outlined fields and compact controls
+    val Control = 8.dp    // buttons, outlined fields and compact controls
     val Inner = 8.dp      // tiles nested inside a card
-    val Card = 8.dp       // cards, plates, panels
-    val Large = 8.dp      // medium containers and overlay surfaces
-    val Plate = 8.dp      // floating chrome (header, tab bar)
-    val Sheet = 8.dp      // bottom sheets / compact panels
+    val Card = 12.dp      // cards, plates, panels
+    val Large = 16.dp     // medium containers and overlay surfaces
+    val Plate = 16.dp     // floating chrome (header, tab bar)
+    val Sheet = 24.dp     // bottom sheets / compact panels
 }
 
 // === Spacing scale ===
@@ -159,5 +160,7 @@ val MiruShapes = Shapes(
     small = RoundedCornerShape(MiruRadius.Control),
     medium = RoundedCornerShape(MiruRadius.Card),
     large = RoundedCornerShape(MiruRadius.Plate),
-    extraLarge = RoundedCornerShape(topStart = MiruRadius.Sheet, topEnd = MiruRadius.Sheet),
+    // Dialogs and any M3 surface asking for extraLarge keep all four corners
+    // rounded; bottom sheets pass their top-only shape explicitly.
+    extraLarge = RoundedCornerShape(MiruRadius.Sheet),
 )

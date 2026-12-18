@@ -168,7 +168,7 @@ class MainActivity : ComponentActivity() {
                 if (AppLanguage.needsRecreate(current, appLanguage)) recreate()
             }
             var themeMode by rememberSaveable {
-                mutableStateOf(savedMode?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.Paper)
+                mutableStateOf(savedMode?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.Atelier)
             }
             var customBg by rememberSaveable { mutableStateOf(savedBg) }
             // Saved backgrounds (local copies, see ThemeStorage.kt). The
@@ -184,7 +184,7 @@ class MainActivity : ComponentActivity() {
                 val (mode, bg) = loadThemePrefs(applicationContext)
                 themeMode = mode
                     ?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
-                    ?: ThemeMode.Paper
+                    ?: ThemeMode.Atelier
                 customBg = bg
                 bgLibrary = withContext(Dispatchers.IO) { loadBgLibrary(applicationContext, bg) }
             }

@@ -36,6 +36,16 @@ class SheetStandardTest {
     }
 
     @Test
+    fun `sheet is docked with a top-only 24dp radius and tonal container`() {
+        val sheet = source("AppBottomSheet")
+        assertTrue(
+            sheet.contains("RoundedCornerShape(topStart = MiruRadius.Sheet, topEnd = MiruRadius.Sheet)"),
+        )
+        assertTrue(sheet.contains("surfaceContainerLow"))
+        assertFalse("no floating side/bottom margin", sheet.contains("padding(start = MiruSpace.S, end = MiruSpace.S, bottom = MiruSpace.S)"))
+    }
+
+    @Test
     fun `sheet footer uses the compact footer role`() {
         val sheet = source("AppBottomSheet")
         assertTrue(sheet.contains("padding(top = MiruPad.FooterV)"))

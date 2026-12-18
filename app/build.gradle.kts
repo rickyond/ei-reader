@@ -28,12 +28,12 @@ val signingProperties = Properties().apply {
 // It must stay in step with the release tag (v0.1.17 → 0.1.17): the update
 // checker compares the tag against this string, and "1.0.9" against a "v0.1.x"
 // tag is always newer, so no update was ever offered.
-val appVersionName = "1.0.0"
+val appVersionName = "1.1.0"
 
 // MAJOR*10000 + MINOR*100 + PATCH, shifted above the upstream 1.0.9 code
 // (10009) the fork replaced: a lower code cannot be installed over a build
 // that is already on the device, so the 0.x line needs the offset. 0.1.17 ->
-// 1_000_117, 1.0.0 -> 1_010_000, so later lines still sort above.
+// 1_000_117, 1.0.0 -> 1_010_000, 1.1.0 -> 1_010_100, so later lines still sort above.
 val appVersionCode = appVersionName.substringBefore('-').split('.').let { parts ->
     fun part(index: Int) = parts.getOrNull(index).orEmpty().takeWhile(Char::isDigit).toIntOrNull() ?: 0
     1_000_000 + part(0) * 10_000 + part(1) * 100 + part(2)

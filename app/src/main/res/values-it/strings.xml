@@ -63,6 +63,7 @@
     <string name="dl_cleanup_video_sub">Video scaricati</string>
     <string name="dl_cleanup_toast_fmt">Liberati %1$s</string>
     <string name="dl_confirm_delete_desc">Rimuovere da questo dispositivo i capitoli scaricati?</string>
+    <string name="dl_confirm_cancel_desc">Interrompere questo download e rimuoverlo dalla coda? I capitoli scaricati restano su questo dispositivo.</string>
     <string name="dl_confirm_cleanup_desc">Non si può annullare. Verranno liberati %1$s.</string>
     <string name="dl_source_summary_fmt">Scaricati %1$d di %2$d capitoli</string>
     <string name="dl_work_chapters_fmt">%1$d di %2$d capitoli</string>
@@ -1076,6 +1077,8 @@
     <string name="st_tr_prompt_placeholders">Segnaposto disponibili: {source_language}, {target_language}</string>
     <string name="st_tr_presets">Preset salvati</string>
     <string name="st_tr_presets_empty">Nessun preset.</string>
+    <string name="st_tr_preset_delete_title">Eliminare il preset?</string>
+    <string name="st_tr_preset_delete_message">Il preset di prompt salvato viene rimosso da questo dispositivo.</string>
     <string name="st_tr_preset_name">Nome del preset</string>
     <string name="st_tr_preset_save">Salva come preset</string>
     <string name="st_tr_english_names">Nomi delle lingue in inglese nel prompt</string>
@@ -1900,6 +1903,8 @@
     <string name="st_tm_chapters_fmt">usato in %1$d capitoli</string>
     <string name="st_tm_clear">Cancella tutto</string>
     <string name="st_tm_clear_message">Tutti i blocchi salvati vengono rimossi. I capitoli saranno ritradotti alla prossima apertura.</string>
+    <string name="st_tm_delete_title">Eliminare questa voce?</string>
+    <string name="st_tm_delete_message">La traduzione salvata viene rimossa. Il capitolo verrà ritradotto quando servirà.</string>
     <string name="st_tm_clear_title">Cancellare la memoria di traduzione?</string>
     <string name="st_tm_count_fmt">%1$d voci</string>
     <string name="st_usage_total_fmt">I provider hanno riportato %1$s token su %2$d libri</string>

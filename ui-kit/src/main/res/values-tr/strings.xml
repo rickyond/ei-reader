@@ -4,8 +4,10 @@
     <string name="theme_title">Tema</string>
     <string name="theme_desc">Kağıt, gece, sepya ve daha fazlası — veya dinamik renkle sistemi izleyin.</string>
     <string name="theme_section_scheme">Renk şeması</string>
+    <string name="theme_atelier">Atölye</string>
+    <string name="theme_atelier_hint">Fildişi kâğıt, mürekkep ve antik altın — okuma evi görünümü</string>
     <string name="theme_paper">Kağıt</string>
-    <string name="theme_paper_hint">Sıcak açık kağıt, varsayılan görünüm</string>
+    <string name="theme_paper_hint">Sıcak açık kağıt</string>
     <string name="theme_night">Gece</string>
     <string name="theme_night_hint">Gece okuması için koyu mürekkep</string>
     <string name="theme_sepia">Sepya</string>

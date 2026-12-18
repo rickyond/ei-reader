@@ -63,6 +63,7 @@
     <string name="dl_cleanup_video_sub">Heruntergeladene Videos</string>
     <string name="dl_cleanup_toast_fmt">%1$s freigegeben</string>
     <string name="dl_confirm_delete_desc">Heruntergeladene Kapitel von diesem Gerät entfernen?</string>
+    <string name="dl_confirm_cancel_desc">Diesen Download stoppen und aus der Warteschlange entfernen? Heruntergeladene Kapitel bleiben auf diesem Gerät.</string>
     <string name="dl_confirm_cleanup_desc">Das lässt sich nicht rückgängig machen. %1$s werden freigegeben.</string>
     <string name="dl_source_summary_fmt">%1$d von %2$d Kapiteln heruntergeladen</string>
     <string name="dl_work_chapters_fmt">%1$d von %2$d Kapiteln</string>
@@ -1065,6 +1066,8 @@
     <string name="st_tr_prompt_placeholders">Verfügbare Platzhalter: {source_language}, {target_language}</string>
     <string name="st_tr_presets">Gespeicherte Vorgaben</string>
     <string name="st_tr_presets_empty">Noch keine Vorgaben.</string>
+    <string name="st_tr_preset_delete_title">Voreinstellung löschen?</string>
+    <string name="st_tr_preset_delete_message">Die gespeicherte Prompt-Voreinstellung wird von diesem Gerät entfernt.</string>
     <string name="st_tr_preset_name">Name der Vorgabe</string>
     <string name="st_tr_preset_save">Als Vorgabe speichern</string>
     <string name="st_tr_english_names">Englische Sprachnamen in der Anweisung</string>
@@ -1886,6 +1889,8 @@
     <string name="st_tm_chapters_fmt">in %1$d Kapiteln genutzt</string>
     <string name="st_tm_clear">Alles lÃ¶schen</string>
     <string name="st_tm_clear_message">Alle gespeicherten BlÃ¶cke werden entfernt. Kapitel werden beim nÃ¤chsten Ã–ffnen neu Ã¼bersetzt.</string>
+    <string name="st_tm_delete_title">Diesen Eintrag löschen?</string>
+    <string name="st_tm_delete_message">Die gespeicherte Übersetzung wird entfernt. Das Kapitel wird bei Bedarf erneut übersetzt.</string>
     <string name="st_tm_clear_title">Ãœbersetzungsspeicher lÃ¶schen?</string>
     <string name="st_tm_count_fmt">%1$d EintrÃ¤ge</string>
     <string name="st_usage_total_fmt">Anbieter meldeten %1$s Token für %2$d Bücher</string>

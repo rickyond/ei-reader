@@ -63,6 +63,7 @@
     <string name="dl_cleanup_video_sub">Video đã tải</string>
     <string name="dl_cleanup_toast_fmt">Đã giải phóng %1$s</string>
     <string name="dl_confirm_delete_desc">Xóa các chương đã tải khỏi thiết bị này?</string>
+    <string name="dl_confirm_cancel_desc">Dừng bản tải xuống này và xóa khỏi hàng đợi? Các chương đã tải vẫn ở trên thiết bị này.</string>
     <string name="dl_confirm_cleanup_desc">Không thể hoàn tác. %1$s sẽ được giải phóng.</string>
     <string name="dl_source_summary_fmt">Đã tải %1$d trên %2$d chương</string>
     <string name="dl_work_chapters_fmt">%1$d trên %2$d chương</string>
@@ -1054,6 +1055,8 @@
     <string name="st_tr_prompt_placeholders">Phần giữ chỗ có sẵn: {source_language}, {target_language}</string>
     <string name="st_tr_presets">Mẫu lưu sẵn</string>
     <string name="st_tr_presets_empty">Chưa có mẫu nào.</string>
+    <string name="st_tr_preset_delete_title">Xóa cài đặt sẵn?</string>
+    <string name="st_tr_preset_delete_message">Cài đặt sẵn lời nhắc đã lưu bị xóa khỏi thiết bị này.</string>
     <string name="st_tr_preset_name">Tên mẫu</string>
     <string name="st_tr_preset_save">Lưu thành mẫu</string>
     <string name="st_tr_english_names">Tên ngôn ngữ tiếng Anh trong lời nhắc</string>
@@ -1872,6 +1875,8 @@
     <string name="st_tm_chapters_fmt">dÃ¹ng trong %1$d chÆ°Æ¡ng</string>
     <string name="st_tm_clear">XÃ³a táº¥t cáº£</string>
     <string name="st_tm_clear_message">Má»i khá»‘i Ä‘Ã£ lÆ°u sáº½ bá»‹ xÃ³a. ChÆ°Æ¡ng sáº½ Ä‘Æ°á»£c dá»‹ch láº¡i khi má»Ÿ láº§n sau.</string>
+    <string name="st_tm_delete_title">Xóa mục này?</string>
+    <string name="st_tm_delete_message">Bản dịch đã lưu bị xóa. Chương sẽ được dịch lại khi cần.</string>
     <string name="st_tm_clear_title">XÃ³a bá»™ nhá»› dá»‹ch?</string>
     <string name="st_tm_count_fmt">%1$d má»¥c</string>
     <string name="st_usage_total_fmt">Nhà cung cấp báo cáo %1$s token trên %2$d sách</string>

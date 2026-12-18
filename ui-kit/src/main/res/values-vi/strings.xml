@@ -4,8 +4,10 @@
     <string name="theme_title">Chủ đề</string>
     <string name="theme_desc">Giấy, ban đêm, nâu vàng và nhiều hơn nữa — hoặc theo hệ thống với màu động.</string>
     <string name="theme_section_scheme">Bảng màu</string>
+    <string name="theme_atelier">Xưởng sách</string>
+    <string name="theme_atelier_hint">Giấy ngà, mực và vàng cổ — giao diện nhà đọc sách</string>
     <string name="theme_paper">Giấy</string>
-    <string name="theme_paper_hint">Giấy sáng ấm, giao diện mặc định</string>
+    <string name="theme_paper_hint">Giấy sáng ấm</string>
     <string name="theme_night">Ban đêm</string>
     <string name="theme_night_hint">Mực tối cho việc đọc ban đêm</string>
     <string name="theme_sepia">Nâu vàng</string>

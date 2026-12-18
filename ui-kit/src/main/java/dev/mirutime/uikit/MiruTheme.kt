@@ -42,14 +42,18 @@ import java.util.Locale
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 
-// Theme modes. Paper/Night/Sepia carry the prototype token values verbatim;
-// every color comes from a theme token. Nord/Catppuccin/Mocha mirror NoveLA's
-// signature dark palettes (same hex roles). System follows the OS with
-// Material dynamic color on Android 12+ and falls back to Paper/Night below.
+// Theme modes. Atelier is the house look (Scriptorium: parchment, ink and
+// antique gold) and follows the system light/dark setting; it is the default
+// for new installs. Paper/Night/Sepia carry the prototype token values
+// verbatim; every color comes from a theme token. Nord/Catppuccin/Mocha mirror
+// NoveLA's signature dark palettes (same hex roles). System follows the OS
+// with Material dynamic color on Android 12+ and falls back to Paper/Night
+// below.
 enum class ThemeMode(
     @StringRes val titleRes: Int,
     @StringRes val hintRes: Int,
 ) {
+    Atelier(R.string.theme_atelier, R.string.theme_atelier_hint),
     Paper(R.string.theme_paper, R.string.theme_paper_hint),
     Night(R.string.theme_night, R.string.theme_night_hint),
     Sepia(R.string.theme_sepia, R.string.theme_sepia_hint),
@@ -301,35 +305,139 @@ fun miruCardSurface(): Color {
     return if (LocalMiruOnImage.current) surface.copy(alpha = PlateAlpha) else surface
 }
 
+// Flat Google-style surfaces: on classic themes cards sit flat on the page
+// (no shadow, no border) and only the photo theme keeps its lift and hairline
+// so the art behind the 90% plates still reads as layered chrome.
 @Composable
-fun miruCardElevation(): Dp = if (LocalMiruOnImage.current) 4.dp else 2.dp
+fun miruCardElevation(): Dp = if (LocalMiruOnImage.current) 4.dp else 0.dp
 
 @Composable
 fun Modifier.miruCardShadow(shape: Shape): Modifier =
-    this.shadow(if (LocalMiruOnImage.current) 4.dp else 2.dp, shape, clip = false)
+    if (LocalMiruOnImage.current) {
+        this.shadow(4.dp, shape, clip = false)
+    } else {
+        this
+    }
 
-// One look for every theme: floating plates (header, tab bar, cards) lift off
-// the background with a soft shadow. On a photo the 92% plate carries the
-// edge; a 4dp lift stays a separation, not a thick frame. Classic themes use
-// a 2dp lift and the hairline below.
+// Classic themes draw no plate edge; only the photo theme needs a hairline
+// to separate its 90% plates from the picture.
 @Composable
 fun miruPlateBorder(): BorderStroke? =
     if (LocalMiruOnImage.current) {
         BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.20f))
     } else {
-        val edge = MaterialTheme.colorScheme.outlineVariant
-        BorderStroke(1.dp, if (edge == Color.White) edge.copy(alpha = 0.35f) else edge)
+        null
     }
 
+// Classic cards use an invisible stroke (call sites keep a non-null type);
+// the photo theme keeps its hairline.
 @Composable
 fun miruCardBorder(): BorderStroke =
     if (LocalMiruOnImage.current) {
         BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.22f))
     } else {
-        val edge = MaterialTheme.colorScheme.outlineVariant
-        val factor = if (edge == Color.White) 0.22f else 0.40f
-        BorderStroke(1.dp, edge.copy(alpha = edge.alpha * factor))
+        BorderStroke(1.dp, Color.Transparent)
     }
+
+// === Atelier (house theme): Scriptorium light/dark ===
+// Parchment, ink and antique gold for the light scheme; ink-night, parchment
+// text and gilded brass for the dark one. Plum is the secondary voice, error
+// stays a warm terracotta. Every container role is defined so no default M3
+// purple leaks through components that read surfaceContainerHigh/Highest.
+private val AtelierLightScheme = lightColorScheme(
+    primary = Color(0xFF8A6420),
+    onPrimary = Color(0xFFFFFDF7),
+    primaryContainer = Color(0xFFF0E2C4),
+    onPrimaryContainer = Color(0xFF4A3510),
+    secondary = Color(0xFF6B4A6E),
+    onSecondary = Color(0xFFFFFDF7),
+    secondaryContainer = Color(0xFFEADDEB),
+    onSecondaryContainer = Color(0xFF2E1F30),
+    tertiary = Color(0xFF6B4A6E),
+    onTertiary = Color(0xFFFFFDF7),
+    tertiaryContainer = Color(0xFFEADDEB),
+    onTertiaryContainer = Color(0xFF2E1F30),
+    background = Color(0xFFFAF6EE),
+    onBackground = Color(0xFF1F1B16),
+    surface = Color(0xFFFFFDF7),
+    onSurface = Color(0xFF1F1B16),
+    surfaceVariant = Color(0xFFEFE8DA),
+    onSurfaceVariant = Color(0xFF4A4438),
+    surfaceContainerLowest = Color(0xFFFFFEFB),
+    surfaceContainerLow = Color(0xFFF7F2E8),
+    surfaceContainer = Color(0xFFF1EADC),
+    surfaceContainerHigh = Color(0xFFEBE3D2),
+    surfaceContainerHighest = Color(0xFFE5DCC9),
+    outline = Color(0xFFB9AE99),
+    outlineVariant = Color(0xFFD6CCB8),
+    error = Color(0xFF9A4E3F),
+    onError = Color(0xFFFFFDF7),
+    errorContainer = Color(0xFFF5DAD4),
+    onErrorContainer = Color(0xFF4A1710),
+    scrim = Color(0xFF000000),
+)
+
+private val AtelierLightExtra = MiruExtraColors(
+    muted = Color(0xFF6B6355),
+    warm = Color(0xFF8A6420),
+    accent = Color(0xFF8A6420),
+    onAccent = Color(0xFFFFFDF7),
+    scrim = CardScrim,
+    onScrim = CardOnScrim,
+    scrimMuted = CardScrimMuted,
+    pillBg = CardPillBg,
+)
+
+private val AtelierDarkScheme = darkColorScheme(
+    primary = Color(0xFFD9B36A),
+    onPrimary = Color(0xFF2A2110),
+    primaryContainer = Color(0xFF4A3718),
+    onPrimaryContainer = Color(0xFFF0D9A6),
+    secondary = Color(0xFFC9A6CC),
+    onSecondary = Color(0xFF2E1F30),
+    secondaryContainer = Color(0xFF4A3550),
+    onSecondaryContainer = Color(0xFFEEDDF0),
+    tertiary = Color(0xFFC9A6CC),
+    onTertiary = Color(0xFF2E1F30),
+    tertiaryContainer = Color(0xFF4A3550),
+    onTertiaryContainer = Color(0xFFEEDDF0),
+    background = Color(0xFF15141A),
+    onBackground = Color(0xFFECE6DA),
+    surface = Color(0xFF1E1D25),
+    onSurface = Color(0xFFECE6DA),
+    surfaceVariant = Color(0xFF2A2833),
+    onSurfaceVariant = Color(0xFFCFC7B8),
+    surfaceContainerLowest = Color(0xFF100F14),
+    surfaceContainerLow = Color(0xFF23212B),
+    surfaceContainer = Color(0xFF262431),
+    surfaceContainerHigh = Color(0xFF2F2C3A),
+    surfaceContainerHighest = Color(0xFF393545),
+    outline = Color(0xFF7A7262),
+    outlineVariant = Color(0xFF3D3947),
+    error = Color(0xFFDB8C7E),
+    onError = Color(0xFF3A120C),
+    errorContainer = Color(0xFF5A2A22),
+    onErrorContainer = Color(0xFFFFD9D2),
+    scrim = Color(0xFF000000),
+)
+
+private val AtelierDarkExtra = MiruExtraColors(
+    muted = Color(0xFFB9B0A1),
+    warm = Color(0xFFD9B36A),
+    accent = Color(0xFFD9B36A),
+    onAccent = Color(0xFF2A2110),
+    scrim = CardScrim,
+    onScrim = CardOnScrim,
+    scrimMuted = CardScrimMuted,
+    pillBg = CardPillBg,
+)
+
+// Exposed for palette contrast tests in this module.
+internal fun atelierScheme(dark: Boolean): ColorScheme =
+    if (dark) AtelierDarkScheme else AtelierLightScheme
+
+internal fun atelierExtra(dark: Boolean): MiruExtraColors =
+    if (dark) AtelierDarkExtra else AtelierLightExtra
 
 private val PaperScheme = lightColorScheme(
     background = Color(0xFFF5F3ED),
@@ -967,7 +1075,7 @@ private val SapphireExtra = MiruExtraColors(
 
 val LocalMiruExtraColors = staticCompositionLocalOf { PaperExtra }
 
-private data class ThemeColors(val scheme: ColorScheme, val extra: MiruExtraColors)
+internal data class ThemeColors(val scheme: ColorScheme, val extra: MiruExtraColors)
 
 // === Photo theme: derived from the picture, verified against the plates ===
 // Photo theme contrast rules:
@@ -1045,55 +1153,61 @@ private fun photoVeilBrush(bands: List<Float>?): Brush {
     return Brush.verticalGradient(*stops)
 }
 
+// Non-composable palette table for every classic theme (see
+// ThemeContrastTest). Atelier takes the caller's dark flag; System returns
+// null because it reads the device's dynamic colours; Custom with a photo
+// palette is resolved by themeColorsFor before this lookup.
+internal fun classicThemeColors(mode: ThemeMode, dark: Boolean = false): ThemeColors? = when (mode) {
+    ThemeMode.Atelier -> ThemeColors(atelierScheme(dark), atelierExtra(dark))
+    ThemeMode.Paper -> ThemeColors(PaperScheme, PaperExtra)
+    ThemeMode.Night -> ThemeColors(NightScheme, NightExtra)
+    ThemeMode.Sepia -> ThemeColors(SepiaScheme, SepiaExtra)
+    ThemeMode.Nord -> ThemeColors(NordScheme, NordExtra)
+    ThemeMode.Catppuccin -> ThemeColors(CatppuccinScheme, CatppuccinExtra)
+    ThemeMode.Mocha -> ThemeColors(MochaScheme, MochaExtra)
+    ThemeMode.Tachiyomi -> ThemeColors(TachiyomiScheme, TachiyomiExtra)
+    ThemeMode.GreenApple -> ThemeColors(GreenAppleScheme, GreenAppleExtra)
+    ThemeMode.Lavender -> ThemeColors(LavenderScheme, LavenderExtra)
+    ThemeMode.MidnightDusk -> ThemeColors(MidnightDuskScheme, MidnightDuskExtra)
+    ThemeMode.StrawberryDaiquiri -> ThemeColors(StrawberryDaiquiriScheme, StrawberryDaiquiriExtra)
+    ThemeMode.Tako -> ThemeColors(TakoScheme, TakoExtra)
+    ThemeMode.TealTurquoise -> ThemeColors(TealTurquoiseScheme, TealTurquoiseExtra)
+    ThemeMode.TidalWave -> ThemeColors(TidalWaveScheme, TidalWaveExtra)
+    ThemeMode.Yotsuba -> ThemeColors(YotsubaScheme, YotsubaExtra)
+    ThemeMode.Monochrome -> ThemeColors(MonochromeScheme, MonochromeExtra)
+    ThemeMode.YinYang -> ThemeColors(YinYangScheme, YinYangExtra)
+    ThemeMode.Cloudflare -> ThemeColors(CloudflareScheme, CloudflareExtra)
+    ThemeMode.CottonCandy -> ThemeColors(CottonCandyScheme, CottonCandyExtra)
+    ThemeMode.Doom -> ThemeColors(DoomScheme, DoomExtra)
+    ThemeMode.Matrix -> ThemeColors(MatrixScheme, MatrixExtra)
+    ThemeMode.Sapphire -> ThemeColors(SapphireScheme, SapphireExtra)
+    // Custom rides the Night palette; the image (if any) is drawn
+    // separately behind the content.
+    ThemeMode.Custom -> ThemeColors(NightScheme, NightExtra)
+    ThemeMode.System -> null
+}
+
 @Composable
 private fun themeColorsFor(mode: ThemeMode, bgPalette: BgPalette? = null): ThemeColors {
     // Custom with a decoded image palette: the whole theme is built from
-    // the picture M3-dynamic-color style — the vibrant seed re-tints the
+    // the picture M3-dynamic-color style - the vibrant seed re-tints the
     // primary/accent roles AND the dark/muted swatches carry the surface
     // family and dividers. Every role falls back to its Night value on a
     // missing/bad swatch (never a crash, never unreadable).
     if (mode == ThemeMode.Custom && bgPalette != null) return photoThemeColors(bgPalette)
-    return when (mode) {
-        ThemeMode.Paper -> ThemeColors(PaperScheme, PaperExtra)
-        ThemeMode.Night -> ThemeColors(NightScheme, NightExtra)
-        ThemeMode.Sepia -> ThemeColors(SepiaScheme, SepiaExtra)
-        ThemeMode.Nord -> ThemeColors(NordScheme, NordExtra)
-        ThemeMode.Catppuccin -> ThemeColors(CatppuccinScheme, CatppuccinExtra)
-        ThemeMode.Mocha -> ThemeColors(MochaScheme, MochaExtra)
-        ThemeMode.Tachiyomi -> ThemeColors(TachiyomiScheme, TachiyomiExtra)
-        ThemeMode.GreenApple -> ThemeColors(GreenAppleScheme, GreenAppleExtra)
-        ThemeMode.Lavender -> ThemeColors(LavenderScheme, LavenderExtra)
-        ThemeMode.MidnightDusk -> ThemeColors(MidnightDuskScheme, MidnightDuskExtra)
-        ThemeMode.StrawberryDaiquiri -> ThemeColors(StrawberryDaiquiriScheme, StrawberryDaiquiriExtra)
-        ThemeMode.Tako -> ThemeColors(TakoScheme, TakoExtra)
-        ThemeMode.TealTurquoise -> ThemeColors(TealTurquoiseScheme, TealTurquoiseExtra)
-        ThemeMode.TidalWave -> ThemeColors(TidalWaveScheme, TidalWaveExtra)
-        ThemeMode.Yotsuba -> ThemeColors(YotsubaScheme, YotsubaExtra)
-        ThemeMode.Monochrome -> ThemeColors(MonochromeScheme, MonochromeExtra)
-        ThemeMode.YinYang -> ThemeColors(YinYangScheme, YinYangExtra)
-        ThemeMode.Cloudflare -> ThemeColors(CloudflareScheme, CloudflareExtra)
-        ThemeMode.CottonCandy -> ThemeColors(CottonCandyScheme, CottonCandyExtra)
-        ThemeMode.Doom -> ThemeColors(DoomScheme, DoomExtra)
-        ThemeMode.Matrix -> ThemeColors(MatrixScheme, MatrixExtra)
-        ThemeMode.Sapphire -> ThemeColors(SapphireScheme, SapphireExtra)
-        // Custom rides the Night palette; the image (if any) is drawn
-        // separately behind the content.
-        ThemeMode.Custom -> ThemeColors(NightScheme, NightExtra)
-        ThemeMode.System -> {
-            val dark = isSystemInDarkTheme()
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val context = LocalContext.current
-                if (dark) {
-                    ThemeColors(dynamicDarkColorScheme(context), NightExtra)
-                } else {
-                    ThemeColors(dynamicLightColorScheme(context), PaperExtra)
-                }
-            } else if (dark) {
-                ThemeColors(NightScheme, NightExtra)
-            } else {
-                ThemeColors(PaperScheme, PaperExtra)
-            }
+    val dark = isSystemInDarkTheme()
+    classicThemeColors(mode, dark)?.let { return it }
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val context = LocalContext.current
+        if (dark) {
+            ThemeColors(dynamicDarkColorScheme(context), NightExtra)
+        } else {
+            ThemeColors(dynamicLightColorScheme(context), PaperExtra)
         }
+    } else if (dark) {
+        ThemeColors(NightScheme, NightExtra)
+    } else {
+        ThemeColors(PaperScheme, PaperExtra)
     }
 }
 

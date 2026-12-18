@@ -1,13 +1,9 @@
 package dev.mirutime.app.features.reader.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowForward
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,6 +28,7 @@ import dev.mirutime.uikit.ChipOption
 import dev.mirutime.uikit.ChipRow
 import dev.mirutime.uikit.LocalMiruExtraColors
 import dev.mirutime.uikit.LocalMiruLocale
+import dev.mirutime.uikit.MiruActionRow
 import dev.mirutime.uikit.MiruRowDivider
 import dev.mirutime.uikit.MiruSpace
 import dev.mirutime.uikit.SheetSection
@@ -185,23 +182,15 @@ private fun GlossarySection(
     val termCount = effectiveBookGlossary(bookUrl, sourceLanguage).size
     
     SheetSection(title = stringResource(R.string.glossary_title)) {
-        ListItem(
-            modifier = Modifier.clickable(onClick = onClick),
-            headlineContent = {
-                Text(stringResource(R.string.glossary_manage))
+        MiruActionRow(
+            icon = Icons.Filled.Translate,
+            title = stringResource(R.string.glossary_manage),
+            subtitle = if (termCount > 0) {
+                stringResource(R.string.glossary_terms_count_fmt, termCount)
+            } else {
+                stringResource(R.string.glossary_empty)
             },
-            supportingContent = {
-                Text(
-                    if (termCount > 0) {
-                        stringResource(R.string.glossary_terms_count_fmt, termCount)
-                    } else {
-                        stringResource(R.string.glossary_empty)
-                    }
-                )
-            },
-            trailingContent = {
-                Icon(Icons.Default.ArrowForward, contentDescription = null)
-            },
+            onClick = onClick,
         )
     }
 }

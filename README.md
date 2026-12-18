@@ -13,6 +13,9 @@ Fork aktif dari MiruTime v1.0.9. Rilis bertanda tangan ada di
 [halaman Releases](https://github.com/rickyond/ei-reader/releases) (catatan rilis per versi
 berfungsi sebagai changelog); build debug di
 [ei-reader-builds](https://github.com/rickyond/ei-reader-builds/releases). Prosedur rilis: `RELEASE.md`.
+Mulai v1.1.0 tampilan memakai Material 3 dengan tema rumah "Miru Atelier" (parchment, ink, aksen emas,
+judul serif Alegreya), header datar, tab bar docked, dan bottom sheet 24dp; tema lama tetap tersedia di
+Settings > Appearance.
 
 Fokus fork ini: konsistensi terjemahan per-buku (glossary + translation memory) yang belum ada di upstream,
 ditambah backup yang sadar kunci API, translation memory per buku, dan kredensial OPDS terenkripsi.

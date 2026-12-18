@@ -19,24 +19,17 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Explore
-import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -54,7 +47,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -75,24 +67,17 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import dev.mirutime.app.R
-import dev.mirutime.uikit.R as UiKitR
 import dev.mirutime.core.host.CfChallenge
 import dev.mirutime.core.log.MiruLog
 import kotlinx.coroutines.launch
 import dev.mirutime.uikit.LocalMiruExtraColors
-import dev.mirutime.uikit.MiruRadius
+import dev.mirutime.uikit.LocalMiruOnImage
 import dev.mirutime.uikit.MiruSize
+import dev.mirutime.uikit.MiruSpace
 import dev.mirutime.uikit.MiruTabItem
 import dev.mirutime.uikit.ThemeMode
-import dev.mirutime.uikit.AppBottomSheet
-import dev.mirutime.uikit.MiruActionRow
 import dev.mirutime.uikit.MiruIconButton
-import dev.mirutime.uikit.MiruRowDivider
-import dev.mirutime.uikit.SheetSection
-import dev.mirutime.app.design.components.ThemePickerRails
-import dev.mirutime.uikit.miruCardElevation
 import dev.mirutime.uikit.miruCardSurface
-import dev.mirutime.uikit.miruPlateBorder
 import dev.mirutime.uikit.miruTopVeilBrush
 import dev.mirutime.uikit.title
 import dev.mirutime.app.features.book.data.PluginBookIndex
@@ -176,12 +161,9 @@ private val Tabs = listOf(
 // a nested scroll area can reserve room for results instead of only the field.
 internal val LocalImeBottom = compositionLocalOf { 0.dp }
 
-// What the shell's bottom bar spends above the tab pill: the fade strip plus
-// the plate's own top padding. One owner here, used by the gradient/plate
-// below and by screens that float their own bar above the pill.
-internal val TabBarFadeStrip = 12.dp
-internal val TabBarPlateTopInset = 4.dp
-internal val TabBarDecoration = TabBarFadeStrip + TabBarPlateTopInset
+// Docked tab bar has no floating decoration above it any more; screens that
+// float their own action bar above the bar subtract this (zero) offset.
+internal val TabBarDecoration = 0.dp
 
 // The one source-catalogue route; its screen hoists actions into the header.
 private const val CatalogRoute = "finder/source/{sourceId}?q={q}"
@@ -369,8 +351,6 @@ fun MiruShell(
         navController.navigate(SettingsRoutes.Updates)
         onOpenAppUpdateHandled()
     }
-    var themeSheetOpen by rememberSaveable { mutableStateOf(false) }
-    var extrasSheetOpen by rememberSaveable { mutableStateOf(false) }
     // Bumped after a live restore so the already-composed library/dashboard
     // screens reload their provider reads without a restart. The operation
     // service owns restore, so the shell observes its result instead of
@@ -426,9 +406,8 @@ fun MiruShell(
     // Live page URL for the header subtitle; the route argument is only the
     // starting point, in-page links and history move it.
     var webViewCurrentUrl by remember { mutableStateOf("") }
-    // One chrome for every theme: the header and the tab bar are floating
-    // plates. Over a photo the screen behind them is transparent (the art
-    // shows through); on classic themes it is the plain background.
+    // Standard docked chrome: flat header on classic themes, translucent
+    // chrome over a custom photo where the screen behind stays transparent.
     val hasBg = themeMode == ThemeMode.Custom && customBg != null
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -545,7 +524,7 @@ fun MiruShell(
                     description = if (onWebView) {
                         webViewHost.ifBlank { webViewDisplayUrl }
                     } else if (bookTitle != null) {
-                        bookUrl?.let { BookPageSnapshotStore.summaryFor(it) }.orEmpty()
+                        BookPageSnapshotStore.summaryFor(bookUrl).orEmpty()
                     } else if (settingsHeader != null) {
                         stringResource(settingsHeader.second)
                     } else if (sourceName != null) {
@@ -573,8 +552,6 @@ fun MiruShell(
                         }
                         if (internal != null) internal() else navController.popBackStack()
                     },
-                    onTheme = { themeSheetOpen = true },
-                    onExtras = { extrasSheetOpen = true },
                     opaque = onMigration,
                     action = catalogRefresh,
                 )
@@ -612,13 +589,6 @@ fun MiruShell(
                         Modifier
                     },
                 ) {
-                    // Spacing only: fading the last content into the background
-                    // painted a dark stripe above the plate on classic themes.
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(TabBarFadeStrip),
-                    )
                     MiruTabBar(
                         currentRoute = currentRoute,
                         navigate = { route -> navigateFrom(navController, route) },
@@ -1215,109 +1185,34 @@ fun MiruShell(
     }
     }
 
-    if (themeSheetOpen) {
-        AppBottomSheet(
-            title = stringResource(UiKitR.string.theme_title),
-            description = stringResource(UiKitR.string.theme_desc),
-            onClose = { themeSheetOpen = false },
-            doneLabel = stringResource(R.string.lib_done),
-            onDone = { themeSheetOpen = false },
-        ) {
-            SheetSection(title = stringResource(UiKitR.string.theme_section_scheme), collapsible = false) {
-                ThemePickerRails(
-                    selected = themeMode,
-                    customBg = customBg,
-                    bgLibrary = bgLibrary,
-                    onSelect = { onThemeMode(it) },
-                    onCustomBg = onCustomBg,
-                    onRemoveBg = onRemoveBg,
-                )
-            }
-        }
-    }
-
-    if (extrasSheetOpen) {
-        AppBottomSheet(
-            title = stringResource(R.string.header_more),
-            description = stringResource(R.string.header_more_desc),
-            onClose = { extrasSheetOpen = false },
-        ) {
-            MiruActionRow(
-                icon = Icons.Filled.Download,
-                title = stringResource(R.string.st_downloads),
-                subtitle = stringResource(R.string.st_downloads_summary),
-                onClick = {
-                    extrasSheetOpen = false
-                    navController.navigate(SettingsRoutes.Downloads)
-                },
-            )
-            MiruRowDivider()
-            MiruActionRow(
-                icon = Icons.Filled.SwapHoriz,
-                title = stringResource(R.string.extra_migration),
-                subtitle = stringResource(R.string.extra_migration_desc),
-                onClick = {
-                    extrasSheetOpen = false
-                    navController.navigate(MigrationRoutes.Screen)
-                },
-            )
-            MiruRowDivider()
-            MiruActionRow(
-                icon = Icons.Filled.Code,
-                title = stringResource(R.string.extra_regex),
-                subtitle = stringResource(R.string.st_regex_header_desc),
-                onClick = {
-                    extrasSheetOpen = false
-                    navController.navigate(SettingsRoutes.Regex)
-                },
-            )
-            MiruRowDivider()
-            MiruActionRow(
-                icon = Icons.Filled.Extension,
-                title = stringResource(R.string.extra_extensions),
-                subtitle = stringResource(R.string.finder_manage_desc),
-                onClick = {
-                    extrasSheetOpen = false
-                    navController.navigate("finder/extensions")
-                },
-            )
-        }
-    }
 }
 
-// Floating tab bar, icons only: ONE plate holding the four destinations.
-// The selected item is a 40dp circle behind the 22dp icon; no text labels
-// (content descriptions keep TalkBack covered). Each item keeps a full 48dp
-// touch height so the bar stays easy to hit.
+// Docked Material 3 tonal bottom navigation: full-width surfaceContainerLow
+// bar with a tonal indicator pill and label per destination. Over a custom
+// photo it keeps the translucent plate so the art still shows through.
 @Composable
 private fun MiruTabBar(
     currentRoute: String?,
     navigate: (String) -> Unit,
 ) {
+    val barColor = if (LocalMiruOnImage.current) {
+        miruCardSurface().let { if (it.alpha < 1f) it.copy(alpha = 0.94f) else it }
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    }
     Surface(
         modifier = Modifier
-            // Floating plate: 8dp above the gesture bar, with the nav inset
-            // inside the surface. The root strip paints only the inset.
-            .padding(
-                start = MiruSize.ScreenPad,
-                end = MiruSize.ScreenPad,
-                top = TabBarPlateTopInset,
-                bottom = 6.dp,
-            )
+            .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBars),
-        shape = RoundedCornerShape(MiruRadius.Plate),
-        // Match the header plate translucency on photo themes; opaque on classic themes.
-        color = miruCardSurface().let { if (it.alpha < 1f) it.copy(alpha = 0.94f) else it },
-        shadowElevation = miruCardElevation(),
-        border = miruPlateBorder(),
+        color = barColor,
         tonalElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 2.dp)
+                .padding(horizontal = MiruSpace.Xs, vertical = MiruSpace.Xs)
                 .selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(MiruSpace.Xs),
         ) {
             Tabs.forEach { tab ->
                 val selected = tab.destination.route == currentRoute

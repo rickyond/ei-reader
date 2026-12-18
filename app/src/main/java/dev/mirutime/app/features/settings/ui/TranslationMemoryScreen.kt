@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.mirutime.app.R
+import dev.mirutime.app.features.translation.data.MemoryRecord
 import dev.mirutime.app.features.translation.data.TranslationMemory
 import dev.mirutime.app.features.translation.data.TranslationUsageStore
 import dev.mirutime.app.features.translation.data.exportTranslationMemory
@@ -40,6 +40,7 @@ import dev.mirutime.app.features.translation.data.readTranslationMemoryText
 import dev.mirutime.uikit.LocalMiruExtraColors
 import dev.mirutime.uikit.LocalMiruLocale
 import dev.mirutime.uikit.MiruCard
+import dev.mirutime.uikit.MiruConfirmDialog
 import dev.mirutime.uikit.MiruRowDivider
 import dev.mirutime.uikit.MiruSearchBar
 import dev.mirutime.uikit.MiruSectionCard
@@ -59,6 +60,7 @@ fun TranslationMemoryScreen(contentPadding: PaddingValues) {
     // Bumped after every mutation so the list is re-read from the store.
     var version by remember { mutableIntStateOf(0) }
     var confirmClear by remember { mutableStateOf(false) }
+    var pendingDelete by remember { mutableStateOf<MemoryRecord?>(null) }
     val records = remember(version) { TranslationMemory.records() }
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -239,10 +241,7 @@ fun TranslationMemoryScreen(contentPadding: PaddingValues) {
                                 )
                             }
                         }
-                        IconButton(onClick = {
-                            TranslationMemory.remove(record.key)
-                            version++
-                        }) {
+                        IconButton(onClick = { pendingDelete = record }) {
                             Icon(
                                 Icons.Default.Delete,
                                 contentDescription = stringResource(R.string.st_delete),
@@ -255,24 +254,32 @@ fun TranslationMemoryScreen(contentPadding: PaddingValues) {
     }
 
     if (confirmClear) {
-        AlertDialog(
-            onDismissRequest = { confirmClear = false },
-            title = { Text(stringResource(R.string.st_tm_clear_title)) },
-            text = { Text(stringResource(R.string.st_tm_clear_message)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    TranslationMemory.clearAll()
-                    confirmClear = false
-                    version++
-                }) {
-                    Text(stringResource(R.string.st_tm_clear))
-                }
+        MiruConfirmDialog(
+            title = stringResource(R.string.st_tm_clear_title),
+            message = stringResource(R.string.st_tm_clear_message),
+            confirmLabel = stringResource(R.string.st_tm_clear),
+            cancelLabel = stringResource(R.string.st_cancel),
+            onConfirm = {
+                TranslationMemory.clearAll()
+                confirmClear = false
+                version++
             },
-            dismissButton = {
-                TextButton(onClick = { confirmClear = false }) {
-                    Text(stringResource(R.string.st_cancel))
-                }
+            onDismiss = { confirmClear = false },
+        )
+    }
+
+    pendingDelete?.let { record ->
+        MiruConfirmDialog(
+            title = stringResource(R.string.st_tm_delete_title),
+            message = stringResource(R.string.st_tm_delete_message),
+            confirmLabel = stringResource(R.string.st_delete),
+            cancelLabel = stringResource(R.string.st_cancel),
+            onConfirm = {
+                TranslationMemory.remove(record.key)
+                pendingDelete = null
+                version++
             },
+            onDismiss = { pendingDelete = null },
         )
     }
 }

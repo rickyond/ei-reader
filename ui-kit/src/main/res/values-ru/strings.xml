@@ -4,8 +4,10 @@
     <string name="theme_title">Тема</string>
     <string name="theme_desc">Бумага, ночь, сепия и другие — или следуйте за системой с динамическим цветом.</string>
     <string name="theme_section_scheme">Цветовая схема</string>
+    <string name="theme_atelier">Ателье</string>
+    <string name="theme_atelier_hint">Слоновая бумага, чернила и античное золото — облик читальни</string>
     <string name="theme_paper">Бумага</string>
-    <string name="theme_paper_hint">Тёплая светлая бумага, вид по умолчанию</string>
+    <string name="theme_paper_hint">Тёплая светлая бумага</string>
     <string name="theme_night">Ночь</string>
     <string name="theme_night_hint">Тёмные чернила для ночного чтения</string>
     <string name="theme_sepia">Сепия</string>

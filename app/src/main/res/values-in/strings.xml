@@ -63,6 +63,7 @@
     <string name="dl_cleanup_video_sub">Video terunduh</string>
     <string name="dl_cleanup_toast_fmt">Membebaskan %1$s</string>
     <string name="dl_confirm_delete_desc">Hapus bab terunduh dari perangkat ini?</string>
+    <string name="dl_confirm_cancel_desc">Hentikan unduhan ini dan hapus dari antrean? Bab yang sudah terunduh tetap di perangkat ini.</string>
     <string name="dl_confirm_cleanup_desc">Tindakan ini tidak dapat dibatalkan. %1$s akan dibebaskan.</string>
     <string name="dl_source_summary_fmt">Terunduh %1$d dari %2$d bab</string>
     <string name="dl_work_chapters_fmt">%1$d dari %2$d bab</string>
@@ -1069,6 +1070,8 @@
     <string name="st_tr_prompt_placeholders">Placeholder yang tersedia: {source_language}, {target_language}</string>
     <string name="st_tr_presets">Preset tersimpan</string>
     <string name="st_tr_presets_empty">Belum ada preset.</string>
+    <string name="st_tr_preset_delete_title">Hapus preset?</string>
+    <string name="st_tr_preset_delete_message">Preset prompt tersimpan dihapus dari perangkat ini.</string>
     <string name="st_tr_preset_name">Nama preset</string>
     <string name="st_tr_preset_save">Simpan sebagai preset</string>
     <string name="st_tr_english_names">Nama bahasa Inggris dalam prompt</string>
@@ -1882,6 +1885,8 @@
     <string name="st_tm_clear">Hapus semua</string>
     <string name="st_tm_clear_title">Hapus memori terjemahan?</string>
     <string name="st_tm_clear_message">Semua blok tersimpan dihapus. Chapter akan diterjemahkan ulang saat dibuka lagi.</string>
+    <string name="st_tm_delete_title">Hapus entri ini?</string>
+    <string name="st_tm_delete_message">Terjemahan tersimpan dihapus. Bab akan diterjemahkan lagi saat dibutuhkan.</string>
     <string name="glossary_terms_count_fmt">%1$d istilah</string>
     <string name="st_keys_title">Kunci API penyedia</string>
     <string name="st_keys_header_desc">Ekspor atau impor kunci API penyedia dalam satu berkas terenkripsi.</string>

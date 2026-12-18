@@ -100,9 +100,6 @@ import dev.mirutime.core.log.MiruLog
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
 
-// The floating tab panel overlays the scroll: content ends above it.
-private val BottomFloatClearance = 48.dp
-
 // Finder. Order, top to bottom:
 //   global-search entry (the screen header already names the tab, so there is
 //   no second eyebrow line on the photo)
@@ -189,7 +186,7 @@ fun FinderScreen(
             start = MiruSize.ScreenPad,
             end = MiruSize.ScreenPad,
             top = contentPadding.calculateTopPadding() + MiruSpace.Xs,
-            bottom = contentPadding.calculateBottomPadding() + BottomFloatClearance,
+            bottom = contentPadding.calculateBottomPadding(),
         ),
     ) {
         item(key = "global-search") {

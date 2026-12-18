@@ -28,6 +28,7 @@ import dev.mirutime.uikit.AppBottomSheet
 import dev.mirutime.uikit.ChipOption
 import dev.mirutime.uikit.ChipRow
 import dev.mirutime.uikit.MiruChipFlow
+import dev.mirutime.uikit.MiruConfirmDialog
 import dev.mirutime.uikit.MiruFilterChip
 import dev.mirutime.uikit.MiruRowDivider
 import dev.mirutime.uikit.MiruSectionCard
@@ -625,6 +626,7 @@ fun PromptManagerSheet(
     var text by remember(initialText) { mutableStateOf(initialText) }
     var englishNames by remember { mutableStateOf(s.promptEnglishLocale) }
     var presetName by remember { mutableStateOf("") }
+    var pendingPresetDelete by remember { mutableStateOf<String?>(null) }
     val extra = LocalMiruExtraColors.current
     val clean = presetName.trim()
 
@@ -681,7 +683,7 @@ fun PromptManagerSheet(
                             maxLines = 1,
                         )
                     }
-                    IconButton(onClick = { s.promptPresets.removeAll { it.first == name } }) {
+                    IconButton(onClick = { pendingPresetDelete = name }) {
                         Icon(
                             imageVector = Icons.Filled.Close,
                             contentDescription = stringResource(R.string.st_delete),
@@ -719,6 +721,20 @@ fun PromptManagerSheet(
             subtitle = stringResource(R.string.st_tr_english_names_desc),
             checked = englishNames,
             onChange = { englishNames = it },
+        )
+    }
+
+    pendingPresetDelete?.let { name ->
+        MiruConfirmDialog(
+            title = stringResource(R.string.st_tr_preset_delete_title),
+            message = stringResource(R.string.st_tr_preset_delete_message),
+            confirmLabel = stringResource(R.string.st_delete),
+            cancelLabel = stringResource(R.string.st_cancel),
+            onConfirm = {
+                s.promptPresets.removeAll { it.first == name }
+                pendingPresetDelete = null
+            },
+            onDismiss = { pendingPresetDelete = null },
         )
     }
 }

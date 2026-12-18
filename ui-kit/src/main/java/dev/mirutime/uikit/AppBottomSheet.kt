@@ -147,10 +147,9 @@ fun AppBottomSheet(
     var dragHandleHeightPx by remember(density, compact) {
         mutableIntStateOf(if (compact) 0 else with(density) { MiruSize.SheetHandleBox.roundToPx() })
     }
-    // Floating-sheet standard: 8dp margins on the sides and bottom so every
-    // corner shows the sheet radius (top AND bottom) and the footer always
-    // clears gesture nav. Width is capped inside the component: phones keep
-    // the full width, tablets get a 600dp sheet centred on the screen.
+    // Standard M3 bottom sheet: docked to the bottom edge with a 24dp
+    // top-only radius, full width on phones and capped/centred on tablets so
+    // every caller inherits one geometry.
     val currentDismissAttempt by rememberUpdatedState(onDismissAttempt)
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true) { value ->
         value != SheetValue.Hidden || currentDismissAttempt?.invoke() != true
@@ -186,13 +185,17 @@ fun AppBottomSheet(
                 onClose()
             }
         },
-        modifier = modifier
-            .widthIn(max = MiruSize.ContentMaxWidth)
-            .padding(start = MiruSpace.S, end = MiruSpace.S, bottom = MiruSpace.S),
+        modifier = modifier.widthIn(max = MiruSize.ContentMaxWidth),
         sheetState = sheetState,
         sheetMaxWidth = MiruSize.ContentMaxWidth,
-        shape = RoundedCornerShape(MiruRadius.Sheet),
-        containerColor = miruCardSurface(),
+        shape = RoundedCornerShape(topStart = MiruRadius.Sheet, topEnd = MiruRadius.Sheet),
+        // Classic themes use the tonal container role they all define (no
+        // default M3 purple leak); the photo theme keeps its translucent plate.
+        containerColor = if (LocalMiruOnImage.current) {
+            miruCardSurface()
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        },
         // miruCardSurface() is not a scheme role on the photo theme (alpha
         // < 1), so contentColorFor() would return Unspecified and every
         // colourless Text in the sheet would fall back to black. Pin the

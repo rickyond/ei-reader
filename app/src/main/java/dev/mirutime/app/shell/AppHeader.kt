@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -24,23 +22,19 @@ import dev.mirutime.app.R
 import dev.mirutime.uikit.MiruPlateHeader
 import dev.mirutime.uikit.MiruRadius
 
-// Pinned header, always visible, never collapses on scroll: app icon plus
-// back on non-main screens, screen title with a description subtitle, theme
-// and extras buttons on the right opening bottom sheets.
-//
-// The header is a floating plate; geometry and ink live in MiruPlateHeader so
-// the reader chrome cannot drift from the app shell.
+// Pinned standard header: app icon plus back on non-main screens, screen title
+// with a description subtitle, and the screen's own action on the right only
+// when it registers one. Theme selection lives in Settings > Appearance; the
+// old extras shortcuts (downloads, regex, extensions, migration) sit in
+// Settings/Finder instead, so no app-wide header buttons remain.
 @Composable
 fun AppHeader(
     title: String,
     description: String,
     isMainScreen: Boolean,
     onBack: () -> Unit,
-    onTheme: () -> Unit,
-    onExtras: () -> Unit,
     opaque: Boolean = false,
-    // One screen-owned action (a catalogue refresh); it sits before the app-wide
-    // theme/more buttons so those never move.
+    // One screen-owned action (a catalogue refresh); nothing shows when absent.
     action: (@Composable () -> Unit)? = null,
 ) {
     val ink = MaterialTheme.colorScheme.onSurface
@@ -68,20 +62,6 @@ fun AppHeader(
     val actions: @Composable () -> Unit = {
         Row(verticalAlignment = Alignment.CenterVertically) {
             action?.invoke()
-            IconButton(onClick = onTheme) {
-                Icon(
-                    imageVector = Icons.Filled.Palette,
-                    contentDescription = stringResource(R.string.header_theme),
-                    tint = ink,
-                )
-            }
-            IconButton(onClick = onExtras) {
-                Icon(
-                    imageVector = Icons.Filled.MoreHoriz,
-                    contentDescription = stringResource(R.string.header_more),
-                    tint = ink,
-                )
-            }
         }
     }
     MiruPlateHeader(

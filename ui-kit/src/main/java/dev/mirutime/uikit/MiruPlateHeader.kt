@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -22,10 +21,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
-// One floating plate header for the app shell and the reader chrome. The
-// caller owns navigation/actions and any progress strip, so ui-kit stays
-// independent of app/feature resources while both headers keep identical
-// height, typography, insets and plate styling.
+// One flat M3 header for the app shell and the reader chrome: full-width,
+// square, no plate shadow or border. The caller owns navigation/actions and
+// any progress strip, so ui-kit stays independent of app/feature resources
+// while both headers keep identical height, typography and insets. Over a
+// custom photo the bar keeps the translucent surface so the art still shows.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MiruPlateHeader(
@@ -50,7 +50,7 @@ fun MiruPlateHeader(
             }
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleLarge,
                 color = ink,
                 maxLines = titleMaxLines,
                 overflow = TextOverflow.Ellipsis,
@@ -101,18 +101,13 @@ fun MiruPlateHeader(
 
     Surface(
         modifier = modifier
-            .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(horizontal = MiruSize.ScreenPad, vertical = 4.dp),
-        shape = RoundedCornerShape(MiruRadius.Plate),
-        // The plate floats over scrolling content: 0.96 keeps the glass tint
-        // without letting the list ghost through the title.
-        color = if (opaque) {
-            MaterialTheme.colorScheme.surface
-        } else {
-            miruCardSurface().let { if (it.alpha < 1f) it.copy(alpha = 0.96f) else it }
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.statusBars),
+        color = when {
+            opaque -> MaterialTheme.colorScheme.surface
+            LocalMiruOnImage.current -> miruCardSurface().let { if (it.alpha < 1f) it.copy(alpha = 0.96f) else it }
+            else -> MaterialTheme.colorScheme.background
         },
-        shadowElevation = miruCardElevation(),
-        border = miruPlateBorder(),
         tonalElevation = 0.dp,
     ) {
         Column {

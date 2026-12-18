@@ -12,22 +12,27 @@ import androidx.compose.ui.unit.sp
 import dev.mirutime.uikit.R
 
 // === Type system ===
-// ONE family for the whole app: Noto Sans. It is the font Google designed so
-// that no script renders as "tofu", and it is what Android already uses as
-// the system fallback for scripts we cannot bundle (CJK, Arabic, Hebrew,
-// Thai, Indic). A title in a Latin/Cyrillic face next to a CJK fallback used
-// to look like two unrelated fonts; with Noto the mixed lines stay one voice.
+// Body/UI family: Noto Sans. It is the font Google designed so that no script
+// renders as "tofu", and it is what Android already uses as the system
+// fallback for scripts we cannot bundle (CJK, Arabic, Hebrew, Thai, Indic).
 // Bundled files cover Latin + Latin Ext (incl. Vietnamese), Cyrillic + Ext
 // and Greek, instanced per weight and un-hinted (Android does not use TT
 // hints), OFL licensed. Offline render stays deterministic.
 //
-// The previous display serif (Alegreya) is gone on purpose: one family, a
-// scale of weights and sizes instead of two faces fighting for hierarchy.
+// Display family: Alegreya (OFL), a literary serif used only for display and
+// screen/book titles. It gives the house look its atelier/scriptorium voice
+// while controls, body copy and metadata stay on the clean Noto Sans scale.
 private val NotoSans = FontFamily(
     Font(R.font.noto_sans_regular, FontWeight.Normal),
     Font(R.font.noto_sans_medium, FontWeight.Medium),
     Font(R.font.noto_sans_semibold, FontWeight.SemiBold),
     Font(R.font.noto_sans_bold, FontWeight.Bold),
+)
+
+private val Alegreya = FontFamily(
+    Font(R.font.alegreya_regular, FontWeight.Normal),
+    Font(R.font.alegreya_medium, FontWeight.Medium),
+    Font(R.font.alegreya_bold, FontWeight.Bold),
 )
 
 // Noto has tall ascenders/descenders (Cyrillic and Vietnamese diacritics
@@ -44,8 +49,9 @@ private fun style(
     size: Int,
     line: Int,
     tracking: Double = 0.0,
+    family: FontFamily = NotoSans,
 ) = TextStyle(
-    fontFamily = NotoSans,
+    fontFamily = family,
     fontWeight = weight,
     fontSize = size.sp,
     lineHeight = line.sp,
@@ -53,12 +59,20 @@ private fun style(
     lineHeightStyle = Centered,
 )
 
+private fun displayStyle(
+    weight: FontWeight,
+    size: Int,
+    line: Int,
+    tracking: Double = 0.0,
+) = style(weight, size, line, tracking, family = Alegreya)
+
 // Scale (sp / line height). Nothing readable is below 12; 11 is for caps
 // micro-labels only. The card meta/num is a deliberate 10 sp exception.
 // Every screen takes its text from here — no per-screen fontSize overrides.
 //
-//   displaySmall  24/30  Bold      cover placeholder initial, big numbers
-//   titleLarge    18/24  Bold      book / screen titles
+//   displaySmall  24/30  Bold      cover placeholder initial, big numbers (Alegreya)
+//   headlineSmall 26/32  Bold      gate / error screen titles (Alegreya)
+//   titleLarge    20/26  Bold      book / screen titles (Alegreya)
 //   titleMedium   16/22  SemiBold  section + card titles
 //   titleSmall    14/20  SemiBold  small titles, list-card titles, stat values
 //   bodyLarge     16/24  Regular   long reading text
@@ -68,8 +82,9 @@ private fun style(
 //   labelMedium   12/16  Medium    chips, tags, counters
 //   labelSmall    11/14  SemiBold  caps eyebrows (+0.5 tracking)
 val MiruTypography = Typography(
-    displaySmall = style(FontWeight.Bold, 24, 30),
-    titleLarge = style(FontWeight.Bold, 18, 24, tracking = -0.1),
+    displaySmall = displayStyle(FontWeight.Bold, 24, 30),
+    headlineSmall = displayStyle(FontWeight.Bold, 26, 32, tracking = -0.1),
+    titleLarge = displayStyle(FontWeight.Bold, 20, 26, tracking = -0.1),
     titleMedium = style(FontWeight.SemiBold, 16, 22),
     titleSmall = style(FontWeight.SemiBold, 14, 20),
     bodyLarge = style(FontWeight.Normal, 16, 24),

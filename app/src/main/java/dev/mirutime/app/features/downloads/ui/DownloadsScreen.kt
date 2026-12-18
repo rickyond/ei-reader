@@ -130,6 +130,7 @@ fun DownloadsScreen(
     var settingsOpen by remember { mutableStateOf(false) }
     var actionsFor by remember { mutableStateOf<DownloadBookUi?>(null) }
     var pendingDelete by remember { mutableStateOf<DownloadBookUi?>(null) }
+    var pendingCancel by remember { mutableStateOf<DownloadBookUi?>(null) }
     var pendingCleanup by remember { mutableStateOf<CleanupKind?>(null) }
     var refreshTick by remember { mutableIntStateOf(0) }
     // Resource id of the action currently running (delete/cleanup/enqueue);
@@ -401,7 +402,7 @@ fun DownloadsScreen(
                                     onPause = { engine.pause(row.bookId); refresh() },
                                     onResume = { engine.resume(row.bookId); refresh() },
                                     onRetry = { engine.retry(row.bookId); refresh() },
-                                    onCancel = { engine.cancel(row.bookId); refresh() },
+                                    onCancel = { pendingCancel = row },
                                     onOpenSource = { onOpenSource(row.bookId, row.bookUrl) },
                                 )
                             }
@@ -412,7 +413,7 @@ fun DownloadsScreen(
         }
     }
 
-    if (settingsOpen && pendingCleanup == null && pendingDelete == null && actionsFor == null) {
+    if (settingsOpen && pendingCleanup == null && pendingDelete == null && pendingCancel == null && actionsFor == null) {
         DownloadSettingsSheet(
             onClose = { settingsOpen = false },
             onCleanup = {
@@ -507,6 +508,24 @@ fun DownloadsScreen(
                     toast(R.string.dl_toast_deleted)
                     refresh()
                 }
+            },
+        ) {
+            // No extra content: title + description carry the warning.
+        }
+    }
+
+    pendingCancel?.let { work ->
+        AppBottomSheet(
+            title = work.title,
+            description = stringResource(R.string.dl_confirm_cancel_desc),
+            onClose = { pendingCancel = null },
+            closeLabel = stringResource(R.string.st_cancel),
+            doneLabel = stringResource(R.string.dl_action_stop),
+            doneDanger = true,
+            onDone = {
+                pendingCancel = null
+                engine.cancel(work.bookId)
+                refresh()
             },
         ) {
             // No extra content: title + description carry the warning.

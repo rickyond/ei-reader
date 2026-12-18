@@ -63,6 +63,7 @@
     <string name="dl_cleanup_video_sub">İndirilen videolar</string>
     <string name="dl_cleanup_toast_fmt">%1$s boşaltıldı</string>
     <string name="dl_confirm_delete_desc">İndirilen bölümler bu cihazdan kaldırılsın mı?</string>
+    <string name="dl_confirm_cancel_desc">Bu indirmeyi durdurup kuyruktan kaldırsın mı? İndirilen bölümler bu cihazda kalır.</string>
     <string name="dl_confirm_cleanup_desc">Bu işlem geri alınamaz. %1$s boşaltılacak.</string>
     <string name="dl_source_summary_fmt">%1$d / %2$d bölüm indirildi</string>
     <string name="dl_work_chapters_fmt">%1$d / %2$d bölüm</string>
@@ -1065,6 +1066,8 @@
     <string name="st_tr_prompt_placeholders">Kullanılabilir yer tutucular: {source_language}, {target_language}</string>
     <string name="st_tr_presets">Kayıtlı ön ayarlar</string>
     <string name="st_tr_presets_empty">Henüz ön ayar yok.</string>
+    <string name="st_tr_preset_delete_title">Ön ayar silinsin mi?</string>
+    <string name="st_tr_preset_delete_message">Kayıtlı istem ön ayarı bu cihazdan kaldırılır.</string>
     <string name="st_tr_preset_name">Ön ayar adı</string>
     <string name="st_tr_preset_save">Ön ayar olarak kaydet</string>
     <string name="st_tr_english_names">Komutta İngilizce dil adları</string>
@@ -1886,6 +1889,8 @@
     <string name="st_tm_chapters_fmt">%1$d bÃ¶lÃ¼mde kullanÄ±lÄ±yor</string>
     <string name="st_tm_clear">TÃ¼mÃ¼nÃ¼ sil</string>
     <string name="st_tm_clear_message">Saklanan tÃ¼m bloklar silinir. BÃ¶lÃ¼mler bir sonraki aÃ§Ä±lÄ±ÅŸta yeniden Ã§evrilir.</string>
+    <string name="st_tm_delete_title">Bu giriş silinsin mi?</string>
+    <string name="st_tm_delete_message">Kayıtlı çeviri kaldırılır. Bölüm gerektiğinde yeniden çevrilir.</string>
     <string name="st_tm_clear_title">Ã‡eviri belleÄŸi silinsin mi?</string>
     <string name="st_tm_count_fmt">%1$d kayÄ±t</string>
     <string name="st_usage_total_fmt">Sağlayıcılar %2$d kitapta %1$s token bildirdi</string>

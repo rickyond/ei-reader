@@ -67,6 +67,7 @@
     <string name="dl_cleanup_video_sub">Downloaded videos</string>
     <string name="dl_cleanup_toast_fmt">Freed %1$s</string>
     <string name="dl_confirm_delete_desc">Remove downloaded chapters from this device?</string>
+    <string name="dl_confirm_cancel_desc">Stop this download and remove it from the queue? Downloaded chapters stay on this device.</string>
     <string name="dl_confirm_cleanup_desc">This cannot be undone. %1$s will be freed.</string>
     <string name="dl_source_summary_fmt">Downloaded %1$d of %2$d chapters</string>
     <string name="dl_work_chapters_fmt">%1$d of %2$d chapters</string>
@@ -1091,6 +1092,8 @@
     <string name="st_tr_prompt_placeholders">Available placeholders: {source_language}, {target_language}</string>
     <string name="st_tr_presets">Saved presets</string>
     <string name="st_tr_presets_empty">No presets yet.</string>
+    <string name="st_tr_preset_delete_title">Delete preset?</string>
+    <string name="st_tr_preset_delete_message">The saved prompt preset is removed from this device.</string>
     <string name="st_tr_preset_name">Preset name</string>
     <string name="st_tr_preset_save">Save as preset</string>
     <string name="st_tr_english_names">English language names in the prompt</string>
@@ -1902,6 +1905,8 @@
     <string name="st_tm_clear">Clear all</string>
     <string name="st_tm_clear_title">Clear translation memory?</string>
     <string name="st_tm_clear_message">Every stored block is dropped. Chapters are translated again the next time you open them.</string>
+    <string name="st_tm_delete_title">Delete this entry?</string>
+    <string name="st_tm_delete_message">The stored translation is removed. The chapter is translated again the next time it is needed.</string>
     <string name="st_keys_title">Provider API keys</string>
     <string name="st_keys_header_desc">Export or import provider API keys in one encrypted file.</string>
     <string name="st_keys_desc">One encrypted file for every provider key. The passphrase is never stored and cannot be recovered: without it the file stays sealed.</string>

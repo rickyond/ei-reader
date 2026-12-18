@@ -759,9 +759,8 @@ fun LibraryScreen(
     }
 
     val gridRows = remember(shown, columns) { shown.chunked(columns) }
-    // Scaffold's bottom inset reaches past the tab pill: it also carries the
-    // shell's decorative fade strip and plate top padding. Drop those (owned by
-    // MiruShell) so the bar keeps an 8dp gap above the pill.
+    // Scaffold's bottom inset ends at the docked bar; keep an 8dp gap above it
+    // for the floating selection bar.
     val selectionBarBottom = contentPadding.calculateBottomPadding() -
         TabBarDecoration + MiruSpace.S
     // Measured, never a constant: the bar grows with the font scale, and the

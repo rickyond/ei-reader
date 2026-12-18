@@ -63,6 +63,7 @@
     <string name="dl_cleanup_video_sub">الفيديوهات المنزّلة</string>
     <string name="dl_cleanup_toast_fmt">تم تحرير %1$s</string>
     <string name="dl_confirm_delete_desc">إزالة الفصول المنزّلة من هذا الجهاز؟</string>
+    <string name="dl_confirm_cancel_desc">إيقاف هذا التنزيل وإزالته من قائمة الانتظار؟ تبقى الفصول المنزّلة على هذا الجهاز.</string>
     <string name="dl_confirm_cleanup_desc">لا يمكن التراجع عن ذلك. سيُحرَّر %1$s.</string>
     <string name="dl_source_summary_fmt">نُزّل %1$d من %2$d فصل</string>
     <string name="dl_work_chapters_fmt">%1$d من %2$d فصل</string>
@@ -1113,6 +1114,8 @@
     <string name="st_tr_prompt_placeholders">العناصر النائبة المتاحة: {source_language}، {target_language}</string>
     <string name="st_tr_presets">الإعدادات المسبقة المحفوظة</string>
     <string name="st_tr_presets_empty">لا إعدادات مسبقة بعد.</string>
+    <string name="st_tr_preset_delete_title">حذف الإعداد المسبق؟</string>
+    <string name="st_tr_preset_delete_message">تتم إزالة الإعداد المسبق المحفوظ للطلب من هذا الجهاز.</string>
     <string name="st_tr_preset_name">اسم الإعداد المسبق</string>
     <string name="st_tr_preset_save">حفظ كإعداد مسبق</string>
     <string name="st_tr_english_names">أسماء اللغات بالإنجليزية في التعليمات</string>
@@ -1946,6 +1949,8 @@
     <string name="st_tm_chapters_fmt">Ù…Ø³ØªØ®Ø¯Ù… ÙÙŠ %1$d ÙØµÙˆÙ„</string>
     <string name="st_tm_clear">Ø­Ø°Ù Ø§Ù„ÙƒÙ„</string>
     <string name="st_tm_clear_message">ØªÙØ­Ø°Ù ÙƒÙ„ Ø§Ù„ÙƒØªÙ„ Ø§Ù„Ù…Ø­ÙÙˆØ¸Ø©. Ø³ØªÙØªØ±Ø¬Ù… Ø§Ù„ÙØµÙˆÙ„ Ù…Ø±Ø© Ø£Ø®Ø±Ù‰ Ø¹Ù†Ø¯ ÙØªØ­Ù‡Ø§ ÙÙŠ Ø§Ù„Ù…Ø±Ø© Ø§Ù„Ù‚Ø§Ø¯Ù…Ø©.</string>
+    <string name="st_tm_delete_title">حذف هذا الإدخال؟</string>
+    <string name="st_tm_delete_message">تتم إزالة الترجمة المخزنة. ستُترجم الفصول مجددًا عند الحاجة إليها.</string>
     <string name="st_tm_clear_title">Ø­Ø°Ù Ø°Ø§ÙƒØ±Ø© Ø§Ù„ØªØ±Ø¬Ù…Ø©ØŸ</string>
     <string name="st_tm_count_fmt">%1$d Ù…Ø¯Ø®Ù„Ø§Øª</string>
     <string name="st_usage_total_fmt">أبلغ المزودون عن %1$s رمزًا عبر %2$d كتب</string>

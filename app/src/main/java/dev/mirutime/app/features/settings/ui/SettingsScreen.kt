@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.runtime.Composable
@@ -30,6 +31,7 @@ import dev.mirutime.uikit.MiruSectionCard
 import dev.mirutime.uikit.SettingsPage
 import dev.mirutime.uikit.SettingsSwitchRow
 import dev.mirutime.feature.reader.ReaderStyle
+import dev.mirutime.app.features.migration.ui.MigrationRoutes
 import dev.mirutime.app.features.settings.data.AppSettings
 import dev.mirutime.app.features.settings.data.StorageBucket
 
@@ -86,6 +88,13 @@ fun SettingsScreen(
                         if (settings.listLayout == "grid") R.string.st_layout_grid else R.string.st_layout_list,
                     ),
                     onClick = { onOpen(SettingsRoutes.Library) },
+                )
+                MiruRowDivider()
+                MiruActionRow(
+                    icon = Icons.Filled.SwapHoriz,
+                    title = stringResource(R.string.extra_migration),
+                    subtitle = stringResource(R.string.extra_migration_desc),
+                    onClick = { onOpen(MigrationRoutes.Screen) },
                 )
                 MiruRowDivider()
                 MiruActionRow(

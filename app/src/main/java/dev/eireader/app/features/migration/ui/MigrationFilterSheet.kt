@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +37,8 @@ import dev.eireader.uikit.EiSpace
 import dev.eireader.uikit.SettingsSwitchRow
 import dev.eireader.uikit.SheetHeaderAction
 import dev.eireader.uikit.SheetSection
+import dev.eireader.uikit.EiButton
+import dev.eireader.uikit.EiButtonStyle
 
 /**
  * The ONE migration options sheet. It owns both halves of "what will run":
@@ -125,12 +126,9 @@ fun MigrationFilterSheet(
                     horizontalArrangement = Arrangement.spacedBy(EiSpace.S),
                     verticalArrangement = Arrangement.spacedBy(EiSpace.Xs),
                 ) {
-                    TextButton(
-                        onClick = {
+                    EiButton(style = EiButtonStyle.Text, onClick = {
                             draftSelected = draftSelected + migrationSelectAllSources(filtered)
-                        },
-                        enabled = filtered.isNotEmpty(),
-                    ) {
+                        }, enabled = filtered.isNotEmpty()) {
                         Text(stringResource(R.string.migration_filter_select_all))
                     }
                 }

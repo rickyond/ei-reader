@@ -25,9 +25,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import dev.eireader.uikit.EiSpinner
 import dev.eireader.uikit.EiButton
 import dev.eireader.uikit.EiButtonStyle
 import dev.eireader.uikit.EiSpace
@@ -1653,7 +1653,7 @@ private fun BoxScope.ReaderContent(
 ) {
     when {
         state.restorePhase == RestorePhase.Restoring -> {
-            CircularProgressIndicator(Modifier.align(Alignment.Center), color = textColor)
+            EiSpinner(Modifier.align(Alignment.Center), color = textColor)
         }
         state.restorePhase == RestorePhase.Failed -> {
             val errorText = when (state.error) {

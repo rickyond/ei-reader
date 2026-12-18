@@ -35,12 +35,10 @@ import androidx.compose.material.icons.filled.RemoveDone
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -87,6 +85,9 @@ import dev.eireader.uikit.eiDecimal
 import java.util.Locale
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToInt
+import dev.eireader.uikit.EiButton
+import dev.eireader.uikit.EiButtonStyle
+import dev.eireader.uikit.EiSpinner
 
 // Chapter jump position follows the visible reading order, not the source
 // chapter index: the list may be filtered and/or newest-first.
@@ -158,7 +159,7 @@ internal fun SelectionBar(
                 modifier = Modifier.weight(1f),
             )
             if (busy != null) {
-                CircularProgressIndicator(
+                EiSpinner(
                     strokeWidth = 2.dp,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(14.dp),
@@ -171,10 +172,10 @@ internal fun SelectionBar(
                     maxLines = 1,
                 )
             }
-            TextButton(onClick = onSelectAll, enabled = busy == null && !allSelected) {
+            EiButton(style = EiButtonStyle.Text, onClick = onSelectAll, enabled = busy == null && !allSelected) {
                 Text(text = stringResource(R.string.lib_select_all))
             }
-            TextButton(onClick = onClear, enabled = busy == null && selectionCount > 0) {
+            EiButton(style = EiButtonStyle.Text, onClick = onClear, enabled = busy == null && selectionCount > 0) {
                 Text(text = stringResource(R.string.book_sel_clear))
             }
         },
@@ -468,7 +469,7 @@ internal fun ChapterRow(
                     }
                 }
                 if (translationStatus == ChapterTranslationStatus.Loading) {
-                    CircularProgressIndicator(
+                    EiSpinner(
                         strokeWidth = 2.dp,
                         color = extra.accent,
                         modifier = Modifier
@@ -505,7 +506,7 @@ internal fun ChapterRow(
                     )
                 }
                 if (queuedState == DownloadState.RUNNING) {
-                    CircularProgressIndicator(
+                    EiSpinner(
                         progress = { progress.coerceIn(0f, 1f) },
                         strokeWidth = 2.dp,
                         color = extra.accent,

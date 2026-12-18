@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,6 +42,9 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import dev.eireader.uikit.EiTextField
+import dev.eireader.uikit.EiButton
+import dev.eireader.uikit.EiButtonStyle
+import dev.eireader.uikit.EiSpinner
 
 // Add books by link. One link or a whole list (newline/comma separated): the
 // sheet preflights the entire list, blocks every add when a link is malformed
@@ -176,7 +177,7 @@ fun AddByLinkSheet(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(EiSpace.M),
             ) {
-                CircularProgressIndicator(
+                EiSpinner(
                     strokeWidth = 2.dp,
                     modifier = Modifier.width(20.dp).height(20.dp),
                 )
@@ -241,13 +242,9 @@ private fun BatchPreflightPreview(
             .firstOrNull()
         if (suggestion != null) {
             Spacer(modifier = Modifier.height(EiSpace.M))
-            Button(
-                onClick = { onInstall(suggestion.id) },
-                enabled = !installing,
-                modifier = Modifier.height(EiSize.Button),
-            ) {
+            EiButton(style = EiButtonStyle.Primary, onClick = { onInstall(suggestion.id) }, enabled = !installing, modifier = Modifier.height(EiSize.Button)) {
                 if (installing) {
-                    CircularProgressIndicator(
+                    EiSpinner(
                         strokeWidth = 2.dp,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.width(16.dp).height(16.dp),

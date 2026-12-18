@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,6 +54,7 @@ import dev.eireader.app.features.settings.data.StorageBucket
 import dev.eireader.app.features.settings.data.StorageUsage
 import dev.eireader.app.features.translation.data.LocalNetworkAccess
 import kotlinx.coroutines.launch
+import dev.eireader.uikit.EiSpinner
 
 // Network: scraper identity, Cloudflare, polite delays and the background-work
 // (battery) switch. Mirrors NoveLA's section; the dead
@@ -266,7 +266,7 @@ fun DataSettingsScreen(contentPadding: PaddingValues) {
                             )
                         }
                         when {
-                            loading -> CircularProgressIndicator(
+                            loading -> EiSpinner(
                                 strokeWidth = 2.dp,
                                 color = LocalEiExtraColors.current.accent,
                                 modifier = Modifier
@@ -275,7 +275,7 @@ fun DataSettingsScreen(contentPadding: PaddingValues) {
                                     .size(EiSize.Indicator),
                             )
 
-                            cleaning == bucket -> CircularProgressIndicator(
+                            cleaning == bucket -> EiSpinner(
                                 strokeWidth = 2.dp,
                                 color = LocalEiExtraColors.current.accent,
                                 modifier = Modifier
@@ -340,7 +340,7 @@ fun DataSettingsScreen(contentPadding: PaddingValues) {
                         )
                     }
                     if (purgingOutOfLibrary) {
-                        CircularProgressIndicator(
+                        EiSpinner(
                             strokeWidth = 2.dp,
                             color = LocalEiExtraColors.current.accent,
                             modifier = Modifier

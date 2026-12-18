@@ -17,7 +17,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -53,6 +52,7 @@ import dev.eireader.uikit.SettingsRadioRow
 import dev.eireader.uikit.SettingsSwitchRow
 import dev.eireader.uikit.SheetSection
 import dev.eireader.uikit.EiTextField
+import dev.eireader.uikit.EiRadioButton
 
 // One plugin-declared catalogue filter, rendered by its declared type. The
 // section title is the plugin's own label verbatim; the sheet never branches
@@ -106,7 +106,7 @@ private fun SortFilter(
                     }
                     .defaultMinSize(minHeight = EiSize.Touch),
             ) {
-                RadioButton(selected = selected, onClick = null)
+                EiRadioButton(selected = selected, onClick = null)
                 Text(
                     text = option.label,
                     style = MaterialTheme.typography.bodyLarge,

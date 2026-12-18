@@ -20,14 +20,9 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,6 +55,9 @@ import dev.eireader.app.features.finder.domain.toPluginFilterDraft
 import dev.eireader.app.features.finder.domain.withPluginDraft
 import dev.eireader.uikit.EiSearchBar
 import dev.eireader.uikit.EiTextField
+import dev.eireader.uikit.EiSpinner
+import dev.eireader.uikit.EiRadioButton
+import dev.eireader.uikit.EiIconButton
 
 // Pure decision table of the filter sheet, kept out of the composable so the
 // "no request on open/schema" contract is unit-testable.
@@ -227,7 +225,7 @@ fun CatalogFilterSheet(
                     color = extra.muted,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = { savingPreset = true }) {
+                EiButton(style = EiButtonStyle.Text, onClick = { savingPreset = true }) {
                     Text(
                         text = stringResource(R.string.finder_preset_save),
                         style = MaterialTheme.typography.labelLarge,
@@ -256,16 +254,13 @@ fun CatalogFilterSheet(
                     modifier = Modifier.weight(1f),
                     plate = false,
                 )
-                TextButton(
-                    onClick = {
+                EiButton(style = EiButtonStyle.Text, onClick = {
                         if (clean.isNotEmpty() && !full && !nothingToSave) {
                             onSavePreset(FilterPreset(clean, presetSnapshot))
                             presetName = ""
                             savingPreset = false
                         }
-                    },
-                    enabled = clean.isNotEmpty() && !full && !nothingToSave,
-                ) {
+                    }, enabled = clean.isNotEmpty() && !full && !nothingToSave) {
                     Text(
                         text = stringResource(
                             if (exists) R.string.finder_preset_overwrite else R.string.finder_preset_save,
@@ -273,7 +268,7 @@ fun CatalogFilterSheet(
                         style = MaterialTheme.typography.labelLarge,
                     )
                 }
-                TextButton(onClick = { savingPreset = false }) {
+                EiButton(style = EiButtonStyle.Text, onClick = { savingPreset = false }) {
                     Text(
                         text = stringResource(R.string.lib_cancel),
                         style = MaterialTheme.typography.labelLarge,
@@ -303,7 +298,7 @@ fun CatalogFilterSheet(
                     color = extra.muted,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = onClearHistory) {
+                EiButton(style = EiButtonStyle.Text, onClick = onClearHistory) {
                     Text(
                         text = stringResource(R.string.finder_history_clear),
                         style = MaterialTheme.typography.labelLarge,
@@ -333,17 +328,13 @@ fun CatalogFilterSheet(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    IconButton(
+                    EiIconButton(
+                        icon = Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.finder_history_remove_cd),
                         onClick = { onRemoveHistory(entry) },
-                        modifier = Modifier.size(EiSize.Touch),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Close,
-                            contentDescription = stringResource(R.string.finder_history_remove_cd),
-                            tint = extra.muted,
-                            modifier = Modifier.size(EiSpace.L),
-                        )
-                    }
+                        tint = extra.muted,
+                        iconSize = EiSpace.L,
+                    )
                 }
             }
         }
@@ -409,17 +400,13 @@ private fun PresetRail(
                 modifier = Modifier.weight(1f),
             )
             if (activePreset != null) {
-                IconButton(
+                EiIconButton(
+                    icon = Icons.Filled.Close,
+                    contentDescription = stringResource(R.string.finder_preset_delete_cd),
                     onClick = { onDeletePreset(activePreset.name) },
-                    modifier = Modifier.size(EiSize.Touch),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Close,
-                        contentDescription = stringResource(R.string.finder_preset_delete_cd),
-                        tint = extra.muted,
-                        modifier = Modifier.size(EiSpace.L),
-                    )
-                }
+                    tint = extra.muted,
+                    iconSize = EiSpace.L,
+                )
             }
         }
         Row(
@@ -475,7 +462,7 @@ private fun LocalFilterSections(
                     }
                     .defaultMinSize(minHeight = EiSize.Touch),
             ) {
-                RadioButton(selected = selected, onClick = null)
+                EiRadioButton(selected = selected, onClick = null)
                 Text(
                     text = sortLabel(sort),
                     style = MaterialTheme.typography.bodyLarge,
@@ -542,7 +529,7 @@ private fun FilterSchemaLoading() {
             .padding(top = EiSpace.L)
             .defaultMinSize(minHeight = EiSize.Touch),
     ) {
-        CircularProgressIndicator(
+        EiSpinner(
             strokeWidth = EiSpace.Xxs,
             color = LocalEiExtraColors.current.accent,
             modifier = Modifier.size(EiSpace.Xl),
@@ -581,7 +568,7 @@ private fun FilterSchemaError(message: String, onRetry: () -> Unit) {
             )
         }
         Spacer(modifier = Modifier.width(EiSpace.S))
-        TextButton(onClick = onRetry) {
+        EiButton(style = EiButtonStyle.Text, onClick = onRetry) {
             Text(
                 text = stringResource(R.string.finder_filter_retry),
                 style = MaterialTheme.typography.labelLarge,

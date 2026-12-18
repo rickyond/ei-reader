@@ -29,7 +29,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.UploadFile
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -134,6 +133,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import dev.eireader.uikit.EiSearchDebounceMillis
+import dev.eireader.uikit.EiSpinner
 
 private enum class LayoutMode { Grid, List }
 
@@ -963,7 +963,7 @@ fun LibraryScreen(
                                 .fillMaxWidth()
                                 .padding(top = EiSpace.S),
                         ) {
-                            CircularProgressIndicator(
+                            EiSpinner(
                                 strokeWidth = 2.dp,
                                 color = LocalEiExtraColors.current.accent,
                                 modifier = Modifier.size(16.dp),
@@ -1546,7 +1546,7 @@ private fun LibraryPagerFooter(loading: Boolean, error: Boolean, onRetry: () -> 
             .padding(vertical = EiSpace.M),
     ) {
         when {
-            loading -> CircularProgressIndicator(
+            loading -> EiSpinner(
                 strokeWidth = 2.dp,
                 color = LocalEiExtraColors.current.accent,
                 modifier = Modifier.size(18.dp),

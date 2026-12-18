@@ -1,11 +1,8 @@
 package dev.eireader.uikit
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 
 // One M3 confirmation dialog for destructive actions outside a sheet: title,
 // one-line consequence, Cancel and a red confirm. Classic container role keeps
@@ -20,23 +17,21 @@ fun EiConfirmDialog(
     onDismiss: () -> Unit,
     destructive: Boolean = true,
 ) {
-    AlertDialog(
+    EiDialog(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        titleContentColor = MaterialTheme.colorScheme.onSurface,
-        textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         title = { Text(text = title) },
         text = { Text(text = message) },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(
-                    text = confirmLabel,
-                    color = if (destructive) MaterialTheme.colorScheme.error else Color.Unspecified,
-                )
+            EiButton(
+                onClick = onConfirm,
+                style = EiButtonStyle.Text,
+                ink = if (destructive) MaterialTheme.colorScheme.error else null,
+            ) {
+                Text(text = confirmLabel)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            EiButton(onClick = onDismiss, style = EiButtonStyle.Text) {
                 Text(text = cancelLabel)
             }
         },

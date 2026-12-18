@@ -23,7 +23,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.RemoveCircleOutline
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -71,6 +70,7 @@ import dev.eireader.uikit.EiSpace
 import dev.eireader.uikit.SkeletonBar
 import dev.eireader.uikit.SkeletonBox
 import kotlinx.coroutines.launch
+import dev.eireader.uikit.EiCheckbox
 
 // What the confirmation sheet is about to remove.
 private sealed interface HistoryDeleteRequest {
@@ -403,10 +403,7 @@ fun HistoryRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (selectionMode) {
-            Checkbox(
-                checked = selected,
-                onCheckedChange = null,
-            )
+            EiCheckbox(checked = selected, onCheckedChange = null)
             Spacer(modifier = Modifier.width(EiSpace.Xs))
         }
         BookCover(

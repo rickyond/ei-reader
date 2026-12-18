@@ -28,7 +28,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -74,6 +73,8 @@ import dev.eireader.app.features.settings.data.TranslationConfig
 import dev.eireader.app.features.settings.data.TranslationPair
 import dev.eireader.uikit.EiSearchBar
 import dev.eireader.uikit.EiTextField
+import dev.eireader.uikit.EiButton
+import dev.eireader.uikit.EiButtonStyle
 
 // Novel-specific prompts (TRANSLATION_NOVEL_PROMPTS): a searchable list of
 // every novel that has its own LLM prompt. Prompts are CREATED from the book's
@@ -199,12 +200,10 @@ fun NovelPromptsScreen(contentPadding: PaddingValues) {
                 color = LocalEiExtraColors.current.muted,
                 modifier = Modifier.padding(top = EiSpace.S),
             )
-            TextButton(
-                onClick = {
+            EiButton(style = EiButtonStyle.Text, onClick = {
                     s.novelPrompts.removeAll { it.bookUrl == item.bookUrl }
                     editing = null
-                },
-            ) {
+                }) {
                 Text(
                     text = stringResource(R.string.st_delete),
                     style = MaterialTheme.typography.labelLarge,
@@ -511,7 +510,7 @@ internal fun TranslationPairControls(
             )
         }
         if (onDetectSource != null) {
-            TextButton(onClick = onDetectSource, enabled = !detectingSource) {
+            EiButton(style = EiButtonStyle.Text, onClick = onDetectSource, enabled = !detectingSource) {
                 Text(
                     text = stringResource(
                         if (detectingSource) R.string.st_tr_detecting else R.string.st_tr_detect_source,

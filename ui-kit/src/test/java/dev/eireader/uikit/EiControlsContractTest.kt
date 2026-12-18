@@ -183,6 +183,58 @@ class EiControlsContractTest {
     }
 
     @Test
+    fun `dialog menu and progress wrappers share atelier roles`() {
+        val dialog = source("EiDialog")
+        assertTrue(dialog.contains("containerColor = MaterialTheme.colorScheme.surfaceContainerLow"))
+        assertTrue(dialog.contains("titleContentColor = MaterialTheme.colorScheme.onSurface"))
+        assertTrue(dialog.contains("textContentColor = MaterialTheme.colorScheme.onSurfaceVariant"))
+        val confirm = source("EiConfirmDialog")
+        assertTrue(confirm.contains("EiDialog("))
+        assertTrue(confirm.contains("EiButton("))
+        assertFalse(confirm.contains("TextButton("))
+
+        val progress = source("EiProgress")
+        assertTrue(progress.contains("fun EiSpinner("))
+        assertTrue(progress.contains("fun EiLinearProgress("))
+        assertTrue(progress.contains("strokeWidth: Dp = EiSpace.Xxs"))
+        assertTrue(progress.contains("coerceIn(0f, 1f)"))
+        assertTrue(progress.contains("trackColor: Color = color.copy(alpha = 0.16f)"))
+
+        val menu = source("EiMenu")
+        assertTrue(menu.contains("fun EiDropdownMenu("))
+        assertTrue(menu.contains("fun EiDropdownMenuItem("))
+        assertTrue(menu.contains("containerColor = MaterialTheme.colorScheme.surfaceContainerLow"))
+        assertTrue(menu.contains("MenuDefaults.itemColors("))
+
+        val buttons = source("EiButtons")
+        assertTrue(buttons.contains("ink: Color? = null"))
+        assertTrue(buttons.contains("fun EiFloatingActionButton("))
+        assertTrue(buttons.contains("containerColor = extra.accent"))
+    }
+
+    @Test
+    fun `selection controls own the shared accent tokens and settings rows delegate`() {
+        val selection = source("EiSelection")
+        assertTrue(selection.contains("fun EiSwitch("))
+        assertTrue(selection.contains("fun EiCheckbox("))
+        assertTrue(selection.contains("fun EiRadioButton("))
+        assertTrue(selection.contains("checkedTrackColor = extra.accent"))
+        assertTrue(selection.contains("checkedThumbColor = extra.onAccent"))
+        assertTrue(selection.contains("uncheckedThumbColor = extra.muted"))
+        assertTrue(selection.contains("checkmarkColor = extra.onAccent"))
+
+        val rows = source("SettingsRows")
+        val switchRow = rows.substringAfter("fun SettingsSwitchRow(")
+            .substringBefore("// Title (+ description)")
+        assertTrue(switchRow.contains("EiSwitch("))
+        assertTrue(switchRow.contains("onCheckedChange = null"))
+        assertFalse(Regex("(?<![\\w.])Switch\\(").containsMatchIn(rows))
+        assertTrue(rows.contains("EiRadioButton(selected = selected, onClick = null)"))
+        assertFalse(Regex("(?<![\\w.])RadioButton\\(").containsMatchIn(rows))
+        assertFalse(rows.contains("SwitchDefaults"))
+    }
+
+    @Test
     fun `compact touch modifier reserves a slot without stretching the visual surface`() {
         val modifier = source("EiShapes").substringAfter("fun Modifier.compactTouchTarget(")
         // defaultMinSize/sizeIn would push the minimum into the child and

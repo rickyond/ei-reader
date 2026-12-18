@@ -72,9 +72,6 @@ import androidx.compose.material.icons.filled.RemoveDone
 import androidx.compose.material.icons.filled.Rule
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Translate
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.HorizontalDivider
@@ -259,13 +256,15 @@ import java.util.Locale
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToInt
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
+import dev.eireader.uikit.EiSpinner
+import dev.eireader.uikit.EiDropdownMenu
+import dev.eireader.uikit.EiDropdownMenuItem
 
 // The floating tab panel is hidden on drill-in routes (the shell shows it
 // only on the four main tabs), so the page keeps a small gap above the
@@ -2810,7 +2809,7 @@ private fun BookSkeleton() {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(EiSpace.S),
         ) {
-            CircularProgressIndicator(
+            EiSpinner(
                 strokeWidth = 2.dp,
                 modifier = Modifier
                     .size(16.dp)
@@ -2934,14 +2933,14 @@ private fun AnnounceCard(
                             // top instead of the default 40dp circle.
                             modifier = Modifier.size(EiSize.ButtonCompact),
                         )
-                        DropdownMenu(
+                        EiDropdownMenu(
                             expanded = menuExpanded,
                             onDismissRequest = { menuExpanded = false },
                         ) {
                             // A catalogue entry is not a library row yet: setting a
                             // cover would add it silently and hit the network.
                             if (!catalogEntry) {
-                                DropdownMenuItem(
+                                EiDropdownMenuItem(
                                     text = { Text(stringResource(R.string.book_action_change_cover)) },
                                     onClick = {
                                         menuExpanded = false
@@ -2949,7 +2948,7 @@ private fun AnnounceCard(
                                     },
                                 )
                                 if (hasCustomCover) {
-                                    DropdownMenuItem(
+                                    EiDropdownMenuItem(
                                         text = { Text(stringResource(R.string.book_action_reset_cover)) },
                                         onClick = {
                                             menuExpanded = false
@@ -2958,7 +2957,7 @@ private fun AnnounceCard(
                                     )
                                 }
                             }
-                            DropdownMenuItem(
+                            EiDropdownMenuItem(
                                 text = { Text(stringResource(R.string.book_action_reload_chapters)) },
                                 onClick = {
                                     menuExpanded = false
@@ -4256,7 +4255,7 @@ private fun ChaptersSection(
             horizontalArrangement = Arrangement.spacedBy(EiSpace.S),
         ) {
             if (refreshing) {
-                CircularProgressIndicator(
+                EiSpinner(
                     strokeWidth = 2.dp,
                     modifier = Modifier
                         .size(16.dp)

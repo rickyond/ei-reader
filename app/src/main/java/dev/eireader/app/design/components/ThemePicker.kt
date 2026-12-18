@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -27,11 +26,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -79,6 +75,9 @@ import dev.eireader.app.design.rememberBackgroundBitmap
 import dev.eireader.uikit.title
 import kotlinx.coroutines.launch
 import dev.eireader.uikit.EiTextField
+import dev.eireader.uikit.EiButton
+import dev.eireader.uikit.EiButtonStyle
+import dev.eireader.uikit.EiSpinner
 
 // Rail 1: every palette theme (EI originals + NoveLA mirrors). Rail 2: the
 // ready-made backgrounds listed from the app's GitHub folder (BackgroundPresets.kt);
@@ -212,9 +211,9 @@ fun ThemePickerRails(
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = { refreshPresets() }, enabled = !refreshing) {
+            EiButton(style = EiButtonStyle.Text, onClick = { refreshPresets() }, enabled = !refreshing) {
                 if (refreshing) {
-                    CircularProgressIndicator(
+                    EiSpinner(
                         strokeWidth = EiSize.Stroke * 2,
                         color = LocalEiExtraColors.current.accent,
                         modifier = Modifier.size(EiSize.Indicator),
@@ -236,7 +235,7 @@ fun ThemePickerRails(
                     color = LocalEiExtraColors.current.muted,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = { refreshPresets() }, enabled = !refreshing) {
+                EiButton(style = EiButtonStyle.Text, onClick = { refreshPresets() }, enabled = !refreshing) {
                     Text(text = stringResource(UiKitR.string.theme_presets_retry))
                 }
             }
@@ -645,7 +644,7 @@ private fun PresetTile(
                 )
             }
             if (busy) {
-                CircularProgressIndicator(
+                EiSpinner(
                     strokeWidth = 2.dp,
                     color = ring,
                     modifier = Modifier.size(24.dp),
@@ -747,14 +746,11 @@ private fun AddBackgroundSheet(
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(modifier = Modifier.height(12.dp))
-        // Sheet action buttons ride the one size grid: 36dp.
-        OutlinedButton(
+        EiButton(
+            style = EiButtonStyle.Secondary,
             onClick = { filePicker.launch(arrayOf("image/*")) },
             enabled = !busy,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 36.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp),
+            modifier = Modifier.fillMaxWidth(),
         ) {
             Text(text = stringResource(UiKitR.string.theme_custom_file))
         }

@@ -14,12 +14,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +48,9 @@ import dev.eireader.uikit.SheetSection
 import dev.eireader.uikit.eiDecimal
 import java.util.Locale
 import kotlin.math.roundToInt
+import dev.eireader.uikit.EiButton
+import dev.eireader.uikit.EiButtonStyle
+import dev.eireader.uikit.EiSpinner
 
 val VideoSpeedOptions = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
 
@@ -328,9 +328,9 @@ fun VideoVariantSheet(
         if (onRefresh != null) {
             // The spinner sits in the button's own row so the panel height
             // holds steady while a recheck runs.
-            TextButton(onClick = onRefresh, modifier = Modifier.fillMaxWidth()) {
+            EiButton(style = EiButtonStyle.Text, onClick = onRefresh, modifier = Modifier.fillMaxWidth()) {
                 if (checking) {
-                    CircularProgressIndicator(
+                    EiSpinner(
                         modifier = Modifier
                             .padding(end = EiSpace.S)
                             .size(EiSize.Indicator),

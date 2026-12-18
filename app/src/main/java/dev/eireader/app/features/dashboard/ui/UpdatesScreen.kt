@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -76,6 +75,7 @@ import dev.eireader.app.features.translation.data.MetadataTranslationController
 import dev.eireader.app.features.translation.data.TitleSurface
 import dev.eireader.app.features.translation.ui.TitleItem
 import dev.eireader.app.features.translation.ui.rememberTranslatedTitles
+import dev.eireader.uikit.EiLinearProgress
 
 // Drill-in route: the shell hides the floating tab panel here, so the
 // content only keeps a small breathing gap above the system navigation bar.
@@ -326,7 +326,7 @@ private fun UpdatesHeader(
                 Text(stringResource(R.string.updates_check_now))
             }
             if (refreshing && progress != null) {
-                LinearProgressIndicator(
+                EiLinearProgress(
                     progress = {
                         if (progress.total > 0) {
                             progress.done.toFloat() / progress.total.toFloat()

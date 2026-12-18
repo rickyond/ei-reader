@@ -26,17 +26,10 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -80,6 +73,14 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import dev.eireader.uikit.EiButton
+import dev.eireader.uikit.EiButtonStyle
+import dev.eireader.uikit.EiDialog
+import dev.eireader.uikit.EiCheckbox
+import dev.eireader.uikit.EiDropdownMenu
+import dev.eireader.uikit.EiDropdownMenuItem
+import dev.eireader.uikit.EiFloatingActionButton
+import dev.eireader.uikit.EiIconButton
 
 @Composable
 fun GlossaryEditorScreen(
@@ -190,32 +191,30 @@ fun GlossaryEditorScreen(
                 title = stringResource(R.string.glossary_title),
                 subtitle = bookTitle,
                 navigation = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.header_back),
-                        )
-                    }
+                    EiIconButton(
+                        icon = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.header_back),
+                        onClick = onBack,
+                    )
                 },
                 actions = {
-                    IconButton(onClick = { menuOpen = true }) {
-                        Icon(
-                            Icons.Default.MoreVert,
-                            contentDescription = stringResource(R.string.glossary_more),
-                        )
-                    }
-                    DropdownMenu(
+                    EiIconButton(
+                        icon = Icons.Default.MoreVert,
+                        contentDescription = stringResource(R.string.glossary_more),
+                        onClick = { menuOpen = true },
+                    )
+                    EiDropdownMenu(
                         expanded = menuOpen,
                         onDismissRequest = { menuOpen = false },
                     ) {
-                        DropdownMenuItem(
+                        EiDropdownMenuItem(
                             text = { Text(stringResource(R.string.glossary_export)) },
                             onClick = {
                                 menuOpen = false
                                 exportLauncher.launch("glossary.json")
                             },
                         )
-                        DropdownMenuItem(
+                        EiDropdownMenuItem(
                             text = { Text(stringResource(R.string.glossary_import)) },
                             onClick = {
                                 menuOpen = false
@@ -227,9 +226,11 @@ fun GlossaryEditorScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { showAddDialog = true }) {
-                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.glossary_add))
-            }
+            EiFloatingActionButton(
+                icon = Icons.Default.Add,
+                contentDescription = stringResource(R.string.glossary_add),
+                onClick = { showAddDialog = true },
+            )
         },
     ) { padding ->
         val extra = LocalEiExtraColors.current
@@ -427,16 +428,17 @@ private fun GlossaryTermItem(
                 )
             }
         }
-        Checkbox(
-            checked = term.enabled,
-            onCheckedChange = { onToggle() },
+        EiCheckbox(checked = term.enabled, onCheckedChange = { onToggle() })
+        EiIconButton(
+            icon = Icons.Default.Edit,
+            contentDescription = stringResource(R.string.st_edit),
+            onClick = onEdit,
         )
-        IconButton(onClick = onEdit) {
-            Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.st_edit))
-        }
-        IconButton(onClick = onDelete) {
-            Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.st_delete))
-        }
+        EiIconButton(
+            icon = Icons.Default.Delete,
+            contentDescription = stringResource(R.string.st_delete),
+            onClick = onDelete,
+        )
     }
 }
 
@@ -450,7 +452,7 @@ private fun GlossaryTermDialog(
     var target by remember { mutableStateOf(term?.target.orEmpty()) }
     var note by remember { mutableStateOf(term?.note.orEmpty()) }
 
-    AlertDialog(
+    EiDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
@@ -487,19 +489,21 @@ private fun GlossaryTermDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            EiButton(
                 onClick = { onSave(source.trim(), target.trim(), note.trim()) },
+                style = EiButtonStyle.Text,
                 enabled = source.trim().isNotBlank() && target.trim().isNotBlank(),
+                leadingIcon = Icons.Default.Check,
             ) {
-                Icon(Icons.Default.Check, contentDescription = null)
-                Spacer(modifier = Modifier.width(4.dp))
                 Text(stringResource(R.string.st_save))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Icon(Icons.Default.Close, contentDescription = null)
-                Spacer(modifier = Modifier.width(4.dp))
+            EiButton(
+                onClick = onDismiss,
+                style = EiButtonStyle.Text,
+                leadingIcon = Icons.Default.Close,
+            ) {
                 Text(stringResource(R.string.st_cancel))
             }
         },

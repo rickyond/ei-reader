@@ -8,9 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -28,6 +26,9 @@ import dev.eireader.feature.reader.ChapterLoadStatus
 import dev.eireader.feature.reader.session.ReaderSessionState
 import dev.eireader.feature.reader.ReaderStyle
 import kotlinx.coroutines.flow.distinctUntilChanged
+import dev.eireader.uikit.EiButton
+import dev.eireader.uikit.EiButtonStyle
+import dev.eireader.uikit.EiSpinner
 
 @Composable
 fun ReaderButtonView(
@@ -49,11 +50,11 @@ fun ReaderButtonView(
     if (document == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             if (state.statuses[chapterIndex] is ChapterLoadStatus.Failed) {
-                TextButton(onClick = { onRetry(chapterIndex) }) {
+                EiButton(style = EiButtonStyle.Text, onClick = { onRetry(chapterIndex) }) {
                     Text(stringResource(R.string.rd_retry), color = textColor)
                 }
             } else {
-                CircularProgressIndicator(color = textColor)
+                EiSpinner(color = textColor)
             }
         }
         return
@@ -119,7 +120,7 @@ fun ReaderButtonView(
         }
         if (state.endOfBook) {
             item(key = "block:end") {
-                TextButton(onClick = onStartOver) {
+                EiButton(style = EiButtonStyle.Text, onClick = onStartOver) {
                     Text(stringResource(R.string.rd_all_read), color = textColor)
                 }
             }

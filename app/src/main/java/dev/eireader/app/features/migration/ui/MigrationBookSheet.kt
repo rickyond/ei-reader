@@ -3,10 +3,8 @@ package dev.eireader.app.features.migration.ui
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,6 +27,7 @@ import dev.eireader.uikit.LocalEiExtraColors
 import dev.eireader.uikit.EiSpace
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
+import dev.eireader.uikit.EiSpinner
 
 /**
  * Book-page entry. It is a personal flow: the sheet already knows the library
@@ -184,7 +183,7 @@ fun MigrationBookSheet(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
             ) {
-                CircularProgressIndicator(
+                EiSpinner(
                     strokeWidth = EiSpace.Xxs,
                     modifier = Modifier.padding(vertical = EiSpace.L),
                 )

@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -56,6 +58,8 @@ fun EiButton(
     contentDescription: String? = null,
     busyDescription: String? = null,
     leadingIcon: ImageVector? = null,
+    ink: Color? = null,
+    contentPadding: PaddingValues = PaddingValues(horizontal = EiSpace.L, vertical = EiSpace.S),
     content: @Composable RowScope.() -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -68,7 +72,7 @@ fun EiButton(
         EiButtonStyle.Destructive -> scheme.error
         EiButtonStyle.Text -> Color.Transparent
     }
-    val ink = when (style) {
+    val baseInk = ink ?: when (style) {
         EiButtonStyle.Primary -> scheme.onPrimary
         EiButtonStyle.InversePrimary -> scheme.background
         EiButtonStyle.Secondary -> scheme.onSurface
@@ -78,7 +82,7 @@ fun EiButton(
     // A busy button keeps the active fill and ink even when the caller also
     // disables it: the spinner must read as progress, not as an idle disabled
     // control.
-    val contentInk = if (enabled || busy) ink else scheme.onSurface.copy(alpha = 0.38f)
+    val contentInk = if (enabled || busy) baseInk else scheme.onSurface.copy(alpha = 0.38f)
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides EiSize.Touch) {
         Row(
             modifier = modifier
@@ -108,7 +112,7 @@ fun EiButton(
                         Modifier
                     },
                 )
-                .padding(horizontal = EiSpace.L, vertical = EiSpace.S),
+                .padding(contentPadding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(EiSpace.S, Alignment.CenterHorizontally),
         ) {
@@ -121,7 +125,7 @@ fun EiButton(
                         modifier = Modifier.size(EiSize.Indicator),
                         // A busy CTA is often disabled; keep the only activity
                         // cue above the 3:1 non-text contrast floor.
-                        color = if (enabled || busy) contentInk else scheme.onSurface.copy(alpha = 0.60f),
+                        color = contentInk,
                         strokeWidth = EiSpace.Xxs,
                     )
                 } else if (leadingIcon != null) {
@@ -156,8 +160,8 @@ fun EiIconButton(
     val touchSize = if (compact) compactTouchTarget(EiSize.ControlCompact) else EiSize.Touch
     val visualSize = if (compact) EiSize.ControlCompact else EiSize.Control
     val ink = when {
-        !busy && !enabled -> extra.muted.copy(alpha = 0.38f)
         tint != null -> tint
+        !busy && !enabled -> extra.muted.copy(alpha = 0.38f)
         selected == true && style == EiIconButtonStyle.Plate -> extra.onAccent
         selected == true -> extra.accent
         else -> scheme.onSurface
@@ -201,5 +205,25 @@ fun EiIconButton(
                 Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(iconSize))
             }
         }
+    }
+}
+
+// One accent plate for the single loud "create" action of an editor screen.
+@Composable
+fun EiFloatingActionButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val extra = LocalEiExtraColors.current
+    FloatingActionButton(
+        onClick = onClick,
+        modifier = modifier,
+        shape = MaterialTheme.shapes.medium,
+        containerColor = extra.accent,
+        contentColor = extra.onAccent,
+    ) {
+        Icon(icon, contentDescription = contentDescription)
     }
 }

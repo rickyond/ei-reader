@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Upload
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,6 +38,7 @@ import dev.eireader.uikit.AppBottomSheet
 import dev.eireader.uikit.SheetSection
 import dev.eireader.app.features.library.data.PickedImportFile
 import dev.eireader.app.features.library.data.ImportFailureReason
+import dev.eireader.uikit.EiSpinner
 
 // Picked-file handoff: the real SAF Uri plus the display name/format. The
 // importer copies the bytes by sha; the Uri is only stored for diagnostics.
@@ -142,7 +142,7 @@ fun ImportSheet(
                         .fillMaxWidth()
                         .padding(vertical = EiSpace.Xl),
                 ) {
-                    CircularProgressIndicator(
+                    EiSpinner(
                         strokeWidth = 2.dp,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp),

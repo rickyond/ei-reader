@@ -29,14 +29,10 @@ import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Brightness6
 import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -119,6 +115,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
+import dev.eireader.uikit.EiButton
+import dev.eireader.uikit.EiButtonStyle
+import dev.eireader.uikit.EiSpinner
 
 /** Max time to wait for the first source probe before letting playback start. */
 private const val PROBE_WAIT_MS = 9_000L
@@ -1043,13 +1042,8 @@ private fun VideoHeader(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val whiteButton = ButtonDefaults.textButtonColors(contentColor = Color.White)
             if (hasVariantChoice) {
-                TextButton(
-                    onClick = onVariantClick,
-                    modifier = Modifier.weight(1f, fill = false),
-                    colors = whiteButton,
-                ) {
+                EiButton(style = EiButtonStyle.Text, onClick = onVariantClick, modifier = Modifier.weight(1f, fill = false), ink = Color.White) {
                     Text(
                         text = variantLabel,
                         maxLines = 1,
@@ -1073,11 +1067,11 @@ private fun VideoHeader(
                 )
             }
             if (showResolution) {
-                TextButton(onClick = onResolutionClick, colors = whiteButton) {
+                EiButton(style = EiButtonStyle.Text, onClick = onResolutionClick, ink = Color.White) {
                     Text(text = stringResource(R.string.video_resolution))
                 }
             }
-            TextButton(onClick = onOpenInOther, colors = whiteButton) {
+            EiButton(style = EiButtonStyle.Text, onClick = onOpenInOther, ink = Color.White) {
                 Text(text = stringResource(R.string.video_open_other))
             }
         }
@@ -1093,7 +1087,7 @@ private fun VideoLoadingOverlay() {
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            CircularProgressIndicator(color = Color.White)
+            EiSpinner(color = Color.White)
             Spacer(modifier = Modifier.height(EiSpace.M))
             Text(
                 text = stringResource(R.string.video_loading),
@@ -1143,29 +1137,29 @@ private fun VideoPlaybackErrorOverlay(
                 style = MaterialTheme.typography.bodyLarge,
             )
             Spacer(modifier = Modifier.height(EiSpace.S))
-            Button(onClick = onRetry) {
+            EiButton(style = EiButtonStyle.Primary, onClick = onRetry) {
                 Text(stringResource(R.string.video_retry))
             }
             if (canOpenInAppBrowser) {
-                TextButton(onClick = onOpenInAppBrowser) {
+                EiButton(style = EiButtonStyle.Text, ink = Color.White, onClick = onOpenInAppBrowser) {
                     Text(stringResource(R.string.video_open_in_app))
                 }
             }
             if (canOpenInBrowser) {
-                TextButton(onClick = onOpenInBrowser) {
+                EiButton(style = EiButtonStyle.Text, ink = Color.White, onClick = onOpenInBrowser) {
                     Text(stringResource(R.string.video_open_browser))
                 }
             }
-            TextButton(onClick = onOpenInOtherApp) {
+            EiButton(style = EiButtonStyle.Text, ink = Color.White, onClick = onOpenInOtherApp) {
                 Text(stringResource(R.string.video_open_other))
             }
             if (kind != VideoPlaybackErrorKind.Drm) {
-                TextButton(onClick = onRefreshSources) {
+                EiButton(style = EiButtonStyle.Text, ink = Color.White, onClick = onRefreshSources) {
                     Text(stringResource(R.string.video_reload_sources))
                 }
             }
             if (variantCount > 1) {
-                TextButton(onClick = onChooseVariant) {
+                EiButton(style = EiButtonStyle.Text, ink = Color.White, onClick = onChooseVariant) {
                     Text(stringResource(R.string.video_choose_variant))
                 }
             }
@@ -1196,10 +1190,10 @@ private fun VideoMessageOverlay(
             )
             Spacer(modifier = Modifier.height(EiSpace.L))
             Row(horizontalArrangement = Arrangement.spacedBy(EiSpace.M)) {
-                Button(onClick = onBack) {
+                EiButton(style = EiButtonStyle.Primary, onClick = onBack) {
                     Text(stringResource(R.string.header_back))
                 }
-                Button(onClick = retry) {
+                EiButton(style = EiButtonStyle.Primary, onClick = retry) {
                     Text(stringResource(R.string.video_retry))
                 }
             }

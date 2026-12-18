@@ -22,15 +22,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -80,6 +75,10 @@ import dev.eireader.app.features.library.ui.importFailureText
 import dev.eireader.app.features.library.ui.mixedImportText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import dev.eireader.uikit.EiButton
+import dev.eireader.uikit.EiButtonStyle
+import dev.eireader.uikit.EiSpinner
+import dev.eireader.uikit.EiIconButton
 
 // Local catalogue taps always open directly. `local-file://` reads the SAF
 // document in place; "Import all" is the only action that copies files.
@@ -171,7 +170,7 @@ internal fun LocalCatalogCard(
                             .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f)),
                         contentAlignment = Alignment.Center,
                     ) {
-                        CircularProgressIndicator(
+                        EiSpinner(
                             strokeWidth = 2.dp,
                             color = extra.accent,
                             modifier = Modifier
@@ -358,7 +357,7 @@ internal fun LocalFoldersSheet(
                     .padding(vertical = EiSpace.L),
                 contentAlignment = Alignment.Center,
             ) {
-                CircularProgressIndicator(
+                EiSpinner(
                     strokeWidth = 2.dp,
                     color = extra.accent,
                     modifier = Modifier.size(28.dp),
@@ -400,7 +399,7 @@ internal fun LocalFoldersSheet(
             trailing = if (addingFolder) {
                 {
                     val addingLabel = stringResource(R.string.loading_adding_folder)
-                    CircularProgressIndicator(
+                    EiSpinner(
                         strokeWidth = 2.dp,
                         color = extra.accent,
                         modifier = Modifier
@@ -446,14 +445,15 @@ private fun FolderRow(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    TextButton(
+                    EiButton(
+                        style = EiButtonStyle.Text,
                         onClick = onImport,
                         enabled = folder.fileCount > 0 && actionsEnabled,
-                        colors = ButtonDefaults.textButtonColors(contentColor = extra.accent),
-                        contentPadding = PaddingValues(horizontal = EiSpace.S),
+                        ink = extra.accent,
+                        contentPadding = PaddingValues(horizontal = EiSpace.S, vertical = EiSpace.S),
                     ) {
                         if (busy) {
-                            CircularProgressIndicator(
+                            EiSpinner(
                                 strokeWidth = 2.dp,
                                 color = extra.accent,
                                 modifier = Modifier
@@ -468,26 +468,15 @@ private fun FolderRow(
                             )
                         }
                     }
-                    IconButton(
+                    EiIconButton(
+                        icon = Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.finder_local_folder_remove_cd),
                         onClick = onRemove,
                         enabled = actionsEnabled,
-                        modifier = Modifier.size(EiSize.Touch),
-                    ) {
-                        if (removing) {
-                            CircularProgressIndicator(
-                                strokeWidth = 2.dp,
-                                color = extra.muted,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Filled.Close,
-                                contentDescription = stringResource(R.string.finder_local_folder_remove_cd),
-                                tint = extra.muted,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    }
+                        busy = removing,
+                        tint = extra.muted,
+                        iconSize = 18.dp,
+                    )
                 }
             },
         )

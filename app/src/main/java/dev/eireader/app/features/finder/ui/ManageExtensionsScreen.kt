@@ -42,15 +42,10 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.rounded.Translate
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -64,7 +59,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -131,6 +125,9 @@ import kotlinx.coroutines.launch
 import dev.eireader.uikit.EiTextField
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
+import dev.eireader.uikit.EiSpinner
+import dev.eireader.uikit.EiSwitch
+import dev.eireader.uikit.EiCheckbox
 
 // Manage extensions, a separate screen opened from Finder.
 // Pinned search/filter/refresh bar above Bento Repository / Add extension tiles,
@@ -472,7 +469,7 @@ fun ManageExtensionsScreen(
                             contentPadding = PaddingValues(EiSpace.Xl),
                         ) {
                             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                CircularProgressIndicator(color = extra.accent)
+                                EiSpinner(color = extra.accent)
                             }
                         }
                     }
@@ -1077,14 +1074,14 @@ private fun InstalledRow(
                     }
                 }
                 when {
-                    busy -> CircularProgressIndicator(
+                    busy -> EiSpinner(
                         strokeWidth = 2.dp,
                         color = extra.accent,
                         modifier = Modifier
                             .padding(end = EiSpace.M)
                             .size(22.dp),
                     )
-                    selectionMode -> Checkbox(checked = selected, onCheckedChange = null)
+                    selectionMode -> EiCheckbox(checked = selected, onCheckedChange = null)
                     else -> {
                         if (!largeText && plugin.updateAvailable) {
                             Box(
@@ -1117,30 +1114,15 @@ private fun InstalledRow(
                                     .compactTouchTarget(EiSize.ControlCompactLarge),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Switch(
-                                    checked = plugin.enabled,
-                                    onCheckedChange = null,
-                                    modifier = Modifier.scale(0.82f),
-                                    colors = SwitchDefaults.colors(
-                                        checkedThumbColor = extra.onAccent,
-                                        checkedTrackColor = extra.accent,
-                                        checkedBorderColor = extra.accent,
-                                        checkedIconColor = extra.onAccent,
-                                        uncheckedThumbColor = extra.muted,
-                                        uncheckedTrackColor = extra.muted.copy(alpha = 0.32f),
-                                        uncheckedBorderColor = extra.muted.copy(alpha = 0.55f),
-                                        uncheckedIconColor = extra.muted,
-                                    ),
-                                )
+                                EiSwitch(checked = plugin.enabled, onCheckedChange = null)
                             }
                         }
-                        IconButton(onClick = onMore, modifier = Modifier.size(EiSize.Touch)) {
-                            Icon(
-                                imageVector = Icons.Filled.MoreVert,
-                                contentDescription = stringResource(R.string.finder_cd_more),
-                                tint = extra.muted,
-                            )
-                        }
+                        EiIconButton(
+                            icon = Icons.Filled.MoreVert,
+                            contentDescription = stringResource(R.string.finder_cd_more),
+                            onClick = onMore,
+                            tint = extra.muted,
+                        )
                     }
                 }
             }
@@ -1203,7 +1185,7 @@ private fun CatalogueRow(
                 )
             }
             when {
-                busy -> CircularProgressIndicator(
+                busy -> EiSpinner(
                     strokeWidth = 2.dp,
                     color = extra.accent,
                     modifier = Modifier
@@ -1414,7 +1396,7 @@ private fun ExtensionActionTile(
                 contentAlignment = Alignment.Center,
             ) {
                 if (busy) {
-                    CircularProgressIndicator(
+                    EiSpinner(
                         strokeWidth = 2.dp,
                         color = extra.accent,
                         modifier = Modifier.size(EiSize.Indicator),

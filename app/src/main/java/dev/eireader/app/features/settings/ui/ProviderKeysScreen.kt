@@ -6,9 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +35,9 @@ import dev.eireader.uikit.SettingsValueRow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import dev.eireader.uikit.EiButton
+import dev.eireader.uikit.EiButtonStyle
+import dev.eireader.uikit.EiDialog
 
 // Provider keys travel in their own encrypted file: the settings backup and the
 // glossary export never carry secrets, so this screen is the only place where a
@@ -146,7 +147,7 @@ fun ProviderKeysScreen(contentPadding: PaddingValues) {
         val tooShort = exportPass.isNotEmpty() && exportPass.length < minProviderKeysPassphrase()
         val mismatch = exportRepeat.isNotEmpty() && exportPass != exportRepeat
         val ready = exportPass.length >= minProviderKeysPassphrase() && exportPass == exportRepeat
-        AlertDialog(
+        EiDialog(
             onDismissRequest = { exportDialog = false },
             title = { Text(stringResource(R.string.st_keys_export)) },
             text = {
@@ -170,19 +171,16 @@ fun ProviderKeysScreen(contentPadding: PaddingValues) {
                 }
             },
             confirmButton = {
-                TextButton(
-                    enabled = ready,
-                    onClick = {
+                EiButton(style = EiButtonStyle.Text, enabled = ready, onClick = {
                         pendingExport = exportPass.toCharArray()
                         exportPass = ""
                         exportRepeat = ""
                         exportDialog = false
                         exportLauncher.launch("ei-reader-keys.json")
-                    },
-                ) { Text(stringResource(R.string.st_save)) }
+                    }) { Text(stringResource(R.string.st_save)) }
             },
             dismissButton = {
-                TextButton(onClick = { exportDialog = false }) {
+                EiButton(style = EiButtonStyle.Text, onClick = { exportDialog = false }) {
                     Text(stringResource(R.string.st_cancel))
                 }
             },
@@ -190,21 +188,19 @@ fun ProviderKeysScreen(contentPadding: PaddingValues) {
     }
 
     if (clearDialog) {
-        AlertDialog(
+        EiDialog(
             onDismissRequest = { clearDialog = false },
             title = { Text(stringResource(R.string.st_keys_clear)) },
             text = { Text(stringResource(R.string.st_keys_clear_dialog)) },
             confirmButton = {
-                TextButton(
-                    onClick = {
+                EiButton(style = EiButtonStyle.Text, onClick = {
                         clearDialog = false
                         val cleared = clearProviderKeys()
                         toast(context, resources.getString(R.string.st_keys_cleared_fmt, cleared))
-                    },
-                ) { Text(stringResource(R.string.st_keys_clear)) }
+                    }) { Text(stringResource(R.string.st_keys_clear)) }
             },
             dismissButton = {
-                TextButton(onClick = { clearDialog = false }) {
+                EiButton(style = EiButtonStyle.Text, onClick = { clearDialog = false }) {
                     Text(stringResource(R.string.st_cancel))
                 }
             },
@@ -212,7 +208,7 @@ fun ProviderKeysScreen(contentPadding: PaddingValues) {
     }
 
     if (importDialog) {
-        AlertDialog(
+        EiDialog(
             onDismissRequest = { importDialog = false },
             title = { Text(stringResource(R.string.st_keys_import)) },
             text = {
@@ -226,16 +222,14 @@ fun ProviderKeysScreen(contentPadding: PaddingValues) {
                 }
             },
             confirmButton = {
-                TextButton(
-                    enabled = importPass.length >= minProviderKeysPassphrase(),
-                    onClick = {
+                EiButton(style = EiButtonStyle.Text, enabled = importPass.length >= minProviderKeysPassphrase(), onClick = {
                         val text = importText
                         val pass = importPass.toCharArray()
                         importDialog = false
                         importPass = ""
                         if (text == null) {
                             pass.fill('\u0000')
-                            return@TextButton
+                            return@EiButton
                         }
                         scope.launch {
                             val result = withContext(Dispatchers.IO) {
@@ -260,11 +254,10 @@ fun ProviderKeysScreen(contentPadding: PaddingValues) {
                                 },
                             )
                         }
-                    },
-                ) { Text(stringResource(R.string.st_save)) }
+                    }) { Text(stringResource(R.string.st_save)) }
             },
             dismissButton = {
-                TextButton(onClick = { importDialog = false }) {
+                EiButton(style = EiButtonStyle.Text, onClick = { importDialog = false }) {
                     Text(stringResource(R.string.st_cancel))
                 }
             },

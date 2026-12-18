@@ -13,10 +13,8 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.RemoveCircleOutline
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +32,9 @@ import dev.eireader.uikit.EiSpace
 import dev.eireader.uikit.SheetSection
 import dev.eireader.uikit.EiSelectionPlate
 import dev.eireader.app.features.library.domain.Shelf
+import dev.eireader.uikit.EiButton
+import dev.eireader.uikit.EiButtonStyle
+import dev.eireader.uikit.EiSpinner
 
 // Bottom action bar shown while the library is in selection mode. Same
 // EiSelectionPlate container as the chapter-list SelectionBar; busy shows a
@@ -79,23 +80,17 @@ fun LibrarySelectionBar(
                 modifier = Modifier.weight(1f),
             )
             if (busy) {
-                CircularProgressIndicator(
+                EiSpinner(
                     strokeWidth = 2.dp,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(14.dp),
                 )
                 Spacer(modifier = Modifier.width(6.dp))
             }
-            TextButton(
-                onClick = onSelectAll,
-                enabled = !busy && !allSelected && visibleCount > 0,
-            ) {
+            EiButton(style = EiButtonStyle.Text, onClick = onSelectAll, enabled = !busy && !allSelected && visibleCount > 0) {
                 Text(text = stringResource(R.string.lib_select_all))
             }
-            TextButton(
-                onClick = onClear,
-                enabled = !busy && selectedCount > 0,
-            ) {
+            EiButton(style = EiButtonStyle.Text, onClick = onClear, enabled = !busy && selectedCount > 0) {
                 Text(text = stringResource(R.string.lib_clear_selection))
             }
         },

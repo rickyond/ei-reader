@@ -10,12 +10,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,6 +41,10 @@ import dev.eireader.uikit.EiSectionCard
 import dev.eireader.uikit.EiTextField
 import dev.eireader.uikit.SettingsValueRow
 import kotlinx.coroutines.launch
+import dev.eireader.uikit.EiButton
+import dev.eireader.uikit.EiButtonStyle
+import dev.eireader.uikit.EiDialog
+import dev.eireader.uikit.EiIconButton
 
 /**
  * Saved OpenAI-compatible endpoints (fork feature). Several stay stored and the
@@ -92,12 +93,11 @@ internal fun CompatibleProfilesSection() {
                 subtitle = profileSubtitle(profile),
                 onClick = { s.compatibleProfileId = profile.id },
                 trailing = {
-                    IconButton(onClick = { editing = profile }) {
-                        Icon(
-                            Icons.Default.Edit,
-                            contentDescription = stringResource(R.string.st_edit),
-                        )
-                    }
+                    EiIconButton(
+                        icon = Icons.Default.Edit,
+                        contentDescription = stringResource(R.string.st_edit),
+                        onClick = { editing = profile },
+                    )
                 },
             )
         }
@@ -201,7 +201,7 @@ private fun CompatibleProfileDialog(
     var chunkConcurrency by remember { mutableStateOf(profile.chunkConcurrency.limitText()) }
     var maxOutputTokens by remember { mutableStateOf(profile.maxOutputTokens.limitText()) }
 
-    AlertDialog(
+    EiDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.st_tr_compatible_edit_title)) },
         text = {
@@ -280,8 +280,7 @@ private fun CompatibleProfileDialog(
             }
         },
         confirmButton = {
-            TextButton(
-                onClick = {
+            EiButton(style = EiButtonStyle.Text, onClick = {
                     onSave(
                         profile.copy(
                             name = name.trim(),
@@ -295,17 +294,16 @@ private fun CompatibleProfileDialog(
                             maxOutputTokens = maxOutputTokens.toLimit(8_192),
                         ),
                     )
-                },
-            ) {
+                }) {
                 Text(stringResource(R.string.st_save))
             }
         },
         dismissButton = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (onDelete != null) {
-                    TextButton(onClick = onDelete) { Text(stringResource(R.string.st_delete)) }
+                    EiButton(style = EiButtonStyle.Text, onClick = onDelete) { Text(stringResource(R.string.st_delete)) }
                 }
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.st_cancel)) }
+                EiButton(style = EiButtonStyle.Text, onClick = onDismiss) { Text(stringResource(R.string.st_cancel)) }
             }
         },
     )

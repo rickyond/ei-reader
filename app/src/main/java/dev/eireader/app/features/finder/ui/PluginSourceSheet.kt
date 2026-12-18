@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +28,7 @@ import dev.eireader.uikit.EiMonoType
 import dev.eireader.uikit.EiSpace
 import dev.eireader.uikit.AppBottomSheet
 import dev.eireader.app.features.finder.data.FinderDataProvider
+import dev.eireader.uikit.EiSpinner
 
 // Read-only plugin script viewer. Deliberately not an editor: the install
 // path (file or repository) is the only way a script changes.
@@ -70,7 +70,7 @@ fun PluginSourceSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(EiSpace.M),
                 ) {
-                    CircularProgressIndicator(
+                    EiSpinner(
                         strokeWidth = 2.dp,
                         color = LocalEiExtraColors.current.accent,
                         modifier = Modifier.size(20.dp),

@@ -26,13 +26,10 @@ import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -88,6 +85,8 @@ import dev.eireader.uikit.EiSectionCard
 import dev.eireader.uikit.EiSize
 import dev.eireader.uikit.EiSpace
 import dev.eireader.uikit.SettingsSwitchRow
+import dev.eireader.uikit.EiSpinner
+import dev.eireader.uikit.EiIconButton
 
 sealed interface MigrationSearchUi {
     data object Idle : MigrationSearchUi
@@ -316,7 +315,7 @@ fun MigrationGroupedResults(
             val groups = groupMigrationHits(state.result.hits)
             if (groups.isEmpty()) {
                 MigrationEmptyState(stringResource(R.string.migration_search_empty))
-                TextButton(onClick = onRetry) {
+                EiButton(style = EiButtonStyle.Text, onClick = onRetry) {
                     Text(stringResource(R.string.migration_retry))
                 }
             } else {
@@ -768,7 +767,7 @@ fun MigrationStateCard(
                     .background(tint.copy(alpha = 0.14f)),
             ) {
                 if (loading) {
-                    CircularProgressIndicator(
+                    EiSpinner(
                         strokeWidth = EiSpace.Xxs,
                         color = tint,
                         modifier = Modifier.size(EiSize.Touch / 3),
@@ -860,7 +859,7 @@ fun MigrationErrorNotice(message: String, onRetry: (() -> Unit)? = null) {
                 color = MaterialTheme.colorScheme.error,
             )
             if (onRetry != null) {
-                TextButton(onClick = onRetry) {
+                EiButton(style = EiButtonStyle.Text, onClick = onRetry) {
                     Text(stringResource(R.string.migration_retry))
                 }
             }
@@ -877,7 +876,7 @@ fun MigrationLoadingRow(label: String) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(EiSpace.M),
     ) {
-        CircularProgressIndicator(
+        EiSpinner(
             strokeWidth = EiSpace.Xxs,
             modifier = Modifier.size(EiSize.Touch / 3),
         )
@@ -898,7 +897,7 @@ fun MigrationRunningRow(current: Int, total: Int, title: String) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(EiSpace.M),
     ) {
-        CircularProgressIndicator(
+        EiSpinner(
             strokeWidth = EiSpace.Xxs,
             modifier = Modifier.size(EiSize.Touch / 3),
         )
@@ -925,7 +924,7 @@ fun MigrationRunCard(current: Int, total: Int, title: String) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(EiSpace.M),
         ) {
-            CircularProgressIndicator(
+            EiSpinner(
                 strokeWidth = EiSpace.Xxs,
                 modifier = Modifier.size(EiSize.Touch / 3),
             )
@@ -1132,17 +1131,12 @@ fun MigrationHistoryCard(
                     )
                 }
             }
-            IconButton(
+            EiIconButton(
+                icon = Icons.Filled.Delete,
+                contentDescription = stringResource(R.string.migration_history_delete_cd),
                 onClick = onDelete,
-                modifier = Modifier.size(EiSize.Touch),
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Delete,
-                    contentDescription = stringResource(R.string.migration_history_delete_cd),
-                    tint = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.size(EiSize.Touch / 2),
-                )
-            }
+                tint = MaterialTheme.colorScheme.error,
+            )
         }
     }
 }

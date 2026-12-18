@@ -56,17 +56,11 @@ import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.StarBorder
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -146,6 +140,8 @@ import kotlinx.coroutines.flow.StateFlow
 import dev.eireader.uikit.EiSearchBar
 import dev.eireader.uikit.EiTextField
 import dev.eireader.uikit.EiSearchDebounceMillis
+import dev.eireader.uikit.EiSpinner
+import dev.eireader.uikit.EiIconButton
 
 private val TtsSpeedSliderSteps = ttsSliderSteps(TtsMinSpeed..TtsMaxSpeed, TtsSpeedStep)
 private val TtsPitchSliderSteps = ttsSliderSteps(TtsMinPitch..TtsMaxPitch, TtsPitchStep)
@@ -237,18 +233,18 @@ private fun MiniIconAction(
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
-    IconButton(onClick = onClick, enabled = enabled) {
-        Icon(
-            imageVector = icon,
-            contentDescription = description,
-            tint = if (enabled) {
+    EiIconButton(
+        icon = icon,
+        contentDescription = description,
+        onClick = onClick,
+        enabled = enabled,
+        tint = if (enabled) {
                 MaterialTheme.colorScheme.onSurfaceVariant
             } else {
                 MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
             },
-            modifier = Modifier.size(20.dp),
-        )
-    }
+        iconSize = 20.dp,
+    )
 }
 
 @Composable
@@ -480,7 +476,7 @@ fun TtsSettingsPanel(
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = onRetry) {
+                EiButton(style = EiButtonStyle.Text, onClick = onRetry) {
                     Text(stringResource(R.string.rd_tts_retry))
                 }
             }
@@ -629,22 +625,16 @@ fun TtsSettingsPanel(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     capabilities.engines.forEach { engine ->
-                        FilterChip(
+                        EiFilterChip(
                             selected = (settings.engineId ?: capabilities.currentEngineId) ==
                                 engine.id,
                             // Switching away from a failed engine is how the
                             // user recovers, so this must not wait for ready.
                             onClick = { onSettingsChange(settings.copy(engineId = engine.id)) },
-                            label = {
-                                Text(
-                                    text = if (engine.isDefault) {
-                                        "${engine.label} · ${stringResource(R.string.rd_tts_engine_default)}"
-                                    } else {
-                                        engine.label
-                                    },
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
+                            label = if (engine.isDefault) {
+                                "${engine.label} · ${stringResource(R.string.rd_tts_engine_default)}"
+                            } else {
+                                engine.label
                             },
                         )
                     }
@@ -691,7 +681,7 @@ fun TtsSettingsPanel(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 TtsCommonSkipSymbols.forEach { symbol ->
-                    FilterChip(
+                    EiFilterChip(
                         selected = symbol in settings.skipSymbols,
                         onClick = {
                             onSettingsChange(
@@ -700,7 +690,7 @@ fun TtsSettingsPanel(
                                 ),
                             )
                         },
-                        label = { Text(symbol.toString()) },
+                        label = symbol.toString(),
                     )
                 }
             }
@@ -814,11 +804,7 @@ fun TtsSettingsPanel(
                 horizontalArrangement = Arrangement.spacedBy(EiSpace.S),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                OutlinedButton(
-                    onClick = { onTest(testText) },
-                    enabled = ready,
-                    modifier = Modifier.weight(1f),
-                ) {
+                EiButton(style = EiButtonStyle.Secondary, onClick = { onTest(testText) }, enabled = ready, modifier = Modifier.weight(1f)) {
                     Text(stringResource(R.string.rd_tts_test))
                 }
             }
@@ -974,21 +960,18 @@ private fun SleepTimerRow(
                 onDone = { if (!active && valid) parsed?.let(onApply) },
             ),
         )
-        IconButton(
-            onClick = { if (active) onCancel() else parsed?.let(onApply) },
-            enabled = enabled && (active || valid),
-        ) {
-            Icon(
-                imageVector = if (active) Icons.Filled.Close else Icons.Filled.Check,
-                contentDescription = stringResource(
+        EiIconButton(
+            icon = if (active) Icons.Filled.Close else Icons.Filled.Check,
+            contentDescription = stringResource(
                     if (active) {
                         R.string.rd_tts_sleep_timer_cancel
                     } else {
                         R.string.rd_tts_sleep_timer_apply
                     },
                 ),
-            )
-        }
+            onClick = { if (active) onCancel() else parsed?.let(onApply) },
+            enabled = enabled && (active || valid),
+        )
     }
 }
 
@@ -1484,8 +1467,7 @@ private fun TtsSavedVoicesSheet(
                 singleLine = true,
                 modifier = Modifier.weight(1f),
             )
-            Button(
-                onClick = {
+            EiButton(style = EiButtonStyle.Primary, onClick = {
                     onSettingsChange(
                         settings.copy(
                             savedVoices = ttsAddSavedVoice(
@@ -1495,9 +1477,7 @@ private fun TtsSavedVoicesSheet(
                         ),
                     )
                     presetName = ""
-                },
-                enabled = !duplicate,
-            ) {
+                }, enabled = !duplicate) {
                 Text(stringResource(R.string.rd_tts_saved_save))
             }
         }
@@ -1548,7 +1528,12 @@ private fun TtsSavedVoicesSheet(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        IconButton(
+                        EiIconButton(
+                            icon = Icons.Filled.PlayArrow,
+                            contentDescription = stringResource(
+                                    R.string.rd_tts_voice_preview_named,
+                                    preset.name,
+                                ),
                             onClick = {
                                 onPreviewVoice(
                                     preset.voiceId,
@@ -1558,29 +1543,16 @@ private fun TtsSavedVoicesSheet(
                                     previewText,
                                 )
                             },
-                            modifier = Modifier.size(EiSize.Touch),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.PlayArrow,
-                                contentDescription = stringResource(
-                                    R.string.rd_tts_voice_preview_named,
-                                    preset.name,
-                                ),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        IconButton(
-                            onClick = { onDeleteRequest(indexed.index) },
-                            modifier = Modifier.size(48.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Delete,
-                                contentDescription = stringResource(
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        EiIconButton(
+                            icon = Icons.Filled.Delete,
+                            contentDescription = stringResource(
                                     R.string.rd_tts_saved_delete,
                                 ),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                            onClick = { onDeleteRequest(indexed.index) },
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }
@@ -1754,7 +1726,7 @@ private fun TtsInlineLoading(label: String) {
             .fillMaxWidth()
             .padding(vertical = EiSpace.S),
     ) {
-        CircularProgressIndicator(
+        EiSpinner(
             strokeWidth = 2.dp,
             modifier = Modifier.size(16.dp),
         )

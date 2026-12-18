@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -19,6 +17,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.eireader.app.R
+import dev.eireader.uikit.EiIconButton
 import dev.eireader.uikit.EiPlateHeader
 import dev.eireader.uikit.EiRadius
 
@@ -40,13 +39,12 @@ fun AppHeader(
     val ink = MaterialTheme.colorScheme.onSurface
     val navigation: @Composable () -> Unit = {
         if (!isMainScreen) {
-            IconButton(onClick = onBack) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.header_back),
-                    tint = ink,
-                )
-            }
+            EiIconButton(
+                icon = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.header_back),
+                onClick = onBack,
+                tint = ink,
+            )
         } else {
             Image(
                 painter = painterResource(R.drawable.ic_ei_logo),

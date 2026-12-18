@@ -12,10 +12,8 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +31,9 @@ import dev.eireader.uikit.AppBottomSheet
 import dev.eireader.uikit.SheetSection
 import dev.eireader.app.features.library.data.LibraryShelfSummary
 import dev.eireader.app.features.library.domain.Shelf
+import dev.eireader.uikit.EiButton
+import dev.eireader.uikit.EiButtonStyle
+import dev.eireader.uikit.EiIconButton
 
 // System shelves are pinned: no rename, no delete, no reorder.
 fun Shelf.isSystemShelf(): Boolean = id == "reading" || id == "completed"
@@ -127,7 +128,7 @@ fun ShelfManagerSheet(
         onDone = onClose,
     ) {
         SheetSection(title = stringResource(R.string.shelf_section_manage), collapsible = false) {
-            TextButton(onClick = { createOpen = true }) {
+            EiButton(style = EiButtonStyle.Text, onClick = { createOpen = true }) {
                 Text(text = stringResource(R.string.shelf_new_btn))
             }
             shelves.forEach { shelf ->
@@ -186,30 +187,28 @@ private fun ManageShelfRow(
             )
         }
         if (!shelf.isSystemShelf()) {
-            IconButton(onClick = { onMove(-1) }, enabled = canMoveUp) {
-                Icon(
-                    imageVector = Icons.Filled.KeyboardArrowUp,
-                    contentDescription = stringResource(R.string.shelf_cd_up),
-                )
-            }
-            IconButton(onClick = { onMove(1) }, enabled = canMoveDown) {
-                Icon(
-                    imageVector = Icons.Filled.KeyboardArrowDown,
-                    contentDescription = stringResource(R.string.shelf_cd_down),
-                )
-            }
-            IconButton(onClick = onRename) {
-                Icon(
-                    imageVector = Icons.Filled.Edit,
-                    contentDescription = stringResource(R.string.shelf_cd_edit),
-                )
-            }
-            IconButton(onClick = onDelete) {
-                Icon(
-                    imageVector = Icons.Filled.Delete,
-                    contentDescription = stringResource(R.string.shelf_cd_delete),
-                )
-            }
+            EiIconButton(
+                icon = Icons.Filled.KeyboardArrowUp,
+                contentDescription = stringResource(R.string.shelf_cd_up),
+                onClick = { onMove(-1) },
+                enabled = canMoveUp,
+            )
+            EiIconButton(
+                icon = Icons.Filled.KeyboardArrowDown,
+                contentDescription = stringResource(R.string.shelf_cd_down),
+                onClick = { onMove(1) },
+                enabled = canMoveDown,
+            )
+            EiIconButton(
+                icon = Icons.Filled.Edit,
+                contentDescription = stringResource(R.string.shelf_cd_edit),
+                onClick = onRename,
+            )
+            EiIconButton(
+                icon = Icons.Filled.Delete,
+                contentDescription = stringResource(R.string.shelf_cd_delete),
+                onClick = onDelete,
+            )
         }
     }
 }

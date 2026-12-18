@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,6 +24,7 @@ import dev.eireader.uikit.LocalEiExtraColors
 import dev.eireader.uikit.AppBottomSheet
 import dev.eireader.app.features.library.domain.Shelf
 import dev.eireader.uikit.EiTextField
+import dev.eireader.uikit.EiSwitch
 
 // Name entry for create + edit, built on the bottom-sheet standard: title +
 // description, roomy field, the skip-updates switch, and the sticky footer
@@ -146,9 +146,6 @@ fun SkipUpdatesRow(
             )
         }
         Spacer(modifier = Modifier.width(12.dp))
-        Switch(
-            checked = checked,
-            onCheckedChange = onChecked,
-        )
+        EiSwitch(checked = checked, onCheckedChange = onChecked)
     }
 }

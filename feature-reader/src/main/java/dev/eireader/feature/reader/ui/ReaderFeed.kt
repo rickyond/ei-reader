@@ -15,10 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,6 +47,9 @@ import dev.eireader.uikit.EiSpace
 import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
+import dev.eireader.uikit.EiButton
+import dev.eireader.uikit.EiButtonStyle
+import dev.eireader.uikit.EiSpinner
 
 /**
  * Anchor-scroll triggers are explicit requests, not feed contents. Loading a
@@ -302,7 +303,7 @@ internal fun ReaderFeed(
 
     if (entries.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(color = textColor)
+            EiSpinner(color = textColor)
         }
         return
     }
@@ -425,10 +426,7 @@ private fun FeedGap(
             // load actually starts, otherwise the gap looks stuck forever.
             ChapterLoadStatus.NotLoaded -> {
                 if (topGapShowsLoadButton(entry)) {
-                    TextButton(
-                        onClick = onLoadPrevious,
-                        modifier = Modifier.heightIn(min = EiSize.Touch),
-                    ) {
+                    EiButton(style = EiButtonStyle.Text, ink = Color(style.effectiveTextColor()), onClick = onLoadPrevious, modifier = Modifier.heightIn(min = EiSize.Touch)) {
                         Text(stringResource(R.string.rd_gap_load_previous))
                     }
                 }
@@ -442,7 +440,7 @@ private fun FeedGap(
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(top = 8.dp),
                 )
-                CircularProgressIndicator(
+                EiSpinner(
                     modifier = Modifier.padding(top = 12.dp),
                     color = Color(style.effectiveTextColor()),
                 )
@@ -471,7 +469,7 @@ private fun FeedGap(
                     modifier = Modifier.padding(top = 8.dp),
                 )
                 if (status.authUrl != null) {
-                    TextButton(onClick = { onOpenAuth(status.authUrl) }) {
+                    EiButton(style = EiButtonStyle.Text, ink = Color(style.effectiveTextColor()), onClick = { onOpenAuth(status.authUrl) }) {
                         Text(stringResource(R.string.rd_open_login))
                     }
                 }
@@ -479,13 +477,11 @@ private fun FeedGap(
                 val challengeUrl = status.challengeUrl
                 val challengeHost = status.challengeHost
                 if (solve != null && (challengeUrl != null || challengeHost != null)) {
-                    TextButton(
-                        onClick = { solve(entry.chapterIndex, challengeUrl, challengeHost) },
-                    ) {
+                    EiButton(style = EiButtonStyle.Text, ink = Color(style.effectiveTextColor()), onClick = { solve(entry.chapterIndex, challengeUrl, challengeHost) }) {
                         Text(stringResource(R.string.rd_solve_check))
                     }
                 }
-                TextButton(onClick = onRetry) {
+                EiButton(style = EiButtonStyle.Text, ink = Color(style.effectiveTextColor()), onClick = onRetry) {
                     Text(stringResource(R.string.rd_retry))
                 }
             }
@@ -506,7 +502,7 @@ private fun EndOfBook(onStartOver: () -> Unit, style: ReaderStyle) {
             color = Color(style.effectiveTextColor()),
             style = MaterialTheme.typography.titleMedium,
         )
-        TextButton(onClick = onStartOver) {
+        EiButton(style = EiButtonStyle.Text, ink = Color(style.effectiveTextColor()), onClick = onStartOver) {
             Text(stringResource(R.string.rd_start_over))
         }
     }

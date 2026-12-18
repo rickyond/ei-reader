@@ -12,11 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -45,6 +42,9 @@ import dev.eireader.app.features.finder.domain.PluginSetting
 import dev.eireader.app.features.finder.domain.PluginSettingChipLabelMax
 import dev.eireader.app.features.finder.domain.fitsChipRow
 import dev.eireader.uikit.EiTextField
+import dev.eireader.uikit.EiButton
+import dev.eireader.uikit.EiButtonStyle
+import dev.eireader.uikit.EiSpinner
 
 // Per-plugin settings sheet. Only two groups now:
 // 1) the app-owned base URL;
@@ -217,7 +217,7 @@ private fun SettingsLoading() {
             .padding(top = EiSpace.L)
             .defaultMinSize(minHeight = EiSize.Touch),
     ) {
-        CircularProgressIndicator(
+        EiSpinner(
             strokeWidth = EiSpace.Xxs,
             color = LocalEiExtraColors.current.accent,
             modifier = Modifier.size(EiSpace.Xl),
@@ -256,7 +256,7 @@ private fun SettingsError(message: String, onRetry: () -> Unit) {
             )
         }
         Spacer(modifier = Modifier.width(EiSpace.S))
-        TextButton(onClick = onRetry) {
+        EiButton(style = EiButtonStyle.Text, onClick = onRetry) {
             Text(
                 text = stringResource(R.string.finder_filter_retry),
                 style = MaterialTheme.typography.labelLarge,

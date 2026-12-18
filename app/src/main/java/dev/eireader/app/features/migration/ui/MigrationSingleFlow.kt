@@ -8,7 +8,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import dev.eireader.app.R
@@ -37,6 +36,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import dev.eireader.uikit.EiButton
+import dev.eireader.uikit.EiButtonStyle
 
 /**
  * One book's search -> target -> plan -> options -> migrate state. The sheet
@@ -467,10 +468,7 @@ fun MigrationBookSheetStatus(
         }
         if (state.runUi is MigrationRunUi.Success) {
             onOpenTarget?.let { open ->
-                TextButton(
-                    onClick = open,
-                    modifier = Modifier.padding(top = EiSpace.S),
-                ) {
+                EiButton(style = EiButtonStyle.Text, onClick = open, modifier = Modifier.padding(top = EiSpace.S)) {
                     Text(stringResource(R.string.migration_open_target))
                 }
             }

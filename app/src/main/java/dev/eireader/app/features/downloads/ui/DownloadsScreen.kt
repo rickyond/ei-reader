@@ -34,11 +34,8 @@ import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Translate
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -86,6 +83,9 @@ import dev.eireader.app.features.settings.data.StorageUsage
 import dev.eireader.app.features.settings.ui.formatBytes
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
+import dev.eireader.uikit.EiSpinner
+import dev.eireader.uikit.EiLinearProgress
+import dev.eireader.uikit.EiIconButton
 
 // Download manager: device storage panel,
 // download settings in a bottom sheet, then Downloaded / Queue tabs over the
@@ -278,7 +278,7 @@ fun DownloadsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        CircularProgressIndicator(
+                        EiSpinner(
                             strokeWidth = 2.dp,
                             color = LocalEiExtraColors.current.accent,
                             modifier = Modifier.size(18.dp),
@@ -643,13 +643,12 @@ private fun WorkRow(
             )
             TranslationQueueLine(translation)
         }
-        IconButton(onClick = onMore, modifier = Modifier.size(EiSize.Touch)) {
-            Icon(
-                imageVector = Icons.Filled.MoreVert,
-                contentDescription = stringResource(R.string.dl_more_cd),
-                tint = extra.muted,
-            )
-        }
+        EiIconButton(
+            icon = Icons.Filled.MoreVert,
+            contentDescription = stringResource(R.string.dl_more_cd),
+            onClick = onMore,
+            tint = extra.muted,
+        )
     }
 }
 
@@ -725,7 +724,7 @@ private fun QueueRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(modifier = Modifier.height(EiSpace.Xs))
-            LinearProgressIndicator(
+            EiLinearProgress(
                 progress = { work.progress },
                 color = if (work.state == DownloadState.PAUSED) extra.muted else extra.accent,
                 modifier = Modifier.fillMaxWidth(),
@@ -746,64 +745,56 @@ private fun QueueRow(
         }
         if (work.isFailed || work.isNeedsSourceAction || work.isWaitingNetwork) {
             if (work.isNeedsSourceAction && work.bookUrl.isNotBlank()) {
-                IconButton(onClick = onOpenSource, modifier = Modifier.size(EiSize.Touch)) {
-                    Icon(
-                        imageVector = Icons.Filled.Public,
-                        contentDescription = stringResource(R.string.dl_action_open_source),
-                        tint = extra.accent,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
-            IconButton(onClick = onRetry, modifier = Modifier.size(EiSize.Touch)) {
-                Icon(
-                    imageVector = Icons.Filled.Refresh,
-                    contentDescription = stringResource(R.string.dl_action_retry),
+                EiIconButton(
+                    icon = Icons.Filled.Public,
+                    contentDescription = stringResource(R.string.dl_action_open_source),
+                    onClick = onOpenSource,
                     tint = extra.accent,
-                    modifier = Modifier.size(20.dp),
+                    iconSize = 20.dp,
                 )
             }
+            EiIconButton(
+                icon = Icons.Filled.Refresh,
+                contentDescription = stringResource(R.string.dl_action_retry),
+                onClick = onRetry,
+                tint = extra.accent,
+                iconSize = 20.dp,
+            )
             if (work.isWaitingNetwork) {
-                IconButton(onClick = onPause, modifier = Modifier.size(EiSize.Touch)) {
-                    Icon(
-                        imageVector = Icons.Filled.Pause,
-                        contentDescription = stringResource(R.string.dl_queue_pause_cd),
-                        tint = extra.accent,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
+                EiIconButton(
+                    icon = Icons.Filled.Pause,
+                    contentDescription = stringResource(R.string.dl_queue_pause_cd),
+                    onClick = onPause,
+                    tint = extra.accent,
+                    iconSize = 20.dp,
+                )
             }
         } else {
-            IconButton(
-                onClick = if (work.state == DownloadState.PAUSED) onResume else onPause,
-                modifier = Modifier.size(EiSize.Touch),
-            ) {
-                Icon(
-                    imageVector = if (work.state == DownloadState.PAUSED) {
+            EiIconButton(
+                icon = if (work.state == DownloadState.PAUSED) {
                         Icons.Filled.PlayArrow
                     } else {
                         Icons.Filled.Pause
                     },
-                    contentDescription = stringResource(
+                contentDescription = stringResource(
                         if (work.state == DownloadState.PAUSED) {
                             R.string.dl_queue_resume_cd
                         } else {
                             R.string.dl_queue_pause_cd
                         },
                     ),
-                    tint = extra.accent,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        }
-        IconButton(onClick = onCancel, modifier = Modifier.size(EiSize.Touch)) {
-            Icon(
-                imageVector = Icons.Filled.Close,
-                contentDescription = stringResource(R.string.dl_cancel_cd),
-                tint = extra.muted,
-                modifier = Modifier.size(18.dp),
+                onClick = if (work.state == DownloadState.PAUSED) onResume else onPause,
+                tint = extra.accent,
+                iconSize = 20.dp,
             )
         }
+        EiIconButton(
+            icon = Icons.Filled.Close,
+            contentDescription = stringResource(R.string.dl_cancel_cd),
+            onClick = onCancel,
+            tint = extra.muted,
+            iconSize = 18.dp,
+        )
     }
 }
 

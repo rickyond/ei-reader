@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,6 +48,7 @@ import dev.eireader.app.features.settings.data.AppSettings
 import dev.eireader.app.features.updates.data.AppReleaseFetch
 import dev.eireader.app.features.updates.data.AppUpdateChecker
 import dev.eireader.app.features.updates.data.AppUpdateResult
+import dev.eireader.uikit.EiSpinner
 
 // Library: how the library and catalogues lay out their books. These keys are
 // shared by the library and the catalogue grids (BOOKS_GRID_COLUMNS applies to
@@ -291,7 +291,7 @@ fun UpdatesSettingsScreen(contentPadding: PaddingValues) {
                     // Real indeterminate spinner next to the status text; the
                     // check is a network round-trip, not instant.
                     if (checking) {
-                        CircularProgressIndicator(
+                        EiSpinner(
                             strokeWidth = 2.dp,
                             color = LocalEiExtraColors.current.accent,
                             modifier = Modifier.size(16.dp),

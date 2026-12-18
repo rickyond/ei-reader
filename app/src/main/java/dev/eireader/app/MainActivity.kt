@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,6 +40,7 @@ import dev.eireader.core.log.EiFileLogger
 import dev.eireader.uikit.EiButton
 import dev.eireader.uikit.EiButtonStyle
 import dev.eireader.uikit.EiSpace
+import dev.eireader.uikit.EiSpinner
 import dev.eireader.uikit.EiTheme
 import dev.eireader.uikit.ThemeBackground
 import dev.eireader.uikit.ThemeMode
@@ -299,7 +299,7 @@ private fun DatabaseLoadingScreen() {
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center,
         ) {
-            CircularProgressIndicator()
+            EiSpinner()
         }
     }
 }

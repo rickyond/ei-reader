@@ -22,8 +22,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -90,6 +88,8 @@ import dev.eireader.core.log.EiLog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import dev.eireader.uikit.EiLinearProgress
+import dev.eireader.uikit.EiIconButton
 
 // Global search: ONE query fanned out to every installed
 // + enabled source (optionally narrowed by a type chip). Answers arrive one by
@@ -484,7 +484,7 @@ fun GlobalSearchScreen(
                             color = LocalEiExtraColors.current.muted,
                             modifier = Modifier.padding(bottom = EiSpace.S),
                         )
-                        LinearProgressIndicator(
+                        EiLinearProgress(
                             progress = { if (total == 0) 0f else done.toFloat() / total },
                             color = LocalEiExtraColors.current.accent,
                             modifier = Modifier.fillMaxWidth(),
@@ -626,13 +626,12 @@ private fun HistoryRow(text: String, onClick: () -> Unit, onRemove: () -> Unit) 
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        IconButton(onClick = onRemove, modifier = Modifier.size(EiSize.Touch)) {
-            Icon(
-                imageVector = Icons.Filled.Close,
-                contentDescription = stringResource(R.string.finder_history_remove_cd),
-                tint = extra.muted,
-                modifier = Modifier.size(16.dp),
-            )
-        }
+        EiIconButton(
+            icon = Icons.Filled.Close,
+            contentDescription = stringResource(R.string.finder_history_remove_cd),
+            onClick = onRemove,
+            tint = extra.muted,
+            iconSize = 16.dp,
+        )
     }
 }

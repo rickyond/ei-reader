@@ -55,11 +55,7 @@ import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.PublicOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -123,6 +119,10 @@ import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import dev.eireader.uikit.EiTextField
+import dev.eireader.uikit.EiButton
+import dev.eireader.uikit.EiButtonStyle
+import dev.eireader.uikit.EiSpinner
+import dev.eireader.uikit.EiLinearProgress
 
 // The in-app browser route. Query values are encoded at the call site.
 // bookUrl/sourceId keep translation context when the user browses from a book
@@ -790,7 +790,7 @@ fun WebViewScreen(
                 .height(4.dp),
         ) {
             if (loading) {
-                LinearProgressIndicator(
+                EiLinearProgress(
                     color = extra.accent,
                     trackColor = extra.accent.copy(alpha = 0.16f),
                     modifier = Modifier.fillMaxSize(),
@@ -1007,7 +1007,7 @@ private fun BrowserIconButton(
         contentAlignment = Alignment.Center,
     ) {
         if (working) {
-            CircularProgressIndicator(
+            EiSpinner(
                 color = extra.accent,
                 strokeWidth = 2.dp,
                 modifier = Modifier
@@ -1069,14 +1069,7 @@ private fun WebViewError(host: String, onRetry: () -> Unit) {
                     textAlign = TextAlign.Center,
                 )
                 Spacer(modifier = Modifier.height(EiSpace.L))
-                Button(
-                    onClick = onRetry,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.onBackground,
-                        contentColor = MaterialTheme.colorScheme.background,
-                    ),
-                    modifier = Modifier.heightIn(min = EiSize.Button),
-                ) {
+                EiButton(style = EiButtonStyle.InversePrimary, onClick = onRetry, modifier = Modifier.heightIn(min = EiSize.Button)) {
                     Text(text = stringResource(R.string.webview_retry))
                 }
             }

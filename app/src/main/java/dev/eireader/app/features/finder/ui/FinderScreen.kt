@@ -34,11 +34,9 @@ import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -99,6 +97,8 @@ import dev.eireader.app.features.settings.ui.PluginTranslationSheet
 import dev.eireader.core.log.EiLog
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
+import dev.eireader.uikit.EiButton
+import dev.eireader.uikit.EiButtonStyle
 
 // Finder. Order, top to bottom:
 //   global-search entry (the screen header already names the tab, so there is
@@ -271,18 +271,16 @@ fun FinderScreen(
                             style = EiIconButtonStyle.Plate,
                         )
                     } else {
-                        TextButton(onClick = onManageExtensions) {
-                            Icon(
-                                imageVector = Icons.Filled.Extension,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
+                        EiButton(
+                            style = EiButtonStyle.Text,
+                            onClick = onManageExtensions,
+                            leadingIcon = Icons.Filled.Extension,
+                        ) {
                             Text(
                                 text = label,
                                 style = MaterialTheme.typography.labelLarge,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(start = EiSpace.Xs),
                             )
                         }
                     }
@@ -588,14 +586,12 @@ private fun SourceRow(
             )
         }
         if (canTranslate) {
-            IconButton(onClick = onTranslation, modifier = Modifier.size(EiSize.Touch)) {
-                Icon(
-                    imageVector = Icons.Rounded.Translate,
-                    contentDescription = stringResource(R.string.finder_cd_plugin_translation),
-                    tint = if (translating) extra.accent else extra.muted,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
+            EiIconButton(
+                icon = Icons.Rounded.Translate,
+                contentDescription = stringResource(R.string.finder_cd_plugin_translation),
+                onClick = onTranslation,
+                tint = if (translating) extra.accent else extra.muted,
+            )
         }
     }
 }

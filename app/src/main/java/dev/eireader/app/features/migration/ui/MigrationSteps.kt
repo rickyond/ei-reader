@@ -23,12 +23,10 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -64,6 +62,7 @@ import dev.eireader.uikit.EiCard
 import dev.eireader.uikit.EiSize
 import dev.eireader.uikit.EiSpace
 import dev.eireader.uikit.SectionHeader
+import dev.eireader.uikit.EiSpinner
 
 @Composable
 fun MigrationOptionsChip(
@@ -754,7 +753,7 @@ private fun MassSearchProgressRow(
                 .background(tint.copy(alpha = 0.14f)),
         ) {
             when {
-                searching -> CircularProgressIndicator(
+                searching -> EiSpinner(
                     strokeWidth = EiSpace.Xxs,
                     color = tint,
                     modifier = Modifier.size(EiSize.Touch / 3),

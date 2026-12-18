@@ -18,8 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Restore
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -69,6 +67,8 @@ import dev.eireader.app.features.settings.backup.BackupSchedule
 import dev.eireader.app.features.settings.backup.SafBackupTree
 import dev.eireader.app.features.settings.data.AppSettings
 import dev.eireader.app.features.settings.data.BackupOptions
+import dev.eireader.uikit.EiSpinner
+import dev.eireader.uikit.EiLinearProgress
 
 // Backup & restore. The screen only starts the foreground service (manual) or
 // WorkManager (auto); it never runs backup code in a Compose scope. Progress
@@ -252,7 +252,7 @@ fun BackupSettingsScreen(contentPadding: PaddingValues) {
                     enabled = !anyBusy,
                     trailing = if (backupBusy) {
                         {
-                            CircularProgressIndicator(
+                            EiSpinner(
                                 modifier = Modifier.padding(EiSpace.Xs),
                                 strokeWidth = 2.dp,
                             )
@@ -278,7 +278,7 @@ fun BackupSettingsScreen(contentPadding: PaddingValues) {
                     enabled = !anyBusy,
                     trailing = if (restoreBusy) {
                         {
-                            CircularProgressIndicator(
+                            EiSpinner(
                                 modifier = Modifier.padding(EiSpace.Xs),
                                 strokeWidth = 2.dp,
                             )
@@ -596,7 +596,7 @@ private fun OperationStatusBlock(state: BackupOperationState) {
             color = color,
         )
         if (state.running) {
-            LinearProgressIndicator(
+            EiLinearProgress(
                 progress = { state.percent / 100f },
                 color = extra.accent,
                 trackColor = extra.accent.copy(alpha = 0.16f),

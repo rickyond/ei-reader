@@ -14,9 +14,6 @@ import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,6 +39,8 @@ import dev.eireader.app.features.finder.domain.BrowseFilters
 import dev.eireader.app.features.finder.domain.CatalogSource
 import dev.eireader.app.features.finder.domain.SourceSort
 import dev.eireader.app.features.library.domain.ContentType
+import dev.eireader.uikit.EiSwitch
+import dev.eireader.uikit.EiRadioButton
 
 enum class BrowseSheetKind { Type, Language, Sort, Pins }
 
@@ -163,7 +162,7 @@ fun BrowseFilterSheet(
                             }
                             .defaultMinSize(minHeight = EiSize.Touch),
                     ) {
-                        RadioButton(selected = selected, onClick = null)
+                        EiRadioButton(selected = selected, onClick = null)
                         Text(
                             text = stringResource(
                                 when (sort) {
@@ -235,31 +234,7 @@ fun BrowseFilterSheet(
                                 )
                             }
                         }
-                        Switch(
-                            checked = source.pinned,
-                            onCheckedChange = null,
-                            enabled = pinningId == null,
-                            // Same pair as SettingsSwitchRow: accent/onAccent
-                            // when on, muted ink when off. No primary/accent
-                            // mismatch on photo palettes.
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = extra.onAccent,
-                                checkedTrackColor = extra.accent,
-                                checkedBorderColor = extra.accent,
-                                checkedIconColor = extra.onAccent,
-                                uncheckedThumbColor = extra.muted,
-                                uncheckedTrackColor = extra.muted.copy(alpha = 0.32f),
-                                uncheckedBorderColor = extra.muted.copy(alpha = 0.55f),
-                                uncheckedIconColor = extra.muted,
-                                disabledCheckedThumbColor = extra.onAccent.copy(alpha = 0.70f),
-                                disabledCheckedTrackColor = extra.accent.copy(alpha = 0.40f),
-                                disabledCheckedBorderColor = extra.accent.copy(alpha = 0.40f),
-                                disabledCheckedIconColor = extra.onAccent.copy(alpha = 0.50f),
-                                disabledUncheckedThumbColor = extra.muted.copy(alpha = 0.60f),
-                                disabledUncheckedTrackColor = extra.muted.copy(alpha = 0.22f),
-                                disabledUncheckedBorderColor = extra.muted.copy(alpha = 0.40f),
-                            ),
-                        )
+                        EiSwitch(checked = source.pinned, onCheckedChange = null, enabled = pinningId == null)
                     }
                 }
             }

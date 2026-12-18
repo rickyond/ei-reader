@@ -12,10 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -50,6 +48,9 @@ import dev.eireader.uikit.SettingsValueRow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import dev.eireader.uikit.EiButton
+import dev.eireader.uikit.EiButtonStyle
+import dev.eireader.uikit.EiIconButton
 
 // Translation memory: the bounded block cache chapters of one book share.
 // Keys are hashes, so only the stored translation is shown; search filters it
@@ -195,7 +196,7 @@ fun TranslationMemoryScreen(contentPadding: PaddingValues) {
                     )
                     Spacer(Modifier.weight(1f))
                     if (records.isNotEmpty()) {
-                        TextButton(onClick = { confirmClear = true }) {
+                        EiButton(style = EiButtonStyle.Text, onClick = { confirmClear = true }) {
                             Text(stringResource(R.string.st_tm_clear))
                         }
                     }
@@ -241,12 +242,11 @@ fun TranslationMemoryScreen(contentPadding: PaddingValues) {
                                 )
                             }
                         }
-                        IconButton(onClick = { pendingDelete = record }) {
-                            Icon(
-                                Icons.Default.Delete,
-                                contentDescription = stringResource(R.string.st_delete),
-                            )
-                        }
+                        EiIconButton(
+                            icon = Icons.Default.Delete,
+                            contentDescription = stringResource(R.string.st_delete),
+                            onClick = { pendingDelete = record },
+                        )
                     }
                 }
             }

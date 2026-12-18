@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -65,6 +64,7 @@ import dev.eireader.feature.reader.ReaderPalette
 import dev.eireader.feature.reader.ReaderStyle
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
+import dev.eireader.uikit.EiIconButton
 
 // Shared Style sections: the Settings → Reader page and the reader Style
 // sheet edit the same ReaderStyle through the same controls. On the settings
@@ -691,17 +691,13 @@ private fun RemoveAssetButton(
     contentDescription: String,
     onClick: () -> Unit,
 ) {
-    IconButton(
+    EiIconButton(
+        icon = Icons.Outlined.Delete,
+        contentDescription = contentDescription,
         onClick = onClick,
-        modifier = Modifier.size(EiSize.Touch),
-    ) {
-        Icon(
-            imageVector = Icons.Outlined.Delete,
-            contentDescription = contentDescription,
-            tint = LocalEiExtraColors.current.muted,
-            modifier = Modifier.size(18.dp),
-        )
-    }
+        tint = LocalEiExtraColors.current.muted,
+        iconSize = 18.dp,
+    )
 }
 
 @Composable

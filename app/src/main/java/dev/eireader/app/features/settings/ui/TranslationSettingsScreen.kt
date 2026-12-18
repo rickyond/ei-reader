@@ -8,10 +8,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +48,9 @@ import dev.eireader.app.features.translation.data.TranslationMemory
 import dev.eireader.app.features.translation.data.providerKeysCount
 import dev.eireader.translator.ProviderId
 import dev.eireader.uikit.EiTextField
+import dev.eireader.uikit.EiButton
+import dev.eireader.uikit.EiButtonStyle
+import dev.eireader.uikit.EiIconButton
 
 private val GeminiModels = listOf(
     "gemini-3.5-flash-lite",
@@ -675,7 +676,7 @@ fun PromptManagerSheet(
             }
             s.promptPresets.toList().forEach { (name, prompt) ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { text = prompt }, modifier = Modifier.weight(1f)) {
+                    EiButton(style = EiButtonStyle.Text, onClick = { text = prompt }, modifier = Modifier.weight(1f)) {
                         Text(
                             text = name,
                             style = MaterialTheme.typography.labelLarge,
@@ -683,14 +684,12 @@ fun PromptManagerSheet(
                             maxLines = 1,
                         )
                     }
-                    IconButton(onClick = { pendingPresetDelete = name }) {
-                        Icon(
-                            imageVector = Icons.Filled.Close,
-                            contentDescription = stringResource(R.string.st_delete),
-                            tint = extra.muted,
-                            modifier = Modifier.padding(0.dp),
-                        )
-                    }
+                    EiIconButton(
+                        icon = Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.st_delete),
+                        onClick = { pendingPresetDelete = name },
+                        tint = extra.muted,
+                    )
                 }
             }
             EiTextField(
@@ -702,14 +701,11 @@ fun PromptManagerSheet(
                     .fillMaxWidth()
                     .padding(top = EiSpace.S),
             )
-            TextButton(
-                onClick = {
+            EiButton(style = EiButtonStyle.Text, onClick = {
                     s.promptPresets.removeAll { it.first.equals(clean, ignoreCase = true) }
                     s.promptPresets.add(0, clean to text)
                     presetName = ""
-                },
-                enabled = clean.isNotEmpty() && text.isNotBlank(),
-            ) {
+                }, enabled = clean.isNotEmpty() && text.isNotBlank()) {
                 Text(
                     text = stringResource(R.string.st_tr_preset_save),
                     style = MaterialTheme.typography.labelLarge,

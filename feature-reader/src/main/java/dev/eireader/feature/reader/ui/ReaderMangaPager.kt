@@ -41,11 +41,8 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -124,6 +121,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import dev.eireader.uikit.EiButton
+import dev.eireader.uikit.EiButtonStyle
 
 /** A scroll must be quiet this long before its window is preloaded (a fling would fetch it all). */
 private const val PRELOAD_SETTLE_MS = 120L
@@ -1214,22 +1213,16 @@ private fun MangaChapterEnd(
             )
         }
         if (canNextChapter) {
-            Button(
-                onClick = onNextChapter,
-                modifier = Modifier
+            EiButton(style = EiButtonStyle.Primary, onClick = onNextChapter, modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 48.dp),
-            ) {
+                    .heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.rd_manga_next_chapter))
             }
         }
         if (canPrevChapter) {
-            OutlinedButton(
-                onClick = onPrevChapter,
-                modifier = Modifier
+            EiButton(style = EiButtonStyle.Secondary, onClick = onPrevChapter, modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 48.dp),
-            ) {
+                    .heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.rd_manga_prev_chapter))
             }
         }
@@ -1358,16 +1351,12 @@ private fun MangaPageFileImage(
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                 )
-                OutlinedButton(
-                    onClick = {
+                EiButton(style = EiButtonStyle.Text, ink = Color.White, onClick = {
                         retryJob?.cancel()
                         retryJob = null
                         failed = false
                         attempt++
-                    },
-                    modifier = Modifier.heightIn(min = 48.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-                ) {
+                    }, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.rd_retry))
                 }
             }

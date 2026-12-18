@@ -30,7 +30,6 @@ import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.outlined.Public
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -122,6 +121,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlin.random.Random
+import dev.eireader.uikit.EiSpinner
 
 // Catalogue of ONE source: a 2-column grid with
 // auto-pagination, a search bar on top that opens the single search+filters
@@ -948,7 +948,7 @@ internal fun SourceCatalogScreen(
                         .height(if (books.isEmpty()) 240.dp else 56.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator(
+                    EiSpinner(
                         strokeWidth = 2.dp,
                         color = LocalEiExtraColors.current.accent,
                         modifier = Modifier.size(28.dp),

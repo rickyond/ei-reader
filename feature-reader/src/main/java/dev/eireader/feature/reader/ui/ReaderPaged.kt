@@ -19,10 +19,8 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.text.selection.rememberSelectionState
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -88,6 +86,9 @@ import dev.eireader.feature.reader.ui.toTextStyle
 import dev.eireader.feature.tts.api.TtsHighlight
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import dev.eireader.uikit.EiButton
+import dev.eireader.uikit.EiButtonStyle
+import dev.eireader.uikit.EiSpinner
 
 /** Gap between the two copies of a parallel pair; included in the page height. */
 internal val PagedAltGap = 6.dp
@@ -153,7 +154,7 @@ internal fun ReaderPaged(
                             )
                         }
                         if (status.authUrl != null) {
-                            TextButton(onClick = { onOpenAuth(status.authUrl) }) {
+                            EiButton(style = EiButtonStyle.Text, onClick = { onOpenAuth(status.authUrl) }) {
                                 Text(stringResource(R.string.rd_open_login), color = textColor)
                             }
                         }
@@ -161,18 +162,16 @@ internal fun ReaderPaged(
                         val challengeUrl = status.challengeUrl
                         val challengeHost = status.challengeHost
                         if (solve != null && (challengeUrl != null || challengeHost != null)) {
-                            TextButton(
-                                onClick = { solve(chapterIndex, challengeUrl, challengeHost) },
-                            ) {
+                            EiButton(style = EiButtonStyle.Text, onClick = { solve(chapterIndex, challengeUrl, challengeHost) }) {
                                 Text(stringResource(R.string.rd_solve_check), color = textColor)
                             }
                         }
-                        TextButton(onClick = { onRetry(chapterIndex) }) {
+                        EiButton(style = EiButtonStyle.Text, onClick = { onRetry(chapterIndex) }) {
                             Text(stringResource(R.string.rd_retry), color = textColor)
                         }
                     }
                 } else {
-                    CircularProgressIndicator(color = textColor)
+                    EiSpinner(color = textColor)
                 }
             }
         } else {
@@ -260,7 +259,7 @@ internal fun ReaderPaged(
                             text = stringResource(R.string.rd_paged_failed),
                             color = textColor,
                         )
-                        TextButton(onClick = { paginationRetry += 1 }) {
+                        EiButton(style = EiButtonStyle.Text, onClick = { paginationRetry += 1 }) {
                             Text(stringResource(R.string.rd_retry), color = textColor)
                         }
                     }

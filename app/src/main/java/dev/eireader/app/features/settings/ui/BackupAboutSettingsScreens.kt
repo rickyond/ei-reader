@@ -14,7 +14,6 @@ import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,6 +49,7 @@ import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import dev.eireader.uikit.EiSpinner
 
 private val LOG_FILE_TIMESTAMP: DateTimeFormatter =
     DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").withZone(ZoneId.systemDefault())
@@ -192,7 +192,7 @@ fun AboutSettingsScreen(contentPadding: PaddingValues) {
                     enabled = !exportingLogs,
                     trailing = if (exportingLogs) {
                         {
-                            CircularProgressIndicator(
+                            EiSpinner(
                                 strokeWidth = 2.dp,
                                 color = LocalEiExtraColors.current.accent,
                                 modifier = Modifier.size(18.dp),

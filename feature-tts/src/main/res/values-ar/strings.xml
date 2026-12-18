@@ -156,4 +156,8 @@
     <string name="tts_notification_brand">EI READER · TTS</string>
     <string name="rd_tts_voice_translation_slot">صوت الترجمة</string>
     <string name="rd_tts_voice_original_slot">صوت الأصل</string>
+    <string name="rd_tts_skip_symbols">تخطي الرموز</string>
+    <string name="rd_tts_skip_symbols_custom">الرموز المراد تخطيها</string>
+    <string name="rd_tts_skip_symbols_placeholder">مثال: *_`~</string>
+    <string name="rd_tts_skip_symbols_hint">تُحذف قبل النطق. تُحفظ الحروف والأرقام والمسافات دائمًا.</string>
 </resources>

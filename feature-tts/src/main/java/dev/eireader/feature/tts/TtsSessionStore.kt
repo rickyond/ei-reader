@@ -132,6 +132,7 @@ class PrefsTtsSessionStore(context: Context) : TtsSessionStore {
         const val KEY_FLOATING_SHOW_TEXT = "settings_floating_show_text"
         const val KEY_FLOATING_GLOW = "settings_floating_glow"
         const val KEY_FLOATING_PARAGRAPH_MODE = "settings_floating_paragraph_mode"
+        const val KEY_SKIP_SYMBOLS = "settings_skip_symbols"
         const val KEY_SAVED_VOICES = "settings_saved_voices"
         const val KEY_TRANSLATED_VOICE_ID = "settings_translated_voice_id"
         const val KEY_TRANSLATED_ENGINE_ID = "settings_translated_engine_id"
@@ -155,6 +156,7 @@ class PrefsTtsSessionStore(context: Context) : TtsSessionStore {
             KEY_FLOATING_SHOW_TEXT,
             KEY_FLOATING_GLOW,
             KEY_FLOATING_PARAGRAPH_MODE,
+            KEY_SKIP_SYMBOLS,
             KEY_SAVED_VOICES,
         )
     }

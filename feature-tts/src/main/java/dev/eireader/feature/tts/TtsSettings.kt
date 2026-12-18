@@ -28,6 +28,30 @@ const val TtsFloatingRangeMargin = 12f
 /** Auto-next is the product default; the store and the data class share it. */
 internal const val TtsAutoNextChapterDefault = true
 
+/** Characters TTS blanks out by default (markdown emphasis and code ticks). */
+const val TtsDefaultSkipSymbols = "*_`~"
+private const val TtsSkipSymbolsMax = 24
+
+/** Quick-pick chips covering the symbols webnovels commonly leave behind. */
+val TtsCommonSkipSymbols: List<Char> = listOf('*', '_', '`', '~', '#', '^', '|', '>')
+
+/** Punctuation only, one copy each: letters, digits and spaces are never skippable. */
+fun sanitizeTtsSkipSymbols(raw: String): String = raw
+    .asSequence()
+    .filter { !it.isLetterOrDigit() && !it.isWhitespace() }
+    .distinct()
+    .take(TtsSkipSymbolsMax)
+    .joinToString("")
+
+fun toggleTtsSkipSymbol(current: String, symbol: Char): String {
+    val clean = sanitizeTtsSkipSymbols(current)
+    return if (symbol in clean) {
+        clean.replace(symbol.toString(), "")
+    } else {
+        sanitizeTtsSkipSymbols(clean + symbol)
+    }
+}
+
 /** NoveLA's three paragraph presentations; same ids keep backups readable. */
 val TtsFloatingParagraphModes = setOf("tts", "both", "inverse")
 val TtsFloatingGlowModes = setOf("auto", "on", "off")
@@ -59,6 +83,8 @@ data class TtsSettings(
     val floatingGlow: String = "auto",
     /** tts = spoken text, both = spoken + translation, inverse = translation. */
     val floatingParagraphMode: String = "tts",
+    /** Symbols blanked before speaking; empty disables symbol skipping. */
+    val skipSymbols: String = TtsDefaultSkipSymbols,
     /** User presets: voice + rate + pitch. Empty until they save one. */
     val savedVoices: List<TtsSavedVoice> = emptyList(),
 ) {
@@ -78,6 +104,7 @@ data class TtsSettings(
         floatingGlow = floatingGlow.takeIf { it in TtsFloatingGlowModes } ?: "auto",
         floatingParagraphMode = floatingParagraphMode
             .takeIf { it in TtsFloatingParagraphModes } ?: "tts",
+        skipSymbols = sanitizeTtsSkipSymbols(skipSymbols),
         savedVoices = savedVoices
             .filter { it.name.isNotBlank() }
             .map { it.copy(speed = clampTtsSpeed(it.speed), pitch = clampTtsPitch(it.pitch)) },
@@ -265,8 +292,12 @@ fun ttsPlaybackChanged(
     val after = next.sanitized()
     return before.voiceForSession(translated) != after.voiceForSession(translated) ||
         before.speed != after.speed ||
-        before.pitch != after.pitch
+        before.pitch != after.pitch ||
+        before.skipSymbols != after.skipSymbols
 }
+
+/** Characters blanked before speaking; invalid stored characters are ignored. */
+fun TtsSettings.skipSymbolSet(): Set<Char> = sanitizeTtsSkipSymbols(skipSymbols).toSet()
 
 /** Platform voice exposed to the settings UI; [id] is the stable engine name. */
 data class TtsVoice(

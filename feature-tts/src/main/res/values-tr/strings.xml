@@ -156,4 +156,8 @@
     <string name="tts_notification_brand">EI READER · TTS</string>
     <string name="rd_tts_voice_translation_slot">Çeviri sesi</string>
     <string name="rd_tts_voice_original_slot">Orijinal ses</string>
+    <string name="rd_tts_skip_symbols">Sembolleri atla</string>
+    <string name="rd_tts_skip_symbols_custom">Atlanacak semboller</string>
+    <string name="rd_tts_skip_symbols_placeholder">örn. *_`~</string>
+    <string name="rd_tts_skip_symbols_hint">Okumadan önce gizlenir. Harfler, rakamlar ve boşluklar her zaman korunur.</string>
 </resources>

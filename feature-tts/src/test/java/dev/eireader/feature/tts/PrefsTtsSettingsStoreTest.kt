@@ -27,6 +27,20 @@ class PrefsTtsSettingsStoreTest {
 
         assertTrue(loaded.autoNextChapter)
     }
+
+    @Test
+    fun `skip symbols persist including a cleared set`() {
+        val prefs = FakeSharedPreferences()
+        val store = PrefsTtsSettingsStore(prefs)
+
+        assertEquals(TtsDefaultSkipSymbols, store.load().skipSymbols)
+
+        store.save(TtsSettings(skipSymbols = "#^"))
+        assertEquals("#^", store.load().skipSymbols)
+
+        store.save(TtsSettings(skipSymbols = ""))
+        assertEquals("", store.load().skipSymbols)
+    }
 }
 
 private class FakeSharedPreferences : SharedPreferences {

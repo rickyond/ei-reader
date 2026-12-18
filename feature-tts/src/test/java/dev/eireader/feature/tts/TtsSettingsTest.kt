@@ -526,4 +526,34 @@ class TtsSettingsTest {
         assertTrue(ttsIsVoiceFavorite(listOf(saved), russian))
         assertTrue(ttsToggleVoiceFavorite(listOf(saved), russian, 1f, 1f).isEmpty())
     }
+
+    @Test
+    fun skipSymbolsSanitizeKeepsOnlyPunctuation() {
+        assertEquals("*_`~", sanitizeTtsSkipSymbols("*a_ 1`~**"))
+        assertEquals("", sanitizeTtsSkipSymbols("abc 123"))
+        assertEquals("#^", TtsSettings(skipSymbols = " #ab^ ").sanitized().skipSymbols)
+    }
+
+    @Test
+    fun toggleSkipSymbolAddsAndRemoves() {
+        assertEquals("*_`~#", toggleTtsSkipSymbol("*_`~", '#'))
+        assertEquals("*_~", toggleTtsSkipSymbol("*_`~", '`'))
+        assertEquals("", toggleTtsSkipSymbol("", ' '))
+        assertEquals("", toggleTtsSkipSymbol("", 'a'))
+    }
+
+    @Test
+    fun changingSkipSymbolsRestartsPlaybackAndPersists() {
+        assertTrue(
+            ttsPlaybackChanged(
+                TtsSettings(skipSymbols = "*_`~"),
+                TtsSettings(skipSymbols = "#"),
+                translated = false,
+            ),
+        )
+        assertEquals(emptySet<Char>(), TtsSettings(skipSymbols = "").skipSymbolSet())
+        val store = InMemoryTtsSettingsStore()
+        store.save(TtsSettings(skipSymbols = "#^"))
+        assertEquals("#^", store.load().sanitized().skipSymbols)
+    }
 }

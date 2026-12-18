@@ -68,6 +68,10 @@ class PrefsTtsSettingsStore internal constructor(
             PrefsTtsSessionStore.KEY_FLOATING_PARAGRAPH_MODE,
             null,
         ) ?: "tts",
+        skipSymbols = prefs.getString(
+            PrefsTtsSessionStore.KEY_SKIP_SYMBOLS,
+            null,
+        ) ?: TtsDefaultSkipSymbols,
         savedVoices = decodeTtsSavedVoices(
             prefs.getString(PrefsTtsSessionStore.KEY_SAVED_VOICES, null),
         ),
@@ -135,6 +139,10 @@ class PrefsTtsSettingsStore internal constructor(
             .putString(
                 PrefsTtsSessionStore.KEY_FLOATING_PARAGRAPH_MODE,
                 sanitized.floatingParagraphMode,
+            )
+            .putString(
+                PrefsTtsSessionStore.KEY_SKIP_SYMBOLS,
+                sanitized.skipSymbols,
             )
             .putString(
                 PrefsTtsSessionStore.KEY_SAVED_VOICES,

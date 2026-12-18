@@ -156,4 +156,8 @@
     <string name="tts_notification_brand">EI READER · TTS</string>
     <string name="rd_tts_voice_translation_slot">Voz de traducción</string>
     <string name="rd_tts_voice_original_slot">Voz del original</string>
+    <string name="rd_tts_skip_symbols">Omitir símbolos</string>
+    <string name="rd_tts_skip_symbols_custom">Símbolos a omitir</string>
+    <string name="rd_tts_skip_symbols_placeholder">p. ej. *_`~</string>
+    <string name="rd_tts_skip_symbols_hint">Se ocultan antes de leer. Las letras, cifras y espacios siempre se conservan.</string>
 </resources>

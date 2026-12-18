@@ -110,6 +110,7 @@ import dev.eireader.uikit.EiSwatchDot
 import dev.eireader.uikit.SettingsSwitchRow
 import dev.eireader.uikit.SheetSection
 import dev.eireader.feature.tts.TtsCapabilities
+import dev.eireader.feature.tts.TtsCommonSkipSymbols
 import dev.eireader.feature.tts.TtsMaxPitch
 import dev.eireader.feature.tts.TtsMaxSpeed
 import dev.eireader.feature.tts.TtsMinPitch
@@ -139,6 +140,7 @@ import dev.eireader.feature.tts.ttsSliderSteps
 import dev.eireader.feature.tts.ttsSortVoices
 import dev.eireader.feature.tts.ttsToggleVoiceFavorite
 import dev.eireader.feature.tts.ttsVoiceLabel
+import dev.eireader.feature.tts.toggleTtsSkipSymbol
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import dev.eireader.uikit.EiSearchBar
@@ -148,7 +150,7 @@ import dev.eireader.uikit.EiSearchDebounceMillis
 private val TtsSpeedSliderSteps = ttsSliderSteps(TtsMinSpeed..TtsMaxSpeed, TtsSpeedStep)
 private val TtsPitchSliderSteps = ttsSliderSteps(TtsMinPitch..TtsMaxPitch, TtsPitchStep)
 
-private enum class TtsSettingSection { Engine, AutoNext, SleepTimer, Highlight, TestReset }
+private enum class TtsSettingSection { Engine, AutoNext, SkipSymbols, SleepTimer, Highlight, TestReset }
 
 // Secondary TTS surfaces. They replace the settings sheet instead of stacking
 // a second ModalBottomSheet on top of it (one sheet window at a time).
@@ -668,6 +670,48 @@ fun TtsSettingsPanel(
                 checked = settings.autoNextChapter,
                 onChange = { onSettingsChange(settings.copy(autoNextChapter = it)) },
                 horizontalPadding = 0.dp,
+            )
+        }
+
+        SheetSection(
+            title = stringResource(R.string.rd_tts_skip_symbols),
+            summary = settings.skipSymbols.ifEmpty { stringResource(R.string.tts_state_off) },
+            expanded = section == TtsSettingSection.SkipSymbols,
+            onExpandedChange = {
+                section = if (section == TtsSettingSection.SkipSymbols) {
+                    null
+                } else {
+                    TtsSettingSection.SkipSymbols
+                }
+            },
+        ) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(EiSpace.S),
+                verticalArrangement = Arrangement.spacedBy(EiSpace.S),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                TtsCommonSkipSymbols.forEach { symbol ->
+                    FilterChip(
+                        selected = symbol in settings.skipSymbols,
+                        onClick = {
+                            onSettingsChange(
+                                settings.copy(
+                                    skipSymbols = toggleTtsSkipSymbol(settings.skipSymbols, symbol),
+                                ),
+                            )
+                        },
+                        label = { Text(symbol.toString()) },
+                    )
+                }
+            }
+            EiTextField(
+                value = settings.skipSymbols,
+                onValueChange = { onSettingsChange(settings.copy(skipSymbols = it)) },
+                modifier = Modifier.padding(top = EiSpace.S),
+                label = stringResource(R.string.rd_tts_skip_symbols_custom),
+                placeholder = stringResource(R.string.rd_tts_skip_symbols_placeholder),
+                supportingText = stringResource(R.string.rd_tts_skip_symbols_hint),
+                singleLine = true,
             )
         }
 

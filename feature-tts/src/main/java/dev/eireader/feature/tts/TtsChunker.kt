@@ -32,7 +32,11 @@ data class TtsChunk(
 object TtsChunker {
     private const val MAX_CHARS = 3_800 // TextToSpeech max input is ~4000
 
-    fun chunks(document: ReaderDocument, translations: Map<Int, String> = emptyMap()): List<TtsChunk> {
+    fun chunks(
+        document: ReaderDocument,
+        translations: Map<Int, String> = emptyMap(),
+        skipSymbols: Set<Char> = SpeechText.DefaultSkipSymbols,
+    ): List<TtsChunk> {
         val out = mutableListOf<TtsChunk>()
         for (block in document.blocks) {
             if (block.kind != BlockKind.Heading && block.kind != BlockKind.Paragraph) continue
@@ -42,7 +46,7 @@ object TtsChunker {
                 EiLog.event("tts", "skip", "reason" to reason.name, "block" to block.id.index)
                 continue
             }
-            val spoken = SpeechText.mask(text)
+            val spoken = SpeechText.mask(text, skipSymbols)
             val spans = if (translated == null && block.sentences.isNotEmpty()) {
                 block.sentences
             } else {

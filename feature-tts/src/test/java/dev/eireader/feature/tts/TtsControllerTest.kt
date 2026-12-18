@@ -295,6 +295,34 @@ class TtsControllerTest {
     }
 
     @Test
+    fun `changing skip symbols re-chunks from the current sentence`() = runTest {
+        val engine = FakeEngine()
+        val controller = TtsController(engine, this, InMemoryTtsSessionStore())
+        val marked = ReaderDocument(
+            bookUrl = "local://book",
+            chapterUrl = chapterUrl,
+            chapterIndex = 1,
+            title = "Chapter",
+            blocks = listOf(
+                ReaderBlock(
+                    id = BlockId(chapterUrl, 0),
+                    kind = BlockKind.Paragraph,
+                    original = "First *sentence*. Second sentence.",
+                ),
+            ),
+        )
+
+        controller.play(marked)
+        assertTrue(engine.spokenTexts.none { '*' in it })
+        controller.skipNextChunk()
+        engine.spokenTexts.clear()
+
+        controller.updateSettings(TtsSettings(skipSymbols = ""))
+
+        assertEquals(listOf("Second sentence."), engine.spokenTexts)
+    }
+
+    @Test
     fun `only a focus-loss pause can auto-resume`() = runTest {
         val controller = TtsController(FakeEngine(), this, InMemoryTtsSessionStore())
         controller.play(document, emptyMap())

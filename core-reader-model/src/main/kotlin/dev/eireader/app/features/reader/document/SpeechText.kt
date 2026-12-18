@@ -20,6 +20,8 @@ enum class NoiseReason {
  * the translated string), so TTS highlighting and stored cursors stay valid.
  */
 object SpeechText {
+    /** Default skip set: Markdown emphasis and code ticks. */
+    val DefaultSkipSymbols: Set<Char> = setOf('*', '_', '`', '~')
 
     /** Null when the block carries something worth speaking. */
     fun noiseReason(text: String): NoiseReason? {
@@ -49,8 +51,8 @@ object SpeechText {
 
     fun isNoiseBlock(text: String): Boolean = noiseReason(text) != null
 
-    /** Same-length copy with whitespace controls and edge decoration blanked. */
-    fun mask(text: String): String {
+    /** Same-length copy with whitespace controls, edge decoration and [skipSymbols] blanked. */
+    fun mask(text: String, skipSymbols: Set<Char> = DefaultSkipSymbols): String {
         if (text.isEmpty()) return text
         val chars = text.toCharArray()
         var start = 0
@@ -64,9 +66,9 @@ object SpeechText {
         for (index in chars.indices) {
             when {
                 isWhitespaceControl(chars[index]) -> chars[index] = ' '
-                // Formatting ticks/emphasis are never spoken; an apostrophe
-                // inside a word stays so contractions keep their shape.
-                chars[index] in SPEECH_NOISE_SYMBOLS -> chars[index] = ' '
+                // User-selected symbols and formatting ticks are never spoken; an
+                // apostrophe inside a word stays so contractions keep their shape.
+                chars[index] in skipSymbols -> chars[index] = ' '
                 isQuoteMark(chars[index]) && !insideWord(chars, index) -> chars[index] = ' '
             }
         }
@@ -118,8 +120,6 @@ object SpeechText {
         if (length >= 3) return true
         return length == 1 && TextStructure.isFrameCodePoint(chars[from].code)
     }
-
-    private val SPEECH_NOISE_SYMBOLS = setOf('*', '_', '`', '~')
 
     private fun isWhitespaceControl(ch: Char): Boolean = when (ch) {
         '\r', '\n', '\t', '\u00A0', '\u200B', '\u200C', '\u200D', '\uFEFF' -> true

@@ -132,6 +132,17 @@ class TtsChunkerTest {
     }
 
     @Test
+    fun `custom skip symbols and empty set control what is spoken`() {
+        val doc = document(paragraph(0, "Alpha ^beta^ gamma."))
+
+        val skipped = TtsChunker.chunks(doc, skipSymbols = setOf('^'))
+        assertEquals(listOf("Alpha  beta  gamma."), skipped.map { it.text })
+
+        val raw = TtsChunker.chunks(doc, skipSymbols = emptySet())
+        assertEquals(listOf("Alpha ^beta^ gamma."), raw.map { it.text })
+    }
+
+    @Test
     fun `blank-line paragraphs index their chunks`() {
         val doc = document(paragraph(0, "One. Two.\n\nThree. Four."))
 

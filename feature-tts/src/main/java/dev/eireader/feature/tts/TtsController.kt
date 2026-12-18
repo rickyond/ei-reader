@@ -188,6 +188,7 @@ class TtsController(
     private var chunks: List<TtsChunk> = emptyList()
     private var sessionDocument: ReaderDocument? = null
     private var sessionSpoken: Map<Int, String> = emptyMap()
+    private var sessionSkipSymbols: String = TtsDefaultSkipSymbols
     // Language of the current session. Translation is a page-level decision:
     // parallel ORIGINAL_FIRST passes an empty translation map. A partially
     // translated page keeps this flag for the whole session by design.
@@ -271,7 +272,8 @@ class TtsController(
         handoffTimeout = null
         _lastStoppedSession = null
         val spoken = sessionTranslations(language, translations)
-        val next = TtsChunker.chunks(document, spoken)
+        val skipSymbols = _settings.value.skipSymbolSet()
+        val next = TtsChunker.chunks(document, spoken, skipSymbols)
         if (next.isEmpty()) {
             setState(TtsState(status = TtsStatus.Failed, message = "Nothing to read"))
             return
@@ -284,6 +286,7 @@ class TtsController(
         chunks = next
         sessionDocument = document
         sessionSpoken = spokenSnapshot(spoken)
+        sessionSkipSymbols = _settings.value.skipSymbols
         rebuildChunkCharStats()
         bookUrl = document.bookUrl
         chapterIndex = document.chapterIndex
@@ -329,7 +332,8 @@ class TtsController(
                 chunks.isNotEmpty() &&
                 sessionLanguage == language &&
                 document == sessionDocument &&
-                spoken == sessionSpoken
+                spoken == sessionSpoken &&
+                _settings.value.skipSymbols == sessionSkipSymbols
             if (canFastSeek) {
                 voicePreviewer.stop()
                 _lastStoppedSession = null
@@ -350,7 +354,7 @@ class TtsController(
             return
         }
         val spoken = sessionTranslations(language, translations)
-        val next = TtsChunker.chunks(document, spoken)
+        val next = TtsChunker.chunks(document, spoken, _settings.value.skipSymbolSet())
         if (next.isEmpty()) {
             setState(TtsState(status = TtsStatus.Failed, message = "Nothing to read"))
             return
@@ -364,6 +368,7 @@ class TtsController(
         chunks = next
         sessionDocument = document
         sessionSpoken = spokenSnapshot(spoken)
+        sessionSkipSymbols = _settings.value.skipSymbols
         rebuildChunkCharStats()
         bookUrl = document.bookUrl
         chapterIndex = document.chapterIndex
@@ -395,13 +400,14 @@ class TtsController(
         if (document.chapterUrl != session.chapterUrl) return false
         if (document.chapterIndex != session.chapterIndex) return false
         val spoken = sessionTranslations(language, translations)
-        val next = TtsChunker.chunks(document, spoken)
+        val next = TtsChunker.chunks(document, spoken, _settings.value.skipSymbolSet())
         val cursor = resolveTtsCursor(next, session) ?: return false
         stopInternal(keepStatus = true)
         pending = null
         chunks = next
         sessionDocument = document
         sessionSpoken = spokenSnapshot(spoken)
+        sessionSkipSymbols = _settings.value.skipSymbols
         rebuildChunkCharStats()
         bookUrl = document.bookUrl.ifBlank { session.bookUrl }
         chapterIndex = document.chapterIndex
@@ -731,12 +737,47 @@ class TtsController(
         // Only the slot this session speaks can affect playback: editing the
         // other language's voice must not restart the current chunk.
         val playbackChanged = ttsPlaybackChanged(previous, sanitized, sessionTranslated)
+        val skipChanged = previous.sanitized().skipSymbols != sanitized.skipSymbols
         val engineChanged = previousSelection.engineId != nextSelection.engineId
         _settings.value = sanitized
         settingsStore.save(sanitized)
         voiceId = nextSelection.voiceId
         speed = sanitized.speed
         pitch = sanitized.pitch
+
+        // Spoken symbols are baked into the queued chunks, so a change rebuilds
+        // them at the same block before any restart below. A paused session
+        // stays paused and resumes with the new chunks.
+        val pausedSession = _state.value.status == TtsStatus.Paused
+        if (skipChanged && sessionDocument != null && chunks.isNotEmpty() &&
+            (active || pausedSession)
+        ) {
+            val next = TtsChunker.chunks(
+                sessionDocument!!,
+                sessionSpoken,
+                sanitized.skipSymbolSet(),
+            )
+            if (next.isNotEmpty()) {
+                val previousChunk = chunks.getOrNull(current)
+                chunks = next
+                sessionSkipSymbols = sanitized.skipSymbols
+                rebuildChunkCharStats()
+                // Sentence boundaries come from the unmasked text, so keep the
+                // same block+sentence instead of restarting the paragraph.
+                current = previousChunk?.let { old ->
+                    next.indexOfFirst {
+                        it.blockId.index == old.blockId.index &&
+                            it.sentenceIndex == old.sentenceIndex &&
+                            it.paragraph == old.paragraph
+                    }.takeIf { it >= 0 }
+                        ?: ttsStartIndex(next, old.blockId.index, 0)
+                } ?: 0
+                if (pausedSession) {
+                    setState(chunkState(current, TtsStatus.Paused))
+                    persist(wasPlaying = false, immediate = true)
+                }
+            }
+        }
 
         if (engineChanged) {
             val wasActive = active

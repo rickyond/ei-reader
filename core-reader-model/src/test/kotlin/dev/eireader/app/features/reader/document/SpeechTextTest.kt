@@ -127,4 +127,11 @@ class SpeechTextTest {
         assertTrue(masked.contains("Hello"))
         assertTrue(masked.contains("world"))
     }
+
+    @Test
+    fun `mask honors custom skip symbols including an empty set`() {
+        assertEquals("Alpha  beta  gamma.", SpeechText.mask("Alpha ^beta^ gamma.", setOf('^')))
+        assertEquals("Alpha ^beta^ gamma.", SpeechText.mask("Alpha ^beta^ gamma.", emptySet()))
+        assertEquals("*Hi*", SpeechText.mask("*Hi*", emptySet()))
+    }
 }

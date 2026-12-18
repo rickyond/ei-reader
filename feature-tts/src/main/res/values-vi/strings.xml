@@ -156,4 +156,8 @@
     <string name="tts_notification_brand">EI READER · TTS</string>
     <string name="rd_tts_voice_translation_slot">Giọng đọc bản dịch</string>
     <string name="rd_tts_voice_original_slot">Giọng đọc bản gốc</string>
+    <string name="rd_tts_skip_symbols">Bỏ qua ký hiệu</string>
+    <string name="rd_tts_skip_symbols_custom">Ký hiệu cần bỏ qua</string>
+    <string name="rd_tts_skip_symbols_placeholder">vd. *_`~</string>
+    <string name="rd_tts_skip_symbols_hint">Được ẩn trước khi đọc. Chữ cái, chữ số và khoảng trắng luôn được giữ lại.</string>
 </resources>

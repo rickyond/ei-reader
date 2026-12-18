@@ -156,4 +156,8 @@
     <string name="tts_notification_brand">EI READER · TTS</string>
     <string name="rd_tts_voice_translation_slot">Übersetzungsstimme</string>
     <string name="rd_tts_voice_original_slot">Originalstimme</string>
+    <string name="rd_tts_skip_symbols">Symbole überspringen</string>
+    <string name="rd_tts_skip_symbols_custom">Zu überspringende Symbole</string>
+    <string name="rd_tts_skip_symbols_placeholder">z. B. *_`~</string>
+    <string name="rd_tts_skip_symbols_hint">Vor dem Sprechen ausgeblendet. Buchstaben, Ziffern und Leerzeichen bleiben immer erhalten.</string>
 </resources>

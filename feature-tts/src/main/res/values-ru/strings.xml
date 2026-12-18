@@ -156,4 +156,8 @@
     <string name="tts_notification_brand">EI READER · TTS</string>
     <string name="rd_tts_voice_translation_slot">Голос перевода</string>
     <string name="rd_tts_voice_original_slot">Голос оригинала</string>
+    <string name="rd_tts_skip_symbols">Пропускать символы</string>
+    <string name="rd_tts_skip_symbols_custom">Пропускаемые символы</string>
+    <string name="rd_tts_skip_symbols_placeholder">напр. *_`~</string>
+    <string name="rd_tts_skip_symbols_hint">Заменяются при озвучке. Буквы, цифры и пробелы всегда сохраняются.</string>
 </resources>

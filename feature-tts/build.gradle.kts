@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.mirutime.feature.tts"
+    namespace = "dev.eireader.feature.tts"
     compileSdk = 37
 
     defaultConfig {

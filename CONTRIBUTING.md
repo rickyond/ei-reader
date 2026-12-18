@@ -31,7 +31,9 @@ AGP installs the matching NDK and CMake on the first build. Point Gradle at the 
 ## Fork specifics
 
 - Branding lives in `app/src/main/res/values*/strings.xml` (`app_name`, `header_app_icon`) and in `app/build.gradle.kts` (`applicationId = dev.eireader.app`, debug label).
-- Kotlin packages (`dev.mirutime.*`), Gradle module names (`:mirutime-core`, `:mirutime-data`), log tags and the `mirutime.db` database name are deliberately **not** renamed: the first costs a 1000-file refactor, the second breaks restore of existing backups.
+- Kotlin packages (`dev.eireader.*`), Gradle modules (`:eireader-core`, `:eireader-data`), `Ei*` symbols, log tags, storage names and backup names use the EI Reader names. `LegacyStorageMigration` moves pre-rename install data (`eireader.db`, preferences, plugin folder) on first start, and restore still accepts old archives. Do not add new `mirutime` identifiers outside those migration/back-compat constants.
+- Updates from upstream are a manual cherry-pick/merge step: `pwsh tools/upstream-sync.ps1` fetches `upstream` and creates a branch with the upstream tree mapped to the EI Reader names (`dev.mirutime` -> `dev.eireader`, `:mirutime-*` -> `:eireader-*`, `Miru*` -> `Ei*`). Merge that branch; conflicts only show in files this fork already customised. The `upstream` remote stays read-only.
+- `eireader-core` and `eireader-data` are published for the plugin tester under the fork's `com.github.rickyond.ei-reader` Maven group in the release workflows.
 - `docs/`, `AGENTS.md`, `local.properties` are gitignored by upstream convention and stay local.
 
 ## Tests
@@ -39,7 +41,7 @@ AGP installs the matching NDK and CMake on the first build. Point Gradle at the 
 Run only the modules you touched; the full suite runs in CI.
 
 ```bash
-./gradlew :mirutime-core:jvmTest :mirutime-data:jvmTest :translator:jvmTest
+./gradlew :eireader-core:jvmTest :eireader-data:jvmTest :translator:jvmTest
 ./gradlew :core-reader-model:test
 ./gradlew :ui-kit:testDebugUnitTest :feature-reader:testDebugUnitTest :feature-tts:testDebugUnitTest
 ./gradlew :<module>:lintDebug
@@ -57,10 +59,10 @@ A bug fix needs a regression test. Empty or fully skipped test runs do not count
 | `:feature-reader` | Reader UI, paging and reader state |
 | `:feature-tts` | Text-to-speech playback and overlay |
 | `:core-reader-model` | Pure reader document model |
-| `:mirutime-core` | Domain contracts, plugin runtime, storage contracts |
-| `:mirutime-data` | Persistence (Room KMP, settings, files) |
+| `:eireader-core` | Domain contracts, plugin runtime, storage contracts |
+| `:eireader-data` | Persistence (Room KMP, settings, files) |
 | `:translator` | Translation providers and queue |
-| `:core-log` | `MiruLog` logging facade |
+| `:core-log` | `EiLog` logging facade |
 | `:image-loader` | Image fetching and caching |
 
 Module boundaries are enforced by `ArchitectureBoundaryTest` and dependency tests. Do not add a dependency that crosses them without updating the test.
@@ -70,9 +72,9 @@ Module boundaries are enforced by `ArchitectureBoundaryTest` and dependency test
 - Kotlin and Compose conventions of the surrounding code; no new dependencies without a clear need.
 - Do not silence a diagnostic that points to a real problem. Platform-required annotations (for example `@SuppressLint("SetJavaScriptEnabled")` with its comment) are fine; `@Suppress` to hide a warning you did not fix is not.
 - All user-facing strings live in `app/src/main/res/values/strings.xml` and `values-ru/strings.xml`.
-- Logs go through `MiruLog` only, with a stable `event=<name>`. Never log chapter bodies, queries, full URLs, cookies, tokens, keys or SAF paths.
+- Logs go through `EiLog` only, with a stable `event=<name>`. Never log chapter bodies, queries, full URLs, cookies, tokens, keys or SAF paths.
 - New domain APIs are `suspend`; callbacks are for platform events only (TTS, progress).
-- New code should follow the existing patterns for chunked reads (`LIMIT`, keyset), prefs stores and error handling (`Outcome` in `:mirutime-core` and `:translator`).
+- New code should follow the existing patterns for chunked reads (`LIMIT`, keyset), prefs stores and error handling (`Outcome` in `:eireader-core` and `:translator`).
 - Local UI layout stays `private` in its screen; a second use moves it to `:ui-kit`.
 
 ## Pull requests

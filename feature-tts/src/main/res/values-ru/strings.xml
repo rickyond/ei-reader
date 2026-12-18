@@ -153,7 +153,7 @@
     <string name="rd_tts_sleep_timer_cancel">Отменить таймер</string>
     <string name="tts_sleep_timer_until_fmt">Сон до %1$s</string>
     <string name="tts_sleep_timer_chapters_fmt">Сон: ещё %1$d гл.</string>
-    <string name="tts_notification_brand">MIRUTIME · TTS</string>
+    <string name="tts_notification_brand">EI READER · TTS</string>
     <string name="rd_tts_voice_translation_slot">Голос перевода</string>
     <string name="rd_tts_voice_original_slot">Голос оригинала</string>
 </resources>

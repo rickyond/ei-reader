@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.mirutime.uikit"
+    namespace = "dev.eireader.uikit"
     compileSdk = 37
 
     defaultConfig {

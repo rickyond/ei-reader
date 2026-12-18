@@ -29,7 +29,7 @@
   'use strict';
 
   var testState = { status: 'idle', gen: 0, calls: 0, failedBatches: 0 };
-  window.__miruTestState = testState;
+  window.__eiTestState = testState;
 
   // Fixture-only fail hook: a batch containing FAILME is rejected the same way
   // PageTranslationBridge.fail() rejects one, without a Kotlin round trip.
@@ -41,7 +41,7 @@
   }
 
   // Fake native bridge. Real translator JS observes these two entry points.
-  window.MiruTranslate = {
+  window.EiTranslate = {
     gen: 0,
     translateAsync: function (batchId, json) {
       testState.calls += 1;
@@ -50,8 +50,8 @@
       if (texts && shouldFailBatch(texts)) {
         testState.failedBatches += 1;
         setTimeout(function () {
-          if (window.__miruPageTranslator) {
-            window.__miruPageTranslator.failResult(batchId);
+          if (window.__eiPageTranslator) {
+            window.__eiPageTranslator.failResult(batchId);
           }
         }, 0);
         return;
@@ -61,7 +61,7 @@
     onState: function (status, gen) {
       testState.status = status;
       testState.gen = gen;
-      window.MiruTranslate.gen = gen;
+      window.EiTranslate.gen = gen;
     }
   };
 
@@ -72,8 +72,8 @@
 
   function spanCount(gen) {
     var selector = gen === undefined
-      ? 'span[data-miru-tr]'
-      : 'span[data-miru-tr="' + gen + '"]';
+      ? 'span[data-ei-tr]'
+      : 'span[data-ei-tr="' + gen + '"]';
     return document.querySelectorAll(selector).length;
   }
 
@@ -93,19 +93,19 @@
     return { name: name, ok: !!ok, detail: detail || '' };
   }
 
-  window.__miruDebugRun = async function () {
+  window.__eiDebugRun = async function () {
     var results = [];
     try {
-      if (!window.__miruPageTranslator) {
-        results.push(result('translator installed', false, 'window.__miruPageTranslator is missing'));
+      if (!window.__eiPageTranslator) {
+        results.push(result('translator installed', false, 'window.__eiPageTranslator is missing'));
         TestBridge.report(JSON.stringify(results));
         return;
       }
       results.push(result('translator installed', true, ''));
 
-      window.__miruPageTranslator.start(1);
+      window.__eiPageTranslator.start(1);
       var settled = await waitFor(function () {
-        var state = window.__miruTestState;
+        var state = window.__eiTestState;
         return state.status === 'idle' && state.gen === 1 &&
           textOf('visibleOne') === 'RU:one' &&
           textOf('visibleTwo') === 'RU:two' &&
@@ -115,8 +115,8 @@
           textOf('dupB') === 'RU:repeat';
       }, 8000);
       results.push(result('start(1) settles to idle after translating the page', settled,
-        'state=' + window.__miruTestState.status +
-        ' gen=' + window.__miruTestState.gen +
+        'state=' + window.__eiTestState.status +
+        ' gen=' + window.__eiTestState.gen +
         ' spans=' + spanCount()));
 
       results.push(result('visible paragraphs translated',
@@ -139,7 +139,7 @@
       results.push(result('pre/code content left untouched',
         textOf('preBlock') === 'pre must stay' &&
         textOf('codeBlock') === 'code must stay' &&
-        !document.querySelector('#codeHost span[data-miru-tr]'),
+        !document.querySelector('#codeHost span[data-ei-tr]'),
         'pre=' + JSON.stringify(textOf('preBlock')) +
         ' code=' + JSON.stringify(textOf('codeBlock'))));
 
@@ -156,7 +156,7 @@
       results.push(result('translated spans carry generation 1', spanCount(1) > 0,
         'spans=' + spanCount(1)));
 
-      window.__miruPageTranslator.restore();
+      window.__eiPageTranslator.restore();
       var restored = await waitFor(function () {
         return spanCount() === 0 &&
           textOf('visibleOne') === 'one' &&
@@ -176,7 +176,7 @@
       postRestore.textContent = 'post restore text';
       document.getElementById('dynamicHost').appendChild(postRestore);
 
-      window.__miruPageTranslator.start(2);
+      window.__eiPageTranslator.start(2);
       var secondRun = await waitFor(function () {
         return textOf('visibleOne') === 'RU:one' &&
           textOf('dynamic') === 'RU:fresh dynamic text' &&
@@ -203,24 +203,24 @@
       extraHost.appendChild(longHost);
       extraHost.appendChild(charHost);
 
-      window.__miruPageTranslator.start(3);
+      window.__eiPageTranslator.start(3);
 
       var longOk = await waitFor(function () {
-        var spans = longHost.querySelectorAll('span[data-miru-tr="3"]');
+        var spans = longHost.querySelectorAll('span[data-ei-tr="3"]');
         if (spans.length < 2) { return false; }
         var joined = '';
         for (var i = 0; i < spans.length; i++) {
-          joined += spans[i].getAttribute('data-miru-orig') || '';
+          joined += spans[i].getAttribute('data-ei-orig') || '';
         }
         return joined === longText;
       }, 10000);
 
-      var longSpans = longHost.querySelectorAll('span[data-miru-tr="3"]');
+      var longSpans = longHost.querySelectorAll('span[data-ei-tr="3"]');
       var longJoined = '';
       var longMax = 0;
       var longAllTranslated = longSpans.length > 0;
       for (var li = 0; li < longSpans.length; li++) {
-        var longOrig = longSpans[li].getAttribute('data-miru-orig') || '';
+        var longOrig = longSpans[li].getAttribute('data-ei-orig') || '';
         longJoined += longOrig;
         if (longOrig.length > longMax) { longMax = longOrig.length; }
         if (longSpans[li].textContent.trim().indexOf('RU:') !== 0) {
@@ -251,7 +251,7 @@
 
       var failSeen = await waitFor(function () {
         var late = textOf('fail29');
-        return window.__miruTestState.failedBatches >= 1 &&
+        return window.__eiTestState.failedBatches >= 1 &&
           late !== null && late.indexOf('RU:') === 0;
       }, 10000);
 
@@ -266,28 +266,28 @@
       results.push(result('one failed batch does not stop other batches or later nodes',
         failSeen && afterFailOk &&
         (textOf('fail0') || '').indexOf('RU:') !== 0,
-        'failedBatches=' + window.__miruTestState.failedBatches +
+        'failedBatches=' + window.__eiTestState.failedBatches +
         ' fail0=' + JSON.stringify((textOf('fail0') || '').slice(0, 12)) +
         ' fail29=' + JSON.stringify((textOf('fail29') || '').slice(0, 12)) +
         ' afterFail=' + JSON.stringify(textOf('afterFail'))));
 
       // --- characterData inside a translated span ---
       var charReady = await waitFor(function () {
-        var span = charHost.querySelector('span[data-miru-tr="3"]');
-        return !!span && span.getAttribute('data-miru-orig') === 'char original text';
+        var span = charHost.querySelector('span[data-ei-tr="3"]');
+        return !!span && span.getAttribute('data-ei-orig') === 'char original text';
       }, 10000);
-      var charSpan = charHost.querySelector('span[data-miru-tr="3"]');
+      var charSpan = charHost.querySelector('span[data-ei-tr="3"]');
       var charTextNode = charSpan && charSpan.firstChild;
       if (charTextNode) { charTextNode.nodeValue = 'site updated text'; }
 
       var charRetranslated = await waitFor(function () {
-        var span = charHost.querySelector('span[data-miru-tr="3"]');
+        var span = charHost.querySelector('span[data-ei-tr="3"]');
         return !!span &&
-          span.getAttribute('data-miru-orig') === 'site updated text' &&
+          span.getAttribute('data-ei-orig') === 'site updated text' &&
           span.textContent.trim() === 'RU:site updated text';
       }, 10000);
 
-      window.__miruPageTranslator.restore();
+      window.__eiPageTranslator.restore();
       var charRestored = await waitFor(function () {
         return spanCount() === 0 && textOf('charHost') === 'site updated text';
       }, 3000);

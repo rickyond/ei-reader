@@ -40,8 +40,8 @@ val appVersionCode = appVersionName.substringBefore('-').split('.').let { parts 
 }
 
 android {
-    // Mirrored from MiruTime-Core android block (namespace differs: app).
-    namespace = "dev.mirutime.app"
+    // Mirrored from EIReader-Core android block (namespace differs: app).
+    namespace = "dev.eireader.app"
     compileSdk = 37
 
     defaultConfig {
@@ -204,7 +204,7 @@ dependencies {
     androidTestImplementation(libs.kotlinx.coroutines.test)
     // Monorepo project dependencies (was JitPack until the migration).
     implementation(project(":core-reader-model"))
-    implementation(project(":mirutime-core"))
-    implementation(project(":mirutime-data"))
+    implementation(project(":eireader-core"))
+    implementation(project(":eireader-data"))
     implementation(project(":translator"))
 }

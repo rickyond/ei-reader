@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in MiruTime is broken or behaves unexpectedly.
+description: Something in EIReader is broken or behaves unexpectedly.
 title: "[Bug] "
 labels: ["bug"]
 body:
@@ -31,7 +31,7 @@ body:
   - type: input
     id: app-version
     attributes:
-      label: MiruTime version
+      label: EIReader version
       description: |
         Open **Settings → About → Version** and tap the row to copy the whole line, including the commit hash — it is the only reliable way to identify your build.
       placeholder: "0.1 · release · a1b2c3d"

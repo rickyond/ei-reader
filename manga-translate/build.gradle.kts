@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.mirutime.manga"
+    namespace = "dev.eireader.manga"
     compileSdk = 37
 
     defaultConfig {

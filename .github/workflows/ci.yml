@@ -46,8 +46,8 @@ jobs:
             :core-log:testDebugUnitTest :core-log:lintDebug \
             :feature-tts:testDebugUnitTest :feature-tts:lintDebug \
             :feature-reader:testDebugUnitTest :feature-reader:lintDebug \
-            :mirutime-core:jvmTest :mirutime-core:jvmJar :mirutime-core:assembleAndroidMain \
-            :mirutime-data:jvmTest :translator:jvmTest \
+            :eireader-core:jvmTest :eireader-core:jvmJar :eireader-core:assembleAndroidMain \
+            :eireader-data:jvmTest :translator:jvmTest \
             :image-loader:testDebugUnitTest :image-loader:lintDebug \
             :app:testPlainDebugUnitTest :app:lintPlainDebug :app:assemblePlainDebug
 

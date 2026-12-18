@@ -7,12 +7,12 @@ plugins {
     `maven-publish`
 }
 
-group = providers.gradleProperty("group").getOrElse("dev.mirutime.translator")
+group = providers.gradleProperty("group").getOrElse("dev.eireader.translator")
 version = providers.gradleProperty("version").getOrElse("0.1.0")
 
 kotlin {
     android {
-        namespace = "dev.mirutime.translator"
+        namespace = "dev.eireader.translator"
         compileSdk = 37
         minSdk = 26
 
@@ -29,13 +29,13 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            // Root monorepo has :mirutime-core as a project. A standalone
+            // Root monorepo has :eireader-core as a project. A standalone
             // translator build resolves the sibling included build by module
             // coordinates, so no version is hard-coded anywhere.
-            val coreDependency: Any = if (project.findProject(":mirutime-core") != null) {
-                project(":mirutime-core")
+            val coreDependency: Any = if (project.findProject(":eireader-core") != null) {
+                project(":eireader-core")
             } else {
-                "dev.mirutime:mirutime-core"
+                "dev.eireader:eireader-core"
             }
             api(coreDependency)
             api(libs.kotlinx.coroutines.core)

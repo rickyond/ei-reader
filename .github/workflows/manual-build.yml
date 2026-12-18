@@ -86,13 +86,13 @@ jobs:
             :core-log:testDebugUnitTest :core-log:lintDebug \
             :feature-tts:testDebugUnitTest :feature-tts:lintDebug \
             :feature-reader:testDebugUnitTest :feature-reader:lintDebug \
-            :mirutime-core:jvmTest :mirutime-data:jvmTest :translator:jvmTest \
+            :eireader-core:jvmTest :eireader-data:jvmTest :translator:jvmTest \
             :image-loader:testDebugUnitTest :image-loader:lintDebug \
             :app:testPlainDebugUnitTest :app:lintPlainDebug \
             :app:assemblePlainRelease \
-            :mirutime-core:publishToMavenLocal \
+            :eireader-core:publishToMavenLocal \
             -PabiSplits=true \
-            -Pgroup=com.github.HnDK0.MiruTime \
+            -Pgroup=com.github.rickyond.ei-reader \
             -Pversion="$CORE_VERSION" \
             -PlocalPropertiesFilePath="$GITHUB_WORKSPACE/custom.properties"
 
@@ -100,7 +100,7 @@ jobs:
           # one universal file (the flag is variant-global and would split it too).
           ./gradlew --no-daemon --build-cache --parallel \
             :app:assembleMangaRelease \
-            -Pgroup=com.github.HnDK0.MiruTime \
+            -Pgroup=com.github.rickyond.ei-reader \
             -Pversion="$CORE_VERSION" \
             -PlocalPropertiesFilePath="$GITHUB_WORKSPACE/custom.properties"
 
@@ -130,16 +130,16 @@ jobs:
 
           # Publishable core for the plugin tester: raw JAR/AAR plus a Maven
           # repository layout so POMs and transitive dependencies are kept.
-          core_repo="$HOME/.m2/repository/com/github/HnDK0/MiruTime"
-          core_jvm="$core_repo/mirutime-core-jvm/$CORE_VERSION/mirutime-core-jvm-$CORE_VERSION.jar"
-          core_android="$core_repo/mirutime-core-android/$CORE_VERSION/mirutime-core-android-$CORE_VERSION.aar"
+          core_repo="$HOME/.m2/repository/com/github/rickyond/ei-reader"
+          core_jvm="$core_repo/eireader-core-jvm/$CORE_VERSION/eireader-core-jvm-$CORE_VERSION.jar"
+          core_android="$core_repo/eireader-core-android/$CORE_VERSION/eireader-core-android-$CORE_VERSION.aar"
           test -f "$core_jvm"
           test -f "$core_android"
-          cp "$core_jvm" "release-artifacts/mirutime-core-jvm-${CORE_VERSION}.jar"
-          cp "$core_android" "release-artifacts/mirutime-core-android-${CORE_VERSION}.aar"
+          cp "$core_jvm" "release-artifacts/eireader-core-jvm-${CORE_VERSION}.jar"
+          cp "$core_android" "release-artifacts/eireader-core-android-${CORE_VERSION}.aar"
           (cd "$HOME/.m2/repository" && \
-            zip -qr "$GITHUB_WORKSPACE/release-artifacts/mirutime-core-maven-${CORE_VERSION}.zip" \
-              "com/github/HnDK0/MiruTime")
+            zip -qr "$GITHUB_WORKSPACE/release-artifacts/eireader-core-maven-${CORE_VERSION}.zip" \
+              "com/github/rickyond/ei-reader")
           ls -lah release-artifacts
 
       - name: Verify APKs
@@ -227,8 +227,8 @@ jobs:
             echo "- \`EIReader-${SHORT_SHA}-arm64-v8a.apk\` — for modern 64-bit devices (most phones); this is the normal download."
             echo "- \`EIReader-${SHORT_SHA}-universal.apk\` — for x86_64 targets (Android emulators, Chromebooks, Windows Subsystem for Android) and 32-bit-only devices; it contains all four ABIs, so it is larger."
             echo "- \`EIReader-${SHORT_SHA}-experimental-manga-universal.apk\` — experimental build with on-device manga translation; all four ABIs (NCNN fast path on arm64, ONNX Runtime elsewhere)."
-            echo "- \`mirutime-core-maven-${CORE_VERSION}.zip\` — Maven repository with the core JVM JAR and Android AAR for the plugin tester (it fetches this automatically)."
-            echo "- \`mirutime-core-jvm-${CORE_VERSION}.jar\`, \`mirutime-core-android-${CORE_VERSION}.aar\` — raw core artifacts."
+            echo "- \`eireader-core-maven-${CORE_VERSION}.zip\` — Maven repository with the core JVM JAR and Android AAR for the plugin tester (it fetches this automatically)."
+            echo "- \`eireader-core-jvm-${CORE_VERSION}.jar\`, \`eireader-core-android-${CORE_VERSION}.aar\` — raw core artifacts."
             echo ""
             if [ -n "$BASE_REF" ]; then
               echo "## $BASE_LABEL"
@@ -321,7 +321,7 @@ jobs:
           stale=$(
             {
               printf '%s\n' "$names" | grep -E '\.apk$' | grep -vF -- "-${SHORT_SHA}-" || true
-              printf '%s\n' "$names" | grep -E '^mirutime-core-.*\.(jar|aar|zip)$' \
+              printf '%s\n' "$names" | grep -E '^eireader-core-.*\.(jar|aar|zip)$' \
                 | grep -vF -- "-${CORE_VERSION}." || true
             } | sort -u
           )

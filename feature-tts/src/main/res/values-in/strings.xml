@@ -153,7 +153,7 @@
     <string name="rd_tts_sleep_timer_cancel">Batalkan timer</string>
     <string name="tts_sleep_timer_until_fmt">Tidur hingga %1$s</string>
     <string name="tts_sleep_timer_chapters_fmt">Tidur: %1$d bab lagi</string>
-    <string name="tts_notification_brand">MIRUTIME · TTS</string>
+    <string name="tts_notification_brand">EI READER · TTS</string>
     <string name="rd_tts_voice_translation_slot">Suara terjemahan</string>
     <string name="rd_tts_voice_original_slot">Suara asli</string>
 </resources>

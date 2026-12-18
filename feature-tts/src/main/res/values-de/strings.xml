@@ -153,7 +153,7 @@
     <string name="rd_tts_sleep_timer_cancel">Timer abbrechen</string>
     <string name="tts_sleep_timer_until_fmt">Schlafen bis %1$s</string>
     <string name="tts_sleep_timer_chapters_fmt">Schlafen: noch %1$d Kap.</string>
-    <string name="tts_notification_brand">MIRUTIME · TTS</string>
+    <string name="tts_notification_brand">EI READER · TTS</string>
     <string name="rd_tts_voice_translation_slot">Übersetzungsstimme</string>
     <string name="rd_tts_voice_original_slot">Originalstimme</string>
 </resources>

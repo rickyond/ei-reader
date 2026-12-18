@@ -22,7 +22,7 @@ gradlew :core-reader-model:test :ui-kit:testDebugUnitTest :ui-kit:lintDebug \
   :core-log:testDebugUnitTest :core-log:lintDebug \
   :feature-tts:testDebugUnitTest :feature-tts:lintDebug \
   :feature-reader:testDebugUnitTest :feature-reader:lintDebug \
-  :mirutime-core:jvmTest :mirutime-data:jvmTest :translator:jvmTest \
+  :eireader-core:jvmTest :eireader-data:jvmTest :translator:jvmTest \
   :image-loader:testDebugUnitTest :image-loader:lintDebug \
   :app:testPlainDebugUnitTest :app:lintPlainDebug
 ```
@@ -54,7 +54,7 @@ Only if Actions cannot run. Requires `custom.properties` (gitignored) pointing a
 
 ```
 gradlew :app:assemblePlainRelease :app:assembleMangaRelease \
-  -PabiSplits=true -Pgroup=com.github.HnDK0.MiruTime -Pversion=X.Y.Z \
+  -PabiSplits=true -Pgroup=com.github.rickyond.ei-reader -Pversion=X.Y.Z \
   -PlocalPropertiesFilePath=<abs path>/custom.properties
 ```
 

@@ -1,4 +1,4 @@
-# MiruTime keeps everything via the AAR's consumer-rules.pro; nothing extra to keep.
+# EIReader keeps everything via the AAR's consumer-rules.pro; nothing extra to keep.
 # (TextView-only UI, no reflection of our own.)
 #
 # FINDING (core consumer-rules.pro gap, fixed here spike-locally — NOT in core):
@@ -9,12 +9,12 @@
 # - javax.script.**  : LuaJ JSR-223 engine (absent on Android; unused).
 # - java.beans.**    : snakeyaml introspector (java.beans absent on Android).
 # Recommendation for core: ship these three -dontwarn lines in
-# mirutime-core/consumer-rules.pro. First-failure log: /tmp/spike/r8-first-failure.log
+# eireader-core/consumer-rules.pro. First-failure log: /tmp/spike/r8-first-failure.log
 -dontwarn org.apache.bcel.**
 -dontwarn javax.script.**
 -dontwarn java.beans.**
 
 # Isolated manga engine process: AIDL Stub/Proxy and the manifest-declared service.
--keep interface dev.mirutime.app.features.manga.IMangaEngine { *; }
--keep class dev.mirutime.app.features.manga.IMangaEngine$* { *; }
--keep class dev.mirutime.app.features.manga.MangaEngineService { *; }
+-keep interface dev.eireader.app.features.manga.IMangaEngine { *; }
+-keep class dev.eireader.app.features.manga.IMangaEngine$* { *; }
+-keep class dev.eireader.app.features.manga.MangaEngineService { *; }

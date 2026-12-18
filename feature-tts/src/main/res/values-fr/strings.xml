@@ -153,7 +153,7 @@
     <string name="rd_tts_sleep_timer_cancel">Annuler le minuteur</string>
     <string name="tts_sleep_timer_until_fmt">Sommeil jusqu\'à %1$s</string>
     <string name="tts_sleep_timer_chapters_fmt">Sommeil : %1$d ch. restants</string>
-    <string name="tts_notification_brand">MIRUTIME · TTS</string>
+    <string name="tts_notification_brand">EI READER · TTS</string>
     <string name="rd_tts_voice_translation_slot">Voix de la traduction</string>
     <string name="rd_tts_voice_original_slot">Voix de l\'original</string>
 </resources>

@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.mirutime.feature.reader"
+    namespace = "dev.eireader.feature.reader"
     compileSdk = 37
 
     defaultConfig {

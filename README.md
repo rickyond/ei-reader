@@ -9,11 +9,13 @@ Fork dari [MiruTime](https://github.com/HnDK0/MiruTime).
 
 ## Status
 
-Fork aktif dari MiruTime v1.0.9. Rilis bertanda tangan ada di
+Fork aktif dari MiruTime v1.0.9; paket, modul, simbol, dan berkas data sudah memakai nama EI Reader
+(`dev.eireader.*`, `:eireader-core`, `:eireader-data`). Update upstream diambil manual lewat
+`tools/upstream-sync.ps1` (lihat `CONTRIBUTING.md`). Rilis bertanda tangan ada di
 [halaman Releases](https://github.com/rickyond/ei-reader/releases) (catatan rilis per versi
 berfungsi sebagai changelog); build debug di
 [ei-reader-builds](https://github.com/rickyond/ei-reader-builds/releases). Prosedur rilis: `RELEASE.md`.
-Mulai v1.1.0 tampilan memakai Material 3 dengan tema rumah "Miru Atelier" (parchment, ink, aksen emas,
+Mulai v1.1.0 tampilan memakai Material 3 dengan tema rumah "EI Atelier" (parchment, ink, aksen emas,
 judul serif Alegreya), header datar, tab bar docked, dan bottom sheet 24dp; tema lama tetap tersedia di
 Settings > Appearance.
 
@@ -65,7 +67,7 @@ Release signing lewat `-PlocalPropertiesFilePath=...`; tanpa itu build tetap uns
 ## Test
 
 ```
-./gradlew :translator:jvmTest :core-reader-model:test :mirutime-core:jvmTest
+./gradlew :translator:jvmTest :core-reader-model:test :eireader-core:jvmTest
 ./gradlew :ui-kit:testDebugUnitTest :feature-reader:testDebugUnitTest
 ```
 
@@ -83,7 +85,7 @@ Lint per modul: `./gradlew :<module>:lintDebug`.
 
 - `app/` — aplikasi, DI graph, fitur (library, reader, translation, settings, updates)
 - `feature-reader/`, `feature-tts/`, `ui-kit/`, `translator/` — modul
-- `mirutime-core/`, `mirutime-data/` — core dan persistensi (nama modul dipertahankan)
+- `eireader-core/`, `eireader-data/` - core dan persistensi
 - `docs/` — riset pasar dan panduan provider (lokal, di-ignore upstream, tidak ikut build)
 
 ## Lisensi

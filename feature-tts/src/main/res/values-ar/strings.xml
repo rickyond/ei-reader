@@ -153,7 +153,7 @@
     <string name="rd_tts_sleep_timer_cancel">إلغاء المؤقت</string>
     <string name="tts_sleep_timer_until_fmt">النوم حتى %1$s</string>
     <string name="tts_sleep_timer_chapters_fmt">النوم: %1$d فصل متبقٍ</string>
-    <string name="tts_notification_brand">MIRUTIME · TTS</string>
+    <string name="tts_notification_brand">EI READER · TTS</string>
     <string name="rd_tts_voice_translation_slot">صوت الترجمة</string>
     <string name="rd_tts_voice_original_slot">صوت الأصل</string>
 </resources>

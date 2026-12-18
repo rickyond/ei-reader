@@ -153,7 +153,7 @@
     <string name="rd_tts_sleep_timer_cancel">Hủy hẹn giờ</string>
     <string name="tts_sleep_timer_until_fmt">Ngủ đến %1$s</string>
     <string name="tts_sleep_timer_chapters_fmt">Ngủ: còn %1$d ch.</string>
-    <string name="tts_notification_brand">MIRUTIME · TTS</string>
+    <string name="tts_notification_brand">EI READER · TTS</string>
     <string name="rd_tts_voice_translation_slot">Giọng đọc bản dịch</string>
     <string name="rd_tts_voice_original_slot">Giọng đọc bản gốc</string>
 </resources>

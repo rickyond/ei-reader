@@ -498,6 +498,17 @@
     <string name="dash_unit_h">ч</string>
     <string name="dash_unit_min">мин</string>
 
+    <string name="dash_goal_title">Цель на день</string>
+    <string name="dash_goal_progress_fmt">%1$s / %2$s</string>
+    <string name="dash_goal_reached">Цель достигнута</string>
+    <string name="dash_streak_days_fmt">Серия: %1$d дн.</string>
+    <string name="dash_streak_none">Серии пока нет</string>
+    <string name="dash_time_left_fmt">Осталось около %1$s</string>
+    <string name="dash_listen">Слушать</string>
+    <string name="st_goal_title">Дневная цель чтения</string>
+    <string name="st_goal_desc">Учитывает время чтения и прослушивания на панели.</string>
+    <string name="st_goal_value_fmt">%1$d мин</string>
+
     <!-- Plurals -->
     <plurals name="plural_books">
         <item quantity="one">%1$d книга</item>

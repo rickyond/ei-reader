@@ -11,6 +11,7 @@ import dev.eireader.data.library.LibraryDao
 import dev.eireader.data.library.BookKeyRow
 import dev.eireader.data.library.BookUrlRow
 import dev.eireader.data.library.LibraryRepository
+import dev.eireader.data.library.ReadingSessionEntity
 import dev.eireader.data.library.bookKeyUrl
 import dev.eireader.data.library.libraryBookKey
 import java.lang.reflect.Proxy
@@ -52,6 +53,7 @@ class TitleOverlayTest {
                 "searchBooks" -> books.take(10)
                 "unfinishedLibraryBooks" -> books.take(4)
                 "booksWithUpdates" -> books
+                "sessions" -> emptyList<ReadingSessionEntity>()
                 "readChapterStats", "readChapterStatsFor" -> emptyList<Any>()
                 "tagsByBook", "tagsByBookFor" -> emptyList<Any>()
                 "bookCovers", "bookCoversFor" -> emptyList<BookCoverEntity>()

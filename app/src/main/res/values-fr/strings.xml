@@ -491,6 +491,17 @@
     <string name="dash_unit_h">h</string>
     <string name="dash_unit_min">min</string>
 
+    <string name="dash_goal_title">Objectif quotidien</string>
+    <string name="dash_goal_progress_fmt">%1$s / %2$s</string>
+    <string name="dash_goal_reached">Objectif atteint</string>
+    <string name="dash_streak_days_fmt">Série de %1$d jours</string>
+    <string name="dash_streak_none">Pas encore de série</string>
+    <string name="dash_time_left_fmt">Environ %1$s restant</string>
+    <string name="dash_listen">Écouter</string>
+    <string name="st_goal_title">Objectif quotidien de lecture</string>
+    <string name="st_goal_desc">Compte le temps de lecture et d\'écoute sur le tableau de bord.</string>
+    <string name="st_goal_value_fmt">%1$d min</string>
+
     <!-- Plurals -->
     <plurals name="plural_books">
         <item quantity="one">%1$d livre</item>

@@ -59,6 +59,7 @@ import dev.eireader.app.features.library.domain.CardStyle
 import dev.eireader.app.features.settings.data.AppSettings
 import dev.eireader.app.features.library.domain.LibraryBook
 import dev.eireader.app.features.library.ui.LibraryCard
+import dev.eireader.app.features.library.domain.ContentType
 import dev.eireader.app.features.translation.data.MetadataTranslationController
 import dev.eireader.app.features.translation.data.TitleSurface
 import dev.eireader.app.features.translation.ui.TitleItem
@@ -117,6 +118,9 @@ fun DashboardScreen(
     onBookOpen: (String) -> Unit = {},
     onUpdatesOpen: () -> Unit = {},
     onHistoryOpen: () -> Unit = {},
+    // Opens the reader's TTS directly from the hero (nullable: absent hides
+    // the action, e.g. in previews/tests).
+    onListenBook: ((bookKey: String, chapter: Int) -> Unit)? = null,
 ) {
     var state by remember { mutableStateOf(DashboardState()) }
     var retryTick by remember { mutableStateOf(0) }
@@ -233,6 +237,7 @@ fun DashboardScreen(
                     book = continueBook,
                     lastSession = lastSession,
                     onOpenBook = onBookOpen,
+                    onListenBook = onListenBook,
                 )
             }
         }
@@ -241,7 +246,10 @@ fun DashboardScreen(
             EiCard(
                 contentPadding = PaddingValues(EiSpace.M),
             ) {
-                TimeStatsPanel(stats = display.stats!!)
+                TimeStatsPanel(
+                    stats = display.stats!!,
+                    dailyGoalMinutes = AppSettings.dailyGoalMinutes,
+                )
             }
         }
 
@@ -346,6 +354,7 @@ private fun ContinueCard(
     book: DashboardBook,
     lastSession: HistoryEntry?,
     onOpenBook: (String) -> Unit,
+    onListenBook: ((bookKey: String, chapter: Int) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val title = book.translatedTitle ?: book.title
@@ -360,6 +369,10 @@ private fun ContinueCard(
         book.author.trim().takeIf { it.isNotBlank() && !it.equals("Unknown", ignoreCase = true) },
         lastSession?.readLabel?.takeIf { it.isNotBlank() },
     ).joinToString(" · ").ifBlank { stringResource(R.string.book_no_chapters) }
+    val listeningChapter = sessionChapter ?: book.nextChapter
+    val listen = onListenBook
+        ?.takeIf { book.contentType == ContentType.Novel }
+        ?.let { open -> { open(book.bookKey, listeningChapter) } }
     EiContinueCard(
         title = title,
         meta = meta,
@@ -374,6 +387,11 @@ private fun ContinueCard(
         onClick = { onOpenBook(book.bookKey) },
         modifier = modifier,
         eyebrow = stringResource(R.string.lib_section_continue),
+        detail = book.estimatedLeftMs
+            ?.takeIf { it > 0L }
+            ?.let { stringResource(R.string.dash_time_left_fmt, formatDurationLocalized(it)) },
+        actionLabel = listen?.let { stringResource(R.string.dash_listen) },
+        onAction = listen,
         cover = {
             BookCover(
                 title = title,

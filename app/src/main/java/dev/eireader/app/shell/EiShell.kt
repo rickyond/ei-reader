@@ -636,6 +636,11 @@ fun EiShell(
                     onHistoryOpen = {
                         navController.navigate("history")
                     },
+                    onListenBook = { bookKey, chapter ->
+                        navController.navigate(
+                            "reader/${Uri.encode(bookKey)}/$chapter?restore=true&tts=true",
+                        )
+                    },
                 )
             }
             composable(EiDestination.Library.route) {
@@ -1066,11 +1071,15 @@ fun EiShell(
                 Box(modifier = Modifier.fillMaxSize())
             }
             composable(
-                route = "reader/{bookUrl}/{chapterIndex}?restore={restore}",
+                route = "reader/{bookUrl}/{chapterIndex}?restore={restore}&tts={tts}",
                 arguments = listOf(
                     navArgument("bookUrl") { type = NavType.StringType },
                     navArgument("chapterIndex") { type = NavType.IntType },
                     navArgument("restore") {
+                        type = NavType.BoolType
+                        defaultValue = false
+                    },
+                    navArgument("tts") {
                         type = NavType.BoolType
                         defaultValue = false
                     },
@@ -1086,6 +1095,7 @@ fun EiShell(
                     bookUrl = bookUrl,
                     startChapterIndex = entry.arguments?.getInt("chapterIndex") ?: 1,
                     restoreSaved = entry.arguments?.getBoolean("restore") ?: false,
+                    startTtsOnOpen = entry.arguments?.getBoolean("tts") ?: false,
                     reopened = openedBefore,
                     onBack = { navController.popBackStack() },
                     onOpenRegex = { novelUrl ->

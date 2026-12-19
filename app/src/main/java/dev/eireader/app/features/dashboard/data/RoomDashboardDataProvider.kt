@@ -41,18 +41,23 @@ class RoomDashboardDataProvider(
         val today = Instant.ofEpochMilli(now()).atZone(zone).toLocalDate()
         fun startOf(date: LocalDate): Long =
             date.atStartOfDay(zone).toInstant().toEpochMilli()
-        // One range read for the eight day boundaries; the old path ran two
-        // SUM queries per day plus today/yesterday (20 round trips per open).
-        val firstDay = today.minusDays(6)
-        val bounds = LongArray(8) { index -> startOf(firstDay.plusDays(index.toLong())) }
+        // One range read for the week chart and the streak (same bucket rule as
+        // durationBetween's [from, to)). Streak covers at most a year so the
+        // read stays bounded on old installs.
+        val firstWeekDay = today.minusDays(6)
+        val firstStreakDay = today.minusDays(StreakWindowDays - 1)
+        val weekBounds = LongArray(8) { index -> startOf(firstWeekDay.plusDays(index.toLong())) }
         val readByDay = LongArray(7)
         val listenByDay = LongArray(7)
-        library.sessionsBetween(bounds[0], bounds[7]).forEach { session ->
-            val at = session.startedAt
-            if (at < bounds[0] || at >= bounds[7]) return@forEach
-            // Day bucket = startedAt, exactly like durationBetween's [from, to).
+        val activeDays = mutableSetOf<LocalDate>()
+        library.sessionsBetween(startOf(firstStreakDay), startOf(today.plusDays(1))).forEach { session ->
+            if (session.durationMs <= 0L || session.kind !in SessionKinds) return@forEach
+            val startedAt = session.startedAt
+            activeDays += Instant.ofEpochMilli(startedAt).atZone(zone).toLocalDate()
+            // Older than the week chart: only the streak day matters.
+            if (startedAt < weekBounds[0] || startedAt >= weekBounds[7]) return@forEach
             var day = 6
-            while (day > 0 && at < bounds[day]) day--
+            while (day > 0 && startedAt < weekBounds[day]) day--
             when (session.kind) {
                 "reading" -> readByDay[day] += session.durationMs
                 "tts" -> listenByDay[day] += session.durationMs
@@ -62,6 +67,7 @@ class RoomDashboardDataProvider(
             today = ReadingTotals(readMs = readByDay[6], listenMs = listenByDay[6]),
             yesterdayMs = readByDay[5] + listenByDay[5],
             weekMs = (0..6).map { readByDay[it] + listenByDay[it] },
+            streakDays = readingStreakDays(activeDays, today, StreakWindowDays),
         )
     }
 
@@ -69,7 +75,11 @@ class RoomDashboardDataProvider(
         val timestamp = now()
         val row = library.history(1).firstOrNull() ?: return null
         val batch = batch(listOf(row), TitleSurface.Library)
-        return row.toDashboardBook(timestamp, batch)
+        val book = row.toDashboardBook(timestamp, batch)
+        val sessions = library.sessions(row.bookId, EstimateSessionLimit)
+        return book.copy(
+            estimatedLeftMs = estimateTimeLeftMs(book.totalChapters, book.readChapters, sessions),
+        )
     }
 
     override suspend fun nextUp(): List<DashboardBook> {
@@ -193,3 +203,48 @@ private fun hostOf(url: String): String =
 
 /** Upper bound for the full History screen; see [RoomDashboardDataProvider.fullHistory]. */
 private const val MaxHistoryRows = 500
+
+private const val StreakWindowDays = 365L
+private const val EstimateSessionLimit = 50
+private val SessionKinds = setOf("reading", "tts")
+
+// Streak = consecutive active days ending today; while today is still open, a
+// chain ending yesterday keeps counting until the day ends.
+internal fun readingStreakDays(
+    activeDays: Set<LocalDate>,
+    today: LocalDate,
+    windowDays: Long = StreakWindowDays,
+): Int {
+    var cursor = when {
+        today in activeDays -> today
+        today.minusDays(1) in activeDays -> today.minusDays(1)
+        else -> return 0
+    }
+    val floor = today.minusDays(windowDays - 1)
+    var count = 0
+    while (cursor >= floor && cursor in activeDays) {
+        count++
+        cursor = cursor.minusDays(1)
+    }
+    return count
+}
+
+// Average time per chapter from recent reading sessions x chapters left.
+internal fun estimateTimeLeftMs(
+    totalChapters: Int,
+    readChapters: Int,
+    sessions: List<dev.eireader.data.library.ReadingSessionEntity>,
+): Long? {
+    val remaining = (totalChapters - readChapters).coerceAtLeast(0)
+    if (remaining == 0 || totalChapters <= 0) return null
+    val perChapter = sessions
+        .asSequence()
+        .filter { it.kind == "reading" && it.durationMs > 0L && it.chapterId != null }
+        .groupBy { it.chapterId }
+        .values
+        .map { list -> list.sumOf { it.durationMs } }
+    if (perChapter.isEmpty()) return null
+    val average = perChapter.sum() / perChapter.size
+    if (average <= 0L) return null
+    return average * remaining
+}

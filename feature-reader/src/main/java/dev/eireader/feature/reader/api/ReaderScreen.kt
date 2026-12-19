@@ -124,6 +124,9 @@ fun ReaderScreen(
     bookUrl: String,
     startChapterIndex: Int,
     restoreSaved: Boolean,
+    // True when opened from a "Listen" shortcut: start TTS once the first
+    // chapter document is ready, at the restored anchor.
+    startTtsOnOpen: Boolean = false,
     // True when the composable is restored after process death: the saved
     // anchor then wins over the chapter the route was first opened on.
     reopened: Boolean = false,
@@ -1056,6 +1059,18 @@ fun ReaderScreen(
     }
     val stopTts: () -> Unit = {
         graph.ttsCoordinator.stop()
+    }
+    // "Listen" entry: fire once per open, after the chapter document lands and
+    // only from a clean TTS state so an existing session is never clobbered.
+    var autoTtsStarted by rememberSaveable(bookUrl) { mutableStateOf(false) }
+    LaunchedEffect(startTtsOnOpen, activeDocument?.chapterUrl) {
+        if (startTtsOnOpen && !autoTtsStarted && activeDocument != null &&
+            graph.tts.state.value.status == TtsStatus.Idle
+        ) {
+            autoTtsStarted = true
+            ensureTtsNotificationPermission()
+            startTtsAtAnchor()
+        }
     }
     // "Start here" uses the reader's own visible anchor.
     val startTtsHere: () -> Unit = {

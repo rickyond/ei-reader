@@ -24,6 +24,9 @@ data class DashboardBook(
     val hasNewChapters: Boolean,
     val coverUrl: String? = null,
     val contentType: ContentType = ContentType.Novel,
+    // Rough time to finish the rest of the book at the reader's own pace,
+    // computed from recent reading sessions; null when there is no sample.
+    val estimatedLeftMs: Long? = null,
 ) {
     // Derived from the counters, never from the (English) fixture label:
     // the UI localizes "Ch. N" itself.
@@ -48,6 +51,9 @@ data class ReadingStats(
     val today: ReadingTotals,
     val yesterdayMs: Long,
     val weekMs: List<Long>,
+    // Consecutive active days ending today (or yesterday while today is still
+    // open). Capped at the 365-day range read.
+    val streakDays: Int = 0,
 )
 
 data class UpdateItem(

@@ -491,6 +491,17 @@
     <string name="dash_unit_h">g</string>
     <string name="dash_unit_min">phút</string>
 
+    <string name="dash_goal_title">Mục tiêu hằng ngày</string>
+    <string name="dash_goal_progress_fmt">%1$s / %2$s</string>
+    <string name="dash_goal_reached">Đã đạt mục tiêu</string>
+    <string name="dash_streak_days_fmt">Chuỗi %1$d ngày</string>
+    <string name="dash_streak_none">Chưa có chuỗi</string>
+    <string name="dash_time_left_fmt">Còn khoảng %1$s</string>
+    <string name="dash_listen">Nghe</string>
+    <string name="st_goal_title">Mục tiêu đọc hằng ngày</string>
+    <string name="st_goal_desc">Tính thời gian đọc và nghe trên bảng điều khiển.</string>
+    <string name="st_goal_value_fmt">%1$d phút</string>
+
     <!-- Plurals -->
     <plurals name="plural_books">
         <item quantity="other">%1$d sách</item>

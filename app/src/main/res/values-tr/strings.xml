@@ -491,6 +491,17 @@
     <string name="dash_unit_h">sa</string>
     <string name="dash_unit_min">dk</string>
 
+    <string name="dash_goal_title">Günlük hedef</string>
+    <string name="dash_goal_progress_fmt">%1$s / %2$s</string>
+    <string name="dash_goal_reached">Hedefe ulaşıldı</string>
+    <string name="dash_streak_days_fmt">%1$d günlük seri</string>
+    <string name="dash_streak_none">Henüz seri yok</string>
+    <string name="dash_time_left_fmt">Yaklaşık %1$s kaldı</string>
+    <string name="dash_listen">Dinle</string>
+    <string name="st_goal_title">Günlük okuma hedefi</string>
+    <string name="st_goal_desc">Panoda okuma ve dinleme süresini sayar.</string>
+    <string name="st_goal_value_fmt">%1$d dk</string>
+
     <!-- Plurals -->
     <plurals name="plural_books">
         <item quantity="one">%1$d kitap</item>

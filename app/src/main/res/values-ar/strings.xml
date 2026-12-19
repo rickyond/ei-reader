@@ -496,6 +496,17 @@
     <string name="dash_unit_min">د</string>
 
     <!-- صيغ الجمع -->
+    <string name="dash_goal_title">الهدف اليومي</string>
+    <string name="dash_goal_progress_fmt">%1$s / %2$s</string>
+    <string name="dash_goal_reached">تم بلوغ الهدف</string>
+    <string name="dash_streak_days_fmt">سلسلة %1$d يوم</string>
+    <string name="dash_streak_none">لا توجد سلسلة بعد</string>
+    <string name="dash_time_left_fmt">متبقٍ نحو %1$s</string>
+    <string name="dash_listen">استمع</string>
+    <string name="st_goal_title">هدف القراءة اليومي</string>
+    <string name="st_goal_desc">يحسب وقت القراءة والاستماع في اللوحة.</string>
+    <string name="st_goal_value_fmt">%1$d دقيقة</string>
+
     <plurals name="plural_books">
         <item quantity="zero">لا توجد كتب</item>
         <item quantity="one">كتاب واحد</item>

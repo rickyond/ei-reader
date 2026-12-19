@@ -37,6 +37,21 @@ class ScreenPolishContractTest {
     }
 
     @Test
+    fun `dashboard momentum surfaces goal streak estimate and listen`() {
+        val dash = source("src/main/java/dev/eireader/app/features/dashboard/ui/DashboardScreen.kt")
+        val panel = source("src/main/java/dev/eireader/app/features/dashboard/ui/TimeStatsPanel.kt")
+        val card = source("../ui-kit/src/main/java/dev/eireader/uikit/EiContinueCard.kt")
+        assertTrue(panel.contains("GoalStreakRow("))
+        assertTrue(panel.contains("stats.streakDays"))
+        assertTrue(panel.contains("dash_goal_progress_fmt"))
+        assertTrue(dash.contains("dailyGoalMinutes = AppSettings.dailyGoalMinutes"))
+        assertTrue(dash.contains("onListenBook"))
+        assertTrue(dash.contains("dash_time_left_fmt"))
+        assertTrue(dash.contains("R.string.dash_listen"))
+        assertTrue(card.contains("EiCompactButton("))
+    }
+
+    @Test
     fun `finder relies on the docked bar for bottom clearance`() {
         val text = source("src/main/java/dev/eireader/app/features/finder/ui/FinderScreen.kt")
         assertFalse(text.contains("BottomFloatClearance"))

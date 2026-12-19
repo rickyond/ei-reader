@@ -145,6 +145,9 @@ object AppSettings {
     // Whole-UI scale override, 50..200 step 5. 100 = system size.
     var uiScale by mutableStateOf(100)
     var newestFirst by mutableStateOf(true)
+    // Daily reading + listening target on the dashboard, in minutes (5..120
+    // step 5). Counts both reading and TTS time toward the goal.
+    var dailyGoalMinutes by mutableIntStateOf(20)
 
     // --- Finder ---
     // Icons are always on now: the FINDER_SHOW_PLUGIN_ICONS toggle is gone and
@@ -465,6 +468,7 @@ object AppSettings {
         textScale = textScale,
         uiScale = uiScale,
         newestFirst = newestFirst,
+        dailyGoalMinutes = dailyGoalMinutes,
         pinnedSources = pinnedSources.toList(),
         filterPresets = filterPresets.toMap(),
         searchHistory = searchHistory.toMap(),
@@ -567,6 +571,7 @@ object AppSettings {
         textScale = settings.textScale.coerceIn(50, 150)
         uiScale = settings.uiScale.coerceIn(50, 150)
         newestFirst = settings.newestFirst
+        dailyGoalMinutes = settings.dailyGoalMinutes.coerceIn(5, 120)
         pinnedSources = settings.pinnedSources.toSet()
         filterPresets.clear()
         filterPresets.putAll(settings.filterPresets)

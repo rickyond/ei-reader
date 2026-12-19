@@ -1,5 +1,6 @@
 package dev.eireader.app.features.dashboard.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +24,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.semantics.semantics
@@ -71,6 +74,7 @@ private val WeekBarMax = 16.dp
 fun TimeStatsPanel(
     stats: ReadingStats,
     modifier: Modifier = Modifier,
+    dailyGoalMinutes: Int = 20,
 ) {
     val extra = LocalEiExtraColors.current
     val total = stats.today.totalMs
@@ -165,10 +169,147 @@ fun TimeStatsPanel(
         Spacer(modifier = Modifier.height(EiSpace.S))
         SplitBar(readMs = stats.today.readMs, listenMs = stats.today.listenMs)
 
+        if (dailyGoalMinutes > 0) {
+            Spacer(modifier = Modifier.height(EiSpace.S))
+            GoalStreakRow(
+                todayMs = total,
+                goalMinutes = dailyGoalMinutes,
+                streakDays = stats.streakDays,
+            )
+        }
+
         Spacer(modifier = Modifier.height(EiSpace.S))
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
         Spacer(modifier = Modifier.height(EiSpace.S))
         WeekChart(weekMs = stats.weekMs)
+    }
+}
+
+// Daily target progress ring + streak count. Both numbers come from the same
+// reading_sessions range as the week chart, so this row costs no extra query.
+@Composable
+private fun GoalStreakRow(
+    todayMs: Long,
+    goalMinutes: Int,
+    streakDays: Int,
+) {
+    val extra = LocalEiExtraColors.current
+    val goalMs = goalMinutes * 60_000L
+    if (goalMs <= 0L) return
+    val fraction = (todayMs.toFloat() / goalMs).coerceIn(0f, 1f)
+    val reached = todayMs >= goalMs
+    val title = stringResource(
+        if (reached) R.string.dash_goal_reached else R.string.dash_goal_title,
+    )
+    val progress = stringResource(
+        R.string.dash_goal_progress_fmt,
+        formatDurationLocalized(todayMs),
+        formatDurationLocalized(goalMs),
+    )
+    val streakText = if (streakDays > 0) {
+        stringResource(R.string.dash_streak_days_fmt, streakDays)
+    } else {
+        stringResource(R.string.dash_streak_none)
+    }
+    val streakColor = if (streakDays > 0) extra.accent else extra.muted
+    val titleColor = if (reached) extra.accent else extra.muted
+    val ring = @Composable {
+        GoalRing(
+            fraction = fraction,
+            accent = extra.accent,
+            track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f),
+        )
+    }
+    if (isLargeText()) {
+        Column(verticalArrangement = Arrangement.spacedBy(EiSpace.Xxs)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(EiSpace.S),
+            ) {
+                ring()
+                GoalProgressCopy(title = title, progress = progress, titleColor = titleColor)
+            }
+            Text(
+                text = streakText,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = streakColor,
+            )
+        }
+    } else {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ring()
+            Spacer(modifier = Modifier.width(EiSpace.S))
+            GoalProgressCopy(
+                title = title,
+                progress = progress,
+                titleColor = titleColor,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = streakText,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = streakColor,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.End,
+                modifier = Modifier.padding(start = EiSpace.S),
+            )
+        }
+    }
+}
+
+@Composable
+private fun GoalProgressCopy(
+    title: String,
+    progress: String,
+    titleColor: androidx.compose.ui.graphics.Color,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelSmall,
+            color = titleColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = progress,
+            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun GoalRing(
+    fraction: Float,
+    accent: androidx.compose.ui.graphics.Color,
+    track: androidx.compose.ui.graphics.Color,
+) {
+    Canvas(modifier = Modifier.size(34.dp)) {
+        val stroke = 3.dp.toPx()
+        drawArc(
+            color = track,
+            startAngle = -90f,
+            sweepAngle = 360f,
+            useCenter = false,
+            style = Stroke(width = stroke, cap = StrokeCap.Round),
+        )
+        if (fraction > 0f) {
+            drawArc(
+                color = accent,
+                startAngle = -90f,
+                sweepAngle = 360f * fraction,
+                useCenter = false,
+                style = Stroke(width = stroke, cap = StrokeCap.Round),
+            )
+        }
     }
 }
 

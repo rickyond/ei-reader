@@ -491,6 +491,17 @@
     <string name="dash_unit_h">jam</string>
     <string name="dash_unit_min">mnt</string>
 
+    <string name="dash_goal_title">Target harian</string>
+    <string name="dash_goal_progress_fmt">%1$s / %2$s</string>
+    <string name="dash_goal_reached">Target tercapai</string>
+    <string name="dash_streak_days_fmt">Rentetan %1$d hari</string>
+    <string name="dash_streak_none">Belum ada rentetan</string>
+    <string name="dash_time_left_fmt">Sekitar %1$s lagi</string>
+    <string name="dash_listen">Dengarkan</string>
+    <string name="st_goal_title">Target baca harian</string>
+    <string name="st_goal_desc">Menghitung waktu baca dan dengar di dasbor.</string>
+    <string name="st_goal_value_fmt">%1$d mnt</string>
+
     <!-- Plurals -->
     <plurals name="plural_books">
         <item quantity="other">%1$d buku</item>

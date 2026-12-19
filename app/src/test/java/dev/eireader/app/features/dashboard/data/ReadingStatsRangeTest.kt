@@ -83,10 +83,54 @@ class ReadingStatsRangeTest {
 
         assertEquals(1, dao.sessionsBetweenCalls)
         assertEquals(0, dao.sumCalls)
-        assertEquals(startOf(today.minusDays(6)), dao.rangeFrom)
+        // One bounded year-range read feeds both the week chart and the streak.
+        assertEquals(startOf(today.minusDays(364)), dao.rangeFrom)
         assertEquals(startOf(today.plusDays(1)), dao.rangeTo)
         assertEquals(ReadingTotals(readMs = 1_007, listenMs = 2_000), stats.today)
         assertEquals(300, stats.yesterdayMs)
         assertEquals(listOf(400L, 0L, 0L, 50L, 0L, 300L, 3_007L), stats.weekMs)
+        // Today + yesterday are active; day before yesterday is empty.
+        assertEquals(2, stats.streakDays)
+    }
+
+    @Test
+    fun `streak counts consecutive active days and keeps an open today alive`() {
+        val today = LocalDate.of(2026, 12, 19)
+        val three = setOf(today, today.minusDays(1), today.minusDays(2))
+        assertEquals(3, readingStreakDays(three, today))
+        // Nothing logged yet today: yesterday's chain still counts.
+        assertEquals(2, readingStreakDays(setOf(today.minusDays(1), today.minusDays(2)), today))
+        // A gap before yesterday does not extend yesterday's chain.
+        assertEquals(1, readingStreakDays(setOf(today.minusDays(1), today.minusDays(3)), today))
+        // Only older days: no current streak.
+        assertEquals(0, readingStreakDays(setOf(today.minusDays(2)), today))
+        // Capped at the bounded window.
+        val all = (0..400L).map { today.minusDays(it) }.toSet()
+        assertEquals(365, readingStreakDays(all, today))
+    }
+
+    @Test
+    fun `time-left estimate averages reading sessions per chapter`() {
+        fun session(chapterId: Long?, durationMs: Long, kind: String = "reading") =
+            ReadingSessionEntity(
+                bookId = 1,
+                chapterId = chapterId,
+                startedAt = 0,
+                endedAt = 0,
+                durationMs = durationMs,
+                kind = kind,
+            )
+        val sessions = listOf(
+            session(10, 60_000),
+            session(10, 60_000),
+            session(11, 240_000),
+            session(null, 999_000),
+            session(12, 999_000, kind = "tts"),
+        )
+        // (120_000 + 240_000) / 2 = 180_000 per chapter, 3 chapters left.
+        assertEquals(540_000L, estimateTimeLeftMs(10, 7, sessions) ?: -1L)
+        // Finished book or no reading sample: no estimate.
+        assertEquals(-1L, estimateTimeLeftMs(10, 10, sessions) ?: -1L)
+        assertEquals(-1L, estimateTimeLeftMs(10, 7, emptyList()) ?: -1L)
     }
 }

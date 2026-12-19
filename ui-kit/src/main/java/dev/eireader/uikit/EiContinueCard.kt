@@ -48,6 +48,11 @@ fun EiContinueCard(
     // Optional context label (e.g. "Continue reading") shown inside the card
     // above the book title instead of a separate header plate.
     eyebrow: String? = null,
+    // Optional reading-time estimate shown under the progress label.
+    detail: String? = null,
+    // Optional secondary action (e.g. "Listen") inside the card.
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
     cover: @Composable BoxScope.() -> Unit,
 ) {
     val extra = LocalEiExtraColors.current
@@ -107,6 +112,23 @@ fun EiContinueCard(
                     color = extra.muted,
                     modifier = Modifier.padding(top = EiSpace.Xs),
                 )
+                if (!detail.isNullOrBlank()) {
+                    Text(
+                        text = detail,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = extra.muted,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = EiSpace.Xxs),
+                    )
+                }
+                if (!actionLabel.isNullOrBlank() && onAction != null) {
+                    EiCompactButton(
+                        label = actionLabel,
+                        onClick = onAction,
+                        modifier = Modifier.padding(top = EiSpace.Xs),
+                    )
+                }
             }
             Box(
                 modifier = Modifier

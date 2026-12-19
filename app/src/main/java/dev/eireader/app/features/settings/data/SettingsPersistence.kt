@@ -48,6 +48,7 @@ data class PersistedSettings(
     val textScale: Int = 100,
     val uiScale: Int = 100,
     val newestFirst: Boolean = true,
+    val dailyGoalMinutes: Int = 20,
     val pinnedSources: List<String> = defaultPinnedSources,
     val filterPresets: Map<String, List<FilterPreset>> = emptyMap(),
     val searchHistory: Map<String, List<String>> = emptyMap(),
@@ -294,6 +295,8 @@ class SettingsStore(private val values: KeyValueStore) {
                 }
                 ).coerceIn(50, 150),
             newestFirst = values.getBoolean(KEY_NEWEST_FIRST) ?: defaults.newestFirst,
+            dailyGoalMinutes = (values.getInt(KEY_DAILY_GOAL_MINUTES)
+                ?: defaults.dailyGoalMinutes).coerceIn(5, 120),
             pinnedSources = values.getString(KEY_PINNED_SOURCES)
                 ?.let(::decodeStringList)
                 ?: defaults.pinnedSources,
@@ -469,6 +472,7 @@ class SettingsStore(private val values: KeyValueStore) {
                 KEY_TEXT_SCALE to settings.textScale,
                 KEY_UI_SCALE to settings.uiScale,
                 KEY_NEWEST_FIRST to settings.newestFirst,
+                KEY_DAILY_GOAL_MINUTES to settings.dailyGoalMinutes.coerceIn(5, 120),
                 KEY_PINNED_SOURCES to encodeStringList(settings.pinnedSources),
                 KEY_FILTER_PRESETS to encodeFilterPresets(settings.filterPresets),
                 KEY_SEARCH_HISTORY to encodeSearchHistory(settings.searchHistory),
@@ -567,6 +571,7 @@ class SettingsStore(private val values: KeyValueStore) {
         private const val KEY_VIDEO_GESTURE_VERTICAL_SWIPE = "VIDEO_GESTURE_VERTICAL_SWIPE"
         private const val KEY_VIDEO_GESTURE_LONG_PRESS_SPEED = "VIDEO_GESTURE_LONG_PRESS_SPEED"
         private const val KEY_GRID_COLUMNS = "BOOKS_GRID_COLUMNS"
+        private const val KEY_DAILY_GOAL_MINUTES = "DASHBOARD_DAILY_GOAL_MINUTES"
         private const val KEY_LIST_LAYOUT = "BOOKS_LIST_LAYOUT_MODE"
         private const val KEY_LIBRARY_SHOW_CONTINUE = "LIBRARY_SHOW_CONTINUE"
         private const val KEY_CARD_STYLE = "LIBRARY_CARD_STYLE"

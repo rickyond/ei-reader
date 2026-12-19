@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="eireader_background">#15141A</color>
+    <color name="eireader_ink">#ECE6DA</color>
+    <color name="eireader_muted">#B4AC9D</color>
+</resources>

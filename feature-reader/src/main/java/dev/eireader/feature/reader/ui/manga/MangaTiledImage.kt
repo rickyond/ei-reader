@@ -25,7 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.graphics.Color
+
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.asAndroidColorFilter
 import androidx.compose.ui.graphics.nativeCanvas
@@ -35,6 +35,7 @@ import com.davemorrissey.labs.subscaleview.ImageSource
 import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
 import com.davemorrissey.labs.subscaleview.decoder.CompatDecoderFactory
 import com.davemorrissey.labs.subscaleview.decoder.SkiaImageRegionDecoder
+import dev.eireader.uikit.EiMedia
 import dev.eireader.core.log.EiLog
 import java.io.File
 import kotlin.math.abs
@@ -158,7 +159,7 @@ internal fun MangaTiledImage(
         imageSource = loaded.first
         preview = loaded.second
     }
-    Box(modifier.background(Color.Black)) {
+    Box(modifier.background(EiMedia.Backdrop)) {
         if (file == null) return@Box
         AndroidView(
             modifier = Modifier.fillMaxSize(),

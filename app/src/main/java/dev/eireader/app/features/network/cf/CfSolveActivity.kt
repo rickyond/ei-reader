@@ -1,6 +1,5 @@
 package dev.eireader.app.features.network.cf
 
-import android.graphics.Color
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.TextView
@@ -50,8 +49,8 @@ class CfSolveActivity : ComponentActivity() {
                 text = getString(R.string.cf_solve_progress)
                 textSize = 16f
                 gravity = Gravity.CENTER
-                setTextColor(Color.DKGRAY)
-                setBackgroundColor(Color.WHITE)
+                setTextColor(getColor(R.color.eireader_muted))
+                setBackgroundColor(getColor(R.color.eireader_background))
             },
         )
         lifecycleScope.launch {

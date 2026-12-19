@@ -473,7 +473,7 @@ fun TtsPlayerContent(
                             Modifier
                                 .width(EiSize.Chip)
                                 .height(EiSpace.Xxs)
-                                .clip(RoundedCornerShape(50))
+                                .clip(CircleShape)
                                 .background(
                                     MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                                 ),
@@ -674,7 +674,7 @@ private fun FloatingControlRow(
                 modifier = Modifier
                     .weight(1f)
                     .height(EiSpace.Xs)
-                    .clip(RoundedCornerShape(50))
+                    .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)),
             ) {
                 Box(

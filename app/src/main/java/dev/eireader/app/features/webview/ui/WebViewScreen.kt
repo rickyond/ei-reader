@@ -71,8 +71,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -96,6 +97,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import dev.eireader.app.R
 import dev.eireader.uikit.LocalEiExtraColors
+import dev.eireader.uikit.EiMedia
 import dev.eireader.uikit.EiRadius
 import dev.eireader.uikit.EiSize
 import dev.eireader.uikit.EiSpace
@@ -957,7 +959,7 @@ fun WebViewScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black),
+                    .background(EiMedia.Backdrop),
             ) {
                 AndroidView(
                     factory = { dialogContext ->

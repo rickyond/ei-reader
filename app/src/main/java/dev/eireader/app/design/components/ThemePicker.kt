@@ -41,7 +41,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -49,6 +48,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.eireader.uikit.EiMedia
 import dev.eireader.uikit.R as UiKitR
 import dev.eireader.uikit.LocalEiExtraColors
 import dev.eireader.uikit.AppBottomSheet
@@ -563,13 +563,13 @@ private fun BackgroundTile(
                 Box(
                     modifier = Modifier
                         .size(24.dp)
-                        .background(Color.Black.copy(alpha = 0.6f), CircleShape),
+                        .background(EiMedia.Scrim.copy(alpha = 0.6f), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = stringResource(UiKitR.string.theme_bg_delete),
-                        tint = Color.White,
+                        tint = EiMedia.Ink,
                         modifier = Modifier.size(16.dp),
                     )
                 }

@@ -47,7 +47,7 @@
         android:localeConfig="@xml/locales_config"
         android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        android:theme="@style/Theme.EIReader">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -68,20 +68,20 @@
             android:launchMode="singleTask"
             android:screenOrientation="portrait"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
-            android:theme="@android:style/Theme.Material.NoActionBar" />
+            android:theme="@style/Theme.EIReader.Video" />
 
         <activity
             android:name=".features.network.cf.CfChallengeActivity"
             android:exported="false"
             android:label="@string/cf_challenge_title"
-            android:theme="@android:style/Theme.Material.Light.NoActionBar"
+            android:theme="@style/Theme.EIReader"
             android:configChanges="orientation|screenSize|smallestScreenSize|keyboardHidden" />
 
         <activity
             android:name=".features.network.cf.CfSolveActivity"
             android:exported="false"
             android:label="@string/cf_challenge_title"
-            android:theme="@android:style/Theme.Material.Light.NoActionBar"
+            android:theme="@style/Theme.EIReader"
             android:configChanges="orientation|screenSize|smallestScreenSize|keyboardHidden" />
 
         <service

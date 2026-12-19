@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Atelier window chrome mirrored for the pre-Compose frame, the splash
+         window and platform activities. Compose reads ui-kit/EiTheme.kt. -->
+    <style name="Theme.EIReaderBase" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/eireader_background</item>
+        <item name="android:colorBackground">@color/eireader_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <style name="Theme.EIReader" parent="@style/Theme.EIReaderBase" />
+
+    <!-- Video keeps a black window so surface frames never flash light. -->
+    <style name="Theme.EIReader.Video" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:colorBackground">@android:color/black</item>
+    </style>
+</resources>

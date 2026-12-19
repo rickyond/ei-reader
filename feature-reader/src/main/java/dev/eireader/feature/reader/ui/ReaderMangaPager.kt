@@ -109,6 +109,7 @@ import dev.eireader.feature.reader.tapTurn
 import dev.eireader.feature.reader.ui.manga.MangaTiledImage
 import dev.eireader.feature.reader.ui.manga.MangaZoomState
 import dev.eireader.feature.reader.ui.manga.mangaColorFilter
+import dev.eireader.uikit.EiMedia
 import dev.eireader.uikit.EiRadius
 import java.io.File
 import kotlin.math.min
@@ -227,7 +228,7 @@ internal fun ReaderMangaPager(
         modifier = modifier
             .fillMaxSize()
             .onSizeChanged { readerSize = it }
-            .background(Color.Black),
+            .background(EiMedia.Backdrop),
     ) {
         // The request size is chosen before the first decode; an unmeasured
         // viewport would decode unbounded and then again at the real size.
@@ -301,7 +302,7 @@ internal fun ReaderMangaPager(
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .background(Color.Black.copy(alpha = dim)),
+                        .background(EiMedia.Scrim.copy(alpha = dim)),
                 )
             }
 
@@ -1122,7 +1123,7 @@ private fun MangaWebtoonView(
 
 @Composable
 private fun MangaChapterDivider(title: String) {
-    val tint = Color.White
+    val tint = EiMedia.Ink
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -1203,13 +1204,13 @@ private fun MangaChapterEnd(
         Text(
             text = stringResource(R.string.rd_manga_end_of_chapter),
             style = MaterialTheme.typography.titleMedium,
-            color = Color.White,
+            color = EiMedia.Ink,
         )
         if (!canNextChapter) {
             Text(
                 text = stringResource(R.string.rd_manga_last_chapter),
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.7f),
+                color = EiMedia.Ink.copy(alpha = 0.7f),
             )
         }
         if (canNextChapter) {
@@ -1340,18 +1341,18 @@ private fun MangaPageFileImage(
             Column(
                 modifier = Modifier
                     .clip(RoundedCornerShape(EiRadius.Control))
-                    .background(Color.Black.copy(alpha = 0.7f))
+                    .background(EiMedia.Scrim.copy(alpha = 0.7f))
                     .padding(horizontal = 20.dp, vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
                     text = stringResource(R.string.rd_manga_page_failed),
-                    color = Color.White,
+                    color = EiMedia.Ink,
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                 )
-                EiButton(style = EiButtonStyle.Text, ink = Color.White, onClick = {
+                EiButton(style = EiButtonStyle.Text, ink = EiMedia.Ink, onClick = {
                         retryJob?.cancel()
                         retryJob = null
                         failed = false
@@ -1381,7 +1382,7 @@ private fun MangaBadge(
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(EiRadius.Large))
-            .background(Color.Black.copy(alpha = 0.6f))
+            .background(EiMedia.Scrim.copy(alpha = 0.6f))
             .padding(
                 start = if (compact) 6.dp else 12.dp,
                 end = if (onCancel != null) 2.dp else if (compact) 6.dp else 12.dp,
@@ -1392,7 +1393,7 @@ private fun MangaBadge(
     ) {
         Text(
             text = text,
-            color = Color.White,
+            color = EiMedia.Ink,
             style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
             fontWeight = if (compact) FontWeight.Medium else null,
         )
@@ -1409,7 +1410,7 @@ private fun MangaBadge(
                 Icon(
                     imageVector = Icons.Filled.Close,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = EiMedia.Ink,
                     modifier = Modifier.size(14.dp),
                 )
             }

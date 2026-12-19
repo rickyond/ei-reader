@@ -103,6 +103,7 @@ import dev.eireader.app.features.video.domain.videoPlaybackErrorKind
 import dev.eireader.app.features.video.domain.videoVariantKey
 import dev.eireader.app.features.video.domain.videoRestartPositionMs
 import dev.eireader.core.api.VideoStream
+import dev.eireader.uikit.EiMedia
 import dev.eireader.uikit.ChoiceOption
 import dev.eireader.uikit.LocalEiLocale
 import dev.eireader.uikit.EiRadius
@@ -183,7 +184,7 @@ fun VideoPlayerScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black),
+            .background(EiMedia.Backdrop),
     ) {
         when (val loaded = result) {
             VideoLoadResult.Loading -> VideoLoadingOverlay()
@@ -1019,7 +1020,7 @@ private fun VideoHeader(
             .fillMaxWidth()
             .background(
                 Brush.verticalGradient(
-                    listOf(Color.Black.copy(alpha = 0.82f), Color.Transparent),
+                    listOf(EiMedia.Scrim.copy(alpha = 0.82f), Color.Transparent),
                 ),
             )
             .then(if (isPortrait) Modifier.statusBarsPadding() else Modifier)
@@ -1028,7 +1029,7 @@ private fun VideoHeader(
         if (title.isNotBlank()) {
             Text(
                 text = title,
-                color = Color.White,
+                color = EiMedia.Ink,
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1043,7 +1044,7 @@ private fun VideoHeader(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (hasVariantChoice) {
-                EiButton(style = EiButtonStyle.Text, onClick = onVariantClick, modifier = Modifier.weight(1f, fill = false), ink = Color.White) {
+                EiButton(style = EiButtonStyle.Text, onClick = onVariantClick, modifier = Modifier.weight(1f, fill = false), ink = EiMedia.Ink) {
                     Text(
                         text = variantLabel,
                         maxLines = 1,
@@ -1060,18 +1061,18 @@ private fun VideoHeader(
                     modifier = Modifier
                         .weight(1f, fill = false)
                         .padding(horizontal = EiSpace.S),
-                    color = Color.White,
+                    color = EiMedia.Ink,
                     style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
             if (showResolution) {
-                EiButton(style = EiButtonStyle.Text, onClick = onResolutionClick, ink = Color.White) {
+                EiButton(style = EiButtonStyle.Text, onClick = onResolutionClick, ink = EiMedia.Ink) {
                     Text(text = stringResource(R.string.video_resolution))
                 }
             }
-            EiButton(style = EiButtonStyle.Text, onClick = onOpenInOther, ink = Color.White) {
+            EiButton(style = EiButtonStyle.Text, onClick = onOpenInOther, ink = EiMedia.Ink) {
                 Text(text = stringResource(R.string.video_open_other))
             }
         }
@@ -1083,15 +1084,15 @@ private fun VideoLoadingOverlay() {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black),
+            .background(EiMedia.Backdrop),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            EiSpinner(color = Color.White)
+            EiSpinner(color = EiMedia.Ink)
             Spacer(modifier = Modifier.height(EiSpace.M))
             Text(
                 text = stringResource(R.string.video_loading),
-                color = Color.White.copy(alpha = 0.8f),
+                color = EiMedia.Ink.copy(alpha = 0.8f),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
@@ -1123,7 +1124,7 @@ private fun VideoPlaybackErrorOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.9f)),
+            .background(EiMedia.Scrim.copy(alpha = 0.9f)),
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -1133,7 +1134,7 @@ private fun VideoPlaybackErrorOverlay(
         ) {
             Text(
                 text = message,
-                color = Color.White,
+                color = EiMedia.Ink,
                 style = MaterialTheme.typography.bodyLarge,
             )
             Spacer(modifier = Modifier.height(EiSpace.S))
@@ -1141,25 +1142,25 @@ private fun VideoPlaybackErrorOverlay(
                 Text(stringResource(R.string.video_retry))
             }
             if (canOpenInAppBrowser) {
-                EiButton(style = EiButtonStyle.Text, ink = Color.White, onClick = onOpenInAppBrowser) {
+                EiButton(style = EiButtonStyle.Text, ink = EiMedia.Ink, onClick = onOpenInAppBrowser) {
                     Text(stringResource(R.string.video_open_in_app))
                 }
             }
             if (canOpenInBrowser) {
-                EiButton(style = EiButtonStyle.Text, ink = Color.White, onClick = onOpenInBrowser) {
+                EiButton(style = EiButtonStyle.Text, ink = EiMedia.Ink, onClick = onOpenInBrowser) {
                     Text(stringResource(R.string.video_open_browser))
                 }
             }
-            EiButton(style = EiButtonStyle.Text, ink = Color.White, onClick = onOpenInOtherApp) {
+            EiButton(style = EiButtonStyle.Text, ink = EiMedia.Ink, onClick = onOpenInOtherApp) {
                 Text(stringResource(R.string.video_open_other))
             }
             if (kind != VideoPlaybackErrorKind.Drm) {
-                EiButton(style = EiButtonStyle.Text, ink = Color.White, onClick = onRefreshSources) {
+                EiButton(style = EiButtonStyle.Text, ink = EiMedia.Ink, onClick = onRefreshSources) {
                     Text(stringResource(R.string.video_reload_sources))
                 }
             }
             if (variantCount > 1) {
-                EiButton(style = EiButtonStyle.Text, ink = Color.White, onClick = onChooseVariant) {
+                EiButton(style = EiButtonStyle.Text, ink = EiMedia.Ink, onClick = onChooseVariant) {
                     Text(stringResource(R.string.video_choose_variant))
                 }
             }
@@ -1176,7 +1177,7 @@ private fun VideoMessageOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.9f)),
+            .background(EiMedia.Scrim.copy(alpha = 0.9f)),
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -1185,7 +1186,7 @@ private fun VideoMessageOverlay(
         ) {
             Text(
                 text = message,
-                color = Color.White,
+                color = EiMedia.Ink,
                 style = MaterialTheme.typography.bodyLarge,
             )
             Spacer(modifier = Modifier.height(EiSpace.L))
@@ -1322,8 +1323,8 @@ private fun GestureHudOverlay(state: State<GestureHud?>) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Surface(
                 shape = RoundedCornerShape(EiRadius.Card),
-                color = Color.Black.copy(alpha = 0.72f),
-                contentColor = Color.White,
+                color = EiMedia.Scrim.copy(alpha = 0.72f),
+                contentColor = EiMedia.Ink,
                 modifier = Modifier.padding(EiSpace.Xl),
             ) {
                 Row(

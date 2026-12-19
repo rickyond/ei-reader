@@ -72,6 +72,7 @@ import dev.eireader.core.log.EiLog
 import kotlinx.coroutines.launch
 import dev.eireader.uikit.LocalEiExtraColors
 import dev.eireader.uikit.LocalEiOnImage
+import dev.eireader.uikit.EiMedia
 import dev.eireader.uikit.EiSize
 import dev.eireader.uikit.EiSpace
 import dev.eireader.uikit.EiTabItem
@@ -580,8 +581,8 @@ fun EiShell(
                             Brush.verticalGradient(
                                 colors = listOf(
                                     Color.Transparent,
-                                    Color.Black.copy(alpha = 0.50f),
-                                    Color.Black.copy(alpha = 0.78f),
+                                    EiMedia.Veil.copy(alpha = 0.50f),
+                                    EiMedia.Veil.copy(alpha = 0.78f),
                                 ),
                             ),
                         )

@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#1B2A41</color>
+    <!-- Atelier light palette mirrored for the pre-Compose frame, the splash
+         window and platform views. Compose reads the same values from
+         ui-kit/EiTheme.kt. -->
+    <color name="ic_launcher_background">#2A251E</color>
+    <color name="eireader_background">#FAF6EE</color>
+    <color name="eireader_ink">#1F1B16</color>
+    <color name="eireader_muted">#6B6255</color>
+    <color name="eireader_web_canvas">#FFFFFFFF</color>
 </resources>

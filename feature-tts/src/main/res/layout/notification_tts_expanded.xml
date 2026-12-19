@@ -33,10 +33,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
-                android:fontFamily="sans-serif-medium"
+                android:fontFamily="@font/noto_sans_medium"
                 android:maxLines="1"
                 android:text="@string/tts_notification_brand"
-                android:textColor="#B3FFFFFF"
+                android:textColor="#B3F6EFE2"
                 android:textSize="10sp" />
 
             <TextView
@@ -45,9 +45,9 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:ellipsize="end"
-                android:fontFamily="sans-serif-medium"
+                android:fontFamily="@font/noto_sans_medium"
                 android:maxLines="1"
-                android:textColor="#FFFFFFFF"
+                android:textColor="#FFF6EFE2"
                 android:textSize="16sp" />
 
             <TextView
@@ -56,7 +56,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="#B3FFFFFF"
+                android:textColor="#B3F6EFE2"
                 android:textSize="12sp" />
 
             <TextView
@@ -66,7 +66,7 @@
                 android:layout_marginTop="1dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="#99FFFFFF"
+                android:textColor="#99F6EFE2"
                 android:textSize="10sp" />
         </LinearLayout>
     </LinearLayout>

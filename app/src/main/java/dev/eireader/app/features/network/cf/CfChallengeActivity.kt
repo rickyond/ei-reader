@@ -1,6 +1,5 @@
 package dev.eireader.app.features.network.cf
 
-import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -64,7 +63,7 @@ class CfChallengeActivity : ComponentActivity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.WHITE)
+            setBackgroundColor(getColor(R.color.eireader_background))
             setPadding(dp(16), dp(12), dp(16), dp(12))
         }
         val title = TextView(this).apply {
@@ -74,13 +73,13 @@ class CfChallengeActivity : ComponentActivity() {
                 getString(R.string.cf_challenge_title)
             }
             textSize = 18f
-            setTextColor(Color.BLACK)
+            setTextColor(getColor(R.color.eireader_ink))
             setTypeface(typeface, android.graphics.Typeface.BOLD)
         }
         val host = TextView(this).apply {
             text = getString(R.string.cf_challenge_host_fmt, challenge.host)
             textSize = 14f
-            setTextColor(Color.DKGRAY)
+            setTextColor(getColor(R.color.eireader_muted))
         }
         val progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             isIndeterminate = true
@@ -92,7 +91,7 @@ class CfChallengeActivity : ComponentActivity() {
                 getString(R.string.cf_challenge_status)
             }
             textSize = 14f
-            setTextColor(Color.DKGRAY)
+            setTextColor(getColor(R.color.eireader_muted))
         }
         val cancel = Button(this).apply {
             text = getString(R.string.cf_challenge_cancel)
@@ -111,7 +110,7 @@ class CfChallengeActivity : ComponentActivity() {
             }
         }
         val web = WebView(this).apply {
-            setBackgroundColor(Color.WHITE)
+            setBackgroundColor(getColor(R.color.eireader_web_canvas))
             if (challenge.capture != null) {
                 // Same media policy as the hidden lane: http media on an https
                 // page must reach the recorder, and a player that only attaches

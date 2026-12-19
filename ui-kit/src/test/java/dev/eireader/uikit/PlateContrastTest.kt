@@ -47,4 +47,30 @@ class PlateContrastTest {
             )
         }
     }
+
+    @Test
+    fun `frost floor stays at the verified plate alpha and keeps light ink readable`() {
+        // Photo-theme inks are verified against plates at PlateAlpha; a thinner
+        // frost would let more of a bright photo through than the ink was
+        // checked against.
+        assertTrue("frost floor $FrostFloor < plate alpha $PlateAlpha", FrostFloor >= PlateAlpha)
+        val defaultPalette = BgPalette(Color.White)
+        assertTrue(
+            "fallback veil ${defaultPalette.veilBands} must press white to the ink ceiling",
+            defaultPalette.veilBands.all { it >= 1f - 100f / 255f - 0.001f },
+        )
+        val surfaces = listOf(
+            Color(0xFF1A2B28),
+            Color(0xFF223A35),
+            Color(0xFF2C4A44),
+        )
+        val backdrops = plateBackdrops(surfaces, FrostFloor)
+        backdrops.forEach { backdrop ->
+            val contrast = ratio(EiMedia.Ink, backdrop)
+            assertTrue(
+                "photo ink on $backdrop is $contrast, expected >= 4.5",
+                contrast >= 4.5,
+            )
+        }
+    }
 }

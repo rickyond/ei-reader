@@ -33,7 +33,7 @@ data class BgPalette(
     // so the brightest 10% of the band's pixels are pressed to gray ≤100/255:
     // light ink then holds ≥4.5:1 over the photo anywhere. Measured once per
     // decode, the rule replaces the old flat 0.30 veil.
-    val veilBands: List<Float> = List(BgBands) { 0.30f },
+    val veilBands: List<Float> = List(BgBands) { 0.61f },
 )
 
 // Separate 256px Coil request (software bitmap for Palette) + in-memory

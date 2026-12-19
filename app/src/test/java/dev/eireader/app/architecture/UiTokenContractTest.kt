@@ -45,15 +45,19 @@ class UiTokenContractTest {
         "feature-reader/src/main/java/dev/eireader/feature/reader/ui/ReaderText.kt",
     )
 
-    private val shapeCall = Regex("""\b(?:RoundedCornerShape|AbsoluteRoundedCornerShape|CutCornerShape)\s*\(([^)]*)\)""")
+    private val shapeCall = Regex("""\b(?:RoundedCornerShape|AbsoluteRoundedCornerShape|CutCornerShape)\s*\(""")
     private val numericShapeArg =
-        Regex("""(?:^|,)\s*(?:[A-Za-z]+\s*=\s*)?\d+(?:\.\d+)?(?:\s*\.\s*dp\b|\s*f\b|\s*%)?""")
-    private val literalColorCtor =
-        Regex("""\bColor\s*\(\s*(?:0[xX][0-9A-Fa-f_]+|\d+(?:\.\d+)?f?\b)""")
+        Regex("""\b\d+(?:\.\d+)?(?:\s*\.\s*dp\b|\s*f\b|\s*%)?""")
+    private val colorCall = Regex("""\bColor\s*\(""")
+    private val numericColorArg =
+        Regex("""\b(?:0[xX][0-9A-Fa-f_]+|\d+(?:\.\d+)?f?)\b""")
     private val namedColor = Regex("""\bColor\.(?!Transparent\b|Unspecified\b)[A-Z][A-Za-z0-9_]*""")
     private val platformColor = Regex("""android\.graphics\.Color\.[A-Z_]+""")
     private val fontSizeLiteral = Regex("""\bfontSize\s*=\s*\d+(?:\.\d+)?\s*\.(?:sp|em)\b""")
     private val fontFamilyLiteral = Regex("""\bFontFamily\s*[.(]""")
+    private val textScrimAlpha =
+        Regex("""EiMedia\.Scrim\.copy\s*\(\s*alpha\s*=\s*([0-9]*\.?[0-9]+)f?\s*\)""")
+    private val textScrimFloor = 0.66f
 
     private fun blankOut(match: MatchResult): String =
         match.value.replace(Regex("[^\\n]"), " ")
@@ -82,6 +86,23 @@ class UiTokenContractTest {
         return out
     }
 
+    // Arguments between the opening paren at [openParen] and its matching close,
+    // walking nested calls so `RoundedCornerShape(if (x) 4.dp else 0.dp)` is read
+    // whole instead of stopping at the first `)`.
+    private fun callArgs(code: String, openParen: Int): String {
+        var depth = 0
+        for (i in openParen until code.length) {
+            when (code[i]) {
+                '(' -> depth++
+                ')' -> {
+                    depth--
+                    if (depth == 0) return code.substring(openParen + 1, i)
+                }
+            }
+        }
+        return code.substring(openParen + 1)
+    }
+
     private fun scanLines(regex: Regex, allow: Set<String> = emptySet()): List<String> {
         val violations = mutableListOf<String>()
         for (file in targets()) {
@@ -103,10 +124,10 @@ class UiTokenContractTest {
             val relative = file.relativeTo(root).invariantSeparatorsPath
             val code = codeOnly(file.readText())
             shapeCall.findAll(code).forEach { call ->
-                val hits = numericShapeArg.findAll(call.groupValues[1]).count()
-                if (hits > 0) {
+                val args = callArgs(code, call.range.last)
+                if (numericShapeArg.containsMatchIn(args)) {
                     val line = code.take(call.range.first).count { it == '\n' } + 1
-                    violations += "$relative:$line: ${call.value.trim()}"
+                    violations += "$relative:$line: ${call.value.trim()}…)"
                 }
             }
         }
@@ -121,11 +142,49 @@ class UiTokenContractTest {
 
     @Test
     fun `feature ui does not hardcode literal colors`() {
-        val violations = (scanLines(literalColorCtor) + scanLines(namedColor)).sorted()
+        val violations = mutableListOf<String>()
+        for (file in targets()) {
+            val relative = file.relativeTo(root).invariantSeparatorsPath
+            val code = codeOnly(file.readText())
+            colorCall.findAll(code).forEach { call ->
+                val args = callArgs(code, call.range.last)
+                if (numericColorArg.containsMatchIn(args)) {
+                    val line = code.take(call.range.first).count { it == '\n' } + 1
+                    violations += "$relative:$line: ${call.value.trim()}…)"
+                }
+            }
+            namedColor.findAll(code).forEach { match ->
+                val line = code.take(match.range.first).count { it == '\n' } + 1
+                violations += "$relative:$line: ${match.value.trim()}"
+            }
+        }
         assertTrue(
             buildString {
                 appendLine("Literal colors found in feature UI. Use theme/extra/media tokens:")
-                violations.forEach { appendLine("  $it") }
+                violations.sorted().forEach { appendLine("  $it") }
+            },
+            violations.isEmpty(),
+        )
+    }
+
+    @Test
+    fun `text scrims keep at least the 0_66 contrast floor`() {
+        val violations = mutableListOf<String>()
+        for (file in targets()) {
+            val relative = file.relativeTo(root).invariantSeparatorsPath
+            val code = codeOnly(file.readText())
+            textScrimAlpha.findAll(code).forEach { match ->
+                val alpha = match.groupValues[1].toFloatOrNull() ?: return@forEach
+                if (alpha < textScrimFloor) {
+                    val line = code.take(match.range.first).count { it == '\n' } + 1
+                    violations += "$relative:$line: ${match.value.trim()} (< $textScrimFloor)"
+                }
+            }
+        }
+        assertTrue(
+            buildString {
+                appendLine("Text-carrying media scrims below the contrast floor:")
+                violations.sorted().forEach { appendLine("  $it") }
             },
             violations.isEmpty(),
         )

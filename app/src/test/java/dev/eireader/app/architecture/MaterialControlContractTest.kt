@@ -40,15 +40,19 @@ class MaterialControlContractTest {
     )
 
     private val banned = listOf(
-        "TextButton", "Button", "OutlinedButton", "FloatingActionButton",
-        "IconButton", "AlertDialog", "FilterChip", "AssistChip", "SuggestionChip",
-        "InputChip", "Checkbox", "Switch", "RadioButton", "Slider",
+        "Button", "ElevatedButton", "FilledButton", "FilledTonalButton", "OutlinedButton", "TextButton",
+        "IconButton", "FilledIconButton", "FilledTonalIconButton", "OutlinedIconButton", "IconToggleButton",
+        "FloatingActionButton", "SmallFloatingActionButton", "LargeFloatingActionButton", "ExtendedFloatingActionButton",
+        "FilterChip", "ElevatedFilterChip", "AssistChip", "ElevatedAssistChip", "SuggestionChip", "ElevatedSuggestionChip", "InputChip",
+        "Checkbox", "TriStateCheckbox", "Switch", "RadioButton", "Slider", "RangeSlider",
         "CircularProgressIndicator", "LinearProgressIndicator",
-        "DropdownMenu", "DropdownMenuItem", "ModalBottomSheet",
-        "NavigationBar", "NavigationBarItem", "NavigationRail", "TabRow", "Tab",
-        "Card", "ElevatedCard", "OutlinedCard", "Badge", "Snackbar", "TooltipBox",
-        "ListItem", "SegmentedButton", "SearchBar",
-        "TextField", "OutlinedTextField", "BasicTextField",
+        "DropdownMenu", "DropdownMenuItem", "ModalBottomSheet", "AlertDialog", "BasicAlertDialog",
+        "NavigationBar", "NavigationBarItem", "NavigationRail", "NavigationRailItem", "Tab", "LeadingIconTab",
+        "TabRow", "PrimaryTabRow", "SecondaryTabRow", "ScrollableTabRow", "PrimaryScrollableTabRow", "SecondaryScrollableTabRow",
+        "Card", "ElevatedCard", "OutlinedCard", "Badge", "BadgedBox", "Snackbar", "SnackbarHost",
+        "TooltipBox", "PlainTooltip", "RichTooltip", "ListItem", "SegmentedButton",
+        "SingleChoiceSegmentedButtonRow", "MultiChoiceSegmentedButtonRow", "SearchBar", "DockedSearchBar",
+        "TextField", "OutlinedTextField", "BasicTextField", "ExposedDropdownMenuBox",
     )
     private val call = Regex("""(?<![\w.$])(""" + banned.joinToString("|") + """)\s*\(""")
     private val qualifiedCall = Regex(

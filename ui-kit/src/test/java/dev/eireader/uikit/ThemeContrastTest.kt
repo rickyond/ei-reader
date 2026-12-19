@@ -149,13 +149,16 @@ class ThemeContrastTest {
                     val softOverCeiling = composite(zone.soft, ceiling, zone.soft.alpha)
                     assertContrast("$tag photo $name soft", softOverCeiling, ceiling)
                 }
-                // Top chrome veil plateau (0.92) over a white photo.
-                val veilOverWhite = composite(extra.veil, Color.White, 0.92f)
+                // Top chrome veil plateau over a white photo.
+                val veilOverWhite = composite(extra.veil, Color.White, TopVeilAlpha)
                 assertContrast("$tag top veil ink", extra.onMedia, veilOverWhite)
                 assertContrast("$tag top veil muted", extra.onMediaMuted, veilOverWhite)
-                // Cover pill/scrim floor (0.66) over a white photo.
-                val pillOverWhite = composite(extra.pillBg, Color.White, 0.66f)
+                // Cover pill and title-scrim gradient end over a white photo;
+                // alpha comes from the production token, not a test constant.
+                val pillOverWhite = composite(extra.pillBg, Color.White, extra.pillBg.alpha)
                 assertContrast("$tag pill ink", extra.onMedia, pillOverWhite)
+                val scrimOverWhite = composite(extra.scrim, Color.White, extra.scrim.alpha)
+                assertContrast("$tag cover scrim ink", extra.onScrim, scrimOverWhite)
                 checked++
             }
         }

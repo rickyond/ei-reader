@@ -160,8 +160,8 @@ fun EiIconButton(
     val touchSize = if (compact) compactTouchTarget(EiSize.ControlCompact) else EiSize.Touch
     val visualSize = if (compact) EiSize.ControlCompact else EiSize.Control
     val ink = when {
-        tint != null -> tint
         !busy && !enabled -> extra.muted.copy(alpha = 0.38f)
+        tint != null -> tint
         selected == true && style == EiIconButtonStyle.Plate -> extra.onAccent
         selected == true -> extra.accent
         else -> scheme.onSurface

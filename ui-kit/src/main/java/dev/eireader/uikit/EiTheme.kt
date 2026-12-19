@@ -158,10 +158,11 @@ private val AtelierLightInk = Color(0xFFFFFDF7)
 private val AtelierDarkInk = Color(0xFF1F1B16)
 
 // Cover tokens: gradient end and pill stay semi-transparent per user rule
-// (readable text + element, cover shows through) — never opaque black.
+// (readable text + element, cover shows through) — never opaque black. Both
+// hold the 0.66 text-scrim floor over a white photo.
 // Chrome standard (header/nav on a custom image): one translucent veil so
 // the element AND the background stay visible.
-private val CardScrim = AtelierVeil.copy(alpha = 0.52f)
+private val CardScrim = AtelierVeil.copy(alpha = 0.66f)
 private val CardOnScrim = AtelierOnMedia
 private val CardScrimMuted = Color(0xFFD6CDBB)
 private val CardPillBg = AtelierMediaOverlay.copy(alpha = 0.66f)
@@ -299,14 +300,17 @@ private val DarkPhotoZone = PhotoZoneInk(
 // status bar + 6dp + plate + 6dp, so the plate bottom sits at ~92..95% of
 // it) — scrolled text is erased, not dimmed. Only the tail (last 8%) eases
 // out below the plate as a soft apron, never a hard band.
+internal const val TopVeilAlpha = 0.92f
 private val DarkTopVeil = Brush.verticalGradient(
-    0f to AtelierVeil.copy(alpha = 0.92f),
-    0.92f to AtelierVeil.copy(alpha = 0.92f),
+    0f to AtelierVeil.copy(alpha = TopVeilAlpha),
+    0.92f to AtelierVeil.copy(alpha = TopVeilAlpha),
     0.955f to AtelierVeil.copy(alpha = 0.45f),
     0.985f to AtelierVeil.copy(alpha = 0.10f),
     1f to Color.Transparent,
 )
-private const val BgVeilAlpha = 0.30f
+// Fallback until the per-band veil is measured: press a white photo to the
+// InkMaxLuma ceiling (1 - 100/255) so light photo ink still holds 4.5:1.
+private const val BgVeilAlpha = 0.61f
 
 // Top chrome veil (shell): page content sliding under the header fades out
 // instead of reading raw in the status-bar strip. On a photo the high
@@ -400,9 +404,9 @@ fun OnImageFrost(
     if (!LocalEiOnImage.current) {
         Box(modifier = modifier, contentAlignment = contentAlignment, content = content)
     } else {
-        // Floor rule: a frost carrying text is never thinner than 86% — call
-        // sites that still pass 0.55–0.60 (old haze values) are lifted here
-        // so every legacy pill/label becomes a real plate.
+        // Floor rule: a frost carrying text is never thinner than the plate
+        // alpha (90%) — the floor the photo-theme inks were verified against —
+        // so call sites passing 0.55–0.60 (old haze values) are lifted here.
         val base = backingColor ?: MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = alpha)
         val tone = base.copy(alpha = base.alpha.coerceAtLeast(FrostFloor))
         Box(modifier = modifier, contentAlignment = contentAlignment) {
@@ -431,7 +435,7 @@ val LocalEiCardSurface = compositionLocalOf<Color?> { null }
 // and white (plateBackdrops), so whatever the picture does behind it, the
 // ink on it holds its floor. Classic themes return the plain opaque surface.
 const val PlateAlpha = 0.90f
-private const val FrostFloor = 0.86f
+internal const val FrostFloor = PlateAlpha
 
 @Composable
 fun eiCardSurface(): Color {

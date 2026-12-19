@@ -2,19 +2,23 @@ package dev.eireader.app.architecture
 
 import java.io.File
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Test
 
 /**
- * Guards the UI token scale: feature code must not hardcode numeric corner
- * radii. Shape literals are only allowed through `EiRadius.*` (or a variable
- * derived from it). The baseline is empty: any numeric radius in scope is a
- * violation.
+ * Guards the Atelier token scale: feature code must not hardcode numeric
+ * corner radii, literal colors, literal font sizes or local font families.
+ * Shapes go through `EiRadius.*` / `CircleShape`, colors through `MaterialTheme`,
+ * `LocalEiExtraColors`, `EiMedia` or `EiRadius`-style tokens, and type through
+ * `EiTypography`.
  *
  * Deliberately not enforced here:
- * - `CircleShape` / `RoundedCornerShape(50)`: dots, counters, nav plates.
- * - raw `dp`/`sp`: reader typography is user-configurable (guide 2.1).
  * - `ui-kit`: that module owns the tokens and their literals.
+ * - raw `dp`/`sp`: reader typography and layout are user/configurable; only
+ *   literal `fontSize = <n>.sp` is banned.
+ * - dynamic colors built from stored ARGB values (`Color(style.effectiveTextColor())`,
+ *   `Color(background.backgroundArgb)`): reader and TTS palettes are runtime data.
+ * - `fontFamily` resolution inside `ReaderText.kt`: reader font choices are
+ *   intentionally user-selectable and resolve generic/custom families there.
  */
 class UiTokenContractTest {
 
@@ -26,83 +30,119 @@ class UiTokenContractTest {
     private val scopes = listOf(
         "app/src/main/java/dev/eireader/app/features",
         "app/src/main/java/dev/eireader/app/design",
-        "feature-reader/src/main/java/dev/eireader/feature/reader/ui",
-        "feature-tts/src/main/java/dev/eireader/feature/tts/ui",
+        "app/src/main/java/dev/eireader/app/shell",
+        "feature-reader/src/main/java/dev/eireader/feature/reader",
+        "feature-tts/src/main/java/dev/eireader/feature/tts",
     )
 
-    // Any `RoundedCornerShape(...)` call, then look for a numeric argument
-    // (positional or named) with a `dp`/`f` suffix. `EiRadius.*`, variables
-    // and bare `RoundedCornerShape(50)` are not numeric dp/f arguments.
-    private val shapeCall = Regex("""RoundedCornerShape\(([^)]*)\)""")
-    private val numericArg = Regex("""(?:^|,)\s*(?:\w+\s*=\s*)?\d+(?:\.\d+)?\s*(?:\.\s*dp|f)\b""")
+    private val files = listOf(
+        "app/src/main/java/dev/eireader/app/MainActivity.kt",
+    )
+
+    // Reader font choices (generic/system/custom) are a product feature; this
+    // is the one place allowed to name FontFamily.
+    private val fontFamilyAllowed = setOf(
+        "feature-reader/src/main/java/dev/eireader/feature/reader/ui/ReaderText.kt",
+    )
+
+    private val shapeCall = Regex("""\b(?:RoundedCornerShape|AbsoluteRoundedCornerShape|CutCornerShape)\s*\(([^)]*)\)""")
+    private val numericShapeArg =
+        Regex("""(?:^|,)\s*(?:[A-Za-z]+\s*=\s*)?\d+(?:\.\d+)?(?:\s*\.\s*dp\b|\s*f\b|\s*%)?""")
+    private val literalColorCtor =
+        Regex("""\bColor\s*\(\s*(?:0[xX][0-9A-Fa-f_]+|\d+(?:\.\d+)?f?\b)""")
+    private val namedColor = Regex("""\bColor\.(?!Transparent\b|Unspecified\b)[A-Z][A-Za-z0-9_]*""")
+    private val platformColor = Regex("""android\.graphics\.Color\.[A-Z_]+""")
+    private val fontSizeLiteral = Regex("""\bfontSize\s*=\s*\d+(?:\.\d+)?\s*\.(?:sp|em)\b""")
+    private val fontFamilyLiteral = Regex("""\bFontFamily\s*[.(]""")
 
     private fun blankOut(match: MatchResult): String =
         match.value.replace(Regex("[^\\n]"), " ")
 
     // Blank out (don't delete) comments and strings so reported lines and
     // columns stay aligned. Strings go first: a `"/*"` literal must not be
-    // mistaken for the start of a block comment.
+    // mistaken for the start of a block comment. Platform `android.graphics.Color`
+    // constants are masked so only Compose color literals trip the guard.
     private fun codeOnly(source: String): String = source
         .replace(Regex("\"\"\"[\\s\\S]*?\"\"\"")) { blankOut(it) }
         .replace(Regex("\"(?:\\\\.|[^\"\\\\\\n])*\"")) { blankOut(it) }
         .replace(Regex("/\\*[\\s\\S]*?\\*/")) { blankOut(it) }
         .replace(Regex("//[^\\n]*")) { blankOut(it) }
+        .replace(platformColor) { blankOut(it) }
 
-    // path relative to repo root -> number of numeric RoundedCornerShape literals.
-    private val baseline = emptyMap<String, Int>()
-
-    private fun scan(): Map<String, List<Int>> {
-        val found = linkedMapOf<String, MutableList<Int>>()
+    private fun targets(): List<File> {
+        val out = mutableListOf<File>()
         scopes.forEach { scope ->
             val dir = File(root, scope)
-            if (!dir.isDirectory) fail("Missing UI scope: $scope")
+            if (!dir.isDirectory) error("Missing UI scope: $scope")
             dir.walkTopDown()
                 .filter { it.isFile && it.extension == "kt" }
-                .forEach { file ->
-                    val code = codeOnly(file.readText())
-                    shapeCall.findAll(code).forEach { call ->
-                        val hits = numericArg.findAll(call.groupValues[1]).count()
-                        if (hits > 0) {
-                            val line = code.take(call.range.first).count { it == '\n' } + 1
-                            val lines = found.getOrPut(file.relativeTo(root).invariantSeparatorsPath) {
-                                mutableListOf()
-                            }
-                            repeat(hits) { lines += line }
-                        }
-                    }
-                }
+                .forEach { out += it }
         }
-        return found
+        files.forEach { out += File(root, it) }
+        return out
+    }
+
+    private fun scanLines(regex: Regex, allow: Set<String> = emptySet()): List<String> {
+        val violations = mutableListOf<String>()
+        for (file in targets()) {
+            val relative = file.relativeTo(root).invariantSeparatorsPath
+            if (relative in allow) continue
+            val code = codeOnly(file.readText())
+            regex.findAll(code).forEach { match ->
+                val line = code.take(match.range.first).count { it == '\n' } + 1
+                violations += "$relative:$line: ${match.value.trim()}"
+            }
+        }
+        return violations.sorted()
     }
 
     @Test
     fun `feature ui does not add numeric corner radii`() {
-        val found = scan()
-        val actual = found.mapValues { it.value.size }
-        val paths = (actual.keys + baseline.keys).distinct()
-        val increased = paths.filter { (actual[it] ?: 0) > (baseline[it] ?: 0) }
-        val decreased = paths.filter { (actual[it] ?: 0) < (baseline[it] ?: 0) }
-
+        val violations = mutableListOf<String>()
+        for (file in targets()) {
+            val relative = file.relativeTo(root).invariantSeparatorsPath
+            val code = codeOnly(file.readText())
+            shapeCall.findAll(code).forEach { call ->
+                val hits = numericShapeArg.findAll(call.groupValues[1]).count()
+                if (hits > 0) {
+                    val line = code.take(call.range.first).count { it == '\n' } + 1
+                    violations += "$relative:$line: ${call.value.trim()}"
+                }
+            }
+        }
         assertTrue(
             buildString {
-                appendLine("Numeric RoundedCornerShape literals changed.")
-                appendLine("Use EiRadius.* instead of RoundedCornerShape(<n>.dp).")
-                if (increased.isNotEmpty()) {
-                    appendLine("New/increased violations:")
-                    increased.forEach { path ->
-                        appendLine(
-                            "  $path: ${actual[path] ?: 0} (baseline ${baseline[path] ?: 0}) lines ${found[path]}",
-                        )
-                    }
-                }
-                if (decreased.isNotEmpty()) {
-                    appendLine("Baseline must shrink with the fix:")
-                    decreased.forEach { path ->
-                        appendLine("  $path: ${actual[path] ?: 0} (baseline ${baseline[path] ?: 0})")
-                    }
-                }
+                appendLine("Numeric shape literals found. Use EiRadius.* or CircleShape:")
+                violations.sorted().forEach { appendLine("  $it") }
             },
-            increased.isEmpty() && decreased.isEmpty(),
+            violations.isEmpty(),
+        )
+    }
+
+    @Test
+    fun `feature ui does not hardcode literal colors`() {
+        val violations = (scanLines(literalColorCtor) + scanLines(namedColor)).sorted()
+        assertTrue(
+            buildString {
+                appendLine("Literal colors found in feature UI. Use theme/extra/media tokens:")
+                violations.forEach { appendLine("  $it") }
+            },
+            violations.isEmpty(),
+        )
+    }
+
+    @Test
+    fun `feature ui does not hardcode font sizes or local font families`() {
+        val violations = (
+            scanLines(fontSizeLiteral) +
+                scanLines(fontFamilyLiteral, allow = fontFamilyAllowed)
+            ).sorted()
+        assertTrue(
+            buildString {
+                appendLine("Literal type found in feature UI. Use EiTypography / reader style:")
+                violations.forEach { appendLine("  $it") }
+            },
+            violations.isEmpty(),
         )
     }
 }

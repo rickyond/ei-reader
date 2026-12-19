@@ -76,6 +76,17 @@ class StringResourceParityTest {
         assertEquals(problems.joinToString("\n"), emptyList<String>(), problems.toList())
     }
 
+    @Test
+    fun `locale config lists every supported locale`() {
+        val config = File(root, "app/src/main/res/xml/locales_config.xml")
+        assertTrue("Missing locales_config.xml", config.isFile)
+        val listed = Regex("""<locale\s+android:name="([^"]+)"""")
+            .findAll(config.readText())
+            .map { it.groupValues[1] }
+            .toSet()
+        assertEquals((setOf("en") + locales).toSet(), listed)
+    }
+
     /** `<plurals name=…>` → the `<item quantity=…>` it declares. */
     private fun quantities(file: File): Map<String, Set<String>> =
         Regex("""<plurals\s+name="([^"]+)"[^>]*>(.*?)</plurals>""", RegexOption.DOT_MATCHES_ALL)

@@ -872,7 +872,7 @@ private fun pagedLineHighlightModifier(
     if (span.first < paragraph.first || span.last + 1 > paragraph.last + 1) return Modifier
     return Modifier.background(
         Color(paragraphColorArgb).copy(alpha = SentenceTintAlpha),
-        RoundedCornerShape(SentenceTintCorner),
+        RoundedCornerShape(EiRadius.Badge),
     )
 }
 

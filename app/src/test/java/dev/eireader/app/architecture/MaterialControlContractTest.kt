@@ -8,7 +8,9 @@ import org.junit.Test
  * Guards the shared Atelier control layer: feature UI goes through the Ei*
  * wrappers in ui-kit so shape, spacing, ink and pressed/disabled states stay
  * one language. Raw Material controls are only allowed inside ui-kit or in
- * explicitly listed non-Compose / domain files.
+ * explicitly listed non-Compose / domain files. Layout/text primitives
+ * (`Text`, `Icon`, `Surface`, `Scaffold`, `MaterialTheme`) stay direct and
+ * are themed through `EiTheme`.
  */
 class MaterialControlContractTest {
 
@@ -39,9 +41,14 @@ class MaterialControlContractTest {
 
     private val banned = listOf(
         "TextButton", "Button", "OutlinedButton", "FloatingActionButton",
-        "IconButton", "AlertDialog", "FilterChip", "Checkbox", "Switch",
-        "RadioButton", "CircularProgressIndicator", "LinearProgressIndicator",
-        "DropdownMenu", "DropdownMenuItem",
+        "IconButton", "AlertDialog", "FilterChip", "AssistChip", "SuggestionChip",
+        "InputChip", "Checkbox", "Switch", "RadioButton", "Slider",
+        "CircularProgressIndicator", "LinearProgressIndicator",
+        "DropdownMenu", "DropdownMenuItem", "ModalBottomSheet",
+        "NavigationBar", "NavigationBarItem", "NavigationRail", "TabRow", "Tab",
+        "Card", "ElevatedCard", "OutlinedCard", "Badge", "Snackbar", "TooltipBox",
+        "ListItem", "SegmentedButton", "SearchBar",
+        "TextField", "OutlinedTextField", "BasicTextField",
     )
     private val call = Regex("""(?<![\w.$])(""" + banned.joinToString("|") + """)\s*\(""")
     private val qualifiedCall = Regex(

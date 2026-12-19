@@ -563,7 +563,7 @@ private fun BackgroundTile(
                 Box(
                     modifier = Modifier
                         .size(24.dp)
-                        .background(EiMedia.Scrim.copy(alpha = 0.6f), CircleShape),
+                        .background(EiMedia.Scrim.copy(alpha = 0.66f), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(

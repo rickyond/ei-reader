@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.contextmenu.builder.item
 import androidx.compose.foundation.text.contextmenu.modifier.appendTextContextMenuComponents
@@ -752,7 +753,7 @@ private fun TranslationBadge(
         modifier = Modifier
             // Grow with the (scaled) label instead of clipping at 200% font.
             .heightIn(min = ChapterHeaderMetrics.badgeHeight)
-            .clip(RoundedCornerShape(percent = 50))
+            .clip(CircleShape)
             .background(textColor.copy(alpha = ChapterHeaderMetrics.badgeAlpha))
             .padding(
                 horizontal = ChapterHeaderMetrics.badgeHorizontalPadding,
@@ -1044,7 +1045,7 @@ private fun Modifier.fullWidthTint(color: Color, bleed: Dp): Modifier = drawBehi
         color = color,
         topLeft = Offset(-bleedPx, 0f),
         size = Size(size.width + bleedPx * 2f, size.height),
-        cornerRadius = CornerRadius(SentenceTintCorner.toPx()),
+        cornerRadius = CornerRadius(EiRadius.Badge.toPx()),
     )
 }
 

@@ -1382,7 +1382,7 @@ private fun MangaBadge(
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(EiRadius.Large))
-            .background(EiMedia.Scrim.copy(alpha = 0.6f))
+            .background(EiMedia.Scrim.copy(alpha = 0.7f))
             .padding(
                 start = if (compact) 6.dp else 12.dp,
                 end = if (onCancel != null) 2.dp else if (compact) 6.dp else 12.dp,

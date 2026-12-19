@@ -17,16 +17,15 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import dev.eireader.app.features.reader.document.ReaderBlock
 import dev.eireader.app.features.reader.document.SentenceSpan
 import dev.eireader.app.features.reader.document.SentenceSplitter
 import dev.eireader.feature.reader.ReaderStyle
 import dev.eireader.feature.tts.api.TtsHighlight
+import dev.eireader.uikit.EiRadius
 
 internal const val SentenceTintAlpha = 0.16f
 internal const val WordTintAlpha = 0.30f
-internal val SentenceTintCorner = 6.dp
 
 /**
  * One visual paragraph made of several sentence spans (a quoted paragraph or a
@@ -108,7 +107,7 @@ internal fun DrawScope.drawFullWidthRangeHighlight(
     if (from >= to) return
     val firstLine = layout.getLineForOffset(from)
     val lastLine = layout.getLineForOffset(to - 1)
-    val corner = SentenceTintCorner.toPx()
+    val corner = EiRadius.Badge.toPx()
     for (line in firstLine..lastLine) {
         val top = layout.getLineTop(line)
         val bottom = layout.getLineBottom(line)

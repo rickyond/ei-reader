@@ -31,6 +31,16 @@ class ThemeContrastTest {
         assertTrue("$name contrast $value < 4.5", value >= 4.5)
     }
 
+    private fun composite(fg: Color, bg: Color, alpha: Float): Color {
+        val a = alpha.coerceIn(0f, 1f)
+        return Color(
+            red = fg.red * a + bg.red * (1f - a),
+            green = fg.green * a + bg.green * (1f - a),
+            blue = fg.blue * a + bg.blue * (1f - a),
+            alpha = 1f,
+        )
+    }
+
     @Test
     fun `every classic theme keeps body copy readable`() {
         var checked = 0
@@ -99,6 +109,57 @@ class ThemeContrastTest {
         // 23 fixed palettes + Atelier light + dark + Custom's shared Atelier
         // dark chrome (Atelier itself is the 24th non-System mode).
         assertEquals("every non-System theme must be measured", 25, checked)
+    }
+
+    @Test
+    fun `media overlay and scrims keep warm ink readable over any photo`() {
+        assertContrast("media ink/backdrop", EiMedia.Ink, EiMedia.Backdrop)
+        assertContrast("media muted/backdrop", EiMedia.MutedInk, EiMedia.Backdrop)
+        assertContrast("media ink/scrim", EiMedia.Ink, EiMedia.Scrim)
+        assertContrast("media muted/scrim", EiMedia.MutedInk, EiMedia.Scrim)
+        assertContrast("media ink/veil", EiMedia.Ink, EiMedia.Veil)
+        // Text-carrying scrims are floored at 0.66; white is the worst photo.
+        for (alpha in listOf(0.66f, 0.7f, 0.72f, 0.82f, 0.9f)) {
+            val overWhite = composite(EiMedia.Scrim, Color.White, alpha)
+            assertContrast("media ink/scrim@$alpha on white", EiMedia.Ink, overWhite)
+        }
+    }
+
+    @Test
+    fun `photo zones keep light ink readable over the post-veil ceiling`() {
+        // BgPalette presses each band's p90 luma to <=100/255, so gray 100 is
+        // the worst strip behind bare ink, pills, frosted plates and the veil.
+        val ceiling = Color(100f / 255f, 100f / 255f, 100f / 255f)
+        var checked = 0
+        for (mode in ThemeMode.entries) {
+            if (mode == ThemeMode.System) continue
+            val cases = if (mode == ThemeMode.Atelier) listOf(false, true) else listOf(false)
+            for (dark in cases) {
+                val colors = classicThemeColors(mode, dark) ?: continue
+                val extra = colors.extra
+                val tag = if (dark) "${mode.name} dark" else mode.name
+                val zones = listOf(
+                    "top" to extra.photoTop,
+                    "mid" to extra.photoMid,
+                    "bottom" to extra.photoBottom,
+                )
+                for ((name, zone) in zones) {
+                    assertContrast("$tag photo $name ink", zone.ink, ceiling)
+                    assertContrast("$tag photo $name pillInk", zone.pillInk, ceiling)
+                    val softOverCeiling = composite(zone.soft, ceiling, zone.soft.alpha)
+                    assertContrast("$tag photo $name soft", softOverCeiling, ceiling)
+                }
+                // Top chrome veil plateau (0.92) over a white photo.
+                val veilOverWhite = composite(extra.veil, Color.White, 0.92f)
+                assertContrast("$tag top veil ink", extra.onMedia, veilOverWhite)
+                assertContrast("$tag top veil muted", extra.onMediaMuted, veilOverWhite)
+                // Cover pill/scrim floor (0.66) over a white photo.
+                val pillOverWhite = composite(extra.pillBg, Color.White, 0.66f)
+                assertContrast("$tag pill ink", extra.onMedia, pillOverWhite)
+                checked++
+            }
+        }
+        assertEquals(25, checked)
     }
 
     @Test

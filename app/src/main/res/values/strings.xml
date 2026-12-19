@@ -509,6 +509,7 @@
     <string name="dash_streak_none">No streak yet</string>
     <string name="dash_time_left_fmt">About %1$s left</string>
     <string name="dash_listen">Listen</string>
+    <string name="dash_up_next">Up next</string>
     <string name="st_goal_title">Daily reading goal</string>
     <string name="st_goal_desc">Counts reading and listening time on the dashboard.</string>
     <string name="st_goal_value_fmt">%1$d min</string>

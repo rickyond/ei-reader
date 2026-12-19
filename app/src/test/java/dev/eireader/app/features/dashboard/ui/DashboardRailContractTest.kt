@@ -17,6 +17,13 @@ class DashboardRailContractTest {
 
         assertTrue(text.contains("HistoryRail("))
         assertTrue(text.contains("UpdatesRail("))
+        assertTrue(text.contains("UpNextRail("))
+        assertTrue(text.contains("provider.nextUp()"))
+        assertTrue(text.contains("item(key = \"next_up\")"))
+        assertTrue(text.contains("R.string.dash_up_next"))
+        val nextUpAt = text.indexOf("item(key = \"next_up\")")
+        val historyAt = text.indexOf("item(key = \"history\")")
+        assertTrue("up next must precede history", nextUpAt in 0 until historyAt)
         assertTrue(text.contains("newChapters = update.newChapters"))
         assertTrue(text.contains("EiSpace.CardGap"))
         assertFalse(text.contains("UpdatesPanel("))

@@ -503,6 +503,7 @@
     <string name="dash_streak_none">لا توجد سلسلة بعد</string>
     <string name="dash_time_left_fmt">متبقٍ نحو %1$s</string>
     <string name="dash_listen">استمع</string>
+    <string name="dash_up_next">التالي</string>
     <string name="st_goal_title">هدف القراءة اليومي</string>
     <string name="st_goal_desc">يحسب وقت القراءة والاستماع في اللوحة.</string>
     <string name="st_goal_value_fmt">%1$d دقيقة</string>

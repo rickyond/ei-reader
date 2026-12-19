@@ -505,6 +505,7 @@
     <string name="dash_streak_none">Серии пока нет</string>
     <string name="dash_time_left_fmt">Осталось около %1$s</string>
     <string name="dash_listen">Слушать</string>
+    <string name="dash_up_next">Далее</string>
     <string name="st_goal_title">Дневная цель чтения</string>
     <string name="st_goal_desc">Учитывает время чтения и прослушивания на панели.</string>
     <string name="st_goal_value_fmt">%1$d мин</string>

@@ -498,6 +498,7 @@
     <string name="dash_streak_none">Belum ada rentetan</string>
     <string name="dash_time_left_fmt">Sekitar %1$s lagi</string>
     <string name="dash_listen">Dengarkan</string>
+    <string name="dash_up_next">Berikutnya</string>
     <string name="st_goal_title">Target baca harian</string>
     <string name="st_goal_desc">Menghitung waktu baca dan dengar di dasbor.</string>
     <string name="st_goal_value_fmt">%1$d mnt</string>

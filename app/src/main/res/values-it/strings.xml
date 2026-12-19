@@ -498,6 +498,7 @@
     <string name="dash_streak_none">Ancora nessuna serie</string>
     <string name="dash_time_left_fmt">Circa %1$s rimanenti</string>
     <string name="dash_listen">Ascolta</string>
+    <string name="dash_up_next">Prossimo</string>
     <string name="st_goal_title">Obiettivo di lettura giornaliero</string>
     <string name="st_goal_desc">Conta il tempo di lettura e ascolto nella dashboard.</string>
     <string name="st_goal_value_fmt">%1$d min</string>

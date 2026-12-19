@@ -498,6 +498,7 @@
     <string name="dash_streak_none">Aún sin racha</string>
     <string name="dash_time_left_fmt">Quedan aprox. %1$s</string>
     <string name="dash_listen">Escuchar</string>
+    <string name="dash_up_next">A continuación</string>
     <string name="st_goal_title">Meta diaria de lectura</string>
     <string name="st_goal_desc">Cuenta el tiempo de lectura y escucha en el panel.</string>
     <string name="st_goal_value_fmt">%1$d min</string>

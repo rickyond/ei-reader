@@ -498,6 +498,7 @@
     <string name="dash_streak_none">Chưa có chuỗi</string>
     <string name="dash_time_left_fmt">Còn khoảng %1$s</string>
     <string name="dash_listen">Nghe</string>
+    <string name="dash_up_next">Tiếp theo</string>
     <string name="st_goal_title">Mục tiêu đọc hằng ngày</string>
     <string name="st_goal_desc">Tính thời gian đọc và nghe trên bảng điều khiển.</string>
     <string name="st_goal_value_fmt">%1$d phút</string>

@@ -102,13 +102,15 @@ private fun DashboardBook.withTitle(titles: Map<String, String>): DashboardBook 
 private data class DashboardState(
     val stats: ReadingStats? = null,
     val continueBook: DashboardBook? = null,
+    val nextUp: List<DashboardBook> = emptyList(),
     val updates: List<UpdateItem> = emptyList(),
     val history: List<HistoryEntry> = emptyList(),
     val failed: Boolean = false,
 )
 
-// Dashboard order: continue reading (hero), time stats, history, updates.
-// The tab bar is docked, so the shell's content padding already clears it.
+// Dashboard order: continue reading (hero), time stats, up next, history,
+// updates. The tab bar is docked, so the shell's content padding already
+// clears it.
 @Composable
 fun DashboardScreen(
     contentPadding: PaddingValues,
@@ -132,11 +134,13 @@ fun DashboardScreen(
             supervisorScope {
                 val statsDeferred = async { provider.readingStats() }
                 val continueDeferred = async { provider.continueReading() }
+                val nextUpDeferred = async { provider.nextUp() }
                 val updatesDeferred = async { provider.updates() }
                 val historyDeferred = async { provider.history(6) }
                 state = DashboardState(
                     stats = statsDeferred.await(),
                     continueBook = continueDeferred.await(),
+                    nextUp = nextUpDeferred.await(),
                     updates = updatesDeferred.await(),
                     history = historyDeferred.await(),
                 )
@@ -152,8 +156,8 @@ fun DashboardScreen(
     // overlay stays the first-paint fallback.
     val libraryTitles = rememberTranslatedTitles(
         controller = metadataTranslations,
-        items = remember(state.continueBook, state.updates) {
-            (listOfNotNull(state.continueBook) + state.updates.map { it.book })
+        items = remember(state.continueBook, state.nextUp, state.updates) {
+            (listOfNotNull(state.continueBook) + state.nextUp + state.updates.map { it.book })
                 .map { TitleItem(it.bookKey, it.title) }
         },
         surface = TitleSurface.Library,
@@ -168,9 +172,15 @@ fun DashboardScreen(
     val display = remember(state, libraryTitles, historyTitles) {
         state.copy(
             continueBook = state.continueBook?.withTitle(libraryTitles),
+            nextUp = state.nextUp.map { it.withTitle(libraryTitles) },
             updates = state.updates.map { it.copy(book = it.book.withTitle(libraryTitles)) },
             history = state.history.map { it.copy(book = it.book.withTitle(historyTitles)) },
         )
+    }
+    // The hero already shows the current book; Up next lists the other
+    // unfinished books, so never repeat the hero title in the rail.
+    val upNext = remember(display.nextUp, display.continueBook?.bookKey) {
+        display.nextUp.filterNot { it.bookKey == display.continueBook?.bookKey }
     }
 
     if (state.failed) {
@@ -250,6 +260,21 @@ fun DashboardScreen(
                     stats = display.stats!!,
                     dailyGoalMinutes = AppSettings.dailyGoalMinutes,
                 )
+            }
+        }
+
+        if (upNext.isNotEmpty()) {
+            item(key = "next_up") {
+                Column(verticalArrangement = Arrangement.spacedBy(EiSpace.Xs)) {
+                    SectionHeader(
+                        title = stringResource(R.string.dash_up_next),
+                        compact = true,
+                    )
+                    UpNextRail(
+                        books = upNext,
+                        onOpenBook = onBookOpen,
+                    )
+                }
             }
         }
 
@@ -435,6 +460,36 @@ private fun DashboardSkeleton() {
 @Composable
 internal fun DashBar(fraction: Float, modifier: Modifier = Modifier) {
     CardProgressBar(fraction = fraction, modifier = modifier, height = 4.dp)
+}
+
+// Up next rail: unfinished library books other than the hero, same card as the
+// other dashboard rails.
+@Composable
+private fun UpNextRail(
+    books: List<DashboardBook>,
+    onOpenBook: (String) -> Unit,
+) {
+    if (books.isEmpty()) return
+    val railStyle = AppSettings.cardStyle
+        .takeIf { it != CardStyle.Horizontal } ?: CardStyle.Mat
+    val railScale = LocalDensity.current.fontScale.coerceIn(1f, 1.5f)
+    val railWidth = EiSize.Tile * railScale
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(EiSpace.CardGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        items(
+            books,
+            key = { "next_up:${it.bookKey}" },
+        ) { book ->
+            LibraryCard(
+                book = book.toLibraryBook(),
+                onOpen = { onOpenBook(book.bookKey) },
+                modifier = Modifier.width(railWidth),
+                style = railStyle,
+            )
+        }
+    }
 }
 
 // Updates rail: the same library card as History, with the accent +N label.

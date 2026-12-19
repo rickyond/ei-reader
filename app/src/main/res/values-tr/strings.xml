@@ -498,6 +498,7 @@
     <string name="dash_streak_none">Henüz seri yok</string>
     <string name="dash_time_left_fmt">Yaklaşık %1$s kaldı</string>
     <string name="dash_listen">Dinle</string>
+    <string name="dash_up_next">Sırada</string>
     <string name="st_goal_title">Günlük okuma hedefi</string>
     <string name="st_goal_desc">Panoda okuma ve dinleme süresini sayar.</string>
     <string name="st_goal_value_fmt">%1$d dk</string>

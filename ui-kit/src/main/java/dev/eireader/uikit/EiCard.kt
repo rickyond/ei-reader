@@ -1,8 +1,10 @@
 package dev.eireader.uikit
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -38,28 +40,55 @@ import java.util.Locale
 // photo it is the 84% tinted plate (all inks are verified against it); on
 // classic themes it is the plain opaque surface. Never put bare text on the
 // photo — that is how contrast got lost before.
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun EiCard(
     modifier: Modifier = Modifier,
     shape: Shape = MaterialTheme.shapes.medium,
     contentPadding: PaddingValues = PaddingValues(horizontal = EiPad.CardH, vertical = EiPad.CardV),
     onClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (onClick != null) {
-        Surface(
-            onClick = onClick,
-            modifier = modifier,
-            shape = shape,
-            color = eiCardSurface(),
-            // Same contract as AppBottomSheet: the photo plate is not a scheme
-            // role, so pin the ink instead of letting contentColorFor() emit black.
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            shadowElevation = eiCardElevation(),
-            border = eiCardBorder(),
-            tonalElevation = 0.dp,
-        ) {
+        val card: @Composable () -> Unit = {
             Column(modifier = Modifier.padding(contentPadding), content = content)
+        }
+        val colors = eiCardSurface()
+        val ink = MaterialTheme.colorScheme.onSurface
+        val elevation = eiCardElevation()
+        val border = eiCardBorder()
+        if (onLongClick != null) {
+            Surface(
+                modifier = modifier
+                    .clip(shape)
+                    .combinedClickable(
+                        role = Role.Button,
+                        onClick = onClick,
+                        onLongClick = onLongClick,
+                    ),
+                shape = shape,
+                color = colors,
+                // Same contract as AppBottomSheet: the photo plate is not a scheme
+                // role, so pin the ink instead of letting contentColorFor() emit black.
+                contentColor = ink,
+                shadowElevation = elevation,
+                border = border,
+                tonalElevation = 0.dp,
+                content = card,
+            )
+        } else {
+            Surface(
+                onClick = onClick,
+                modifier = modifier,
+                shape = shape,
+                color = colors,
+                contentColor = ink,
+                shadowElevation = elevation,
+                border = border,
+                tonalElevation = 0.dp,
+                content = card,
+            )
         }
     } else {
         Surface(

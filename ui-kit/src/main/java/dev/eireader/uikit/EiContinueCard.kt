@@ -45,6 +45,9 @@ fun EiContinueCard(
     continueDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    // Optional long-press action (e.g. open book details) kept separate from
+    // the primary tap/continue action.
+    onLongClick: (() -> Unit)? = null,
     // Optional context label (e.g. "Continue reading") shown inside the card
     // above the book title instead of a separate header plate.
     eyebrow: String? = null,
@@ -63,6 +66,7 @@ fun EiContinueCard(
         modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(0.dp),
         onClick = onClick,
+        onLongClick = onLongClick,
     ) {
         Row(
             modifier = Modifier.padding(EiSpace.M),

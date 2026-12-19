@@ -50,11 +50,21 @@ class RoomDashboardDataProvider(
         val readByDay = LongArray(7)
         val listenByDay = LongArray(7)
         val activeDays = mutableSetOf<LocalDate>()
+        val chapterDurations = mutableMapOf<Long, Long>()
+        val readingByHour = IntArray(24)
         library.sessionsBetween(startOf(firstStreakDay), startOf(today.plusDays(1))).forEach { session ->
             if (session.durationMs <= 0L || session.kind !in SessionKinds) return@forEach
             val startedAt = session.startedAt
-            activeDays += Instant.ofEpochMilli(startedAt).atZone(zone).toLocalDate()
-            // Older than the week chart: only the streak day matters.
+            val started = Instant.ofEpochMilli(startedAt).atZone(zone)
+            activeDays += started.toLocalDate()
+            if (session.kind == "reading") {
+                readingByHour[started.hour]++
+                session.chapterId?.let { chapterId ->
+                    chapterDurations[chapterId] =
+                        (chapterDurations[chapterId] ?: 0L) + session.durationMs
+                }
+            }
+            // Older than the week chart: only the streak and insights matter.
             if (startedAt < weekBounds[0] || startedAt >= weekBounds[7]) return@forEach
             var day = 6
             while (day > 0 && startedAt < weekBounds[day]) day--
@@ -63,11 +73,26 @@ class RoomDashboardDataProvider(
                 "tts" -> listenByDay[day] += session.durationMs
             }
         }
+        var peakHour: Int? = null
+        var peakCount = 0
+        for (hour in 0..23) {
+            if (readingByHour[hour] > peakCount) {
+                peakCount = readingByHour[hour]
+                peakHour = hour
+            }
+        }
+        val avgChapterMs = chapterDurations.values
+            .takeIf { it.isNotEmpty() }
+            ?.let { values -> values.sum() / values.size }
         return ReadingStats(
             today = ReadingTotals(readMs = readByDay[6], listenMs = listenByDay[6]),
             yesterdayMs = readByDay[5] + listenByDay[5],
             weekMs = (0..6).map { readByDay[it] + listenByDay[it] },
             streakDays = readingStreakDays(activeDays, today, StreakWindowDays),
+            bestStreakDays = longestStreakDays(activeDays),
+            avgChapterMs = avgChapterMs,
+            peakHour = peakHour,
+            booksFinished = library.completedBookCount(),
         )
     }
 
@@ -227,6 +252,19 @@ internal fun readingStreakDays(
         cursor = cursor.minusDays(1)
     }
     return count
+}
+
+// Longest run of consecutive active days in the read window.
+internal fun longestStreakDays(activeDays: Set<LocalDate>): Int {
+    if (activeDays.isEmpty()) return 0
+    val days = activeDays.sorted()
+    var best = 1
+    var run = 1
+    for (index in 1 until days.size) {
+        run = if (days[index] == days[index - 1].plusDays(1)) run + 1 else 1
+        if (run > best) best = run
+    }
+    return best
 }
 
 // Average time per chapter from recent reading sessions x chapters left.

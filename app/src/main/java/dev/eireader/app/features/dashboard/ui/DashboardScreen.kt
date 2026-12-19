@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -123,6 +124,8 @@ fun DashboardScreen(
     // Opens the reader's TTS directly from the hero (nullable: absent hides
     // the action, e.g. in previews/tests).
     onListenBook: ((bookKey: String, chapter: Int) -> Unit)? = null,
+    // Long-press on the hero opens book details (chapters, mark read).
+    onBookLongPress: ((String) -> Unit)? = null,
 ) {
     var state by remember { mutableStateOf(DashboardState()) }
     var retryTick by remember { mutableStateOf(0) }
@@ -248,6 +251,7 @@ fun DashboardScreen(
                     lastSession = lastSession,
                     onOpenBook = onBookOpen,
                     onListenBook = onListenBook,
+                    onBookLongPress = onBookLongPress,
                 )
             }
         }
@@ -295,6 +299,7 @@ fun DashboardScreen(
                     HistoryRail(
                         history = display.history,
                         onOpenBook = onBookOpen,
+                        avgChapterMs = display.stats?.avgChapterMs,
                     )
                 }
             }
@@ -380,6 +385,7 @@ private fun ContinueCard(
     lastSession: HistoryEntry?,
     onOpenBook: (String) -> Unit,
     onListenBook: ((bookKey: String, chapter: Int) -> Unit)?,
+    onBookLongPress: ((String) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val title = book.translatedTitle ?: book.title
@@ -410,6 +416,7 @@ private fun ContinueCard(
             ?.let { stringResource(R.string.book_continue_fmt, it) }
             ?: stringResource(R.string.dash_open),
         onClick = { onOpenBook(book.bookKey) },
+        onLongClick = onBookLongPress?.let { open -> { open(book.bookKey) } },
         modifier = modifier,
         eyebrow = stringResource(R.string.lib_section_continue),
         detail = book.estimatedLeftMs
@@ -529,6 +536,7 @@ private fun UpdatesRail(
 private fun HistoryRail(
     history: List<HistoryEntry>,
     onOpenBook: (String) -> Unit,
+    avgChapterMs: Long? = null,
 ) {
     val railStyle = AppSettings.cardStyle
         .takeIf { it != CardStyle.Horizontal } ?: CardStyle.Mat
@@ -543,11 +551,29 @@ private fun HistoryRail(
             key = { index, entry -> "history:${entry.book.bookKey}:$index" },
         ) { _, entry ->
             val book = entry.book
+            val leftMs = avgChapterMs
+                ?.takeIf { it > 0L && book.chaptersLeft > 0 }
+                ?.let { it * book.chaptersLeft }
             LibraryCard(
                 book = book.toLibraryBook(),
                 onOpen = { onOpenBook(book.bookKey) },
                 modifier = Modifier.width(railWidth),
                 style = railStyle,
+                footer = leftMs?.let { ms ->
+                    {
+                        Text(
+                            text = stringResource(
+                                R.string.dash_time_left_fmt,
+                                formatDurationLocalized(ms),
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = LocalEiExtraColors.current.muted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        )
+                    }
+                },
             )
         }
     }

@@ -504,6 +504,13 @@
     <string name="dash_time_left_fmt">متبقٍ نحو %1$s</string>
     <string name="dash_listen">استمع</string>
     <string name="dash_up_next">التالي</string>
+    <string name="dash_insights_title">ملخص القراءة</string>
+    <string name="dash_insight_books_finished">كتب مكتملة</string>
+    <string name="dash_insight_best_streak">أفضل سلسلة</string>
+    <string name="dash_insight_avg_chapter">المتوسط للفصل</string>
+    <string name="dash_insight_peak_hour">ساعة القراءة</string>
+    <string name="dash_insight_days_fmt">%1$d يوم</string>
+    <string name="dash_insight_none">–</string>
     <string name="st_goal_title">هدف القراءة اليومي</string>
     <string name="st_goal_desc">يحسب وقت القراءة والاستماع في اللوحة.</string>
     <string name="st_goal_value_fmt">%1$d دقيقة</string>

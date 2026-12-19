@@ -252,6 +252,7 @@ class LibraryRepository(
     /** Dashboard next-up candidates in library order, finished books excluded. */
     suspend fun unfinishedLibraryBooks(limit: Int): List<BookEntity> =
         dao.unfinishedLibraryBooks(limit.coerceAtLeast(0))
+    suspend fun completedBookCount(): Int = dao.completedBookCount()
     suspend fun history(limit: Int): List<BookEntity> = dao.history(limit)
 
     /**

@@ -183,6 +183,19 @@ interface LibraryDao {
     )
     suspend fun unfinishedLibraryBooks(limit: Int): List<BookEntity>
 
+    // Dashboard insight: finished books = library books with chapters known and
+    // every remaining chapter row read.
+    @Query(
+        """
+        SELECT COUNT(*) FROM books b
+        WHERE b.inLibrary = 1 AND b.totalChapters > 0 AND (
+            SELECT COUNT(*) FROM chapters c
+            WHERE c.bookId = b.bookId AND c.read = 1 AND c.removedAt IS NULL
+        ) >= b.totalChapters
+        """,
+    )
+    suspend fun completedBookCount(): Int
+
     @Query("SELECT bookId, url FROM books WHERE url IN (:urls) LIMIT 1800")
     suspend fun booksByUrls(urls: List<String>): List<BookUrlRow>
 

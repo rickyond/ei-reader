@@ -37,6 +37,8 @@ fun LibraryCard(
     showTypeChip: Boolean = true,
     compactInfo: Boolean = false,
     membership: EiMembershipBadge? = null,
+    // Optional line under the card (e.g. dashboard history time-left estimate).
+    footer: (@Composable () -> Unit)? = null,
 ) {
     val catalog = compactInfo
     val locale = LocalEiLocale.current
@@ -85,6 +87,7 @@ fun LibraryCard(
         },
         updateDescription = stringResource(R.string.lib_cd_updated),
         selectionDescription = stringResource(R.string.lib_cd_selected),
+        footer = footer,
         cover = {
             BookCover(
                 title = book.displayTitle(),

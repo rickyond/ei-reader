@@ -23,6 +23,11 @@ class FakeDashboardDataProvider : DashboardDataProvider {
             yesterdayMs = 108 * 60_000L,
             // Oldest first, today last (must match today.totalMs).
             weekMs = listOf(52L, 0L, 88L, 141L, 75L, 108L, 137L).map { it * 60_000L },
+            streakDays = 6,
+            bestStreakDays = 21,
+            avgChapterMs = 4 * 60_000L,
+            peakHour = 21,
+            booksFinished = 7,
         )
     }
 

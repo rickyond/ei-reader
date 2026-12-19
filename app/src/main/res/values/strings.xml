@@ -510,6 +510,13 @@
     <string name="dash_time_left_fmt">About %1$s left</string>
     <string name="dash_listen">Listen</string>
     <string name="dash_up_next">Up next</string>
+    <string name="dash_insights_title">Reading insights</string>
+    <string name="dash_insight_books_finished">Books finished</string>
+    <string name="dash_insight_best_streak">Best streak</string>
+    <string name="dash_insight_avg_chapter">Avg per chapter</string>
+    <string name="dash_insight_peak_hour">Peak hour</string>
+    <string name="dash_insight_days_fmt">%1$d days</string>
+    <string name="dash_insight_none">–</string>
     <string name="st_goal_title">Daily reading goal</string>
     <string name="st_goal_desc">Counts reading and listening time on the dashboard.</string>
     <string name="st_goal_value_fmt">%1$d min</string>

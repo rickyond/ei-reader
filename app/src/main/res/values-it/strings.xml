@@ -499,6 +499,13 @@
     <string name="dash_time_left_fmt">Circa %1$s rimanenti</string>
     <string name="dash_listen">Ascolta</string>
     <string name="dash_up_next">Prossimo</string>
+    <string name="dash_insights_title">Riepilogo lettura</string>
+    <string name="dash_insight_books_finished">Libri finiti</string>
+    <string name="dash_insight_best_streak">Serie migliore</string>
+    <string name="dash_insight_avg_chapter">Media per capitolo</string>
+    <string name="dash_insight_peak_hour">Ora preferita</string>
+    <string name="dash_insight_days_fmt">%1$d giorni</string>
+    <string name="dash_insight_none">–</string>
     <string name="st_goal_title">Obiettivo di lettura giornaliero</string>
     <string name="st_goal_desc">Conta il tempo di lettura e ascolto nella dashboard.</string>
     <string name="st_goal_value_fmt">%1$d min</string>

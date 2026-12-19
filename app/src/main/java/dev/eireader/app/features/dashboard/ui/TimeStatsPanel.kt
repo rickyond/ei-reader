@@ -43,6 +43,9 @@ import java.time.LocalDate
 import java.time.format.TextStyle
 import dev.eireader.uikit.LocalEiLocale
 import dev.eireader.uikit.eiDecimal
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import kotlin.math.abs
 
 // Duration with localized units (shared by the dashboard panels).
@@ -182,6 +185,95 @@ fun TimeStatsPanel(
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
         Spacer(modifier = Modifier.height(EiSpace.S))
         WeekChart(weekMs = stats.weekMs)
+
+        Spacer(modifier = Modifier.height(EiSpace.S))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+        Spacer(modifier = Modifier.height(EiSpace.S))
+        ReadingInsights(stats)
+    }
+}
+
+// Lifetime-ish snapshot from the same bounded session range: finished books
+// come from the library counter, the rest from the range read.
+@Composable
+private fun ReadingInsights(stats: ReadingStats) {
+    val extra = LocalEiExtraColors.current
+    val locale = LocalLocale.current.platformLocale
+    val numberLocale = LocalEiLocale.current
+    val none = stringResource(R.string.dash_insight_none)
+    val booksFinished = eiDecimal(stats.booksFinished, 0, numberLocale)
+    val bestStreak = if (stats.bestStreakDays > 0) {
+        stringResource(R.string.dash_insight_days_fmt, stats.bestStreakDays)
+    } else {
+        none
+    }
+    val avgChapter = stats.avgChapterMs?.let { formatDurationLocalized(it) } ?: none
+    val hour = stats.peakHour
+    val peakHour = if (hour != null) {
+        remember(hour, locale) {
+            DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+                .withLocale(locale)
+                .format(LocalTime.of(hour, 0))
+        }
+    } else {
+        none
+    }
+    val cells = listOf(
+        stringResource(R.string.dash_insight_books_finished) to booksFinished,
+        stringResource(R.string.dash_insight_best_streak) to bestStreak,
+        stringResource(R.string.dash_insight_avg_chapter) to avgChapter,
+        stringResource(R.string.dash_insight_peak_hour) to peakHour,
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(EiSpace.S)) {
+        Text(
+            text = stringResource(R.string.dash_insights_title),
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        if (isLargeText()) {
+            cells.forEach { (label, value) ->
+                InsightCell(label = label, value = value)
+            }
+        } else {
+            cells.chunked(2).forEach { row ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(EiSpace.M),
+                ) {
+                    row.forEach { (label, value) ->
+                        InsightCell(
+                            label = label,
+                            value = value,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InsightCell(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = LocalEiExtraColors.current.muted,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

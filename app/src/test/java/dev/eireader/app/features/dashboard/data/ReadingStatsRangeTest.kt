@@ -20,6 +20,7 @@ class ReadingStatsRangeTest {
     ) {
         var sessionsBetweenCalls = 0
         var sumCalls = 0
+        var completedCalls = 0
         var rangeFrom = 0L
         var rangeTo = 0L
 
@@ -34,6 +35,10 @@ class ReadingStatsRangeTest {
                     rangeTo = args[1] as Long
                     sessions.filter { it.startedAt >= rangeFrom && it.startedAt < rangeTo }
                 }
+                "completedBookCount" -> {
+                    completedCalls++
+                    3
+                }
                 "durationBetween" -> {
                     sumCalls++
                     throw AssertionError("Per-day SUM query used: ${method.name}")
@@ -43,10 +48,15 @@ class ReadingStatsRangeTest {
         } as LibraryDao
     }
 
-    private fun session(startedAt: Long, durationMs: Long, kind: String) =
+    private fun session(
+        startedAt: Long,
+        durationMs: Long,
+        kind: String,
+        chapterId: Long? = null,
+    ) =
         ReadingSessionEntity(
             bookId = 1,
-            chapterId = null,
+            chapterId = chapterId,
             startedAt = startedAt,
             endedAt = startedAt + durationMs,
             durationMs = durationMs,
@@ -64,10 +74,10 @@ class ReadingStatsRangeTest {
         val dao = CountingDao(
             sessions = listOf(
                 session(starts[0], 400, "tts"),
-                session(starts[3], 50, "reading"),
-                session(starts[5], 300, "reading"),
-                session(todayStart, 7, "reading"),
-                session(todayStart + 3_600_000, 1_000, "reading"),
+                session(starts[3], 50, "reading", chapterId = 10),
+                session(starts[5], 300, "reading", chapterId = 10),
+                session(todayStart, 7, "reading", chapterId = 10),
+                session(todayStart + 3_600_000, 1_000, "reading", chapterId = 11),
                 session(todayStart + 3_600_000, 2_000, "tts"),
                 session(todayStart + 3_600_000, 500, "other"),
                 session(startOf(today.minusDays(7)), 999, "reading"),
@@ -82,8 +92,9 @@ class ReadingStatsRangeTest {
         val stats = provider.readingStats()
 
         assertEquals(1, dao.sessionsBetweenCalls)
+        assertEquals(1, dao.completedCalls)
         assertEquals(0, dao.sumCalls)
-        // One bounded year-range read feeds both the week chart and the streak.
+        // One bounded year-range read feeds the week chart, streak and insights.
         assertEquals(startOf(today.minusDays(364)), dao.rangeFrom)
         assertEquals(startOf(today.plusDays(1)), dao.rangeTo)
         assertEquals(ReadingTotals(readMs = 1_007, listenMs = 2_000), stats.today)
@@ -91,6 +102,26 @@ class ReadingStatsRangeTest {
         assertEquals(listOf(400L, 0L, 0L, 50L, 0L, 300L, 3_007L), stats.weekMs)
         // Today + yesterday are active; day before yesterday is empty.
         assertEquals(2, stats.streakDays)
+        assertEquals(2, stats.bestStreakDays)
+        // Chapter 10: 50 + 300 + 7 = 357 ms; chapter 11: 1,000 ms -> mean 678.
+        assertEquals(678L, stats.avgChapterMs ?: -1L)
+        // Local hour 0 has three reading starts; hour 1 has one.
+        assertEquals(0, stats.peakHour)
+        assertEquals(3, stats.booksFinished)
+    }
+
+    @Test
+    fun `longest streak finds the best historical run`() {
+        val today = LocalDate.of(2026, 12, 19)
+        val active = setOf(
+            today,
+            today.minusDays(1),
+            today.minusDays(4),
+            today.minusDays(5),
+            today.minusDays(6),
+        )
+        assertEquals(3, longestStreakDays(active))
+        assertEquals(0, longestStreakDays(emptySet()))
     }
 
     @Test

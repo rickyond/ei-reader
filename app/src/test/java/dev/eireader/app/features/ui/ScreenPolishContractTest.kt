@@ -52,6 +52,22 @@ class ScreenPolishContractTest {
     }
 
     @Test
+    fun `dashboard insights and reader shortcuts are wired`() {
+        val dash = source("src/main/java/dev/eireader/app/features/dashboard/ui/DashboardScreen.kt")
+        val panel = source("src/main/java/dev/eireader/app/features/dashboard/ui/TimeStatsPanel.kt")
+        val card = source("../ui-kit/src/main/java/dev/eireader/uikit/EiContinueCard.kt")
+        val shell = source("src/main/java/dev/eireader/app/shell/EiShell.kt")
+        assertTrue(panel.contains("ReadingInsights("))
+        assertTrue(panel.contains("dash_insight_books_finished"))
+        assertTrue(panel.contains("dash_insight_peak_hour"))
+        assertTrue(dash.contains("onBookLongPress"))
+        assertTrue(dash.contains("avgChapterMs = display.stats?.avgChapterMs"))
+        assertTrue(dash.contains("footer = leftMs?.let"))
+        assertTrue(card.contains("onLongClick = onLongClick"))
+        assertTrue(shell.contains("onBookLongPress = {"))
+    }
+
+    @Test
     fun `finder relies on the docked bar for bottom clearance`() {
         val text = source("src/main/java/dev/eireader/app/features/finder/ui/FinderScreen.kt")
         assertFalse(text.contains("BottomFloatClearance"))

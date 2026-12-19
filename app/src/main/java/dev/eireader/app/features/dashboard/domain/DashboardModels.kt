@@ -54,6 +54,15 @@ data class ReadingStats(
     // Consecutive active days ending today (or yesterday while today is still
     // open). Capped at the 365-day range read.
     val streakDays: Int = 0,
+    // Longest active-day run inside the same 365-day range.
+    val bestStreakDays: Int = 0,
+    // Average reading time per chapter (not listening) inside the range.
+    val avgChapterMs: Long? = null,
+    // Most frequent local start hour (0..23) of reading sessions; null when
+    // there is no reading sample.
+    val peakHour: Int? = null,
+    // Library books with every chapter marked read.
+    val booksFinished: Int = 0,
 )
 
 data class UpdateItem(

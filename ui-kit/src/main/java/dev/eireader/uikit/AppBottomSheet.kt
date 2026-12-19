@@ -144,6 +144,7 @@ fun AppBottomSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val density = LocalDensity.current
+    val sheetColor = MaterialTheme.colorScheme.surfaceContainerLow
     var dragHandleHeightPx by remember(density, compact) {
         mutableIntStateOf(if (compact) 0 else with(density) { EiSize.SheetHandleBox.roundToPx() })
     }
@@ -190,12 +191,9 @@ fun AppBottomSheet(
         sheetMaxWidth = EiSize.ContentMaxWidth,
         shape = RoundedCornerShape(topStart = EiRadius.Sheet, topEnd = EiRadius.Sheet),
         // Classic themes use the tonal container role they all define (no
-        // default M3 purple leak); the photo theme keeps its translucent plate.
-        containerColor = if (LocalEiOnImage.current) {
-            eiCardSurface()
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerLow
-        },
+        // default M3 purple leak). Always opaque: a sheet over the photo theme
+        // (eiCardSurface is 90% alpha) let the reader text ghost through.
+        containerColor = sheetColor,
         // eiCardSurface() is not a scheme role on the photo theme (alpha
         // < 1), so contentColorFor() would return Unspecified and every
         // colourless Text in the sheet would fall back to black. Pin the
@@ -306,7 +304,7 @@ fun AppBottomSheet(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = hPad)
-                                .fadeScrollEdges(scroll, eiCardSurface())
+                                .fadeScrollEdges(scroll, sheetColor)
                                 .verticalScroll(scroll),
                         ) {
                             content()
@@ -446,8 +444,16 @@ private fun CollapsibleSheetSection(
         label = "sheet-section-chevron",
     )
     // Let the expanding body be laid out before scrolling to the section.
+    // A section that starts expanded (the reader's provider list) must not
+    // scroll itself on first composition and hide the status block above it.
+    var wasExpanded by remember { mutableStateOf(isExpanded) }
     LaunchedEffect(isExpanded) {
-        if (!isExpanded) return@LaunchedEffect
+        if (!isExpanded) {
+            wasExpanded = false
+            return@LaunchedEffect
+        }
+        if (wasExpanded) return@LaunchedEffect
+        wasExpanded = true
         withFrameNanos { }
         withFrameNanos { }
         try {

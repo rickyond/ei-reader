@@ -27,6 +27,10 @@ class ScreenPolishContractTest {
         assertTrue("continue hero must precede today stats", continueAt < todayAt)
         assertTrue(text.contains("R.string.lib_section_continue"))
         assertFalse("floating tab clearance is stale", text.contains("BottomFloatClearance"))
+        assertTrue(
+            "the dashboard list must leave a gap below the header plate",
+            Regex("top = contentPadding\\.calculateTopPadding\\(\\) \\+ EiSpace\\.Xs").findAll(text).count() == 3,
+        )
     }
 
     @Test
@@ -57,6 +61,15 @@ class ScreenPolishContractTest {
         val text = source("src/main/java/dev/eireader/app/features/reader/ui/AppReaderTranslationPanel.kt")
         assertTrue(text.contains("EiActionRow("))
         assertFalse(text.contains("ListItem("))
+    }
+
+    @Test
+    fun `reader translation panel opens the provider list directly`() {
+        val text = source("src/main/java/dev/eireader/app/features/reader/ui/AppReaderTranslationPanel.kt")
+        assertTrue(text.contains("providerInitiallyExpanded = true"))
+        val content = source("src/main/java/dev/eireader/app/features/settings/ui/TranslationConfigContent.kt")
+        assertTrue(content.contains("initiallyExpanded = providerInitiallyExpanded"))
+        assertTrue(content.contains("summary = stringResource(provider.label)"))
     }
 
     @Test

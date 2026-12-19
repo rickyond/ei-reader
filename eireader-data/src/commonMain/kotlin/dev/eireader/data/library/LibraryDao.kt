@@ -1142,6 +1142,13 @@ interface LibraryDao {
     )
     suspend fun durationBetween(from: Long, to: Long, kind: String): Long
 
+    // One range read for callers that bucket several days/kinds themselves
+    // (dashboard week chart) instead of a SUM round trip per day and kind.
+    @Query(
+        "SELECT * FROM reading_sessions WHERE startedAt >= :from AND startedAt < :to",
+    )
+    suspend fun sessionsBetween(from: Long, to: Long): List<ReadingSessionEntity>
+
     @Query(
         "SELECT COALESCE(SUM(durationMs), 0) FROM reading_sessions " +
             "WHERE bookId = :bookId AND kind = :kind",

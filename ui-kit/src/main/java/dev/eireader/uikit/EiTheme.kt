@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import java.util.Locale
+import android.content.Context
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 
@@ -1257,18 +1258,23 @@ private fun dynamicExtra(scheme: ColorScheme, dark: Boolean): EiExtraColors = ex
     plum = readable(scheme.secondary, scheme.surface, scheme.background),
 )
 
-@Composable
-private fun themeColorsFor(mode: ThemeMode, bgPalette: BgPalette? = null): ThemeColors {
+internal fun themeFollowsSystemDark(mode: ThemeMode): Boolean =
+    mode == ThemeMode.Atelier || mode == ThemeMode.System
+
+private fun themeColorsFor(
+    mode: ThemeMode,
+    bgPalette: BgPalette?,
+    dark: Boolean,
+    context: Context,
+): ThemeColors {
     // Custom with a decoded image palette: the whole theme is built from
     // the picture M3-dynamic-color style - the vibrant seed re-tints the
     // primary/accent roles AND the dark/muted swatches carry the surface
     // family and dividers. Every role falls back to the Atelier ink value on
     // a missing/bad swatch (never a crash, never unreadable).
     if (mode == ThemeMode.Custom && bgPalette != null) return photoThemeColors(bgPalette)
-    val dark = isSystemInDarkTheme()
     classicThemeColors(mode, dark)?.let { return it }
     return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        val context = LocalContext.current
         if (dark) {
             val scheme = dynamicDarkColorScheme(context)
             ThemeColors(scheme, dynamicExtra(scheme, true))
@@ -1299,7 +1305,17 @@ fun EiTheme(
     // Palette rides the same source: image colors re-tint Custom (Atelier
     // fallback while loading or on bad swatches - never a crash).
     val bgPalette = if (mode == ThemeMode.Custom) rememberBgPalette(bgSource) else null
-    val colors = themeColorsFor(mode, bgPalette)
+    // Palette tables (contrast passes, dynamic colors, photo scheme) are built
+    // once per mode/dark/palette change, not on every host recomposition.
+    // Explicit classic palettes and photo palettes ignore dark; Atelier and
+    // System follow the device, so a system dark-mode toggle only rebuilds
+    // those two instead of every theme.
+    val systemDark = isSystemInDarkTheme()
+    val dark = themeFollowsSystemDark(mode) && systemDark
+    val context = LocalContext.current
+    val colors = remember(mode, bgPalette, dark, context) {
+        themeColorsFor(mode, bgPalette, dark, context)
+    }
     val veilBrush = remember(bgPalette) { photoVeilBrush(bgPalette?.veilBands) }
     val bgBitmap = if (background is ThemeBackground.Image) backgroundBitmap else null
     CompositionLocalProvider(

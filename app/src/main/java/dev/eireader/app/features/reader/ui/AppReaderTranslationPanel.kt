@@ -1,5 +1,7 @@
 package dev.eireader.app.features.reader.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -77,38 +79,41 @@ fun AppReaderTranslationPanel(
                 onDismiss()
             },
         ) {
-            // Section-style status line: same small muted label as every section
-            // header, so the sheet reads as one rhythm before the editor starts.
-            Text(
-                text = stringResource(
-                    R.string.rd_translation_level_fmt,
-                    stringResource(level),
-                ),
-                style = MaterialTheme.typography.labelSmall,
-                color = LocalEiExtraColors.current.muted,
+            // Status block: level and usage share one muted rhythm and a single
+            // divider before the editor, instead of a divider per short line.
+            Column(
                 modifier = Modifier.padding(vertical = EiSpace.S),
-            )
-            EiRowDivider()
-            // Token meter: endpoints that report usage (OpenAI-compatible) leave a
-            // row per book; the free providers leave none, so the line is hidden
-            // instead of showing a fake zero. Read per recomposition: a chapter
-            // finishing while the panel is open must move the number.
-            val usage = TranslationUsageStore.forBook(bookUrl)
-            usage?.let { row ->
+                verticalArrangement = Arrangement.spacedBy(EiSpace.Xxs),
+            ) {
                 Text(
                     text = stringResource(
-                        R.string.rd_translation_tokens_fmt,
-                        String.format(LocalEiLocale.current, "%,d", row.total),
+                        R.string.rd_translation_level_fmt,
+                        stringResource(level),
                     ),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = LocalEiExtraColors.current.muted,
-                    modifier = Modifier.padding(bottom = EiSpace.S),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
-                EiRowDivider()
+                // Token meter: endpoints that report usage (OpenAI-compatible)
+                // leave a row per book; the free providers leave none, so the
+                // line is hidden instead of showing a fake zero. Read per
+                // recomposition: a chapter finishing while the panel is open
+                // must move the number.
+                TranslationUsageStore.forBook(bookUrl)?.let { row ->
+                    Text(
+                        text = stringResource(
+                            R.string.rd_translation_tokens_fmt,
+                            String.format(LocalEiLocale.current, "%,d", row.total),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LocalEiExtraColors.current.muted,
+                    )
+                }
             }
+            EiRowDivider()
             TranslationConfigContent(
                 config = config,
                 showScope = false,
+                providerInitiallyExpanded = true,
                 afterPair = { ParallelTranslationSection() },
             ) { config = it }
             

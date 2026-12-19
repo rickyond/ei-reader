@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
+import coil3.request.crossfade
 import coil3.size.Precision
 import dev.eireader.app.R
 import dev.eireader.uikit.LocalEiExtraColors
@@ -64,6 +65,10 @@ internal fun coverImageRequest(context: Context, url: String): ImageRequest =
     ImageRequest.Builder(context)
         .data(url)
         .precision(Precision.INEXACT)
+        // A rail/grid loads many covers at once; the 300ms fade runs an
+        // animation per tile during scroll, which is the first thing to drop
+        // frames on low-end GPUs.
+        .crossfade(false)
         .build()
 
 // Cover placeholder: tinted surface with a serif initial until real image

@@ -20,6 +20,9 @@ internal fun TranslationConfigContent(
     config: TranslationConfig,
     // Hosts that already own the service can hide this section.
     showProvider: Boolean = true,
+    // Reader opens the provider list directly so a chapter's service can be
+    // switched without hunting in a folded section; other hosts keep it folded.
+    providerInitiallyExpanded: Boolean = false,
     showScope: Boolean = true,
     // Reader inserts its global parallel control where scope sits elsewhere.
     afterPair: (@Composable () -> Unit)? = null,
@@ -45,7 +48,9 @@ internal fun TranslationConfigContent(
         // the pair and scope stay reachable without scrolling.
         SheetSection(
             title = stringResource(R.string.st_tr_provider),
-            initiallyExpanded = false,
+            initiallyExpanded = providerInitiallyExpanded,
+            // Collapsed or expanded, the header states the service in effect.
+            summary = stringResource(provider.label),
         ) {
             SettingsRadioRow(
                 // Inheriting resolves to the global provider, so the row names it

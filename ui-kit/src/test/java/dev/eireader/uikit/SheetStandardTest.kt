@@ -24,6 +24,7 @@ class SheetStandardTest {
         assertTrue(section.contains("BringIntoViewRequester"))
         assertTrue(section.contains("bringIntoViewRequester(requester)"))
         assertTrue(section.contains("requester.bringIntoView()"))
+        assertTrue(section.contains("if (wasExpanded) return@LaunchedEffect"))
         assertTrue(section.contains("AnimatedVisibility"))
     }
 
@@ -43,6 +44,16 @@ class SheetStandardTest {
         )
         assertTrue(sheet.contains("surfaceContainerLow"))
         assertFalse("no floating side/bottom margin", sheet.contains("padding(start = EiSpace.S, end = EiSpace.S, bottom = EiSpace.S)"))
+    }
+
+    @Test
+    fun `sheet is opaque over photo backgrounds so reader text cannot ghost through`() {
+        val sheet = source("AppBottomSheet")
+        assertTrue(sheet.contains("val sheetColor = MaterialTheme.colorScheme.surfaceContainerLow"))
+        assertTrue(sheet.contains("containerColor = sheetColor"))
+        assertTrue(sheet.contains("fadeScrollEdges(scroll, sheetColor)"))
+        assertFalse(sheet.contains("containerColor = if (LocalEiOnImage.current)"))
+        assertFalse(sheet.contains("fadeScrollEdges(scroll, eiCardSurface())"))
     }
 
     @Test

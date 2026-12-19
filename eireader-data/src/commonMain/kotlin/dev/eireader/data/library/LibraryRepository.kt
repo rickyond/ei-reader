@@ -996,6 +996,9 @@ class LibraryRepository(
     suspend fun durationBetween(from: Long, to: Long, kind: String): Long =
         dao.durationBetween(from, to, kind)
 
+    suspend fun sessionsBetween(from: Long, to: Long): List<ReadingSessionEntity> =
+        dao.sessionsBetween(from, to)
+
     suspend fun durationForBook(bookId: Long, kind: String): Long =
         dao.durationForBook(bookId, kind)
 

@@ -49,6 +49,15 @@ class ControlLayoutRegressionTest {
     }
 
     @Test
+    fun `section header forwards compact to both plate and canvas rows`() {
+        // Dropping the flag made compact photo headers render the 18sp display
+        // title on a full plate, right above the continue card.
+        val header = source("SectionHeader").substringAfter("fun SectionHeader(")
+            .substringBefore("// === Section card ===")
+        assertEquals(2, header.split("compact = compact").size - 1)
+    }
+
+    @Test
     fun `section header trailing action shares the half-width budget`() {
         // Unbounded trailing took the row at 200% font and left the title a few
         // characters wide, stacking it one character per line.

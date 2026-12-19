@@ -2,6 +2,7 @@ package dev.eireader.uikit
 
 import androidx.compose.ui.graphics.Color
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -34,6 +35,14 @@ class AtelierPaletteTest {
         assertEquals(ThemeMode.Atelier, ThemeMode.entries.first())
         assertTrue(luminance(atelierScheme(false).background) > 0.5)
         assertTrue(luminance(atelierScheme(true).background) < 0.05)
+    }
+
+    @Test
+    fun `atelier and system themes follow the system dark setting`() {
+        assertTrue(themeFollowsSystemDark(ThemeMode.Atelier))
+        assertTrue(themeFollowsSystemDark(ThemeMode.System))
+        assertFalse(themeFollowsSystemDark(ThemeMode.Paper))
+        assertFalse(themeFollowsSystemDark(ThemeMode.Custom))
     }
 
     @Test

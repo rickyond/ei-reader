@@ -175,7 +175,7 @@ fun DashboardScreen(
             contentPadding = PaddingValues(
                 start = EiSize.ScreenPad,
                 end = EiSize.ScreenPad,
-                top = contentPadding.calculateTopPadding(),
+                top = contentPadding.calculateTopPadding() + EiSpace.Xs,
                 bottom = contentPadding.calculateBottomPadding(),
             ),
         ) {
@@ -205,7 +205,7 @@ fun DashboardScreen(
             contentPadding = PaddingValues(
                 start = EiSize.ScreenPad,
                 end = EiSize.ScreenPad,
-                top = contentPadding.calculateTopPadding(),
+                top = contentPadding.calculateTopPadding() + EiSpace.Xs,
                 bottom = contentPadding.calculateBottomPadding(),
             ),
         ) {
@@ -220,7 +220,7 @@ fun DashboardScreen(
         contentPadding = PaddingValues(
             start = EiSize.ScreenPad,
             end = EiSize.ScreenPad,
-            top = contentPadding.calculateTopPadding(),
+            top = contentPadding.calculateTopPadding() + EiSpace.Xs,
             bottom = contentPadding.calculateBottomPadding(),
         ),
     ) {

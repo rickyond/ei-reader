@@ -41,31 +41,29 @@ class RoomDashboardDataProvider(
         val today = Instant.ofEpochMilli(now()).atZone(zone).toLocalDate()
         fun startOf(date: LocalDate): Long =
             date.atStartOfDay(zone).toInstant().toEpochMilli()
-        suspend fun total(from: LocalDate, to: LocalDate): Long = runBlockingDuration(
-            from = startOf(from),
-            to = startOf(to),
-        )
-
-        val todayStart = startOf(today)
-        val tomorrowStart = startOf(today.plusDays(1))
-        val yesterdayStart = startOf(today.minusDays(1))
-        val readMs = library.durationBetween(todayStart, tomorrowStart, "reading")
-        val listenMs = library.durationBetween(todayStart, tomorrowStart, "tts")
-        val yesterdayMs = total(today.minusDays(1), today)
-        val weekMs = (6 downTo 0).map { offset ->
-            val day = today.minusDays(offset.toLong())
-            total(day, day.plusDays(1))
+        // One range read for the eight day boundaries; the old path ran two
+        // SUM queries per day plus today/yesterday (20 round trips per open).
+        val firstDay = today.minusDays(6)
+        val bounds = LongArray(8) { index -> startOf(firstDay.plusDays(index.toLong())) }
+        val readByDay = LongArray(7)
+        val listenByDay = LongArray(7)
+        library.sessionsBetween(bounds[0], bounds[7]).forEach { session ->
+            val at = session.startedAt
+            if (at < bounds[0] || at >= bounds[7]) return@forEach
+            // Day bucket = startedAt, exactly like durationBetween's [from, to).
+            var day = 6
+            while (day > 0 && at < bounds[day]) day--
+            when (session.kind) {
+                "reading" -> readByDay[day] += session.durationMs
+                "tts" -> listenByDay[day] += session.durationMs
+            }
         }
         return ReadingStats(
-            today = ReadingTotals(readMs = readMs, listenMs = listenMs),
-            yesterdayMs = yesterdayMs,
-            weekMs = weekMs,
+            today = ReadingTotals(readMs = readByDay[6], listenMs = listenByDay[6]),
+            yesterdayMs = readByDay[5] + listenByDay[5],
+            weekMs = (0..6).map { readByDay[it] + listenByDay[it] },
         )
     }
-
-    private suspend fun runBlockingDuration(from: Long, to: Long): Long =
-        library.durationBetween(from, to, "reading") +
-            library.durationBetween(from, to, "tts")
 
     override suspend fun continueReading(): DashboardBook? {
         val timestamp = now()

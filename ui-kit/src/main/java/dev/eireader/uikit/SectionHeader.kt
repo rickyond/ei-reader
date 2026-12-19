@@ -59,6 +59,7 @@ fun SectionHeader(
                 actionLabel = actionLabel,
                 onAction = onAction,
                 trailing = trailing,
+                compact = compact,
                 modifier = if (compact) {
                     Modifier
                         .fillMaxWidth()
@@ -89,6 +90,7 @@ fun SectionHeader(
             actionLabel = actionLabel,
             onAction = onAction,
             trailing = trailing,
+            compact = compact,
             modifier = modifier
                 .fillMaxWidth()
                 .heightIn(min = EiSize.Control)

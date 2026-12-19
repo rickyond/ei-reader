@@ -515,7 +515,10 @@
     <string name="dash_insight_best_streak">Best streak</string>
     <string name="dash_insight_avg_chapter">Avg per chapter</string>
     <string name="dash_insight_peak_hour">Peak hour</string>
-    <string name="dash_insight_days_fmt">%1$d days</string>
+    <plurals name="dash_insight_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
     <string name="dash_insight_none">–</string>
     <string name="st_goal_title">Daily reading goal</string>
     <string name="st_goal_desc">Counts reading and listening time on the dashboard.</string>

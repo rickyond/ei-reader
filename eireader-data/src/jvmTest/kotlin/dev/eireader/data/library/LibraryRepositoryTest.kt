@@ -1840,6 +1840,34 @@ class LibraryRepositoryTest {
     }
 
     @Test
+    fun `completed book count requires every chapter read`() = runTest {
+        suspend fun libraryBook(url: String, chapters: Int, readCount: Int): Long {
+            val id = repository.saveBook(book(url, inLibrary = true, lastReadAt = null))
+            repository.replaceChapters(
+                id,
+                (1..chapters).map { ChapterSeed(it, "$url/$it", "Ch $it") },
+                at = 1L,
+            )
+            if (readCount > 0) {
+                repository.markChapterRangeRead(id, from = 1, to = readCount, read = true, at = 2L)
+            }
+            return id
+        }
+        libraryBook("https://done.test/a", chapters = 3, readCount = 3)
+        libraryBook("https://partial.test/b", chapters = 3, readCount = 2)
+        libraryBook("https://empty.test/c", chapters = 0, readCount = 0)
+        val outOfLibrary = repository.saveBook(book("https://out.test/d", inLibrary = false, lastReadAt = null))
+        repository.replaceChapters(
+            outOfLibrary,
+            (1..2).map { ChapterSeed(it, "https://out.test/d/$it", "Ch $it") },
+            at = 1L,
+        )
+        repository.markChapterRangeRead(outOfLibrary, from = 1, to = 2, read = true, at = 2L)
+
+        assertEquals(1, repository.completedBookCount())
+    }
+
+    @Test
     fun `video progress upserts and marks the chapter read at 95 percent`() = runTest {
         val bookId = repository.saveBook(book("https://video.test/book", true, null))
         val chapterId = repository.replaceChapters(

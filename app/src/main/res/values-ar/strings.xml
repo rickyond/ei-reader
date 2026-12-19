@@ -509,7 +509,14 @@
     <string name="dash_insight_best_streak">أفضل سلسلة</string>
     <string name="dash_insight_avg_chapter">المتوسط للفصل</string>
     <string name="dash_insight_peak_hour">ساعة القراءة</string>
-    <string name="dash_insight_days_fmt">%1$d يوم</string>
+    <plurals name="dash_insight_days">
+        <item quantity="zero">لا توجد أيام</item>
+        <item quantity="one">يوم واحد</item>
+        <item quantity="two">يومان</item>
+        <item quantity="few">%1$d أيام</item>
+        <item quantity="many">%1$d يومًا</item>
+        <item quantity="other">%1$d يوم</item>
+    </plurals>
     <string name="dash_insight_none">–</string>
     <string name="st_goal_title">هدف القراءة اليومي</string>
     <string name="st_goal_desc">يحسب وقت القراءة والاستماع في اللوحة.</string>

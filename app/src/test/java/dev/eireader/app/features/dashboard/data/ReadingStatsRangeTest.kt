@@ -105,8 +105,28 @@ class ReadingStatsRangeTest {
         assertEquals(2, stats.bestStreakDays)
         // Chapter 10: 50 + 300 + 7 = 357 ms; chapter 11: 1,000 ms -> mean 678.
         assertEquals(678L, stats.avgChapterMs ?: -1L)
-        // Local hour 0 has three reading starts; hour 1 has one.
+        // Three reading sessions start at local midnight, so hour 0 wins
+        // regardless of the local hour of the +1h session.
         assertEquals(0, stats.peakHour)
+        assertEquals(3, stats.booksFinished)
+    }
+
+    @Test
+    fun `reading stats with no sessions leaves insights empty`() = runTest {
+        val todayStart = LocalDate.of(2026, 12, 19)
+            .atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val dao = CountingDao(sessions = emptyList())
+        val provider = RoomDashboardDataProvider(
+            library = LibraryRepository(dao.proxy),
+            now = { todayStart + 12 * 3_600_000 },
+        )
+
+        val stats = provider.readingStats()
+
+        assertEquals(0, stats.streakDays)
+        assertEquals(0, stats.bestStreakDays)
+        assertEquals(null, stats.avgChapterMs)
+        assertEquals(null, stats.peakHour)
         assertEquals(3, stats.booksFinished)
     }
 
@@ -122,6 +142,7 @@ class ReadingStatsRangeTest {
         )
         assertEquals(3, longestStreakDays(active))
         assertEquals(0, longestStreakDays(emptySet()))
+        assertEquals(1, longestStreakDays(setOf(today)))
     }
 
     @Test

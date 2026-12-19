@@ -511,7 +511,12 @@
     <string name="dash_insight_best_streak">Лучшая серия</string>
     <string name="dash_insight_avg_chapter">В среднем на главу</string>
     <string name="dash_insight_peak_hour">Любимый час</string>
-    <string name="dash_insight_days_fmt">%1$d дн.</string>
+    <plurals name="dash_insight_days">
+        <item quantity="one">%1$d день</item>
+        <item quantity="few">%1$d дня</item>
+        <item quantity="many">%1$d дней</item>
+        <item quantity="other">%1$d дней</item>
+    </plurals>
     <string name="dash_insight_none">–</string>
     <string name="st_goal_title">Дневная цель чтения</string>
     <string name="st_goal_desc">Учитывает время чтения и прослушивания на панели.</string>

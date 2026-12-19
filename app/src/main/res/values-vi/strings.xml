@@ -504,7 +504,9 @@
     <string name="dash_insight_best_streak">Chuỗi tốt nhất</string>
     <string name="dash_insight_avg_chapter">TB mỗi chương</string>
     <string name="dash_insight_peak_hour">Giờ đọc nhiều</string>
-    <string name="dash_insight_days_fmt">%1$d ngày</string>
+    <plurals name="dash_insight_days">
+        <item quantity="other">%1$d ngày</item>
+    </plurals>
     <string name="dash_insight_none">–</string>
     <string name="st_goal_title">Mục tiêu đọc hằng ngày</string>
     <string name="st_goal_desc">Tính thời gian đọc và nghe trên bảng điều khiển.</string>

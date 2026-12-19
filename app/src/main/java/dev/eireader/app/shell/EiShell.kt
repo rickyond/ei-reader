@@ -641,9 +641,6 @@ fun EiShell(
                             "reader/${Uri.encode(bookKey)}/$chapter?restore=true&tts=true",
                         )
                     },
-                    onBookLongPress = { bookKey ->
-                        navController.navigate("book/${Uri.encode(bookKey)}")
-                    },
                 )
             }
             composable(EiDestination.Library.route) {

@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.semantics.semantics
@@ -197,17 +198,23 @@ fun TimeStatsPanel(
 // come from the library counter, the rest from the range read.
 @Composable
 private fun ReadingInsights(stats: ReadingStats) {
-    val extra = LocalEiExtraColors.current
     val locale = LocalLocale.current.platformLocale
     val numberLocale = LocalEiLocale.current
     val none = stringResource(R.string.dash_insight_none)
     val booksFinished = eiDecimal(stats.booksFinished, 0, numberLocale)
     val bestStreak = if (stats.bestStreakDays > 0) {
-        stringResource(R.string.dash_insight_days_fmt, stats.bestStreakDays)
+        pluralStringResource(
+            R.plurals.dash_insight_days,
+            stats.bestStreakDays,
+            stats.bestStreakDays,
+        )
     } else {
         none
     }
-    val avgChapter = stats.avgChapterMs?.let { formatDurationLocalized(it) } ?: none
+    val avgChapter = stats.avgChapterMs
+        ?.takeIf { it >= 60_000L }
+        ?.let { formatDurationLocalized(it) }
+        ?: none
     val hour = stats.peakHour
     val peakHour = if (hour != null) {
         remember(hour, locale) {

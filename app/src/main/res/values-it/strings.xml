@@ -504,7 +504,11 @@
     <string name="dash_insight_best_streak">Serie migliore</string>
     <string name="dash_insight_avg_chapter">Media per capitolo</string>
     <string name="dash_insight_peak_hour">Ora preferita</string>
-    <string name="dash_insight_days_fmt">%1$d giorni</string>
+    <plurals name="dash_insight_days">
+        <item quantity="one">%1$d giorno</item>
+        <item quantity="many">%1$d giorni</item>
+        <item quantity="other">%1$d giorni</item>
+    </plurals>
     <string name="dash_insight_none">–</string>
     <string name="st_goal_title">Obiettivo di lettura giornaliero</string>
     <string name="st_goal_desc">Conta il tempo di lettura e ascolto nella dashboard.</string>

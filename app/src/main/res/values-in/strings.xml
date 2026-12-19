@@ -504,7 +504,9 @@
     <string name="dash_insight_best_streak">Rentetan terbaik</string>
     <string name="dash_insight_avg_chapter">Rata-rata per bab</string>
     <string name="dash_insight_peak_hour">Jam baca tersering</string>
-    <string name="dash_insight_days_fmt">%1$d hari</string>
+    <plurals name="dash_insight_days">
+        <item quantity="other">%1$d hari</item>
+    </plurals>
     <string name="dash_insight_none">–</string>
     <string name="st_goal_title">Target baca harian</string>
     <string name="st_goal_desc">Menghitung waktu baca dan dengar di dasbor.</string>

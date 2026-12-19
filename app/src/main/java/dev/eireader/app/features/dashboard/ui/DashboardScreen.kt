@@ -124,8 +124,6 @@ fun DashboardScreen(
     // Opens the reader's TTS directly from the hero (nullable: absent hides
     // the action, e.g. in previews/tests).
     onListenBook: ((bookKey: String, chapter: Int) -> Unit)? = null,
-    // Long-press on the hero opens book details (chapters, mark read).
-    onBookLongPress: ((String) -> Unit)? = null,
 ) {
     var state by remember { mutableStateOf(DashboardState()) }
     var retryTick by remember { mutableStateOf(0) }
@@ -251,7 +249,6 @@ fun DashboardScreen(
                     lastSession = lastSession,
                     onOpenBook = onBookOpen,
                     onListenBook = onListenBook,
-                    onBookLongPress = onBookLongPress,
                 )
             }
         }
@@ -385,7 +382,6 @@ private fun ContinueCard(
     lastSession: HistoryEntry?,
     onOpenBook: (String) -> Unit,
     onListenBook: ((bookKey: String, chapter: Int) -> Unit)?,
-    onBookLongPress: ((String) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val title = book.translatedTitle ?: book.title
@@ -416,7 +412,6 @@ private fun ContinueCard(
             ?.let { stringResource(R.string.book_continue_fmt, it) }
             ?: stringResource(R.string.dash_open),
         onClick = { onOpenBook(book.bookKey) },
-        onLongClick = onBookLongPress?.let { open -> { open(book.bookKey) } },
         modifier = modifier,
         eyebrow = stringResource(R.string.lib_section_continue),
         detail = book.estimatedLeftMs
@@ -552,7 +547,7 @@ private fun HistoryRail(
         ) { _, entry ->
             val book = entry.book
             val leftMs = avgChapterMs
-                ?.takeIf { it > 0L && book.chaptersLeft > 0 }
+                ?.takeIf { it >= 60_000L && book.chaptersLeft > 0 }
                 ?.let { it * book.chaptersLeft }
             LibraryCard(
                 book = book.toLibraryBook(),

@@ -504,7 +504,10 @@
     <string name="dash_insight_best_streak">En iyi seri</string>
     <string name="dash_insight_avg_chapter">Bölüm başına ort.</string>
     <string name="dash_insight_peak_hour">En çok okunan saat</string>
-    <string name="dash_insight_days_fmt">%1$d gün</string>
+    <plurals name="dash_insight_days">
+        <item quantity="one">%1$d gün</item>
+        <item quantity="other">%1$d gün</item>
+    </plurals>
     <string name="dash_insight_none">–</string>
     <string name="st_goal_title">Günlük okuma hedefi</string>
     <string name="st_goal_desc">Panoda okuma ve dinleme süresini sayar.</string>

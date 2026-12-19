@@ -10,6 +10,7 @@ import dev.eireader.uikit.SettingsTextField
 import dev.eireader.uikit.SheetSection
 import dev.eireader.app.features.settings.data.AppSettings
 import dev.eireader.app.features.settings.data.TranslationConfig
+import dev.eireader.app.features.settings.data.activeCompatibleProfile
 
 // The one translation editor shared by the per-plugin sheet, the per-novel
 // sheet and the book page's translator tool:
@@ -36,6 +37,11 @@ internal fun TranslationConfigContent(
     val s = AppSettings
     val provider = TranslationProviderOption.from(config.provider.ifBlank { s.provider })
     val isLlm = provider.isLlm
+    val compatibleEndpoint = if (provider == TranslationProviderOption.OpenAiCompatible) {
+        activeCompatibleProfile(s.compatibleProfiles, s.compatibleProfileId)?.label
+    } else {
+        null
+    }
 
     SettingsSwitchRow(
         title = stringResource(R.string.st_translation_enable),
@@ -50,7 +56,8 @@ internal fun TranslationConfigContent(
             title = stringResource(R.string.st_tr_provider),
             initiallyExpanded = providerInitiallyExpanded,
             // Collapsed or expanded, the header states the service in effect.
-            summary = stringResource(provider.label),
+            summary = listOfNotNull(stringResource(provider.label), compatibleEndpoint)
+                .joinToString(" · "),
         ) {
             SettingsRadioRow(
                 // Inheriting resolves to the global provider, so the row names it
@@ -67,6 +74,11 @@ internal fun TranslationConfigContent(
                 )
             }
         }
+    }
+    // OpenAI-compatible has no single endpoint: pick (or add/test) the saved
+    // endpoint right here instead of sending the reader to Settings.
+    if (showProvider && provider == TranslationProviderOption.OpenAiCompatible) {
+        CompatibleProfilesSection()
     }
     TranslationPairControls(
         source = config.source,

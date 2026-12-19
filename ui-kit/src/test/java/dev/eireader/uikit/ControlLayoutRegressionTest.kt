@@ -58,6 +58,15 @@ class ControlLayoutRegressionTest {
     }
 
     @Test
+    fun `compact section header keeps a readable title`() {
+        // labelSmall (11sp) made the dashboard continue header read as fine print.
+        val header = source("SectionHeader").substringAfter("private fun HeaderRow(")
+        assertTrue(header.contains("MaterialTheme.typography.titleSmall"))
+        val titleStyle = header.substringAfter("text = title,").substringBefore("color =")
+        assertFalse(titleStyle.contains("labelSmall"))
+    }
+
+    @Test
     fun `section header trailing action shares the half-width budget`() {
         // Unbounded trailing took the row at 200% font and left the title a few
         // characters wide, stacking it one character per line.

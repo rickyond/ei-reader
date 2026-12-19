@@ -179,7 +179,9 @@ private fun HeaderRow(
                 Text(
                     text = title,
                     style = if (compact) {
-                        MaterialTheme.typography.labelSmall
+                        // 11sp read as fine print above the continue card;
+                        // titleSmall keeps the dense strip legible.
+                        MaterialTheme.typography.titleSmall
                     } else {
                         EiSectionType.Title
                     },

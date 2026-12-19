@@ -69,7 +69,8 @@ class ScreenPolishContractTest {
         assertTrue(text.contains("providerInitiallyExpanded = true"))
         val content = source("src/main/java/dev/eireader/app/features/settings/ui/TranslationConfigContent.kt")
         assertTrue(content.contains("initiallyExpanded = providerInitiallyExpanded"))
-        assertTrue(content.contains("summary = stringResource(provider.label)"))
+        assertTrue(content.contains("CompatibleProfilesSection()"))
+        assertTrue(content.contains("activeCompatibleProfile(s.compatibleProfiles, s.compatibleProfileId)"))
     }
 
     @Test

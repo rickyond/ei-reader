@@ -45,6 +45,9 @@ fun EiContinueCard(
     continueDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    // Optional context label (e.g. "Continue reading") shown inside the card
+    // above the book title instead of a separate header plate.
+    eyebrow: String? = null,
     cover: @Composable BoxScope.() -> Unit,
 ) {
     val extra = LocalEiExtraColors.current
@@ -68,6 +71,16 @@ fun EiContinueCard(
                 content = cover,
             )
             Column(modifier = Modifier.weight(1f)) {
+                if (!eyebrow.isNullOrBlank()) {
+                    Text(
+                        text = eyebrow,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = extra.accent,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(bottom = EiSpace.Xxs),
+                    )
+                }
                 EiCardTitleText(
                     title = title,
                     style = MaterialTheme.typography.titleSmall,

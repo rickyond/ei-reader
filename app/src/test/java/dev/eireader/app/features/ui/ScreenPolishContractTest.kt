@@ -26,6 +26,9 @@ class ScreenPolishContractTest {
         assertTrue("today item missing", todayAt >= 0)
         assertTrue("continue hero must precede today stats", continueAt < todayAt)
         assertTrue(text.contains("R.string.lib_section_continue"))
+        val continueBlock = text.substring(continueAt, todayAt)
+        assertFalse("continue reading has no separate header plate", continueBlock.contains("SectionHeader("))
+        assertTrue(text.contains("eyebrow = stringResource(R.string.lib_section_continue)"))
         assertFalse("floating tab clearance is stale", text.contains("BottomFloatClearance"))
         assertTrue(
             "the dashboard list must leave a gap below the header plate",

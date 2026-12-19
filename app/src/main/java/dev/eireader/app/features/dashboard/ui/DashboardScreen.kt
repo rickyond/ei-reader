@@ -229,17 +229,11 @@ fun DashboardScreen(
                 val lastSession = remember(display.history, continueBook.bookKey) {
                     display.history.firstOrNull { it.book.bookKey == continueBook.bookKey }
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(EiSpace.Xs)) {
-                    SectionHeader(
-                        title = stringResource(R.string.lib_section_continue),
-                        compact = true,
-                    )
-                    ContinueCard(
-                        book = continueBook,
-                        lastSession = lastSession,
-                        onOpenBook = onBookOpen,
-                    )
-                }
+                ContinueCard(
+                    book = continueBook,
+                    lastSession = lastSession,
+                    onOpenBook = onBookOpen,
+                )
             }
         }
 
@@ -379,6 +373,7 @@ private fun ContinueCard(
             ?: stringResource(R.string.dash_open),
         onClick = { onOpenBook(book.bookKey) },
         modifier = modifier,
+        eyebrow = stringResource(R.string.lib_section_continue),
         cover = {
             BookCover(
                 title = title,

@@ -8,7 +8,7 @@
     <string name="nav_finder">Penjelajah</string>
     <string name="nav_finder_desc">Plugin dan buku lokal</string>
     <string name="nav_settings">Pengaturan</string>
-    <string name="nav_settings_desc">Membaca, tampilan, dan data</string>
+    <string name="nav_settings_desc">Aplikasi, bacaan, dan sistem</string>
 
     <!-- Header -->
     <string name="header_back">Kembali</string>
@@ -45,6 +45,7 @@
     <string name="dl_storage_manga_translations">Terjemahan manga</string>
     <string name="dl_storage_images">Gambar</string>
     <string name="dl_storage_texts">Teks asli</string>
+    <string name="dl_storage_database">Basis data</string>
     <string name="dl_storage_translations">Terjemahan</string>
     <string name="dl_storage_video">Video</string>
     <string name="dl_settings">Pengaturan unduhan</string>
@@ -126,12 +127,6 @@
     <string name="settings_data">Membaca dan data</string>
     <string name="settings_data_desc">Pengaturan pembaca, terjemahan, unduhan, dan cadangan akan hadir di sini</string>
     <string name="settings_nothing">Belum ada apa pun di sini.</string>
-
-    <!-- Finder -->
-    <string name="finder_import_title">Impor file lokal</string>
-    <string name="finder_import_desc">EPUB, FB2, TXT, atau PDF dari perangkat Anda.</string>
-    <string name="finder_import_button">Impor buku lokal</string>
-    <string name="finder_imported_fmt">Mengimpor %1$s — temukan di Membaca</string>
 
     <!-- Book screen -->
     <string name="book_plugin">plugin</string>
@@ -443,10 +438,10 @@
 
     <!-- Import sheet -->
     <string name="import_title">Impor buku lokal</string>
-    <string name="import_desc">Tambahkan buku EPUB, FB2, TXT, atau PDF ke perpustakaan lokal. File buku tetap di perangkat ini; satu atau banyak sekaligus.</string>
+    <string name="import_desc">EPUB, FB2, TXT, PDF, atau CBZ. File tetap di perangkat ini.</string>
     <string name="import_from_storage">Dari penyimpanan</string>
-    <string name="import_choose">Pilih file EPUB, FB2, TXT, atau PDF</string>
-    <string name="import_multi">Satu atau beberapa file · tetap di perangkat ini</string>
+    <string name="import_choose">Pilih file</string>
+    <string name="import_multi">Satu atau beberapa file</string>
     <string name="import_samples">Contoh file</string>
 
     <!-- Library toasts -->
@@ -784,6 +779,7 @@
     <string name="finder_local_refresh_cd">Segarkan katalog</string>
     <string name="finder_manage_desc">Repositori dan plugin</string>
     <string name="finder_manage_extensions">Kelola ekstensi</string>
+    <string name="finder_extensions_short">Ekstensi</string>
     <string name="finder_pins_local_note">Bawaan · dipin secara default</string>
     <string name="finder_pin_failed">Tidak dapat menyimpan pin. Coba lagi.</string>
     <string name="finder_plugin_base_url">URL dasar</string>
@@ -851,11 +847,11 @@
     <string name="updates_error_title">Tidak dapat memeriksa pembaruan</string>
     <string name="updates_error_desc">Periksa koneksi atau sumber Anda, lalu coba lagi.</string>
     <string name="st_updates_header_desc">Pembaruan aplikasi dan perpustakaan</string>
-    <string name="st_updates_summary_fmt">Perpustakaan: %1$s</string>
+    <string name="st_updates_summary_fmt">Pembaruan otomatis: %1$s</string>
     <string name="st_updates_summary_off">Pembaruan otomatis nonaktif</string>
     <string name="st_downloads">Unduhan</string>
     <string name="st_downloads_header_desc">Antrean dan unduhan yang selesai</string>
-    <string name="st_downloads_summary">Antrean dan riwayat</string>
+    <string name="st_downloads_summary">Diunduh dan antrean</string>
     <string name="st_reader">Pembaca</string>
     <string name="st_reader_header_desc">Tipografi, tata letak, dan tema</string>
     <string name="st_reader_summary_fmt">%1$d sp · %2$d%%</string>
@@ -1004,8 +1000,6 @@
     <string name="st_interval_72h">3 hari</string>
     <string name="st_interval_week">1 minggu</string>
     <string name="st_tr_mode">Mode terjemahan</string>
-    <string name="st_tr_mode_desc">Satu pasangan untuk setiap novel, atau satu pasangan per novel</string>
-    <string name="st_tr_global_title">Terjemahan global</string>
     <string name="st_tr_global_desc">Dipakai untuk semua novel kecuali ditimpa untuk sebuah novel (halaman buku) atau untuk sebuah plugin (pengaturan plugin).</string>
     <string name="st_tr_global_switch">Aktifkan terjemahan</string>
     <string name="st_tr_global_switch_desc">Terjemahan aktif di mana-mana dengan pasangan di bawah</string>
@@ -1017,9 +1011,9 @@
     <string name="st_tr_detect_failed">Bahasa sumber tidak terdeteksi. Pilih manual.</string>
     <string name="st_tr_target">Bahasa target</string>
     <string name="st_tr_not_set">Belum diatur</string>
-    <string name="st_tr_pair_desc">Pilih bahasa.</string>
-    <string name="st_tr_levels_hint">Terjemahan aktif ketika novel, plugin-nya, atau sakelar global memintanya. Pasangan diambil dari novel dulu, lalu plugin, lalu dari sini.</string>
     <string name="st_tr_provider">Layanan terjemahan</string>
+    <string name="st_tr_service_settings">Pengaturan layanan</string>
+    <string name="st_tr_local_network">Jaringan lokal</string>
     <string name="st_tr_provider_desc">Siapa yang menerjemahkan teks</string>
     <string name="st_provider_google_pa">Google Translate (Ditingkatkan)</string>
     <string name="st_provider_google_pa_desc">Berbasis HTML, kualitas lebih baik. Tidak perlu kunci API.</string>
@@ -1043,6 +1037,12 @@
     <string name="st_provider_yandex_pa_desc">Terjemahan halaman eksperimental. Tanpa kunci API, tanpa SLA.</string>
     <string name="st_tr_pa_keys">Kunci API Google PA</string>
     <string name="st_tr_keys_label">Kunci API</string>
+    <string name="st_tr_key_count_fmt">%1$d kunci</string>
+    <string name="st_tr_key_add">Tambah kunci</string>
+    <string name="st_tr_key_add_hint">Tempel satu kunci per baris. Baris kosong dan duplikat dilewati.</string>
+    <string name="st_tr_key_rotation">Rotasi kunci</string>
+    <string name="st_tr_key_rotation_on">Bagikan permintaan ke semua kunci secara bergiliran. Kunci yang kena batas dilewati sementara.</string>
+    <string name="st_tr_key_rotation_off">Pakai kunci pertama sampai gagal, lalu lanjut ke kunci berikutnya.</string>
     <string name="st_tr_pa_keys_tip">Satu kunci per baris. Kunci diperiksa otomatis: yang mati dilewati dan kunci baru diambil saat diperlukan.</string>
     <string name="st_tr_gemini_key">Kunci API Gemini</string>
     <string name="st_tr_gemini_key_tip">Dapatkan kunci gratis di ai.google.dev. Beberapa kunci (satu per baris) membantu menghindari batas laju. Tanpa kunci, aplikasi beralih ke Google Translate (Sederhana).</string>
@@ -1051,7 +1051,7 @@
     <string name="st_tr_openai_url">Endpoint API (URL dasar)</string>
     <string name="st_tr_openai_url_tip">Bawaan: https://api.openai.com. OpenRouter: https://openrouter.ai/api, Ollama lokal: http://localhost:11434.</string>
     <string name="st_tr_openai_keys">Kunci API (satu per baris)</string>
-    <string name="st_tr_openai_keys_tip">Beberapa kunci dirotasi bergiliran saat batas laju tercapai.</string>
+    <string name="st_tr_openai_keys_tip">Beberapa kunci dirotasi bergiliran; kunci yang kena batas dilewati sementara.</string>
     <string name="st_tr_openai_model_tip">Pilih dari daftar atau ketik nama model khusus.</string>
     <string name="st_tr_openai_compatible_url_tip">URL dasar http(s) apa pun. /v1 opsional (bentuk umum OpenAI), mis. http://192.168.1.10:11434/v1; jalur router seperti /openai/v1 juga berfungsi.</string>
     <string name="st_tr_url_missing_scheme">Awali dengan http:// atau https://, misalnya http://192.168.1.10:11434/v1</string>
@@ -1110,10 +1110,6 @@
     <string name="st_tr_novel_prompts">Prompt khusus novel</string>
     <string name="st_tr_novel_prompts_desc">Prompt yang terlampir pada satu novel</string>
     <string name="st_tr_novel_prompts_count_fmt">%1$d</string>
-    <string name="st_tr_limits">Batas LLM</string>
-    <string name="st_tr_limits_desc">Hanya untuk penyedia terjemahan AI</string>
-    <string name="st_tr_tokens">Token keluaran maksimum</string>
-    <string name="st_tr_tokens_desc">Batas keras panjang jawaban. Otomatis membiarkan model memutuskan (disarankan).</string>
     <string name="st_tr_tokens_auto">Otomatis</string>
     <string name="st_tr_advanced">Batas lanjutan</string>
     <string name="st_tr_advanced_desc">Berlaku untuk setiap permintaan terjemahan</string>
@@ -1122,7 +1118,7 @@
     <string name="st_tr_attempts">Jumlah percobaan ulang</string>
     <string name="st_tr_attempts_desc">Percobaan per permintaan saat layanan gagal. Bawaan: 6</string>
     <string name="st_tr_max_chars">Karakter per permintaan</string>
-    <string name="st_tr_max_chars_desc">Otomatis menurunkan batas dari model atau endpoint. Bawaan: Otomatis</string>
+    <string name="st_tr_max_chars_desc">Otomatis menurunkan batas dari model atau endpoint.</string>
     <string name="st_tr_concurrency">Permintaan paralel</string>
     <string name="st_tr_concurrency_desc">Potongan yang diterjemahkan sekaligus. Yandex PA mengizinkan hingga 16.</string>
     <string name="st_tr_seconds_fmt">%1$d dtk</string>
@@ -1132,8 +1128,6 @@
     <string name="st_tr_parallel_desc">Setiap paragraf muncul dua kali, satu di bawah yang lain</string>
     <string name="st_tr_parallel_title">Terjemahan paralel</string>
     <string name="st_tr_parallel_hint">Global untuk semua buku · langsung berlaku</string>
-    <string name="st_tr_parallel_order">Teks mana yang lebih dulu</string>
-    <string name="st_tr_parallel_order_desc">Dalam mode paralel setiap paragraf muncul dua kali; ini memilih yang ditampilkan lebih dulu.</string>
     <string name="st_tr_order_translation">Terjemahan dulu</string>
     <string name="st_tr_order_original">Teks asli dulu</string>
     <string name="st_tr_plugins">Terjemahan per plugin</string>
@@ -1923,7 +1917,7 @@
     <string name="st_keys_desc">Satu berkas terenkripsi untuk semua kunci penyedia. Frasa sandi tidak pernah disimpan dan tidak bisa dipulihkan: tanpanya berkas tetap terkunci.</string>
     <string name="st_keys_row_desc">Satu berkas terenkripsi, terpisah dari cadangan pengaturan</string>
     <string name="st_keys_import_row_desc">Pulihkan kunci dari berkas yang Anda ekspor sebelumnya</string>
-    <string name="st_keys_value_fmt">%1$d memiliki kunci</string>
+    <string name="st_keys_value_fmt">%1$d kunci / %2$d penyedia</string>
     <string name="st_keys_export">Ekspor kunci</string>
     <string name="st_keys_import">Impor kunci</string>
     <string name="st_keys_passphrase">Frasa sandi</string>

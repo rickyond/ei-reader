@@ -20,6 +20,8 @@ import dev.eireader.app.R
 import dev.eireader.app.features.settings.data.AppSettings
 import dev.eireader.app.features.settings.data.NovelTranslation
 import dev.eireader.app.features.settings.ui.TranslationConfigContent
+import dev.eireader.app.features.settings.ui.TranslationProviderOption
+import dev.eireader.app.features.settings.ui.TranslationProviderPage
 import dev.eireader.app.features.settings.ui.isTranslationSaveEnabled
 import dev.eireader.app.features.translation.data.TranslationUsageStore
 import dev.eireader.app.features.translation.data.effectiveBookGlossary
@@ -50,6 +52,7 @@ fun AppReaderTranslationPanel(
         mutableStateOf(s.novelTranslation[bookUrl] ?: s.novelTranslation[dev.eireader.data.library.bookKeyUrl(bookUrl)] ?: NovelTranslation())
     }
     var showGlossary by remember { mutableStateOf(false) }
+    var editingProvider by remember { mutableStateOf<TranslationProviderOption?>(null) }
     
     val sourceLanguage = config.source.ifBlank { s.globalSource }
     val plugin = s.pluginTranslation[dev.eireader.app.features.translation.data.translationSourceId(bookUrl)]
@@ -60,7 +63,13 @@ fun AppReaderTranslationPanel(
         else -> R.string.rd_level_none
     }
 
-    if (showGlossary) {
+    val providerToEdit = editingProvider
+    if (providerToEdit != null) {
+        TranslationProviderPage(
+            providerKey = providerToEdit.key,
+            onBack = { editingProvider = null },
+        )
+    } else if (showGlossary) {
         GlossaryEditorScreen(
             bookUrl = bookUrl,
             bookTitle = bookTitle,
@@ -115,6 +124,7 @@ fun AppReaderTranslationPanel(
                 showScope = false,
                 providerInitiallyExpanded = true,
                 afterPair = { ParallelTranslationSection() },
+                onEditProvider = { editingProvider = it },
             ) { config = it }
             
             EiRowDivider()

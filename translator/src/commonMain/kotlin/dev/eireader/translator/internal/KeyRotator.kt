@@ -1,5 +1,6 @@
 package dev.eireader.translator.internal
 
+import dev.eireader.translator.KeyRotationMode
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.time.Duration
@@ -11,6 +12,7 @@ internal class KeyRotator(
     keys: List<String>,
     private val cooldown: Duration = 1.minutes,
     private val timeSource: TimeSource = TimeSource.Monotonic,
+    val mode: KeyRotationMode = KeyRotationMode.ROUND_ROBIN,
 ) {
     private class KeyState(
         val key: String,
@@ -23,6 +25,9 @@ internal class KeyRotator(
 
     suspend fun next(): String? = mutex.withLock {
         if (states.isEmpty()) return@withLock null
+        if (mode == KeyRotationMode.FAILOVER) {
+            return@withLock states.firstOrNull { !it.isCooling() }?.key
+        }
         repeat(states.size) {
             val state = states[nextIndex]
             nextIndex = (nextIndex + 1) % states.size

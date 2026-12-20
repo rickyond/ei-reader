@@ -87,7 +87,11 @@ interface LibraryDataProvider {
     suspend fun markBooksRead(bookUrls: Set<String>, read: Boolean): BulkActionResult
     // Real SAF import: copies, hashes and persists every picked file. The
     // fake provider keeps an in-memory approximation for previews/tests.
-    suspend fun importFiles(files: List<PickedImportFile>): ImportSummary
+    // [onProgress] fires after each file so multi-book imports can show a bar.
+    suspend fun importFiles(
+        files: List<PickedImportFile>,
+        onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
+    ): ImportSummary
     // One-shot scan of a picked SAF folder before importing: supported book
     // files, each flagged when the library already holds that document.
     suspend fun scanFolder(treeUri: String): List<FolderImportFile> = emptyList()

@@ -243,6 +243,9 @@ object AppSettings {
     var maxAttempts by mutableIntStateOf(6)
     var maxCharsPerRequest by mutableIntStateOf(0)
     var chunkConcurrency by mutableIntStateOf(8)
+    // TRANSLATION_KEY_ROUND_ROBIN: true spreads requests across every API key
+    // (round-robin), false keeps using the first key until it fails.
+    var keyRoundRobin by mutableStateOf(true)
     var useJsonSchema by mutableStateOf(false)
     // TRANSLATION_PARALLEL_ENABLED / _ORDER (TRANSLATION_FIRST | ORIGINAL_FIRST)
     var parallelEnabled by mutableStateOf(false)
@@ -508,6 +511,7 @@ object AppSettings {
         maxAttempts = maxAttempts,
         maxCharsPerRequest = maxCharsPerRequest,
         chunkConcurrency = chunkConcurrency,
+        keyRoundRobin = keyRoundRobin,
         useJsonSchema = useJsonSchema,
         parallelEnabled = parallelEnabled,
         parallelOrder = parallelOrder,
@@ -623,6 +627,7 @@ object AppSettings {
         maxAttempts = settings.maxAttempts
         maxCharsPerRequest = settings.maxCharsPerRequest
         chunkConcurrency = settings.chunkConcurrency
+        keyRoundRobin = settings.keyRoundRobin
         useJsonSchema = settings.useJsonSchema
         parallelEnabled = settings.parallelEnabled
         parallelOrder = settings.parallelOrder

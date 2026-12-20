@@ -1,6 +1,12 @@
 package dev.eireader.app.features.settings.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -10,13 +16,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import dev.eireader.app.R
 import dev.eireader.app.features.manga.MangaFeature
 import dev.eireader.app.features.settings.data.AppSettings
-import dev.eireader.uikit.AppBottomSheet
+import dev.eireader.uikit.EiButton
+import dev.eireader.uikit.EiButtonStyle
 import dev.eireader.uikit.EiRowDivider
+import dev.eireader.uikit.EiSpace
+import dev.eireader.uikit.LocalEiExtraColors
+import dev.eireader.uikit.SettingsInfoRow
 import dev.eireader.uikit.SettingsRadioRow
 import dev.eireader.uikit.SettingsSliderRow
 import dev.eireader.uikit.SettingsValueRow
@@ -37,11 +48,10 @@ fun MangaTranslationSection(showPerformance: Boolean = false) {
     if (!MangaFeature.available(context)) {
         // The plain APK has no engine on purpose: it must not claim the device is too weak.
         if (!MangaFeature.compiledIn()) return
-        SettingsValueRow(
+        SettingsInfoRow(
             title = stringResource(R.string.st_manga_title),
             subtitle = stringResource(R.string.st_manga_not_supported),
             value = "",
-            onClick = {},
         )
         return
     }
@@ -97,57 +107,82 @@ fun MangaTranslationSection(showPerformance: Boolean = false) {
         )
         EiRowDivider()
     }
-    SettingsValueRow(
+    SettingsInfoRow(
         title = stringResource(R.string.st_manga_ocr_models),
         subtitle = stringResource(R.string.st_manga_ocr_models_desc),
         value = MangaFeature.knownSources()
             .joinToString(" · ") { tag -> if (tag in ui.sources) "$tag ✓" else "$tag —" },
-        onClick = {},
     )
     EiRowDivider()
-    SettingsValueRow(
-        title = stringResource(R.string.st_manga_models_title),
-        subtitle = when {
-            downloading -> downloadName
-            downloadError -> stringResource(R.string.st_manga_models_failed)
-            ui.modelsPresent -> null
-            else -> stringResource(R.string.st_manga_models_missing)
-        },
-        value = when {
-            downloading -> stringResource(R.string.st_manga_models_progress, percent)
-            ui.modelsPresent -> stringResource(R.string.st_manga_models_ready)
-            else -> stringResource(R.string.st_manga_models_download)
-        },
-        enabled = !downloading,
-        onClick = { if (!ui.modelsPresent) confirmDownload = true },
-    )
+    val modelsTitle = stringResource(R.string.st_manga_models_title)
+    val modelsSubtitle = when {
+        downloading -> downloadName
+        downloadError -> stringResource(R.string.st_manga_models_failed)
+        ui.modelsPresent -> null
+        else -> stringResource(R.string.st_manga_models_missing)
+    }
+    val modelsValue = when {
+        downloading -> stringResource(R.string.st_manga_models_progress, percent)
+        ui.modelsPresent -> stringResource(R.string.st_manga_models_ready)
+        else -> stringResource(R.string.st_manga_models_download)
+    }
+    if (ui.modelsPresent && !downloading) {
+        // Ready is a status, not an action: no arrow or ripple.
+        SettingsInfoRow(
+            title = modelsTitle,
+            subtitle = modelsSubtitle,
+            value = modelsValue,
+        )
+    } else {
+        SettingsValueRow(
+            title = modelsTitle,
+            subtitle = modelsSubtitle,
+            value = modelsValue,
+            enabled = !downloading,
+            onClick = { if (!ui.modelsPresent) confirmDownload = true },
+        )
+    }
 
     if (confirmDownload) {
-        AppBottomSheet(
-            title = stringResource(R.string.st_manga_models_title),
-            description = stringResource(R.string.st_manga_models_confirm),
-            onClose = { confirmDownload = false },
-            closeLabel = stringResource(R.string.st_cancel),
-            doneLabel = stringResource(R.string.st_manga_models_download),
-            onDone = {
-                confirmDownload = false
-                downloading = true
-                downloadError = false
-                percent = 0
-                scope.launch {
-                    MangaFeature.downloadModels(
-                        context,
-                        onProgress = { p, name -> percent = p; downloadName = name },
-                        onDone = { ok ->
-                            downloading = false
-                            if (!ok) { percent = 0; downloadError = true }
-                            scope.launch { refresh() }
-                        },
-                    )
-                }
-            },
+        // Inline confirm: this section also lives inside the translator sheet,
+        // so a bottom sheet here would stack one modal on another.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = EiSpace.L, vertical = EiSpace.S),
+            verticalArrangement = Arrangement.spacedBy(EiSpace.S),
         ) {
-            // The description carries the size and the network requirement.
+            Text(
+                text = stringResource(R.string.st_manga_models_confirm),
+                style = MaterialTheme.typography.bodySmall,
+                color = LocalEiExtraColors.current.muted,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(EiSpace.S)) {
+                EiButton(
+                    style = EiButtonStyle.Text,
+                    onClick = { confirmDownload = false },
+                ) { Text(stringResource(R.string.st_cancel)) }
+                EiButton(
+                    style = EiButtonStyle.Primary,
+                    onClick = {
+                        confirmDownload = false
+                        downloading = true
+                        downloadError = false
+                        percent = 0
+                        scope.launch {
+                            MangaFeature.downloadModels(
+                                context,
+                                onProgress = { p, name -> percent = p; downloadName = name },
+                                onDone = { ok ->
+                                    downloading = false
+                                    if (!ok) { percent = 0; downloadError = true }
+                                    scope.launch { refresh() }
+                                },
+                            )
+                        }
+                    },
+                ) { Text(stringResource(R.string.st_manga_models_download)) }
+            }
         }
     }
 }

@@ -3,6 +3,7 @@ package dev.eireader.app.features.translation.data
 import dev.eireader.app.features.settings.data.CompatibleProfile
 import dev.eireader.app.features.settings.data.TranslationConfig
 import dev.eireader.app.features.settings.data.TranslationPair
+import dev.eireader.translator.KeyRotationMode
 import dev.eireader.translator.ProviderId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -36,6 +37,22 @@ class TranslationConfigResolverTest {
         assertEquals(listOf("key-a", "key-b"), google.apiKeys)
         assertTrue(config(ProviderId.GOOGLE_FREE).apiKeys.isEmpty())
         assertTrue(config(ProviderId.YANDEX_FREE).apiKeys.isEmpty())
+    }
+
+    @Test
+    fun `key rotation follows the round robin setting`() {
+        val defaults = configs(TranslationSettingsSnapshot())
+        assertTrue(defaults.all { it.keyRotation == KeyRotationMode.ROUND_ROBIN })
+
+        val failover = configs(TranslationSettingsSnapshot(keyRoundRobin = false, googlePaKeys = "a\nb"))
+        assertTrue(failover.all { it.keyRotation == KeyRotationMode.FAILOVER })
+
+        val compatible = resolveCompatibleProfileConfig(
+            TranslationSettingsSnapshot(keyRoundRobin = false),
+            CompatibleProfile(id = "p1", keys = "k1\nk2"),
+        )
+        assertEquals(listOf("k1", "k2"), compatible.apiKeys)
+        assertEquals(KeyRotationMode.FAILOVER, compatible.keyRotation)
     }
 
     @Test

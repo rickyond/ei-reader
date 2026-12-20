@@ -245,6 +245,12 @@ fun DownloadsScreen(
             usage.bytesFor(StorageBucket.OfflineVideo),
             MaterialTheme.colorScheme.secondary,
         ),
+        // Database closes the legend so the total matches Settings > Data.
+        StorageSlice(
+            R.string.dl_storage_database,
+            usage.bytesFor(StorageBucket.Database),
+            extra.muted,
+        ),
     )
     val totalBytes = slices.sumOf { it.bytes }
     // Counts and sizes stay "…" until the first real emission, so the screen

@@ -1,5 +1,6 @@
 package dev.eireader.translator.internal
 
+import dev.eireader.translator.KeyRotationMode
 import dev.eireader.translator.ProviderId
 import dev.eireader.translator.TranslationError
 import dev.eireader.translator.TranslationFailure
@@ -15,6 +16,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TestTimeSource
 
 class KeyedHttpExecutorTest {
 
@@ -119,6 +122,46 @@ class KeyedHttpExecutorTest {
 
         assertEquals(3, calls)
         assertIs<TranslationError.Auth>(failure.error)
+    }
+
+    @Test
+    fun `failover keeps using the backup key after a 429 without Retry-After`() = runTest {
+        val time = TestTimeSource()
+        val keys = KeyRotator(
+            listOf("key-a", "key-b"),
+            timeSource = time,
+            mode = KeyRotationMode.FAILOVER,
+        )
+        val used = mutableListOf<String>()
+        val client = HttpClient(
+            MockEngine { request ->
+                val key = request.url.encodedPath.trimStart('/')
+                used += key
+                if (key == "key-a") {
+                    respond("rate limited", status = HttpStatusCode.TooManyRequests)
+                } else {
+                    respond("ok")
+                }
+            },
+        )
+        val executor = KeyedHttpExecutor(
+            keys = keys,
+            provider = ProviderId.OPENAI_COMPATIBLE,
+            maxAttempts = 2,
+        )
+        suspend fun run() {
+            executor.execute<Unit>(
+                request = { key -> client.get("https://test/$key") },
+                parse = { },
+            )
+        }
+
+        run()
+        // Well past the old 250ms backoff, still inside the failover cooldown.
+        time += 10.seconds
+        run()
+
+        assertEquals(listOf("key-a", "key-b", "key-b"), used)
     }
 
     @Test

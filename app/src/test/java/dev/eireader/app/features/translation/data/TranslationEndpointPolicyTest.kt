@@ -157,6 +157,39 @@ class TranslationEndpointPolicyTest {
     }
 
     @Test
+    fun `the models ping endpoint is covered by the preflight`() {
+        assertEquals(
+            TranslationError.CleartextNotAllowed(ProviderId.OPENAI_COMPATIBLE),
+            translationUrlError(
+                url = "http://api.example.com/v1/models",
+                openAiBaseUrl = "https://api.openai.com",
+                compatibleBaseUrls = listOf("http://api.example.com/v1"),
+                sdkInt = 37,
+                granted = true,
+            ),
+        )
+        assertEquals(
+            TranslationError.LocalNetworkRequired(ProviderId.OPENAI_COMPATIBLE),
+            translationUrlError(
+                url = "https://192.168.1.10:11434/v1/models",
+                openAiBaseUrl = "https://api.openai.com",
+                compatibleBaseUrls = listOf("https://192.168.1.10:11434/v1/chat/completions"),
+                sdkInt = 37,
+                granted = false,
+            ),
+        )
+        assertNull(
+            translationUrlError(
+                url = "https://api.example.com/v1/models",
+                openAiBaseUrl = "https://api.openai.com",
+                compatibleBaseUrls = listOf("https://api.example.com/v1"),
+                sdkInt = 37,
+                granted = false,
+            ),
+        )
+    }
+
+    @Test
     fun `other providers are not affected by the endpoint rules`() {
         assertNull(
             translationEndpointError(

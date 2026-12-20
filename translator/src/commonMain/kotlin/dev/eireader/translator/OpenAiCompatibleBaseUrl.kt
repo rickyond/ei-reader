@@ -15,3 +15,16 @@ fun openAiCompatibleChatEndpoint(baseUrl: String): String {
     val base = baseUrl.trim().trimEnd('/')
     return if (base.endsWith(suffix, ignoreCase = true)) base else base + suffix
 }
+
+/**
+ * Model list endpoint for the same base URL, derived from
+ * [openAiCompatibleChatEndpoint] so a pasted full chat endpoint (any case)
+ * maps to its matching /models URL. Used by the connection ping and the
+ * transport preflight, which must agree on the URL that carries the key.
+ */
+fun openAiCompatibleModelsEndpoint(baseUrl: String): String {
+    val suffix = "/chat/completions"
+    val chat = openAiCompatibleChatEndpoint(baseUrl)
+    val root = if (chat.endsWith(suffix, ignoreCase = true)) chat.dropLast(suffix.length) else chat
+    return root + "/models"
+}

@@ -8,7 +8,7 @@
     <string name="nav_finder">Cerca</string>
     <string name="nav_finder_desc">Estensioni e libri locali</string>
     <string name="nav_settings">Impostazioni</string>
-    <string name="nav_settings_desc">Lettura, aspetto e dati</string>
+    <string name="nav_settings_desc">App, lettura e sistema</string>
 
     <!-- Header -->
     <string name="header_back">Indietro</string>
@@ -45,6 +45,7 @@
     <string name="dl_storage_manga_translations">Traduzioni manga</string>
     <string name="dl_storage_images">Immagini</string>
     <string name="dl_storage_texts">Testi originali</string>
+    <string name="dl_storage_database">Database</string>
     <string name="dl_storage_translations">Traduzioni</string>
     <string name="dl_storage_video">Video</string>
     <string name="dl_settings">Impostazioni download</string>
@@ -126,12 +127,6 @@
     <string name="settings_data">Lettura e dati</string>
     <string name="settings_data_desc">Impostazioni di lettore, traduzione, download e backup arriveranno qui</string>
     <string name="settings_nothing">Ancora nulla qui.</string>
-
-    <!-- Finder -->
-    <string name="finder_import_title">Importa file locale</string>
-    <string name="finder_import_desc">EPUB, FB2, TXT o PDF dal tuo dispositivo.</string>
-    <string name="finder_import_button">Importa libri locali</string>
-    <string name="finder_imported_fmt">Importato %1$s — lo trovi in Lettura</string>
 
     <!-- Book screen -->
     <string name="book_plugin">estensione</string>
@@ -443,10 +438,10 @@
 
     <!-- Import sheet -->
     <string name="import_title">Importa libri locali</string>
-    <string name="import_desc">Aggiungi alla libreria locale libri EPUB, FB2, TXT o PDF. I file restano su questo dispositivo; uno o più alla volta.</string>
+    <string name="import_desc">File EPUB, FB2, TXT, PDF o CBZ. I file restano su questo dispositivo.</string>
     <string name="import_from_storage">Dallo spazio di archiviazione</string>
-    <string name="import_choose">Scegli file EPUB, FB2, TXT o PDF</string>
-    <string name="import_multi">Un file o più file · restano su questo dispositivo</string>
+    <string name="import_choose">Scegli file</string>
+    <string name="import_multi">Un file o più file</string>
     <string name="import_samples">File di esempio</string>
 
     <!-- Library toasts -->
@@ -808,6 +803,7 @@
     <string name="finder_local_refresh_cd">Aggiorna catalogo</string>
     <string name="finder_manage_desc">Repository ed estensioni</string>
     <string name="finder_manage_extensions">Gestisci estensioni</string>
+    <string name="finder_extensions_short">Estensioni</string>
     <string name="finder_pins_local_note">Integrata · fissata per impostazione predefinita</string>
     <string name="finder_pin_failed">Impossibile salvare il fissaggio. Riprova.</string>
     <string name="finder_plugin_base_url">URL di base</string>
@@ -875,11 +871,11 @@
     <string name="updates_error_title">Impossibile controllare gli aggiornamenti</string>
     <string name="updates_error_desc">Controlla la connessione o l\'origine, poi riprova.</string>
     <string name="st_updates_header_desc">Aggiornamenti di app e libreria</string>
-    <string name="st_updates_summary_fmt">Libreria: %1$s</string>
+    <string name="st_updates_summary_fmt">Aggiornamento automatico: %1$s</string>
     <string name="st_updates_summary_off">Gli aggiornamenti automatici sono disattivati</string>
     <string name="st_downloads">Download</string>
     <string name="st_downloads_header_desc">Coda e download completati</string>
-    <string name="st_downloads_summary">Coda e cronologia</string>
+    <string name="st_downloads_summary">Scaricati e coda</string>
     <string name="st_reader">Lettore</string>
     <string name="st_reader_header_desc">Tipografia, impaginazione e tema</string>
     <string name="st_reader_summary_fmt">%1$d sp · %2$d%%</string>
@@ -1025,8 +1021,6 @@
     <string name="st_interval_72h">3 giorni</string>
     <string name="st_interval_week">1 settimana</string>
     <string name="st_tr_mode">Modalità di traduzione</string>
-    <string name="st_tr_mode_desc">Una coppia per tutti i romanzi, oppure una coppia per romanzo</string>
-    <string name="st_tr_global_title">Traduzione globale</string>
     <string name="st_tr_global_desc">Usata per tutti i romanzi, salvo esclusione per un romanzo (pagina del libro) o per un\'estensione (impostazioni dell\'estensione).</string>
     <string name="st_tr_global_switch">Attiva la traduzione</string>
     <string name="st_tr_global_switch_desc">La traduzione è attiva ovunque con la coppia qui sotto</string>
@@ -1038,9 +1032,9 @@
     <string name="st_tr_detect_failed">Impossibile rilevare la lingua di partenza. Sceglila manualmente.</string>
     <string name="st_tr_target">Lingua di destinazione</string>
     <string name="st_tr_not_set">Non impostata</string>
-    <string name="st_tr_pair_desc">Scegli una lingua.</string>
-    <string name="st_tr_levels_hint">La traduzione si attiva quando la chiede il romanzo, la sua estensione o l\'interruttore globale. La coppia viene presa prima dal romanzo, poi dall\'estensione, poi da qui.</string>
     <string name="st_tr_provider">Servizio di traduzione</string>
+    <string name="st_tr_service_settings">Impostazioni del servizio</string>
+    <string name="st_tr_local_network">Rete locale</string>
     <string name="st_tr_provider_desc">Chi traduce il testo</string>
     <string name="st_provider_google_pa">Google Translate (avanzato)</string>
     <string name="st_provider_google_pa_desc">Basato su HTML, qualità migliore. Nessuna chiave API necessaria.</string>
@@ -1064,6 +1058,12 @@
     <string name="st_provider_yandex_pa_desc">Traduzione pagina sperimentale. Nessuna chiave API, nessun SLA.</string>
     <string name="st_tr_pa_keys">Chiavi API Google PA</string>
     <string name="st_tr_keys_label">Chiavi API</string>
+    <string name="st_tr_key_count_fmt">%1$d chiavi</string>
+    <string name="st_tr_key_add">Aggiungi chiave</string>
+    <string name="st_tr_key_add_hint">Incolla una chiave per riga. Le righe vuote e i duplicati vengono ignorati.</string>
+    <string name="st_tr_key_rotation">Rotazione chiavi</string>
+    <string name="st_tr_key_rotation_on">Distribuisce le richieste su tutte le chiavi a turno. Le chiavi che raggiungono un limite vengono saltate temporaneamente.</string>
+    <string name="st_tr_key_rotation_off">Usa la prima chiave finché non fallisce, poi passa alla successiva.</string>
     <string name="st_tr_pa_keys_tip">Una chiave per riga. Le chiavi vengono controllate automaticamente: quelle morte vengono saltate e se ne recupera una nuova quando serve.</string>
     <string name="st_tr_gemini_key">Chiavi API Gemini</string>
     <string name="st_tr_gemini_key_tip">Ottieni una chiave gratuita su ai.google.dev. Più chiavi (una per riga) aiutano a evitare i limiti di frequenza. Senza chiave l\'app ripiega su Google Translate (semplice).</string>
@@ -1072,7 +1072,7 @@
     <string name="st_tr_openai_url">Endpoint API (URL di base)</string>
     <string name="st_tr_openai_url_tip">Predefinito: https://api.openai.com. OpenRouter: https://openrouter.ai/api, Ollama locale: http://localhost:11434.</string>
     <string name="st_tr_openai_keys">Chiavi API (una per riga)</string>
-    <string name="st_tr_openai_keys_tip">Più chiavi vengono alternate a rotazione quando si raggiungono i limiti di frequenza.</string>
+    <string name="st_tr_openai_keys_tip">Più chiavi ruotano a turno; quelle che raggiungono un limite vengono saltate temporaneamente.</string>
     <string name="st_tr_openai_model_tip">Scegli dall\'elenco o scrivi un nome di modello personalizzato.</string>
     <string name="st_tr_openai_compatible_url_tip">Qualsiasi URL di base http(s). /v1 è facoltativo (la forma comune di OpenAI), es. http://192.168.1.10:11434/v1; funzionano anche percorsi di router come /openai/v1.</string>
     <string name="st_tr_url_missing_scheme">Inizia con http:// o https://, ad esempio http://192.168.1.10:11434/v1</string>
@@ -1119,10 +1119,6 @@
     <string name="st_tr_novel_prompts">Prompt specifici per romanzo</string>
     <string name="st_tr_novel_prompts_desc">Prompt collegati a singoli romanzi</string>
     <string name="st_tr_novel_prompts_count_fmt">%1$d</string>
-    <string name="st_tr_limits">Limiti LLM</string>
-    <string name="st_tr_limits_desc">Solo per i provider di traduzione con AI</string>
-    <string name="st_tr_tokens">Token massimi in uscita</string>
-    <string name="st_tr_tokens_desc">Tetto massimo alla lunghezza della risposta. Auto lascia decidere il modello (consigliato).</string>
     <string name="st_tr_tokens_auto">Auto</string>
     <string name="st_tr_advanced">Limiti avanzati</string>
     <string name="st_tr_advanced_desc">Vale per ogni richiesta di traduzione</string>
@@ -1131,7 +1127,7 @@
     <string name="st_tr_attempts">Tentativi</string>
     <string name="st_tr_attempts_desc">Tentativi per richiesta quando il servizio fallisce. Predefinito: 6</string>
     <string name="st_tr_max_chars">Caratteri per richiesta</string>
-    <string name="st_tr_max_chars_desc">Auto ricava il limite dal modello o dall\'endpoint. Predefinito: Auto</string>
+    <string name="st_tr_max_chars_desc">Auto ricava il limite dal modello o dall\'endpoint.</string>
     <string name="st_tr_concurrency">Richieste in parallelo</string>
     <string name="st_tr_concurrency_desc">Blocchi tradotti insieme. Yandex PA ne consente fino a 16.</string>
     <string name="st_tr_seconds_fmt">%1$d s</string>
@@ -1141,8 +1137,6 @@
     <string name="st_tr_parallel_desc">Ogni paragrafo appare due volte, uno sotto l\'altro</string>
     <string name="st_tr_parallel_title">Traduzione parallela</string>
     <string name="st_tr_parallel_hint">Globale per tutti i libri · si applica subito</string>
-    <string name="st_tr_parallel_order">Quale testo viene prima</string>
-    <string name="st_tr_parallel_order_desc">In modalità parallela ogni paragrafo appare due volte; qui scegli quale mostrare per primo.</string>
     <string name="st_tr_order_translation">Prima la traduzione</string>
     <string name="st_tr_order_original">Prima l\'originale</string>
     <string name="st_tr_plugins">Traduzione per estensione</string>
@@ -1952,7 +1946,7 @@
     <string name="st_keys_desc">Un file cifrato per tutte le chiavi dei provider. La passphrase non viene mai salvata e non può essere recuperata: senza di essa il file resta sigillato.</string>
     <string name="st_keys_row_desc">Un file cifrato, separato dal backup delle impostazioni</string>
     <string name="st_keys_import_row_desc">Ripristina le chiavi da un file esportato in precedenza</string>
-    <string name="st_keys_value_fmt">%1$d con chiave</string>
+    <string name="st_keys_value_fmt">%1$d chiavi / %2$d provider</string>
     <string name="st_keys_export">Esporta chiavi</string>
     <string name="st_keys_import">Importa chiavi</string>
     <string name="st_keys_passphrase">Passphrase</string>

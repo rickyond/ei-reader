@@ -36,6 +36,7 @@ import dev.eireader.app.features.finder.domain.pluginCatalogRequest
 import dev.eireader.app.features.finder.domain.restrictToSchema
 import dev.eireader.app.features.finder.domain.applyCatalogFilters
 import dev.eireader.app.features.library.data.BookCoverStore
+import dev.eireader.app.features.library.data.FolderImportFile
 import dev.eireader.app.features.library.data.ImportSummary
 import dev.eireader.app.features.library.data.LocalBooksInstallId
 import dev.eireader.app.features.library.data.LocalMangaInstallId
@@ -550,10 +551,41 @@ class PluginFinderDataProvider(
         bookProvider?.setInLibrary(bookUrl, inLibrary) ?: MembershipResult(success = false)
     override suspend fun localBooks(kind: String): List<LocalBook> = localBooksFromDb(kind)
 
-    override suspend fun importLocal(files: List<PickedImportFile>): ImportSummary {
+    override suspend fun importLocal(
+        files: List<PickedImportFile>,
+        onProgress: (done: Int, total: Int) -> Unit,
+    ): ImportSummary {
         val importer = importer ?: return ImportSummary()
         return withContext(Dispatchers.IO) {
-            summarizeImports(files.map { importer.import(it.documentUri()) })
+            val results = ArrayList<LocalImportResult>(files.size)
+            for ((index, file) in files.withIndex()) {
+                results += importer.import(file.documentUri())
+                onProgress(index + 1, files.size)
+            }
+            summarizeImports(results)
+        }
+    }
+
+    override suspend fun scanFolder(treeUri: String): List<FolderImportFile> {
+        val store = localFolders ?: return emptyList()
+        val repo = library ?: return emptyList()
+        val files = try {
+            withContext(Dispatchers.IO) { store.importableBookFiles(Uri.parse(treeUri)) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            EiLog.w(TAG, "folder scan failed error=${e.javaClass.simpleName}")
+            return emptyList()
+        }
+        return withContext(Dispatchers.IO) {
+            files.map { file ->
+                FolderImportFile(
+                    uri = file.uri.toString(),
+                    fileName = file.name,
+                    format = file.format,
+                    alreadyInLibrary = repo.localBookFileByUri(file.uri.toString()) != null,
+                )
+            }
         }
     }
 

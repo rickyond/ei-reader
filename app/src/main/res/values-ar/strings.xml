@@ -8,7 +8,7 @@
     <string name="nav_finder">المستكشف</string>
     <string name="nav_finder_desc">الإضافات والكتب المحلية</string>
     <string name="nav_settings">الإعدادات</string>
-    <string name="nav_settings_desc">القراءة والمظهر والبيانات</string>
+    <string name="nav_settings_desc">التطبيق والقراءة والنظام</string>
 
     <!-- الترويسة -->
     <string name="header_back">رجوع</string>
@@ -45,6 +45,7 @@
     <string name="dl_storage_manga_translations">ترجمات المانغا</string>
     <string name="dl_storage_images">الصور</string>
     <string name="dl_storage_texts">النصوص الأصلية</string>
+    <string name="dl_storage_database">قاعدة البيانات</string>
     <string name="dl_storage_translations">الترجمات</string>
     <string name="dl_storage_video">الفيديو</string>
     <string name="dl_settings">إعدادات التنزيل</string>
@@ -126,12 +127,6 @@
     <string name="settings_data">القراءة والبيانات</string>
     <string name="settings_data_desc">ستصل هنا إعدادات القارئ والترجمة والتنزيلات والنسخ الاحتياطي</string>
     <string name="settings_nothing">لا شيء هنا بعد.</string>
-
-    <!-- المستكشف -->
-    <string name="finder_import_title">استيراد ملف محلي</string>
-    <string name="finder_import_desc">EPUB أو FB2 أو TXT أو PDF من جهازك.</string>
-    <string name="finder_import_button">استيراد كتب محلية</string>
-    <string name="finder_imported_fmt">استُورد %1$s — تجده في القراءة</string>
 
     <!-- شاشة الكتاب -->
     <string name="book_plugin">إضافة</string>
@@ -447,10 +442,10 @@
 
     <!-- ورقة الاستيراد -->
     <string name="import_title">استيراد كتب محلية</string>
-    <string name="import_desc">أضف كتب EPUB أو FB2 أو TXT أو PDF إلى المكتبة المحلية. تبقى ملفات الكتب على هذا الجهاز؛ فرديًا أو دفعة واحدة.</string>
+    <string name="import_desc">ملفات EPUB أو FB2 أو TXT أو PDF أو CBZ. تبقى الملفات على هذا الجهاز.</string>
     <string name="import_from_storage">من التخزين</string>
-    <string name="import_choose">اختر ملفات EPUB أو FB2 أو TXT أو PDF</string>
-    <string name="import_multi">ملف واحد أو عدة ملفات · يبقى على هذا الجهاز</string>
+    <string name="import_choose">اختر الملفات</string>
+    <string name="import_multi">ملف واحد أو عدة ملفات</string>
     <string name="import_samples">ملفات نموذجية</string>
 
     <!-- تنبيهات المكتبة -->
@@ -848,6 +843,7 @@
     <string name="finder_local_refresh_cd">تحديث الكتالوج</string>
     <string name="finder_manage_desc">المستودع والإضافات</string>
     <string name="finder_manage_extensions">إدارة الإضافات</string>
+    <string name="finder_extensions_short">الإضافات</string>
     <string name="finder_pins_local_note">مدمج · مثبّت افتراضيًا</string>
     <string name="finder_pin_failed">تعذّر حفظ التثبيت. حاول مرة أخرى.</string>
     <string name="finder_plugin_base_url">عنوان URL الأساسي</string>
@@ -915,11 +911,11 @@
     <string name="updates_error_title">تعذّر التحقق من التحديثات</string>
     <string name="updates_error_desc">تحقق من اتصالك أو من المصدر، ثم حاول مرة أخرى.</string>
     <string name="st_updates_header_desc">تحديثات التطبيق والمكتبة</string>
-    <string name="st_updates_summary_fmt">المكتبة: %1$s</string>
+    <string name="st_updates_summary_fmt">التحديث التلقائي: %1$s</string>
     <string name="st_updates_summary_off">التحديثات التلقائية معطّلة</string>
     <string name="st_downloads">التنزيلات</string>
     <string name="st_downloads_header_desc">قائمة الانتظار والتنزيلات المكتملة</string>
-    <string name="st_downloads_summary">قائمة الانتظار والسجل</string>
+    <string name="st_downloads_summary">المنزّلة وقائمة الانتظار</string>
     <string name="st_reader">القارئ</string>
     <string name="st_reader_header_desc">الطباعة والتخطيط والسمة</string>
     <string name="st_reader_summary_fmt">%1$d sp · %2$d%%</string>
@@ -1065,8 +1061,6 @@
     <string name="st_interval_72h">3 أيام</string>
     <string name="st_interval_week">أسبوع</string>
     <string name="st_tr_mode">وضع الترجمة</string>
-    <string name="st_tr_mode_desc">زوج واحد لكل رواية، أو زوج لكل رواية</string>
-    <string name="st_tr_global_title">الترجمة العامة</string>
     <string name="st_tr_global_desc">تُستخدم لكل الروايات ما لم تُستبدل لرواية (صفحة الكتاب) أو لإضافة (إعدادات الإضافة).</string>
     <string name="st_tr_global_switch">تفعيل الترجمة</string>
     <string name="st_tr_global_switch_desc">الترجمة مفعّلة في كل مكان بالزوج أدناه</string>
@@ -1078,9 +1072,9 @@
     <string name="st_tr_detect_failed">تعذّر اكتشاف لغة المصدر. اخترها يدويًا.</string>
     <string name="st_tr_target">اللغة الهدف</string>
     <string name="st_tr_not_set">غير محددة</string>
-    <string name="st_tr_pair_desc">اختر لغة.</string>
-    <string name="st_tr_levels_hint">تُفعّل الترجمة عندما تطلبها الرواية أو إضافتها أو المفتاح العام. يُؤخذ الزوج من الرواية أولاً، ثم الإضافة، ثم هنا.</string>
     <string name="st_tr_provider">خدمة الترجمة</string>
+    <string name="st_tr_service_settings">إعدادات الخدمة</string>
+    <string name="st_tr_local_network">الشبكة المحلية</string>
     <string name="st_tr_provider_desc">من يترجم النص</string>
     <string name="st_provider_google_pa">ترجمة Google (محسّنة)</string>
     <string name="st_provider_google_pa_desc">قائمة على HTML، بجودة أفضل. لا تحتاج مفتاح API.</string>
@@ -1104,6 +1098,12 @@
     <string name="st_provider_yandex_pa_desc">ترجمة صفحات تجريبية. بلا مفتاح API وبلا ضمان.</string>
     <string name="st_tr_pa_keys">مفاتيح Google PA API</string>
     <string name="st_tr_keys_label">مفاتيح API</string>
+    <string name="st_tr_key_count_fmt">%1$d مفاتيح</string>
+    <string name="st_tr_key_add">إضافة مفتاح</string>
+    <string name="st_tr_key_add_hint">الصق مفتاحًا في كل سطر. تُتجاهل الأسطر الفارغة والمكررة.</string>
+    <string name="st_tr_key_rotation">تدوير المفاتيح</string>
+    <string name="st_tr_key_rotation_on">وزّع الطلبات على كل مفتاح بالتناوب. يُتخطى المفتاح الذي يبلغ الحد مؤقتًا.</string>
+    <string name="st_tr_key_rotation_off">استخدم المفتاح الأول حتى يفشل، ثم انتقل إلى التالي.</string>
     <string name="st_tr_pa_keys_tip">مفتاح واحد في كل سطر. تُفحص المفاتيح تلقائيًا: تُتخطى الميتة ويُجلب مفتاح جديد عند الحاجة.</string>
     <string name="st_tr_gemini_key">مفاتيح Gemini API</string>
     <string name="st_tr_gemini_key_tip">احصل على مفتاح مجاني من ai.google.dev. عدة مفاتيح (واحد في كل سطر) تساعد على تجنب حدود المعدل. بلا مفتاح يعود التطبيق إلى ترجمة Google (بسيطة).</string>
@@ -1112,7 +1112,7 @@
     <string name="st_tr_openai_url">نقطة نهاية API (عنوان URL الأساسي)</string>
     <string name="st_tr_openai_url_tip">الافتراضي: https://api.openai.com. OpenRouter: https://openrouter.ai/api، Ollama المحلي: http://localhost:11434.</string>
     <string name="st_tr_openai_keys">مفاتيح API (واحد في كل سطر)</string>
-    <string name="st_tr_openai_keys_tip">تُبدَّل عدة مفاتيح بالترتيب عند الوصول إلى حدود المعدل.</string>
+    <string name="st_tr_openai_keys_tip">تُدار المفاتيح المتعددة بالتناوب؛ يُتخطى المفتاح الذي يبلغ الحد مؤقتًا.</string>
     <string name="st_tr_openai_model_tip">اختر من القائمة أو اكتب اسم نموذج مخصص.</string>
     <string name="st_tr_openai_compatible_url_tip">أي عنوان URL أساسي http(s). /v1 اختياري (الشكل الشائع في OpenAI)، مثل http://192.168.1.10:11434/v1؛ مسارات الموجّه مثل /openai/v1 تعمل أيضًا.</string>
     <string name="st_tr_url_missing_scheme">ابدأ بـ http:// أو https://، مثل http://192.168.1.10:11434/v1</string>
@@ -1159,10 +1159,6 @@
     <string name="st_tr_novel_prompts">تعليمات خاصة بالرواية</string>
     <string name="st_tr_novel_prompts_desc">تعليمات مرتبطة بروايات واحدة</string>
     <string name="st_tr_novel_prompts_count_fmt">%1$d</string>
-    <string name="st_tr_limits">حدود LLM</string>
-    <string name="st_tr_limits_desc">لمزوّدي الترجمة بالذكاء الاصطناعي فقط</string>
-    <string name="st_tr_tokens">أقصى عدد رموز للمخرجات</string>
-    <string name="st_tr_tokens_desc">حد أقصى صارم لطول الإجابة. يترك «تلقائي» للنموذج أن يقرر (موصى به).</string>
     <string name="st_tr_tokens_auto">تلقائي</string>
     <string name="st_tr_advanced">حدود متقدمة</string>
     <string name="st_tr_advanced_desc">تنطبق على كل طلب ترجمة</string>
@@ -1171,7 +1167,7 @@
     <string name="st_tr_attempts">محاولات إعادة</string>
     <string name="st_tr_attempts_desc">محاولات لكل طلب عند فشل الخدمة. الافتراضي: 6</string>
     <string name="st_tr_max_chars">حروف لكل طلب</string>
-    <string name="st_tr_max_chars_desc">يستنتج «تلقائي» الحد من النموذج أو نقطة النهاية. الافتراضي: تلقائي</string>
+    <string name="st_tr_max_chars_desc">يستنتج «تلقائي» الحد من النموذج أو نقطة النهاية.</string>
     <string name="st_tr_concurrency">طلبات متوازية</string>
     <string name="st_tr_concurrency_desc">أجزاء تُترجم في وقت واحد. يسمح Yandex PA بما يصل إلى 16.</string>
     <string name="st_tr_seconds_fmt">%1$d ث</string>
@@ -1181,8 +1177,6 @@
     <string name="st_tr_parallel_desc">تظهر كل فقرة مرتين، واحدة تحت الأخرى</string>
     <string name="st_tr_parallel_title">ترجمة متوازية</string>
     <string name="st_tr_parallel_hint">عام لكل الكتب · يُطبَّق فورًا</string>
-    <string name="st_tr_parallel_order">أي النص يأتي أولاً</string>
-    <string name="st_tr_parallel_order_desc">في الوضع المتوازي تظهر كل فقرة مرتين؛ هذا يحدد ما يُعرض أولاً.</string>
     <string name="st_tr_order_translation">الترجمة أولاً</string>
     <string name="st_tr_order_original">الأصل أولاً</string>
     <string name="st_tr_plugins">الترجمة حسب الإضافة</string>
@@ -2001,7 +1995,7 @@
     <string name="st_keys_desc">ملف مشفّر واحد لكل مفاتيح المزوّدين. لا تُحفظ عبارة المرور ولا يمكن استعادتها: بدونها يبقى الملف مغلقًا.</string>
     <string name="st_keys_row_desc">ملف مشفّر واحد، منفصل عن نسخة الإعدادات الاحتياطية</string>
     <string name="st_keys_import_row_desc">استعد المفاتيح من ملف صدّرته سابقًا</string>
-    <string name="st_keys_value_fmt">%1$d بمفتاح</string>
+    <string name="st_keys_value_fmt">%1$d مفاتيح / %2$d مزوّدين</string>
     <string name="st_keys_export">صدّر المفاتيح</string>
     <string name="st_keys_import">استورد المفاتيح</string>
     <string name="st_keys_passphrase">عبارة المرور</string>

@@ -158,7 +158,7 @@ internal fun migrateProviderKeysFile(file: ProviderKeysFile): ProviderKeysFile =
                 maxAttempts = record.maxAttempts.coerceIn(0, 10),
                 maxCharsPerRequest = record.maxCharsPerRequest.coerceIn(0, 50_000),
                 chunkConcurrency = record.chunkConcurrency.coerceIn(0, 32),
-                maxOutputTokens = record.maxOutputTokens.coerceIn(0, 8_192),
+                maxOutputTokens = record.maxOutputTokens.coerceIn(0, 16_000),
             )
         },
 )
@@ -208,6 +208,14 @@ fun collectProviderKeys(): ProviderKeysFile = ProviderKeysFile(
 
 /** Providers that currently have a key, for the settings row. */
 fun providerKeysCount(): Int = collectProviderKeys().let { it.keys.size + it.profiles.size }
+
+/** Total API keys across every provider and saved profile (one key per line). */
+fun providerKeyCount(): Int {
+    fun count(raw: String): Int =
+        raw.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.distinct().count()
+    val file = collectProviderKeys()
+    return file.keys.values.sumOf(::count) + file.profiles.values.sumOf(::count)
+}
 
 /**
  * Blanks every stored key and keeps the profiles, endpoints and models: the

@@ -25,6 +25,7 @@ import dev.eireader.app.features.finder.domain.PluginSetting
 import dev.eireader.app.features.finder.domain.PluginSettingOption
 import dev.eireader.app.features.finder.domain.applyLibraryUrls
 import dev.eireader.app.features.library.domain.ContentType
+import dev.eireader.app.features.library.data.FolderImportFile
 import dev.eireader.app.features.library.data.ImportSummary
 import dev.eireader.app.features.library.data.LocalImportResult
 import dev.eireader.app.features.library.data.PickedImportFile
@@ -137,7 +138,13 @@ interface FinderDataProvider {
 
     // Built-in local sources: imported device files.
     suspend fun localBooks(kind: String): List<LocalBook>
-    suspend fun importLocal(files: List<PickedImportFile>): ImportSummary
+    suspend fun importLocal(
+        files: List<PickedImportFile>,
+        onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
+    ): ImportSummary
+    // One-shot folder scan for the shared import sheet, same contract as
+    // LibraryDataProvider.scanFolder. Default keeps fakes empty.
+    suspend fun scanFolder(treeUri: String): List<FolderImportFile> = emptyList()
     // Loose image folder: null means "not an image tree, use file import".
     suspend fun importTree(uri: String): LocalImportResult?
     suspend fun removeLocal(bookUrl: String)
@@ -337,13 +344,17 @@ class FakeFinderDataProvider : FinderDataProvider {
         return FinderFixtures.localBooks.filter { (kind == "manga") == it.isManga }
     }
 
-    override suspend fun importLocal(files: List<PickedImportFile>): ImportSummary {
+    override suspend fun importLocal(
+        files: List<PickedImportFile>,
+        onProgress: (done: Int, total: Int) -> Unit,
+    ): ImportSummary {
         delay(200)
         var imported = 0
         var duplicates = 0
-        for (file in files) {
+        for ((index, file) in files.withIndex()) {
             if (FinderFixtures.localBooks.any { it.fileName == file.fileName }) {
                 duplicates++
+                onProgress(index + 1, files.size)
                 continue
             }
             val hash = abs(file.fileName.hashCode())
@@ -362,6 +373,7 @@ class FakeFinderDataProvider : FinderDataProvider {
                 ),
             )
             imported++
+            onProgress(index + 1, files.size)
         }
         return ImportSummary(imported = imported, duplicates = duplicates)
     }

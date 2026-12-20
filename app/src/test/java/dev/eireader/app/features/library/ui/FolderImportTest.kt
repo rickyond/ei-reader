@@ -1,6 +1,7 @@
 package dev.eireader.app.features.library.ui
 
 import dev.eireader.app.features.library.data.FolderImportFile
+import dev.eireader.app.features.library.data.ImportProgress
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -90,5 +91,35 @@ class FolderImportTest {
         assertTrue(folders.contains("BookImportExtensions = BookFolderExtensions + \"pdf\""))
         assertTrue(folders.contains("fun importableBookFiles(uri: Uri)"))
         assertTrue(folders.contains(".fb2.zip"))
+    }
+
+    @Test
+    fun `multi-book imports report progress in picker and folder sheets`() {
+        val screen = source(
+            "src/main/java/dev/eireader/app/features/library/ui/LibraryScreen.kt",
+        )
+        assertTrue(screen.contains("importProgress = ImportProgress(done = 0, total = files.size)"))
+        assertTrue(screen.contains("provider.importFiles(files) { done, total ->"))
+        assertTrue(screen.contains("importProgress = null"))
+        assertTrue(screen.contains("progress = importProgress"))
+
+        val importSheet = source(
+            "src/main/java/dev/eireader/app/features/library/ui/ImportSheet.kt",
+        )
+        assertTrue(importSheet.contains("progress: ImportProgress? = null"))
+        assertTrue(importSheet.contains("progress?.takeIf { busy && it.total > 1 }"))
+        assertTrue(importSheet.contains("ImportProgressBlock(multiProgress)"))
+        assertTrue(importSheet.contains("CardProgressBar(fraction = progress.fraction"))
+        assertTrue(importSheet.contains("R.string.import_progress_fmt"))
+
+        val folderSheet = source(
+            "src/main/java/dev/eireader/app/features/library/ui/FolderImportSheet.kt",
+        )
+        assertTrue(folderSheet.contains("progress: ImportProgress? = null"))
+        assertTrue(folderSheet.contains("stickyHeader = progress?.takeIf { busy && it.total > 1 }"))
+        assertTrue(folderSheet.contains("ImportProgressBlock(shown)"))
+
+        assertEquals(0.5f, ImportProgress(1, 2).fraction)
+        assertEquals(0f, ImportProgress(0, 0).fraction)
     }
 }

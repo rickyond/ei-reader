@@ -38,6 +38,8 @@ import dev.eireader.app.features.library.ui.shelfLabel
 import dev.eireader.app.features.settings.data.AppSettings
 import dev.eireader.app.features.settings.data.TranslationConfig
 import dev.eireader.app.features.settings.ui.TranslationConfigContent
+import dev.eireader.app.features.settings.ui.TranslationProviderOption
+import dev.eireader.app.features.settings.ui.TranslationProviderPage
 import dev.eireader.app.features.settings.ui.isTranslationSaveEnabled
 import dev.eireader.app.features.translation.data.GlossaryCheckResult
 import dev.eireader.uikit.EiTextField
@@ -120,6 +122,15 @@ fun TranslatorSheet(
     val scope = rememberCoroutineScope()
     var detectingSource by remember { mutableStateOf(false) }
     var detectFailed by remember { mutableStateOf(false) }
+    var editingProvider by remember { mutableStateOf<TranslationProviderOption?>(null) }
+    val providerToEdit = editingProvider
+    if (providerToEdit != null) {
+        TranslationProviderPage(
+            providerKey = providerToEdit.key,
+            onBack = { editingProvider = null },
+        )
+        return
+    }
     AppBottomSheet(
         title = stringResource(R.string.tool_translator),
         description = stringResource(R.string.tool_translator_desc),
@@ -170,6 +181,7 @@ fun TranslatorSheet(
             } else {
                 null
             },
+            onEditProvider = { editingProvider = it },
         ) { config = it }
         if (detectFailed) {
             Text(

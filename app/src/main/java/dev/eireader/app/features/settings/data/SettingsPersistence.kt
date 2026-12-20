@@ -90,6 +90,9 @@ data class PersistedSettings(
     val maxAttempts: Int = 6,
     val maxCharsPerRequest: Int = 0,
     val chunkConcurrency: Int = 8,
+    // True = spread requests across every key (round-robin); false = use the
+    // first key until it fails, then the next (failover).
+    val keyRoundRobin: Boolean = true,
     val useJsonSchema: Boolean = false,
     val parallelEnabled: Boolean = false,
     val parallelOrder: String = "TRANSLATION_FIRST",
@@ -155,7 +158,7 @@ data class PersistedSettings(
             "globalSource=$globalSource, globalTarget=$globalTarget, " +
             "presets=${promptPresets.size}, maxOutputTokens=$maxOutputTokens, " +
             "timeoutSeconds=$timeoutSeconds, maxAttempts=$maxAttempts, " +
-            "chunkConcurrency=$chunkConcurrency, appLanguage=$appLanguage, " +
+            "chunkConcurrency=$chunkConcurrency, keyRoundRobin=$keyRoundRobin, appLanguage=$appLanguage, " +
             "gridColumns=$gridColumns, listLayout=$listLayout, cardStyle=$cardStyle, " +
             "pinnedSources=${pinnedSources.size}, filterPresets=${filterPresets.size}, " +
             "novelPrompts=${novelPrompts.size}, pluginTranslation=${pluginTranslation.size}, " +
@@ -368,6 +371,8 @@ class SettingsStore(private val values: KeyValueStore) {
                 ?: defaults.maxCharsPerRequest,
             chunkConcurrency = values.getInt(KEY_CHUNK_CONCURRENCY)
                 ?: defaults.chunkConcurrency,
+            keyRoundRobin = values.getBoolean(KEY_KEY_ROUND_ROBIN)
+                ?: defaults.keyRoundRobin,
             useJsonSchema = values.getBoolean(KEY_USE_JSON_SCHEMA) ?: defaults.useJsonSchema,
             parallelEnabled = values.getBoolean(KEY_PARALLEL_ENABLED)
                 ?: defaults.parallelEnabled,
@@ -513,6 +518,7 @@ class SettingsStore(private val values: KeyValueStore) {
                 KEY_MAX_ATTEMPTS to settings.maxAttempts,
                 KEY_MAX_CHARS_PER_REQUEST to settings.maxCharsPerRequest,
                 KEY_CHUNK_CONCURRENCY to settings.chunkConcurrency,
+                KEY_KEY_ROUND_ROBIN to settings.keyRoundRobin,
                 KEY_USE_JSON_SCHEMA to settings.useJsonSchema,
                 KEY_PARALLEL_ENABLED to settings.parallelEnabled,
                 KEY_PARALLEL_ORDER to settings.parallelOrder,
@@ -623,6 +629,7 @@ class SettingsStore(private val values: KeyValueStore) {
         private const val KEY_MAX_ATTEMPTS = "TRANSLATION_MAX_ATTEMPTS"
         private const val KEY_MAX_CHARS_PER_REQUEST = "TRANSLATION_MAX_CHARS_PER_REQUEST"
         private const val KEY_CHUNK_CONCURRENCY = "TRANSLATION_CHUNK_CONCURRENCY"
+        private const val KEY_KEY_ROUND_ROBIN = "TRANSLATION_KEY_ROUND_ROBIN"
         private const val KEY_USE_JSON_SCHEMA = "TRANSLATION_USE_JSON_SCHEMA"
         private const val KEY_PARALLEL_ENABLED = "TRANSLATION_PARALLEL_ENABLED"
         private const val KEY_PARALLEL_ORDER = "TRANSLATION_PARALLEL_ORDER"

@@ -3,6 +3,7 @@ package dev.eireader.app.features.translation.data
 import dev.eireader.translator.ProviderId
 import dev.eireader.translator.TranslationError
 import dev.eireader.translator.openAiCompatibleChatEndpoint
+import dev.eireader.translator.openAiCompatibleModelsEndpoint
 
 /**
  * Typed preflight for a user-configured endpoint. Pure so the settings error
@@ -53,14 +54,15 @@ fun translationUrlError(
     for ((provider, rawBaseUrl) in candidates) {
         val base = rawBaseUrl.trim().trimEnd('/')
         if (base.isEmpty()) continue
-        // The compatible request URL is built by this same normalizer, so a
-        // pasted .../chat/completions base still matches its preflight.
-        val matchUrl = if (provider == ProviderId.OPENAI_COMPATIBLE) {
-            openAiCompatibleChatEndpoint(base)
+        // The compatible request URLs are built by these same normalizers, so
+        // a pasted .../chat/completions base still matches its preflight for
+        // both the chat call and the /models ping.
+        val matchUrls = if (provider == ProviderId.OPENAI_COMPATIBLE) {
+            listOf(openAiCompatibleChatEndpoint(base), openAiCompatibleModelsEndpoint(base))
         } else {
-            base
+            listOf(base)
         }
-        if (url == matchUrl || url.startsWith("$matchUrl/")) {
+        if (matchUrls.any { url == it || url.startsWith("$it/") }) {
             return translationEndpointError(provider, base, sdkInt, granted)
         }
     }

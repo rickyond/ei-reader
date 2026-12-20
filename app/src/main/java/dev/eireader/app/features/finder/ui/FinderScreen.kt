@@ -85,8 +85,11 @@ import dev.eireader.app.features.finder.domain.supportsPluginTranslation
 import dev.eireader.app.features.manga.MangaFeature
 import dev.eireader.app.features.finder.domain.withPin
 import dev.eireader.app.features.library.domain.ContentType
+import dev.eireader.app.features.library.data.FolderImportFile
+import dev.eireader.app.features.library.data.ImportProgress
 import dev.eireader.app.features.library.data.ImportSummary
 import dev.eireader.app.features.library.data.PickedImportFile
+import dev.eireader.app.features.library.ui.FolderImportSheet
 import dev.eireader.app.features.library.ui.ImportSheet
 import dev.eireader.app.features.library.ui.importFailureText
 import dev.eireader.app.features.library.ui.mixedImportText
@@ -103,7 +106,7 @@ import dev.eireader.uikit.EiButtonStyle
 // Finder. Order, top to bottom:
 //   global-search entry (the screen header already names the tab, so there is
 //   no second eyebrow line on the photo)
-//   two big buttons: Add by URL · Import local books
+//   three quick actions: Add by URL · Import local books · OPDS catalogs
 //   BROWSE card: "Sources & catalogues" + Manage extensions (separate
 //     screen), four filter buttons (type, language, sort, pins — each opens
 //     a bottom sheet), then the sources: icon left, name, "language · N in
@@ -157,6 +160,12 @@ fun FinderScreen(
     )
     var sheet by remember { mutableStateOf<BrowseSheetKind?>(null) }
     var importOpen by remember { mutableStateOf(false) }
+    var importing by remember { mutableStateOf(false) }
+    var importProgress by remember { mutableStateOf<ImportProgress?>(null) }
+    var folderScan by remember { mutableStateOf<List<FolderImportFile>?>(null) }
+    var folderScanning by remember { mutableStateOf(false) }
+    var sourcesFailed by remember { mutableStateOf(false) }
+    var reloadAttempt by remember { mutableStateOf(0) }
     var linkOpen by remember { mutableStateOf(false) }
     var opdsAddOpen by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<CatalogSource?>(null) }
@@ -164,9 +173,83 @@ fun FinderScreen(
     var pinningSourceId by remember { mutableStateOf<String?>(null) }
 
     suspend fun reload() {
-        sources = provider.sources()
+        try {
+            sources = provider.sources()
+            sourcesFailed = false
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            sourcesFailed = true
+        }
     }
-    LaunchedEffect(provider, refreshKey) { reload() }
+    LaunchedEffect(provider, refreshKey, reloadAttempt) { reload() }
+
+    fun runImport(files: List<PickedImportFile>) {
+        if (importing || files.isEmpty()) return
+        importing = true
+        importProgress = ImportProgress(0, files.size)
+        scope.launch {
+            val summary = try {
+                provider.importLocal(files) { done, total ->
+                    scope.launch { if (importing) importProgress = ImportProgress(done, total) }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                null
+            } finally {
+                importing = false
+                importProgress = null
+                importOpen = false
+                folderScan = null
+            }
+            if (summary == null) {
+                Toast.makeText(
+                    context,
+                    resources.getString(R.string.toast_import_failed),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            } else {
+                reload()
+                onLibraryChanged()
+                toastImported(context, resources, summary)
+            }
+        }
+    }
+
+    // Same folder flow as Library's import sheet: scan the picked tree first,
+    // then let the user tick files (already-imported ones are skipped).
+    fun scanImportFolder(treeUri: String) {
+        if (folderScanning || importing) return
+        folderScanning = true
+        scope.launch {
+            val files = try {
+                provider.scanFolder(treeUri)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                null
+            } finally {
+                folderScanning = false
+            }
+            when {
+                files == null -> Toast.makeText(
+                    context,
+                    resources.getString(R.string.toast_import_failed),
+                    Toast.LENGTH_SHORT,
+                ).show()
+                files.isEmpty() -> Toast.makeText(
+                    context,
+                    resources.getString(R.string.import_folder_empty),
+                    Toast.LENGTH_SHORT,
+                ).show()
+                else -> {
+                    importOpen = false
+                    folderScan = files
+                }
+            }
+        }
+    }
 
     val all = sources
     val visible = remember(all, filters) { all.orEmpty().applyBrowse(filters) }
@@ -257,10 +340,11 @@ fun FinderScreen(
                 description = stringResource(R.string.finder_sources_desc),
                 trailing = {
                     val label = stringResource(R.string.finder_manage_extensions)
-                    // The header gives trailing half the row, and this label is
-                    // the longest one in the app: at large text it would be cut
-                    // mid-word, so the action drops to its icon and keeps the
-                    // label as the accessibility name.
+                    // The header gives trailing half the row: the full
+                    // "Manage extensions" gets cut mid-word at normal text
+                    // size, so the visible label is the short form; at large
+                    // text the action drops to its icon plate and keeps the
+                    // full label as the accessibility name.
                     if (isLargeText()) {
                         EiIconButton(
                             icon = Icons.Filled.Extension,
@@ -277,7 +361,7 @@ fun FinderScreen(
                             leadingIcon = Icons.Filled.Extension,
                         ) {
                             Text(
-                                text = label,
+                                text = stringResource(R.string.finder_extensions_short),
                                 style = MaterialTheme.typography.labelLarge,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -331,6 +415,25 @@ fun FinderScreen(
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 when {
+                    all == null && sourcesFailed -> Column(
+                        modifier = Modifier.padding(EiSpace.L),
+                        verticalArrangement = Arrangement.spacedBy(EiSpace.S),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.finder_error_title),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = LocalEiExtraColors.current.muted,
+                        )
+                        EiButton(
+                            onClick = {
+                                sourcesFailed = false
+                                reloadAttempt++
+                            },
+                            style = EiButtonStyle.Text,
+                        ) {
+                            Text(text = stringResource(R.string.finder_error_reload))
+                        }
+                    }
                     all == null -> Column(
                         modifier = Modifier.padding(EiSpace.L),
                         verticalArrangement = Arrangement.spacedBy(EiSpace.M),
@@ -467,31 +570,36 @@ fun FinderScreen(
     }
     if (importOpen) {
         ImportSheet(
-            onClose = { importOpen = false },
-            onImport = { file ->
-                importOpen = false
-                scope.launch {
-                    val summary = importAll(provider, listOf(file))
-                    reload()
-                    toastImported(context, resources, summary)
-                }
-            },
-            onImportUris = { files ->
-                importOpen = false
-                scope.launch {
-                    val summary = importAll(provider, files)
-                    reload()
-                    toastImported(context, resources, summary)
-                }
+            busy = importing,
+            progress = importProgress,
+            folderBusy = folderScanning,
+            onClose = { if (!importing && !folderScanning) importOpen = false },
+            onImport = { file -> runImport(listOf(file)) },
+            onImportUris = { files -> runImport(files) },
+            onFolderPicked = { uri -> scanImportFolder(uri) },
+        )
+    }
+    val scannedFolder = folderScan
+    if (scannedFolder != null) {
+        FolderImportSheet(
+            files = scannedFolder,
+            busy = importing,
+            progress = importProgress,
+            onClose = { if (!importing) folderScan = null },
+            onImport = { files ->
+                runImport(
+                    files.map {
+                        PickedImportFile(
+                            uri = it.uri,
+                            fileName = it.fileName,
+                            format = it.format,
+                        )
+                    },
+                )
             },
         )
     }
 }
-
-private suspend fun importAll(
-    provider: FinderDataProvider,
-    files: List<PickedImportFile>,
-) = provider.importLocal(files)
 
 internal fun toastImported(
     context: android.content.Context,

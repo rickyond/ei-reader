@@ -7,6 +7,7 @@
     <string name="loading_history">Загружаем историю…</string>
     <string name="loading_searching">Ищем…</string>
     <string name="loading_importing">Импортируем файлы…</string>
+    <string name="import_progress_fmt">Импорт %1$d из %2$d…</string>
     <string name="loading_downloads">Загружаем список…</string>
     <string name="loading_deleting">Удаляем…</string>
     <string name="loading_cleaning">Очищаем…</string>

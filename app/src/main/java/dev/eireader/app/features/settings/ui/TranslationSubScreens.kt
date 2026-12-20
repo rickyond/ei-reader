@@ -18,13 +18,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowRightAlt
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.StarBorder
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -45,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import dev.eireader.app.R
 import dev.eireader.uikit.LocalEiExtraColors
 import dev.eireader.uikit.EiIconButton
+import dev.eireader.uikit.EiIconButtonStyle
 import dev.eireader.uikit.EiPairButton
 import dev.eireader.uikit.EiPickerHeader
 import dev.eireader.uikit.EiPickerRow
@@ -142,6 +142,14 @@ fun NovelPromptsScreen(contentPadding: PaddingValues) {
                                 style = MaterialTheme.typography.labelSmall,
                                 color = LocalEiExtraColors.current.accent,
                             )
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = null,
+                                tint = LocalEiExtraColors.current.muted,
+                                modifier = Modifier
+                                    .padding(start = EiSpace.S)
+                                    .size(EiSize.Indicator),
+                            )
                         }
                         Text(
                             text = item.prompt,
@@ -200,15 +208,11 @@ fun NovelPromptsScreen(contentPadding: PaddingValues) {
                 color = LocalEiExtraColors.current.muted,
                 modifier = Modifier.padding(top = EiSpace.S),
             )
-            EiButton(style = EiButtonStyle.Text, onClick = {
+            EiButton(style = EiButtonStyle.Destructive, onClick = {
                     s.novelPrompts.removeAll { it.bookUrl == item.bookUrl }
                     editing = null
                 }) {
-                Text(
-                    text = stringResource(R.string.st_delete),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.error,
-                )
+                Text(text = stringResource(R.string.st_delete))
             }
         }
     }
@@ -318,7 +322,11 @@ fun NovelTranslationScreen(
                 } else {
                     list.forEachIndexed { index, book ->
                         if (index > 0) EiRowDivider()
-                        val config = s.novelTranslation[book.bookKey] ?: NovelTranslation()
+                        // Key is the book's URL (AppSettings contract); keep
+                        // reading the opaque library key as a legacy fallback.
+                        val config = s.novelTranslation[book.bookUrl]
+                            ?: s.novelTranslation[book.bookKey]
+                            ?: NovelTranslation()
                         SettingsValueRow(
                             title = book.title,
                             // Enabled rows preview the effective pair: an
@@ -343,7 +351,8 @@ fun NovelTranslationScreen(
 
     editing?.let { book ->
         NovelTranslationSheet(
-            bookUrl = book.bookKey,
+            bookUrl = book.bookUrl,
+            legacyKey = book.bookKey,
             name = book.title,
             onClose = { editing = null },
         )
@@ -358,6 +367,15 @@ private enum class PluginPick { Source, Target }
 fun PluginTranslationSheet(pluginId: String, name: String, onClose: () -> Unit) {
     val s = AppSettings
     var config by remember { mutableStateOf(s.pluginTranslation[pluginId] ?: TranslationConfig()) }
+    var editingProvider by remember { mutableStateOf<TranslationProviderOption?>(null) }
+    val providerToEdit = editingProvider
+    if (providerToEdit != null) {
+        TranslationProviderPage(
+            providerKey = providerToEdit.key,
+            onBack = { editingProvider = null },
+        )
+        return
+    }
 
     AppBottomSheet(
         title = name,
@@ -382,16 +400,36 @@ fun PluginTranslationSheet(pluginId: String, name: String, onClose: () -> Unit) 
                     MangaTranslationSection(showPerformance = true)
                 }
             },
+            onEditProvider = { editingProvider = it },
         ) { config = it }
     }
 }
 
 // Full per-novel translation sheet: the same editor
-// as the per-plugin sheet, saved into the per-novel map.
+// as the per-plugin sheet, saved into the per-novel map under the book URL.
+// `legacyKey` is the opaque library key older builds stored; it is migrated
+// to the URL key on save.
 @Composable
-private fun NovelTranslationSheet(bookUrl: String, name: String, onClose: () -> Unit) {
+private fun NovelTranslationSheet(
+    bookUrl: String,
+    legacyKey: String,
+    name: String,
+    onClose: () -> Unit,
+) {
     val s = AppSettings
-    var config by remember { mutableStateOf(s.novelTranslation[bookUrl] ?: s.novelTranslation[dev.eireader.data.library.bookKeyUrl(bookUrl)] ?: TranslationConfig()) }
+    val existing = s.novelTranslation[bookUrl]
+        ?: s.novelTranslation[dev.eireader.data.library.bookKeyUrl(bookUrl)]
+        ?: (if (legacyKey != bookUrl) s.novelTranslation[legacyKey] else null)
+    var config by remember { mutableStateOf(existing ?: TranslationConfig()) }
+    var editingProvider by remember { mutableStateOf<TranslationProviderOption?>(null) }
+    val providerToEdit = editingProvider
+    if (providerToEdit != null) {
+        TranslationProviderPage(
+            providerKey = providerToEdit.key,
+            onBack = { editingProvider = null },
+        )
+        return
+    }
 
     AppBottomSheet(
         title = name,
@@ -401,10 +439,14 @@ private fun NovelTranslationSheet(bookUrl: String, name: String, onClose: () -> 
         doneEnabled = isTranslationSaveEnabled(config),
         onDone = {
             s.novelTranslation[bookUrl] = config
+            if (legacyKey != bookUrl) s.novelTranslation.remove(legacyKey)
             onClose()
         },
     ) {
-        TranslationConfigContent(config) { config = it }
+        TranslationConfigContent(
+            config = config,
+            onEditProvider = { editingProvider = it },
+        ) { config = it }
     }
 }
 
@@ -451,7 +493,7 @@ internal fun TranslationPairControls(
         uiLanguageName(effectiveTarget)
     }
 
-    SheetSection(title = sectionTitle ?: stringResource(R.string.st_pt_pair)) {
+    SheetSection(title = sectionTitle ?: stringResource(R.string.st_pt_pair), initiallyExpanded = true) {
         // One card with two equal halves: the caption lives inside its own
         // half, so the two language windows always line up.
         Row(
@@ -472,11 +514,20 @@ internal fun TranslationPairControls(
                 onClick = { pick = PluginPick.Source },
                 modifier = Modifier.weight(1f),
             )
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowRightAlt,
-                contentDescription = null,
-                tint = extra.muted,
-                modifier = Modifier.size(EiSize.Indicator),
+            EiIconButton(
+                icon = Icons.Filled.SwapHoriz,
+                contentDescription = stringResource(R.string.st_pt_swap),
+                enabled = pairResolved,
+                tint = extra.accent,
+                onClick = {
+                    // Swap works on the effective pair: an inherited side is
+                    // pinned to the swapped value so a half-blank pair never
+                    // turns into a blank pair.
+                    if (pairResolved) {
+                        onPairChange(effectiveTarget, effectiveSource)
+                        s.recordTranslationPair(effectiveTarget, effectiveSource)
+                    }
+                },
             )
             PairButton(
                 caption = stringResource(R.string.st_tr_target),
@@ -510,12 +561,11 @@ internal fun TranslationPairControls(
             )
         }
         if (onDetectSource != null) {
-            EiButton(style = EiButtonStyle.Text, onClick = onDetectSource, enabled = !detectingSource) {
+            EiButton(style = EiButtonStyle.Secondary, onClick = onDetectSource, enabled = !detectingSource) {
                 Text(
                     text = stringResource(
                         if (detectingSource) R.string.st_tr_detecting else R.string.st_tr_detect_source,
                     ),
-                    style = MaterialTheme.typography.bodySmall,
                 )
             }
         }
@@ -531,10 +581,11 @@ internal fun TranslationPairControls(
             // shows where it currently points.
             selected = if (pickingTarget) effectiveTarget else effectiveSource,
             // Tapping an explicit selection clears it back to global; tapping
-            // the inherited value pins it as the explicit language.
+            // the inherited value pins it as the explicit language. The global
+            // level has nothing to inherit from, so there a tap only re-picks.
             onPick = { code ->
                 val explicit = if (pickingTarget) target else source
-                val next = if (code == explicit) "" else code
+                val next = if (!isGlobal && code == explicit) "" else code
                 val nextSource = if (pickingTarget) source else next
                 val nextTarget = if (pickingTarget) next else target
                 onPairChange(nextSource, nextTarget)
@@ -640,7 +691,7 @@ private fun LanguagePickerSheet(
             )
             Spacer(Modifier.height(EiSpace.Xs))
         }
-        HorizontalDivider(Modifier.padding(vertical = EiSpace.S))
+        Column(Modifier.padding(vertical = EiSpace.Xs)) { EiRowDivider() }
         if (favoriteLanguages.isNotEmpty()) {
             EiPickerHeader(
                 stringResource(R.string.st_pt_favorites),
@@ -655,7 +706,7 @@ private fun LanguagePickerSheet(
                     onToggleFavorite = { s.toggleTranslationFavorite(code) },
                 )
             }
-            HorizontalDivider(Modifier.padding(vertical = EiSpace.S))
+            Column(Modifier.padding(vertical = EiSpace.Xs)) { EiRowDivider() }
         }
         EiPickerHeader(
             stringResource(R.string.st_pt_all_languages),
@@ -699,7 +750,7 @@ private fun RecentPairRow(
             .clip(RoundedCornerShape(EiRadius.Chip))
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable(role = Role.Button, onClick = onApply)
-            .padding(start = EiSpace.M),
+            .padding(start = EiSpace.M, end = EiSpace.Xs),
     ) {
         Icon(
             imageVector = Icons.Filled.SwapHoriz,
@@ -715,17 +766,16 @@ private fun RecentPairRow(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        Text(
-            text = stringResource(R.string.st_apply),
-            style = MaterialTheme.typography.labelLarge,
-            color = extra.accent,
-            modifier = Modifier.padding(start = EiSpace.S),
-        )
+        EiButton(style = EiButtonStyle.Secondary, onClick = onApply) {
+            Text(stringResource(R.string.st_apply))
+        }
         EiIconButton(
             icon = Icons.Outlined.Delete,
             contentDescription = stringResource(R.string.st_delete),
             onClick = onRemove,
-            tint = extra.muted,
+            style = EiIconButtonStyle.Plate,
+            tint = MaterialTheme.colorScheme.error,
+            modifier = Modifier.padding(start = EiSpace.Xs),
             iconSize = EiSize.IconSlot,
         )
     }
@@ -751,6 +801,7 @@ private fun LanguageRow(
                     if (favorite) R.string.st_pt_fav_remove else R.string.st_pt_fav_add,
                 ),
                 onClick = onToggleFavorite,
+                style = EiIconButtonStyle.Plate,
                 tint = if (favorite) extra.accent else extra.muted,
             )
         },

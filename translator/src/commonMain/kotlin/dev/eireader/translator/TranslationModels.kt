@@ -146,6 +146,15 @@ data class TitleTranslationRequest(
     val prompt: PromptSpec? = null,
 )
 
+/** How a provider spreads requests across several configured API keys. */
+enum class KeyRotationMode {
+    /** Advance to the next key on every request, skipping cooling keys. */
+    ROUND_ROBIN,
+
+    /** Always use the first usable key; later keys only take over when it fails. */
+    FAILOVER,
+}
+
 data class TranslationProviderConfig(
     val provider: ProviderId,
     val apiKeys: List<String> = emptyList(),
@@ -154,6 +163,8 @@ data class TranslationProviderConfig(
     val maxOutputTokens: Int? = null,
     val timeout: Duration = 180.seconds,
     val maxAttempts: Int = 6,
+    /** Key selection across [apiKeys] when more than one key is configured. */
+    val keyRotation: KeyRotationMode = KeyRotationMode.ROUND_ROBIN,
     /**
      * Character budget for one request. `null` or a non-positive value means auto:
      * LLM providers derive it from [maxOutputTokens], other providers use their hard
@@ -177,6 +188,7 @@ data class TranslationProviderConfig(
         "TranslationProviderConfig(provider=$provider, " +
             "apiKeys=${apiKeys.map { "***" }}, model=$model, baseUrl=$baseUrl, " +
             "maxOutputTokens=$maxOutputTokens, timeout=$timeout, maxAttempts=$maxAttempts, " +
+            "keyRotation=$keyRotation, " +
             "maxCharsPerRequest=$maxCharsPerRequest, folderId=$folderId, " +
             "useJsonSchema=$useJsonSchema, chunkConcurrency=$chunkConcurrency)"
 }

@@ -8,7 +8,7 @@
     <string name="nav_finder">Поиск</string>
     <string name="nav_finder_desc">Плагины и локальные книги</string>
     <string name="nav_settings">Настройки</string>
-    <string name="nav_settings_desc">Чтение, внешний вид и данные</string>
+    <string name="nav_settings_desc">Приложение, чтение и система</string>
 
     <!-- Header -->
     <string name="header_back">Назад</string>
@@ -50,6 +50,7 @@
     <string name="dl_storage_manga_translations">Переводы манги</string>
     <string name="dl_storage_images">Картинки</string>
     <string name="dl_storage_texts">Тексты (оригинал)</string>
+    <string name="dl_storage_database">База данных</string>
     <string name="dl_storage_translations">Переводы</string>
     <string name="dl_storage_video">Видео</string>
     <string name="dl_settings">Настройки загрузок</string>
@@ -131,12 +132,6 @@
     <string name="settings_data">Чтение и данные</string>
     <string name="settings_data_desc">Настройки читалки, перевода, загрузок и бэкапа появятся здесь</string>
     <string name="settings_nothing">Пока пусто.</string>
-
-    <!-- Finder -->
-    <string name="finder_import_title">Импорт локального файла</string>
-    <string name="finder_import_desc">EPUB, FB2, TXT или PDF с вашего устройства.</string>
-    <string name="finder_import_button">Импортировать локальные книги</string>
-    <string name="finder_imported_fmt">«%1$s» импортировано — ищите на полке «Читаю»</string>
 
     <!-- Book screen -->
     <string name="tool_translator_started">Перевод запущен (заглушка)</string>
@@ -455,10 +450,10 @@
 
     <!-- Import sheet -->
     <string name="import_title">Импорт локальных книг</string>
-    <string name="import_desc">Добавьте книги EPUB, FB2, TXT или PDF в локальную библиотеку. Файлы остаются на устройстве; по одному или пакетом.</string>
+    <string name="import_desc">Файлы EPUB, FB2, TXT, PDF или CBZ. Файлы остаются на этом устройстве.</string>
     <string name="import_from_storage">Из хранилища</string>
-    <string name="import_choose">Выберите файлы EPUB, FB2, TXT или PDF</string>
-    <string name="import_multi">Один или несколько файлов · остаются на устройстве</string>
+    <string name="import_choose">Выберите файлы</string>
+    <string name="import_multi">Один или несколько файлов</string>
     <string name="import_samples">Примеры файлов</string>
 
     <!-- Library toasts -->
@@ -827,6 +822,7 @@
     <string name="finder_local_refresh_cd">Обновить каталог</string>
     <string name="finder_manage_desc">Репозиторий и плагины</string>
     <string name="finder_manage_extensions">Управление расширениями</string>
+    <string name="finder_extensions_short">Расширения</string>
     <string name="finder_pins_local_note">Встроенный · закреплён по умолчанию</string>
     <string name="finder_pin_failed">Не удалось сохранить закрепление. Попробуйте снова.</string>
     <string name="finder_plugin_base_url">Базовый URL</string>
@@ -895,11 +891,11 @@
     <string name="updates_error_title">Не удалось проверить обновления</string>
     <string name="updates_error_desc">Проверьте соединение или источник и повторите попытку.</string>
     <string name="st_updates_header_desc">Обновления приложения и библиотеки</string>
-    <string name="st_updates_summary_fmt">Библиотека: %1$s</string>
+    <string name="st_updates_summary_fmt">Автообновление: %1$s</string>
     <string name="st_updates_summary_off">Автообновления выключены</string>
     <string name="st_downloads">Загрузки</string>
     <string name="st_downloads_header_desc">Очередь и завершённые загрузки</string>
-    <string name="st_downloads_summary">Очередь и история</string>
+    <string name="st_downloads_summary">Загруженные и очередь</string>
     <string name="st_reader">Читалка</string>
     <string name="st_reader_header_desc">Типографика, вёрстка и тема</string>
     <string name="st_reader_summary_fmt">%1$d sp · %2$d%%</string>
@@ -1044,8 +1040,6 @@
     <string name="st_interval_72h">3 дня</string>
     <string name="st_interval_week">1 неделя</string>
     <string name="st_tr_mode">Режим перевода</string>
-    <string name="st_tr_mode_desc">Одна пара для всех новелл или своя для каждой</string>
-    <string name="st_tr_global_title">Глобальный перевод</string>
     <string name="st_tr_global_desc">Используется для всех новелл, пока не переопределено для новеллы (страница книги) или для плагина (настройки плагина).</string>
     <string name="st_tr_global_switch">Включить перевод</string>
     <string name="st_tr_global_switch_desc">Перевод включён везде с парой ниже</string>
@@ -1057,9 +1051,9 @@
     <string name="st_tr_detect_failed">Не удалось определить исходный язык. Выберите вручную.</string>
     <string name="st_tr_target">Язык перевода</string>
     <string name="st_tr_not_set">Не задан</string>
-    <string name="st_tr_pair_desc">Выберите язык.</string>
-    <string name="st_tr_levels_hint">Перевод включается, если его просит новелла, её плагин или глобальный переключатель. Пара берётся сначала у новеллы, затем у плагина, затем отсюда.</string>
     <string name="st_tr_provider">Сервис перевода</string>
+    <string name="st_tr_service_settings">Настройки сервиса</string>
+    <string name="st_tr_local_network">Локальная сеть</string>
     <string name="st_tr_provider_desc">Кто переводит текст</string>
     <string name="st_provider_google_pa">Google Переводчик (Улучшенный)</string>
     <string name="st_provider_google_pa_desc">На базе HTML, более высокое качество. API-ключ не требуется.</string>
@@ -1083,6 +1077,12 @@
     <string name="st_provider_yandex_pa_desc">Экспериментальный перевод страниц. Без API-ключа и SLA.</string>
     <string name="st_tr_pa_keys">Ключи Google PA API</string>
     <string name="st_tr_keys_label">API-ключи</string>
+    <string name="st_tr_key_count_fmt">Ключей: %1$d</string>
+    <string name="st_tr_key_add">Добавить ключ</string>
+    <string name="st_tr_key_add_hint">Вставьте по одному ключу на строку. Пустые строки и дубликаты пропускаются.</string>
+    <string name="st_tr_key_rotation">Ротация ключей</string>
+    <string name="st_tr_key_rotation_on">Распределяет запросы по всем ключам по очереди. Ключи, достигшие лимита, ненадолго пропускаются.</string>
+    <string name="st_tr_key_rotation_off">Использует первый ключ до ошибки, затем переходит к следующему.</string>
     <string name="st_tr_pa_keys_tip">Один ключ на строку. Ключи проверяются автоматически: нерабочие пропускаются, при необходимости запрашивается новый.</string>
     <string name="st_tr_gemini_key">Ключ(и) API Gemini</string>
     <string name="st_tr_gemini_key_tip">Бесплатный ключ: ai.google.dev. Несколько ключей (по одному на строку) помогают избежать лимитов. Без ключа приложение использует Google Переводчик (Простой).</string>
@@ -1091,7 +1091,7 @@
     <string name="st_tr_openai_url">API endpoint (base URL)</string>
     <string name="st_tr_openai_url_tip">По умолчанию: https://api.openai.com. OpenRouter: https://openrouter.ai/api, локальная Ollama: http://localhost:11434.</string>
     <string name="st_tr_openai_keys">API-ключи (по одному на строку)</string>
-    <string name="st_tr_openai_keys_tip">Несколько ключей чередуются по кругу при превышении лимита запросов.</string>
+    <string name="st_tr_openai_keys_tip">Несколько ключей чередуются по кругу; ключи, достигшие лимита, ненадолго пропускаются.</string>
     <string name="st_tr_openai_model_tip">Выберите из списка или введите название модели вручную.</string>
     <string name="st_tr_openai_compatible_url_tip">Любой http(s) базовый URL. /v1 не обязателен (обычная форма OpenAI), например http://192.168.1.10:11434/v1; пути роутера вроде /openai/v1 тоже подходят.</string>
     <string name="st_tr_url_missing_scheme">Начните с http:// или https://, например http://192.168.1.10:11434/v1</string>
@@ -1138,10 +1138,6 @@
     <string name="st_tr_novel_prompts">Промпты новелл</string>
     <string name="st_tr_novel_prompts_desc">Промпты, привязанные к отдельным новеллам</string>
     <string name="st_tr_novel_prompts_count_fmt">%1$d</string>
-    <string name="st_tr_limits">Лимиты LLM</string>
-    <string name="st_tr_limits_desc">Только для ИИ-сервисов перевода</string>
-    <string name="st_tr_tokens">Максимум выходных токенов</string>
-    <string name="st_tr_tokens_desc">Жёсткий лимит длины ответа. «Авто» — модель решает сама (рекомендуется).</string>
     <string name="st_tr_tokens_auto">Авто</string>
     <string name="st_tr_advanced">Расширенные лимиты</string>
     <string name="st_tr_advanced_desc">Действуют для всех запросов перевода</string>
@@ -1150,7 +1146,7 @@
     <string name="st_tr_attempts">Повторы запроса</string>
     <string name="st_tr_attempts_desc">Попыток на запрос при сбое сервиса. По умолчанию: 6</string>
     <string name="st_tr_max_chars">Символов на запрос</string>
-    <string name="st_tr_max_chars_desc">«Авто» вычисляет лимит по модели или endpoint. По умолчанию: авто</string>
+    <string name="st_tr_max_chars_desc">«Авто» вычисляет лимит по модели или endpoint.</string>
     <string name="st_tr_concurrency">Параллельных запросов</string>
     <string name="st_tr_concurrency_desc">Сколько фрагментов переводить одновременно. Для Yandex PA — до 16.</string>
     <string name="st_tr_seconds_fmt">%1$d с</string>
@@ -1160,8 +1156,6 @@
     <string name="st_tr_parallel_desc">Каждый абзац показывается дважды, один под другим</string>
     <string name="st_tr_parallel_title">Параллельный перевод</string>
     <string name="st_tr_parallel_hint">Для всех книг · применяется сразу</string>
-    <string name="st_tr_parallel_order">Какой текст идёт первым</string>
-    <string name="st_tr_parallel_order_desc">В параллельном режиме каждый абзац показывается дважды; это задаёт, какой текст идёт первым.</string>
     <string name="st_tr_order_translation">Сначала перевод</string>
     <string name="st_tr_order_original">Сначала оригинал</string>
     <string name="st_tr_plugins">Перевод по плагинам</string>
@@ -1969,7 +1963,7 @@
     <string name="st_keys_desc">Один зашифрованный файл для всех ключей провайдеров. Парольная фраза не сохраняется и не восстанавливается: без неё файл остаётся зашифрованным.</string>
     <string name="st_keys_row_desc">Один зашифрованный файл, отдельно от резервной копии настроек</string>
     <string name="st_keys_import_row_desc">Восстановить ключи из ранее экспортированного файла</string>
-    <string name="st_keys_value_fmt">%1$d с ключом</string>
+    <string name="st_keys_value_fmt">%1$d ключей / %2$d сервисов</string>
     <string name="st_keys_export">Экспорт ключей</string>
     <string name="st_keys_import">Импорт ключей</string>
     <string name="st_keys_passphrase">Парольная фраза</string>

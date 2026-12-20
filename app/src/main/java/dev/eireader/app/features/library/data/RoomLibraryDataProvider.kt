@@ -393,12 +393,20 @@ class RoomLibraryDataProvider(
 
     // SAF import: the local importer owns copy/hash/parse/book rows; this
     // provider only aggregates the per-file outcomes for the UI toast.
-    override suspend fun importFiles(files: List<PickedImportFile>): ImportSummary {
-        val importer = importer ?: return ImportSummary(failures = files.size)
+    override suspend fun importFiles(
+        files: List<PickedImportFile>,
+        onProgress: (done: Int, total: Int) -> Unit,
+    ): ImportSummary {
+        val activeImporter = importer ?: return ImportSummary(failures = files.size)
         // The UI entry point is a composition scope (Main); copy/hash/parse
         // must not run there.
         return withContext(Dispatchers.IO) {
-            summarizeImports(files.map { importer.import(it.documentUri()) })
+            val results = ArrayList<LocalImportResult>(files.size)
+            for ((index, file) in files.withIndex()) {
+                results += activeImporter.import(file.documentUri())
+                onProgress(index + 1, files.size)
+            }
+            summarizeImports(results)
         }
     }
 

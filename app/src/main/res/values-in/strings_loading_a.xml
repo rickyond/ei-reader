@@ -7,6 +7,7 @@
     <string name="loading_history">Memuat riwayat…</string>
     <string name="loading_searching">Mencari…</string>
     <string name="loading_importing">Mengimpor file…</string>
+    <string name="import_progress_fmt">Mengimpor %1$d dari %2$d…</string>
     <string name="loading_downloads">Memuat unduhan…</string>
     <string name="loading_deleting">Menghapus…</string>
     <string name="loading_cleaning">Membersihkan…</string>

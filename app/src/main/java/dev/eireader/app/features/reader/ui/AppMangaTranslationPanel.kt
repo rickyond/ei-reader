@@ -14,6 +14,8 @@ import dev.eireader.app.features.settings.data.AppSettings
 import dev.eireader.app.features.settings.data.TranslationConfig
 import dev.eireader.app.features.settings.ui.MangaTranslationSection
 import dev.eireader.app.features.settings.ui.TranslationConfigContent
+import dev.eireader.app.features.settings.ui.TranslationProviderOption
+import dev.eireader.app.features.settings.ui.TranslationProviderPage
 import dev.eireader.app.features.settings.ui.isTranslationSaveEnabled
 import dev.eireader.uikit.AppBottomSheet
 import dev.eireader.uikit.SheetSection
@@ -37,6 +39,16 @@ fun AppMangaTranslationPanel(
     }
     var config by remember(bookUrl) {
         mutableStateOf(s.novelTranslation[bookUrl] ?: s.novelTranslation[dev.eireader.data.library.bookKeyUrl(bookUrl)] ?: TranslationConfig())
+    }
+    var editingProvider by remember { mutableStateOf<TranslationProviderOption?>(null) }
+
+    val providerToEdit = editingProvider
+    if (providerToEdit != null) {
+        TranslationProviderPage(
+            providerKey = providerToEdit.key,
+            onBack = { editingProvider = null },
+        )
+        return
     }
 
     AppBottomSheet(
@@ -62,6 +74,7 @@ fun AppMangaTranslationPanel(
                     MangaTranslationSection(showPerformance = true)
                 }
             },
+            onEditProvider = { editingProvider = it },
         ) { config = it }
     }
 }

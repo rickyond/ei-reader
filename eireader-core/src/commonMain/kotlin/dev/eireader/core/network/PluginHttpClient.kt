@@ -92,6 +92,14 @@ class PluginHttpClient(
     private val solver: CfChallengeSolver? = null,
     private val ssrfGuard: SsrfGuard? = null,
     private val maxResponseBytes: Long = 25L * 1024 * 1024,
+    // Socket read timeout for requests the GET retry ladder does not time
+    // itself. Default keeps NoveLA's 10s; lanes with their own provider-level
+    // deadline (translation: up to 900s for slow LLM replies) raise it.
+    private val socketTimeoutMs: Long = 10_000,
+    // NoveLA GET retry ladder + status backoff. Translation owns its retry and
+    // timeout policy (KeyedHttpExecutor + withProviderTimeout), so it turns
+    // this off instead of being cut at the ladder's 3s first attempts.
+    private val transportRetries: Boolean = true,
     // Per-host override registry (CF options, UA, Referer): registered at
     // plugin install / engine load, cleared on dispose.
     private val hostOptions: HostOptionsRegistry? = null,
@@ -145,7 +153,7 @@ class PluginHttpClient(
         // The retry ladder (sendRequest) overrides these per attempt.
         install(HttpTimeout) {
             connectTimeoutMillis = 10_000
-            socketTimeoutMillis = 10_000
+            socketTimeoutMillis = socketTimeoutMs
         }
         // Transparently decode gzip/deflate/br response bodies. Ktor core does NOT
         // decompress; without this a compressed body arrives raw. Registered from
@@ -169,8 +177,10 @@ class PluginHttpClient(
         // never retried on two axes at once.
         // Status backoff retries (429/502/503/504), after the CF challenge check
         // in shouldRetry so a challenge never consumes an attempt.
-        install(TransportRetryLadder)
-        install(ServerErrorRetryInterceptor)
+        if (transportRetries) {
+            install(TransportRetryLadder)
+            install(ServerErrorRetryInterceptor)
+        }
         // Redirects are followed manually in fetchFollowingRedirects so the SSRF
         // guard can re-validate EVERY hop (Ktor's built-in follower has no hook).
         followRedirects = false

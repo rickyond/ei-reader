@@ -8,7 +8,7 @@
     <string name="nav_finder">Bulucu</string>
     <string name="nav_finder_desc">Eklentiler ve yerel kitaplar</string>
     <string name="nav_settings">Ayarlar</string>
-    <string name="nav_settings_desc">Okuma, görünüm ve veriler</string>
+    <string name="nav_settings_desc">Uygulama, okuma ve sistem</string>
 
     <!-- Header -->
     <string name="header_back">Geri</string>
@@ -45,6 +45,7 @@
     <string name="dl_storage_manga_translations">Manga çevirileri</string>
     <string name="dl_storage_images">Görseller</string>
     <string name="dl_storage_texts">Orijinal metinler</string>
+    <string name="dl_storage_database">Veritabanı</string>
     <string name="dl_storage_translations">Çeviriler</string>
     <string name="dl_storage_video">Video</string>
     <string name="dl_settings">İndirme ayarları</string>
@@ -126,12 +127,6 @@
     <string name="settings_data">Okuma ve veriler</string>
     <string name="settings_data_desc">Okuyucu, çeviri, indirme ve yedekleme ayarları buraya gelecek</string>
     <string name="settings_nothing">Burada henüz bir şey yok.</string>
-
-    <!-- Finder -->
-    <string name="finder_import_title">Yerel dosya içe aktar</string>
-    <string name="finder_import_desc">Cihazınızdan EPUB, FB2, TXT veya PDF.</string>
-    <string name="finder_import_button">Yerel kitap içe aktar</string>
-    <string name="finder_imported_fmt">%1$s içe aktarıldı — Okuma bölümünde bulun</string>
 
     <!-- Book screen -->
     <string name="book_plugin">eklenti</string>
@@ -443,10 +438,10 @@
 
     <!-- Import sheet -->
     <string name="import_title">Yerel kitap içe aktar</string>
-    <string name="import_desc">Kitaplığa EPUB, FB2, TXT veya PDF kitap ekleyin. Kitap dosyaları bu cihazda kalır; tek veya toplu.</string>
+    <string name="import_desc">EPUB, FB2, TXT, PDF veya CBZ dosyaları. Dosyalar bu cihazda kalır.</string>
     <string name="import_from_storage">Depolamadan</string>
-    <string name="import_choose">EPUB, FB2, TXT veya PDF dosyaları seçin</string>
-    <string name="import_multi">Tek veya birden fazla dosya · bu cihazda kalır</string>
+    <string name="import_choose">Dosyaları seçin</string>
+    <string name="import_multi">Tek veya birden fazla dosya</string>
     <string name="import_samples">Örnek dosyalar</string>
 
     <!-- Library toasts -->
@@ -796,6 +791,7 @@
     <string name="finder_local_refresh_cd">Kataloğu yenile</string>
     <string name="finder_manage_desc">Depo ve eklentiler</string>
     <string name="finder_manage_extensions">Uzantıları yönet</string>
+    <string name="finder_extensions_short">Uzantılar</string>
     <string name="finder_pins_local_note">Yerleşik · varsayılan olarak sabitlenmiş</string>
     <string name="finder_pin_failed">Sabitleme kaydedilemedi. Yeniden deneyin.</string>
     <string name="finder_plugin_base_url">Temel URL</string>
@@ -863,11 +859,11 @@
     <string name="updates_error_title">Güncellemeler kontrol edilemedi</string>
     <string name="updates_error_desc">Bağlantınızı veya kaynağı kontrol edin, sonra yeniden deneyin.</string>
     <string name="st_updates_header_desc">Uygulama ve kitaplık güncellemeleri</string>
-    <string name="st_updates_summary_fmt">Kitaplık: %1$s</string>
+    <string name="st_updates_summary_fmt">Otomatik güncelleme: %1$s</string>
     <string name="st_updates_summary_off">Otomatik güncellemeler kapalı</string>
     <string name="st_downloads">İndirmeler</string>
     <string name="st_downloads_header_desc">Sıra ve tamamlanan indirmeler</string>
-    <string name="st_downloads_summary">Sıra ve geçmiş</string>
+    <string name="st_downloads_summary">İndirilenler ve sıra</string>
     <string name="st_reader">Okuyucu</string>
     <string name="st_reader_header_desc">Tipografi, düzen ve tema</string>
     <string name="st_reader_summary_fmt">%1$d sp · %2$d%%</string>
@@ -1013,8 +1009,6 @@
     <string name="st_interval_72h">3 gün</string>
     <string name="st_interval_week">1 hafta</string>
     <string name="st_tr_mode">Çeviri modu</string>
-    <string name="st_tr_mode_desc">Her roman için tek çift veya roman başına bir çift</string>
-    <string name="st_tr_global_title">Genel çeviri</string>
     <string name="st_tr_global_desc">Bir roman (kitap sayfası) veya bir eklenti (eklenti ayarları) için geçersiz kılınmadıkça tüm romanlarda kullanılır.</string>
     <string name="st_tr_global_switch">Çeviriyi aç</string>
     <string name="st_tr_global_switch_desc">Çeviri, aşağıdaki çiftle her yerde açık</string>
@@ -1026,9 +1020,9 @@
     <string name="st_tr_detect_failed">Kaynak dil algılanamadı. Elle seçin.</string>
     <string name="st_tr_target">Hedef dil</string>
     <string name="st_tr_not_set">Ayarlanmadı</string>
-    <string name="st_tr_pair_desc">Bir dil seçin.</string>
-    <string name="st_tr_levels_hint">Çeviri, roman, eklentisi veya genel anahtar istediğinde açılır. Çift önce romandan, sonra eklentiden, en son buradan alınır.</string>
     <string name="st_tr_provider">Çeviri hizmeti</string>
+    <string name="st_tr_service_settings">Hizmet ayarları</string>
+    <string name="st_tr_local_network">Yerel ağ</string>
     <string name="st_tr_provider_desc">Metni kimin çevirdiği</string>
     <string name="st_provider_google_pa">Google Çeviri (Gelişmiş)</string>
     <string name="st_provider_google_pa_desc">HTML tabanlı, daha iyi kalite. API anahtarı gerekmez.</string>
@@ -1052,6 +1046,12 @@
     <string name="st_provider_yandex_pa_desc">Deneysel sayfa çevirisi. API anahtarı yok, SLA yok.</string>
     <string name="st_tr_pa_keys">Google PA API anahtarları</string>
     <string name="st_tr_keys_label">API anahtarları</string>
+    <string name="st_tr_key_count_fmt">%1$d anahtar</string>
+    <string name="st_tr_key_add">Anahtar ekle</string>
+    <string name="st_tr_key_add_hint">Her satıra bir anahtar yapıştırın. Boş satırlar ve tekrarlar atlanır.</string>
+    <string name="st_tr_key_rotation">Anahtarları döndür</string>
+    <string name="st_tr_key_rotation_on">İstekleri tüm anahtarlara sırayla dağıtır. Sınıra ulaşan anahtarlar bir süre atlanır.</string>
+    <string name="st_tr_key_rotation_off">İlk anahtarı başarısız olana kadar kullanır, sonra sıradakine geçer.</string>
     <string name="st_tr_pa_keys_tip">Satır başına bir anahtar. Anahtarlar otomatik kontrol edilir: çalışmayanlar atlanır ve gerektiğinde yeni bir tane alınır.</string>
     <string name="st_tr_gemini_key">Gemini API anahtarı/anahtarları</string>
     <string name="st_tr_gemini_key_tip">ai.google.dev adresinden ücretsiz anahtar alın. Birkaç anahtar (satır başına bir tane) hız sınırlarından kaçınmaya yardımcı olur. Anahtar yoksa uygulama Google Çeviri\'ye (Basit) geri döner.</string>
@@ -1060,7 +1060,7 @@
     <string name="st_tr_openai_url">API uç noktası (temel URL)</string>
     <string name="st_tr_openai_url_tip">Varsayılan: https://api.openai.com. OpenRouter: https://openrouter.ai/api, yerel Ollama: http://localhost:11434.</string>
     <string name="st_tr_openai_keys">API anahtarları (satır başına bir tane)</string>
-    <string name="st_tr_openai_keys_tip">Hız sınırlarına takılınca birkaç anahtar sırayla döndürülür.</string>
+    <string name="st_tr_openai_keys_tip">Birden fazla anahtar sırayla döndürülür; sınıra ulaşanlar bir süre atlanır.</string>
     <string name="st_tr_openai_model_tip">Listeden seçin veya özel bir model adı yazın.</string>
     <string name="st_tr_openai_compatible_url_tip">Herhangi bir http(s) temel URL. /v1 isteğe bağlıdır (yaygın OpenAI biçimi), örn. http://192.168.1.10:11434/v1; /openai/v1 gibi yönlendirici yolları da çalışır.</string>
     <string name="st_tr_url_missing_scheme">http:// veya https:// ile başlayın, örneğin http://192.168.1.10:11434/v1</string>
@@ -1107,10 +1107,6 @@
     <string name="st_tr_novel_prompts">Romana özel komutlar</string>
     <string name="st_tr_novel_prompts_desc">Tek romanlara bağlı komutlar</string>
     <string name="st_tr_novel_prompts_count_fmt">%1$d</string>
-    <string name="st_tr_limits">LLM sınırları</string>
-    <string name="st_tr_limits_desc">Yalnızca yapay zekâ çeviri sağlayıcıları için</string>
-    <string name="st_tr_tokens">Maksimum çıktı token sayısı</string>
-    <string name="st_tr_tokens_desc">Yanıt uzunluğu için kesin üst sınır. Otomatik, kararı modele bırakır (önerilir).</string>
     <string name="st_tr_tokens_auto">Otomatik</string>
     <string name="st_tr_advanced">Gelişmiş sınırlar</string>
     <string name="st_tr_advanced_desc">Her çeviri isteğine uygulanır</string>
@@ -1119,7 +1115,7 @@
     <string name="st_tr_attempts">Yeniden deneme sayısı</string>
     <string name="st_tr_attempts_desc">Hizmet başarısız olduğunda istek başına deneme sayısı. Varsayılan: 6</string>
     <string name="st_tr_max_chars">İstek başına karakter</string>
-    <string name="st_tr_max_chars_desc">Otomatik, sınırı modelden veya uç noktadan türetir. Varsayılan: Otomatik</string>
+    <string name="st_tr_max_chars_desc">Otomatik, sınırı modelden veya uç noktadan türetir.</string>
     <string name="st_tr_concurrency">Paralel istekler</string>
     <string name="st_tr_concurrency_desc">Aynı anda çevrilen yığınlar. Yandex PA 16\'ya kadar izin verir.</string>
     <string name="st_tr_seconds_fmt">%1$d sn</string>
@@ -1129,8 +1125,6 @@
     <string name="st_tr_parallel_desc">Her paragraf iki kez, biri diğerinin altında görünür</string>
     <string name="st_tr_parallel_title">Paralel çeviri</string>
     <string name="st_tr_parallel_hint">Tüm kitaplar için genel · hemen uygulanır</string>
-    <string name="st_tr_parallel_order">Hangi metin önce gelir</string>
-    <string name="st_tr_parallel_order_desc">Paralel modda her paragraf iki kez görünür; bu, önce gösterileni seçer.</string>
     <string name="st_tr_order_translation">Önce çeviri</string>
     <string name="st_tr_order_original">Önce orijinal</string>
     <string name="st_tr_plugins">Eklenti başına çeviri</string>
@@ -1937,7 +1931,7 @@
     <string name="st_keys_desc">Tüm sağlayıcı anahtarları için tek şifreli dosya. Parola hiçbir zaman saklanmaz ve kurtarılamaz: o olmadan dosya kapalı kalır.</string>
     <string name="st_keys_row_desc">Ayar yedeğinden ayrı tutulan tek şifreli dosya</string>
     <string name="st_keys_import_row_desc">Daha önce dışa aktardığınız dosyadan anahtarları geri yükle</string>
-    <string name="st_keys_value_fmt">%1$d anahtarlı</string>
+    <string name="st_keys_value_fmt">%1$d anahtar / %2$d sağlayıcı</string>
     <string name="st_keys_export">Anahtarları dışa aktar</string>
     <string name="st_keys_import">Anahtarları içe aktar</string>
     <string name="st_keys_passphrase">Parola</string>

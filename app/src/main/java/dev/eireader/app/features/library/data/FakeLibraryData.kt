@@ -220,17 +220,20 @@ class FakeLibraryDataProvider : LibraryDataProvider {
         }
     }
 
-    override suspend fun importFiles(files: List<PickedImportFile>): ImportSummary {
-        delay(120)
+    override suspend fun importFiles(
+        files: List<PickedImportFile>,
+        onProgress: (done: Int, total: Int) -> Unit,
+    ): ImportSummary {
         var imported = 0
         var duplicates = 0
-        for (file in files) {
+        for ((index, file) in files.withIndex()) {
             if (bookState.any { it.bookUrl == "fake://local/${file.fileName}" }) {
                 duplicates++
-                continue
+            } else {
+                bookState = bookState + fakeLocalBook(file.fileName, file.format)
+                imported++
             }
-            bookState = bookState + fakeLocalBook(file.fileName, file.format)
-            imported++
+            onProgress(index + 1, files.size)
         }
         return ImportSummary(imported = imported, duplicates = duplicates)
     }

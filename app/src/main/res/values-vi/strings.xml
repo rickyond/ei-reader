@@ -8,7 +8,7 @@
     <string name="nav_finder">Tìm kiếm</string>
     <string name="nav_finder_desc">Tiện ích và sách cục bộ</string>
     <string name="nav_settings">Cài đặt</string>
-    <string name="nav_settings_desc">Đọc, giao diện và dữ liệu</string>
+    <string name="nav_settings_desc">Ứng dụng, đọc và hệ thống</string>
 
     <!-- Header -->
     <string name="header_back">Quay lại</string>
@@ -45,6 +45,7 @@
     <string name="dl_storage_manga_translations">Bản dịch manga</string>
     <string name="dl_storage_images">Ảnh</string>
     <string name="dl_storage_texts">Văn bản gốc</string>
+    <string name="dl_storage_database">Cơ sở dữ liệu</string>
     <string name="dl_storage_translations">Bản dịch</string>
     <string name="dl_storage_video">Video</string>
     <string name="dl_settings">Cài đặt tải xuống</string>
@@ -126,12 +127,6 @@
     <string name="settings_data">Đọc và dữ liệu</string>
     <string name="settings_data_desc">Cài đặt trình đọc, dịch, tải xuống và sao lưu sẽ ở đây</string>
     <string name="settings_nothing">Chưa có gì ở đây.</string>
-
-    <!-- Finder -->
-    <string name="finder_import_title">Nhập tệp cục bộ</string>
-    <string name="finder_import_desc">EPUB, FB2, TXT hoặc PDF từ thiết bị của bạn.</string>
-    <string name="finder_import_button">Nhập sách cục bộ</string>
-    <string name="finder_imported_fmt">Đã nhập %1$s — tìm trong Đang đọc</string>
 
     <!-- Book screen -->
     <string name="book_plugin">tiện ích</string>
@@ -443,10 +438,10 @@
 
     <!-- Import sheet -->
     <string name="import_title">Nhập sách cục bộ</string>
-    <string name="import_desc">Thêm sách EPUB, FB2, TXT hoặc PDF vào thư viện cục bộ. Tệp sách nằm trên thiết bị này; một hoặc nhiều tệp.</string>
+    <string name="import_desc">Tệp EPUB, FB2, TXT, PDF hoặc CBZ. Tệp nằm trên thiết bị này.</string>
     <string name="import_from_storage">Từ bộ nhớ</string>
-    <string name="import_choose">Chọn tệp EPUB, FB2, TXT hoặc PDF</string>
-    <string name="import_multi">Một hoặc nhiều tệp · nằm trên thiết bị này</string>
+    <string name="import_choose">Chọn tệp</string>
+    <string name="import_multi">Một hoặc nhiều tệp</string>
     <string name="import_samples">Tệp mẫu</string>
 
     <!-- Library toasts -->
@@ -784,6 +779,7 @@
     <string name="finder_local_refresh_cd">Làm mới danh mục</string>
     <string name="finder_manage_desc">Kho và tiện ích</string>
     <string name="finder_manage_extensions">Quản lý tiện ích mở rộng</string>
+    <string name="finder_extensions_short">Tiện ích</string>
     <string name="finder_pins_local_note">Tích hợp · ghim mặc định</string>
     <string name="finder_pin_failed">Không lưu được ghim. Thử lại.</string>
     <string name="finder_plugin_base_url">URL gốc</string>
@@ -851,11 +847,11 @@
     <string name="updates_error_title">Không kiểm tra được cập nhật</string>
     <string name="updates_error_desc">Kiểm tra kết nối hoặc nguồn, rồi thử lại.</string>
     <string name="st_updates_header_desc">Cập nhật ứng dụng và thư viện</string>
-    <string name="st_updates_summary_fmt">Thư viện: %1$s</string>
+    <string name="st_updates_summary_fmt">Tự động cập nhật: %1$s</string>
     <string name="st_updates_summary_off">Cập nhật tự động đang tắt</string>
     <string name="st_downloads">Tải xuống</string>
     <string name="st_downloads_header_desc">Hàng đợi và mục đã tải xong</string>
-    <string name="st_downloads_summary">Hàng đợi và lịch sử</string>
+    <string name="st_downloads_summary">Đã tải và hàng đợi</string>
     <string name="st_reader">Trình đọc</string>
     <string name="st_reader_header_desc">Kiểu chữ, bố cục và chủ đề</string>
     <string name="st_reader_summary_fmt">%1$d sp · %2$d%%</string>
@@ -1001,8 +997,6 @@
     <string name="st_interval_72h">3 ngày</string>
     <string name="st_interval_week">1 tuần</string>
     <string name="st_tr_mode">Chế độ dịch</string>
-    <string name="st_tr_mode_desc">Một cặp cho mọi tiểu thuyết, hoặc mỗi tiểu thuyết một cặp</string>
-    <string name="st_tr_global_title">Dịch toàn cầu</string>
     <string name="st_tr_global_desc">Dùng cho mọi tiểu thuyết trừ khi bị ghi đè cho một tiểu thuyết (trang sách) hoặc cho một tiện ích (cài đặt tiện ích).</string>
     <string name="st_tr_global_switch">Bật dịch</string>
     <string name="st_tr_global_switch_desc">Dịch bật ở mọi nơi với cặp bên dưới</string>
@@ -1014,9 +1008,9 @@
     <string name="st_tr_detect_failed">Không nhận diện được ngôn ngữ nguồn. Hãy chọn thủ công.</string>
     <string name="st_tr_target">Ngôn ngữ đích</string>
     <string name="st_tr_not_set">Chưa đặt</string>
-    <string name="st_tr_pair_desc">Chọn một ngôn ngữ.</string>
-    <string name="st_tr_levels_hint">Dịch bật khi tiểu thuyết, tiện ích của nó hoặc công tắc toàn cầu yêu cầu. Cặp ngôn ngữ lấy từ tiểu thuyết trước, rồi đến tiện ích, rồi đến đây.</string>
     <string name="st_tr_provider">Dịch vụ dịch</string>
+    <string name="st_tr_service_settings">Cài đặt dịch vụ</string>
+    <string name="st_tr_local_network">Mạng cục bộ</string>
     <string name="st_tr_provider_desc">Ai dịch văn bản</string>
     <string name="st_provider_google_pa">Google Translate (Nâng cao)</string>
     <string name="st_provider_google_pa_desc">Dựa trên HTML, chất lượng tốt hơn. Không cần khóa API.</string>
@@ -1040,6 +1034,12 @@
     <string name="st_provider_yandex_pa_desc">Dịch trang thử nghiệm. Không cần khóa API, không cam kết SLA.</string>
     <string name="st_tr_pa_keys">Khóa API Google PA</string>
     <string name="st_tr_keys_label">Khóa API</string>
+    <string name="st_tr_key_count_fmt">%1$d khóa</string>
+    <string name="st_tr_key_add">Thêm khóa</string>
+    <string name="st_tr_key_add_hint">Dán mỗi dòng một khóa. Dòng trống và khóa trùng sẽ bị bỏ qua.</string>
+    <string name="st_tr_key_rotation">Xoay vòng khóa</string>
+    <string name="st_tr_key_rotation_on">Chia đều yêu cầu qua từng khóa theo lượt. Khóa chạm giới hạn sẽ tạm bị bỏ qua.</string>
+    <string name="st_tr_key_rotation_off">Dùng khóa đầu tiên cho đến khi lỗi, rồi chuyển sang khóa tiếp theo.</string>
     <string name="st_tr_pa_keys_tip">Mỗi dòng một khóa. Khóa được kiểm tra tự động: khóa hỏng bị bỏ qua và khóa mới được lấy khi cần.</string>
     <string name="st_tr_gemini_key">Khóa API Gemini</string>
     <string name="st_tr_gemini_key_tip">Lấy khóa miễn phí tại ai.google.dev. Nhiều khóa (mỗi dòng một khóa) giúp tránh giới hạn tốc độ. Không có khóa, ứng dụng quay về Google Translate (Đơn giản).</string>
@@ -1048,7 +1048,7 @@
     <string name="st_tr_openai_url">Điểm cuối API (URL gốc)</string>
     <string name="st_tr_openai_url_tip">Mặc định: https://api.openai.com. OpenRouter: https://openrouter.ai/api, Ollama cục bộ: http://localhost:11434.</string>
     <string name="st_tr_openai_keys">Khóa API (mỗi dòng một khóa)</string>
-    <string name="st_tr_openai_keys_tip">Nhiều khóa được xoay vòng khi bị giới hạn tốc độ.</string>
+    <string name="st_tr_openai_keys_tip">Nhiều khóa được xoay vòng theo lượt; khóa chạm giới hạn sẽ tạm bị bỏ qua.</string>
     <string name="st_tr_openai_model_tip">Chọn từ danh sách hoặc nhập tên mô hình tùy chỉnh.</string>
     <string name="st_tr_openai_compatible_url_tip">Bất kỳ URL gốc http(s) nào. /v1 là tùy chọn (dạng OpenAI thông dụng), ví dụ http://192.168.1.10:11434/v1; đường dẫn router như /openai/v1 cũng được.</string>
     <string name="st_tr_url_missing_scheme">Hãy bắt đầu bằng http:// hoặc https://, ví dụ http://192.168.1.10:11434/v1</string>
@@ -1095,10 +1095,6 @@
     <string name="st_tr_novel_prompts">Lời nhắc riêng cho tiểu thuyết</string>
     <string name="st_tr_novel_prompts_desc">Lời nhắc gắn với từng tiểu thuyết</string>
     <string name="st_tr_novel_prompts_count_fmt">%1$d</string>
-    <string name="st_tr_limits">Giới hạn LLM</string>
-    <string name="st_tr_limits_desc">Chỉ cho các nhà cung cấp dịch bằng AI</string>
-    <string name="st_tr_tokens">Số token đầu ra tối đa</string>
-    <string name="st_tr_tokens_desc">Giới hạn cứng cho độ dài câu trả lời. Tự động để mô hình quyết định (khuyến nghị).</string>
     <string name="st_tr_tokens_auto">Tự động</string>
     <string name="st_tr_advanced">Giới hạn nâng cao</string>
     <string name="st_tr_advanced_desc">Áp dụng cho mọi yêu cầu dịch</string>
@@ -1107,7 +1103,7 @@
     <string name="st_tr_attempts">Số lần thử lại</string>
     <string name="st_tr_attempts_desc">Số lần thử cho mỗi yêu cầu khi dịch vụ lỗi. Mặc định: 6</string>
     <string name="st_tr_max_chars">Ký tự mỗi yêu cầu</string>
-    <string name="st_tr_max_chars_desc">Tự động suy ra giới hạn từ mô hình hoặc điểm cuối. Mặc định: Tự động</string>
+    <string name="st_tr_max_chars_desc">Tự động suy ra giới hạn từ mô hình hoặc điểm cuối.</string>
     <string name="st_tr_concurrency">Yêu cầu song song</string>
     <string name="st_tr_concurrency_desc">Số khối dịch cùng lúc. Yandex PA cho phép tối đa 16.</string>
     <string name="st_tr_seconds_fmt">%1$d giây</string>
@@ -1117,8 +1113,6 @@
     <string name="st_tr_parallel_desc">Mỗi đoạn xuất hiện hai lần, bản này dưới bản kia</string>
     <string name="st_tr_parallel_title">Dịch song song</string>
     <string name="st_tr_parallel_hint">Toàn cầu cho mọi sách · áp dụng ngay</string>
-    <string name="st_tr_parallel_order">Văn bản nào đứng trước</string>
-    <string name="st_tr_parallel_order_desc">Ở chế độ song song mỗi đoạn xuất hiện hai lần; mục này chọn bản hiển thị trước.</string>
     <string name="st_tr_order_translation">Bản dịch trước</string>
     <string name="st_tr_order_original">Bản gốc trước</string>
     <string name="st_tr_plugins">Dịch theo tiện ích</string>
@@ -1922,7 +1916,7 @@
     <string name="st_keys_desc">Một tệp mã hóa cho mọi khóa nhà cung cấp. Cụm mật khẩu không được lưu và không thể khôi phục: không có nó tệp vẫn bị khóa.</string>
     <string name="st_keys_row_desc">Một tệp mã hóa, tách khỏi bản sao lưu cài đặt</string>
     <string name="st_keys_import_row_desc">Khôi phục khóa từ tệp bạn đã xuất trước đó</string>
-    <string name="st_keys_value_fmt">%1$d có khóa</string>
+    <string name="st_keys_value_fmt">%1$d khóa / %2$d nhà cung cấp</string>
     <string name="st_keys_export">Xuất khóa</string>
     <string name="st_keys_import">Nhập khóa</string>
     <string name="st_keys_passphrase">Cụm mật khẩu</string>

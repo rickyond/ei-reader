@@ -130,6 +130,8 @@ import dev.eireader.app.features.settings.ui.SettingsRoutes
 import dev.eireader.app.features.settings.ui.SettingsScreen
 import dev.eireader.app.features.settings.ui.TranslationMemoryScreen
 import dev.eireader.app.features.settings.ui.TranslationSearchScreen
+import dev.eireader.app.features.settings.ui.TranslationProviderOption
+import dev.eireader.app.features.settings.ui.TranslationProviderScreen
 import dev.eireader.app.features.settings.ui.TranslationSettingsScreen
 import dev.eireader.app.features.settings.ui.UpdatesSettingsScreen
 import dev.eireader.app.features.settings.ui.settingsHeaderRes
@@ -496,6 +498,13 @@ fun EiShell(
             val onCatalog = route == CatalogRoute
             val onManageExt = route == "finder/extensions"
             val settingsHeader = settingsHeaderRes(route)
+            // Provider detail pages borrow their header from the route arg so
+            // the page never repeats the service name in a second card.
+            val providerHeader = if (route == SettingsRoutes.ProviderDetail) {
+                entry?.arguments?.getString("provider")?.let(TranslationProviderOption::from)
+            } else {
+                null
+            }
             val onUpdates = route == "updates"
             val onHistory = route == "history"
             val onMigration = route == MigrationRoutes.Screen
@@ -522,7 +531,7 @@ fun EiShell(
                         .background(eiTopVeilBrush(opaque = onMigration || bookTitle != null)),
                 )
                 AppHeader(
-                    title = webViewHeaderTitle ?: bookTitle ?: sourceName ?: settingsHeader?.let { stringResource(it.first) } ?: if (onGlobalSearch) {
+                    title = webViewHeaderTitle ?: bookTitle ?: sourceName ?: settingsHeader?.let { stringResource(it.first) } ?: providerHeader?.let { stringResource(it.label) } ?: if (onGlobalSearch) {
                         stringResource(R.string.finder_gs_title)
                     } else if (onManageExt) {
                         stringResource(R.string.finder_manage_extensions)
@@ -542,6 +551,8 @@ fun EiShell(
                         BookPageSnapshotStore.summaryFor(bookUrl).orEmpty()
                     } else if (settingsHeader != null) {
                         stringResource(settingsHeader.second)
+                    } else if (providerHeader != null) {
+                        stringResource(providerHeader.description)
                     } else if (sourceName != null) {
                         stringResource(R.string.finder_catalog_desc)
                     } else if (onGlobalSearch) {
@@ -717,6 +728,7 @@ fun EiShell(
                     contentPadding = padding,
                     onOpen = { route -> navController.navigate(route) },
                     readerStyle = readerConfig.style,
+                    themeMode = themeMode,
                 )
             }
             composable(SettingsRoutes.Appearance) {
@@ -776,6 +788,20 @@ fun EiShell(
                             "reader/${Uri.encode(bookUrl)}/$chapterIndex?restore=false",
                         )
                     },
+                )
+            }
+            composable(
+                route = SettingsRoutes.ProviderDetail,
+                arguments = listOf(
+                    navArgument("provider") {
+                        type = NavType.StringType
+                        defaultValue = ""
+                    },
+                ),
+            ) { entry ->
+                TranslationProviderScreen(
+                    contentPadding = padding,
+                    providerKey = entry.arguments?.getString("provider"),
                 )
             }
             composable(SettingsRoutes.ProviderKeys) {

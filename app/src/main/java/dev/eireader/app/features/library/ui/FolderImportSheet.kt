@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import dev.eireader.app.R
 import dev.eireader.app.features.library.data.FolderImportFile
+import dev.eireader.app.features.library.data.ImportProgress
 import dev.eireader.uikit.AppBottomSheet
 import dev.eireader.uikit.EiCheckbox
 import dev.eireader.uikit.EiSearchBar
@@ -52,6 +53,7 @@ fun FolderImportSheet(
     busy: Boolean,
     onClose: () -> Unit,
     onImport: (List<FolderImportFile>) -> Unit,
+    progress: ImportProgress? = null,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var selected by remember(files) { mutableStateOf(defaultFolderSelection(files)) }
@@ -63,11 +65,16 @@ fun FolderImportSheet(
         title = stringResource(R.string.import_folder_title),
         description = stringResource(R.string.import_folder_desc),
         onClose = { if (!busy) onClose() },
+        onDismissAttempt = { busy },
+        closeEnabled = !busy,
         closeLabel = stringResource(R.string.lib_cancel),
         doneLabel = stringResource(R.string.import_folder_add_fmt, chosen.size),
         doneEnabled = !busy && chosen.isNotEmpty(),
         doneBusy = busy,
         onDone = { if (!busy && chosen.isNotEmpty()) onImport(chosen) },
+        stickyHeader = progress?.takeIf { busy && it.total > 1 }?.let { shown ->
+            { ImportProgressBlock(shown) }
+        },
     ) {
         EiSearchBar(
             value = query,

@@ -49,7 +49,7 @@ internal class GeminiProvider(
     private val maxOutputTokens = config.maxOutputTokens?.takeIf { it > 0 } ?: DEFAULT_MAX_OUTPUT
     private val maxCharsPerRequest = config.maxCharsPerRequest
     private val concurrency = config.chunkConcurrency.coerceIn(1, 32)
-    private val keys = KeyRotator(config.apiKeys, timeSource = timeSource)
+    private val keys = KeyRotator(config.apiKeys, timeSource = timeSource, mode = config.keyRotation)
     private val executor = KeyedHttpExecutor(keys, id, config.maxAttempts)
 
     override suspend fun translate(request: ProviderRequest): ProviderResult {

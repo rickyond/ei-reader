@@ -1,16 +1,25 @@
 package dev.eireader.app.features.settings.ui
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.eireader.app.R
+import dev.eireader.app.features.settings.data.AppSettings
+import dev.eireader.app.features.settings.data.TranslationConfig
+import dev.eireader.app.features.settings.data.activeCompatibleProfile
+import dev.eireader.uikit.EiIconButton
+import dev.eireader.uikit.EiIconButtonStyle
+import dev.eireader.uikit.EiRowDivider
+import dev.eireader.uikit.EiSpace
+import dev.eireader.uikit.LocalEiExtraColors
 import dev.eireader.uikit.SettingsRadioRow
 import dev.eireader.uikit.SettingsSwitchRow
 import dev.eireader.uikit.SettingsTextField
 import dev.eireader.uikit.SheetSection
-import dev.eireader.app.features.settings.data.AppSettings
-import dev.eireader.app.features.settings.data.TranslationConfig
-import dev.eireader.app.features.settings.data.activeCompatibleProfile
 
 // The one translation editor shared by the per-plugin sheet, the per-novel
 // sheet and the book page's translator tool:
@@ -32,11 +41,15 @@ internal fun TranslationConfigContent(
     // Per-book editors pass a detector; settings levels leave it null.
     onDetectSource: (() -> Unit)? = null,
     detectingSource: Boolean = false,
+    // Opens the service's own page; hosts render it instead of stacking a
+    // dialog over the sheet (CompatibleProfilesSection has its own sub-page).
+    onEditProvider: (TranslationProviderOption) -> Unit,
     onChange: (TranslationConfig) -> Unit,
 ) {
     val s = AppSettings
     val provider = TranslationProviderOption.from(config.provider.ifBlank { s.provider })
     val isLlm = provider.isLlm
+    val extra = LocalEiExtraColors.current
     val compatibleEndpoint = if (provider == TranslationProviderOption.OpenAiCompatible) {
         activeCompatibleProfile(s.compatibleProfiles, s.compatibleProfileId)?.label
     } else {
@@ -64,21 +77,37 @@ internal fun TranslationConfigContent(
                 // outright instead of an abstract "from global".
                 title = stringResource(R.string.st_pt_inherit_fmt, providerLabel(s.provider)),
                 selected = config.provider.isBlank(),
+                modifier = Modifier.padding(horizontal = EiSpace.S),
                 onClick = { onChange(config.copy(provider = "")) },
             )
             TranslationProviderOption.entries.forEach { option ->
+                EiRowDivider()
+                // Same row as Settings > Provider: description under the name,
+                // inset selection pill, and the Edit plate only for services
+                // that actually have settings.
                 SettingsRadioRow(
                     title = stringResource(option.label),
+                    subtitle = stringResource(option.description),
                     selected = config.provider == option.key,
+                    modifier = Modifier.padding(horizontal = EiSpace.S),
                     onClick = { onChange(config.copy(provider = option.key)) },
+                    trailing = if (option.hasSettings) {
+                        {
+                            EiIconButton(
+                                icon = Icons.Filled.Edit,
+                                contentDescription = stringResource(R.string.st_edit),
+                                style = EiIconButtonStyle.Plate,
+                                tint = extra.accent,
+                                modifier = Modifier.padding(end = EiSpace.S),
+                                onClick = { onEditProvider(option) },
+                            )
+                        }
+                    } else {
+                        null
+                    },
                 )
             }
         }
-    }
-    // OpenAI-compatible has no single endpoint: pick (or add/test) the saved
-    // endpoint right here instead of sending the reader to Settings.
-    if (showProvider && provider == TranslationProviderOption.OpenAiCompatible) {
-        CompatibleProfilesSection()
     }
     TranslationPairControls(
         source = config.source,

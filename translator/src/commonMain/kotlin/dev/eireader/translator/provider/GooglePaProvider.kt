@@ -59,7 +59,7 @@ internal class GooglePaProvider(
     private val configuredKeys = config.apiKeys.map { it.trim() }.filter { it.isNotEmpty() }
     // BYO key: the fork ships no shared Google key, so an unconfigured
     // GOOGLE_PA provider reports an auth error instead of borrowing one.
-    private val keys = KeyRotator(configuredKeys, timeSource = timeSource)
+    private val keys = KeyRotator(configuredKeys, timeSource = timeSource, mode = config.keyRotation)
     private val executor = KeyedHttpExecutor(keys, id, config.maxAttempts)
 
     override suspend fun translate(request: ProviderRequest): ProviderResult {

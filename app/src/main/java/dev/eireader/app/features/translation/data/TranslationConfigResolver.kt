@@ -6,6 +6,7 @@ import dev.eireader.app.features.settings.data.CompatibleProfile
 import dev.eireader.app.features.settings.data.TranslationConfig
 import dev.eireader.app.features.settings.data.TranslationPair
 import dev.eireader.app.features.settings.data.activeCompatibleProfile
+import dev.eireader.translator.KeyRotationMode
 import dev.eireader.translator.ProviderId
 import dev.eireader.translator.TranslationProviderConfig
 import kotlin.time.Duration.Companion.seconds
@@ -36,6 +37,8 @@ data class TranslationSettingsSnapshot(
     val maxAttempts: Int = 6,
     val maxCharsPerRequest: Int = 0,
     val chunkConcurrency: Int = 8,
+    // True = rotate keys per request; false = first key until it fails.
+    val keyRoundRobin: Boolean = true,
 )
 
 private const val OPENAI_DEFAULT_BASE_URL = "https://api.openai.com"
@@ -135,6 +138,11 @@ fun resolveProviderConfig(
             ?: settings.maxCharsPerRequest.takeIf { it > 0 },
         folderId = folderId?.trimmedOrNull(),
         useJsonSchema = false,
+        keyRotation = if (settings.keyRoundRobin) {
+            KeyRotationMode.ROUND_ROBIN
+        } else {
+            KeyRotationMode.FAILOVER
+        },
         chunkConcurrency = ((profile?.chunkConcurrency ?: 0).takeIf { it > 0 }
             ?: settings.chunkConcurrency).coerceIn(1, cap),
     )

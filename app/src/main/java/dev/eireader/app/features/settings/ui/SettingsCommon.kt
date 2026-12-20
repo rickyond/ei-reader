@@ -26,6 +26,8 @@ object SettingsRoutes {
     const val TranslationMemory = "settings/translation/memory"
     const val TranslationSearch = "settings/translation/search"
     const val ProviderKeys = "settings/translation/keys"
+    const val ProviderDetail = "settings/translation/provider/{provider}"
+    fun providerDetail(key: String) = "settings/translation/provider/$key"
     const val NovelTranslation = "settings/translation/books"
     const val PluginTranslation = "settings/translation/plugins"
     const val Regex = "settings/regex"
@@ -117,9 +119,16 @@ enum class TranslationProviderOption(
     @StringRes val description: Int,
     val isLlm: Boolean = false,
     val maxChunkConcurrency: Int = 32,
+    // False for the free services: they have no keys or settings of their own.
+    val hasSettings: Boolean = true,
 ) {
     GooglePa("GOOGLE_PA", R.string.st_provider_google_pa, R.string.st_provider_google_pa_desc),
-    GoogleFree("GOOGLE_FREE", R.string.st_provider_google_free, R.string.st_provider_google_free_desc),
+    GoogleFree(
+        "GOOGLE_FREE",
+        R.string.st_provider_google_free,
+        R.string.st_provider_google_free_desc,
+        hasSettings = false,
+    ),
     Gemini("GEMINI", R.string.st_provider_gemini, R.string.st_provider_gemini_desc, isLlm = true),
     OpenAi("OPENAI", R.string.st_provider_openai, R.string.st_provider_openai_desc, isLlm = true),
     OpenAiCompatible(
@@ -131,12 +140,18 @@ enum class TranslationProviderOption(
     Anthropic("ANTHROPIC", R.string.st_provider_anthropic, R.string.st_provider_anthropic_desc, isLlm = true),
     DeepL("DEEPL", R.string.st_provider_deepl, R.string.st_provider_deepl_desc),
     YandexCloud("YANDEX_CLOUD", R.string.st_provider_yandex_cloud, R.string.st_provider_yandex_cloud_desc),
-    YandexFree("YANDEX_FREE", R.string.st_provider_yandex_free, R.string.st_provider_yandex_free_desc),
+    YandexFree(
+        "YANDEX_FREE",
+        R.string.st_provider_yandex_free,
+        R.string.st_provider_yandex_free_desc,
+        hasSettings = false,
+    ),
     YandexPa(
         "YANDEX_PA",
         R.string.st_provider_yandex_pa,
         R.string.st_provider_yandex_pa_desc,
         maxChunkConcurrency = 16,
+        hasSettings = false,
     ),
     ;
 

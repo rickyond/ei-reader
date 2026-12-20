@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -37,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -106,7 +108,12 @@ fun SettingsSwitchRow(
     subtitle: String? = null,
     enabled: Boolean = true,
     horizontalPadding: Dp = EiSpace.L,
+    // Optional leading badge so a switch row can sit in a card of action rows
+    // without its title shifting left out of alignment.
+    icon: ImageVector? = null,
+    tone: Color? = null,
 ) {
+    val extra = LocalEiExtraColors.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(EiSpace.M),
@@ -123,6 +130,23 @@ fun SettingsSwitchRow(
             .defaultMinSize(minHeight = EiSize.Row)
             .padding(horizontal = horizontalPadding, vertical = EiPad.RowV),
     ) {
+        if (icon != null) {
+            val mainTone = if (enabled) tone ?: extra.accent else extra.muted
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(EiRadius.Control))
+                    .background(mainTone.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = mainTone,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
         RowTexts(title, subtitle, Modifier.weight(1f), enabled)
         EiSwitch(
             checked = checked,
@@ -339,6 +363,7 @@ fun SettingsRadioRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     EiPickerRow(
         title = title,
@@ -347,6 +372,7 @@ fun SettingsRadioRow(
         modifier = modifier.heightIn(min = EiSize.Row),
         meta = subtitle,
         leading = { EiRadioButton(selected = selected, onClick = null) },
+        trailing = trailing,
     )
 }
 

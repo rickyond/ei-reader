@@ -46,7 +46,6 @@ import dev.eireader.uikit.EiCard
 import dev.eireader.uikit.EiContinueCard
 import dev.eireader.uikit.EiEmptyState
 import dev.eireader.uikit.EiSectionCard
-import dev.eireader.uikit.LocalEiOnImage
 import dev.eireader.uikit.SectionHeader
 import dev.eireader.uikit.EiSpace
 import dev.eireader.uikit.SkeletonBar
@@ -346,12 +345,16 @@ fun DashboardScreen(
             }
 
             item(key = "updates") {
-                if (display.updates.isEmpty() && LocalEiOnImage.current) {
-                    // Photo theme: the header becomes a plate, so keep the
-                    // empty status inside that same plate instead of leaving
-                    // bare copy floating over the artwork.
+                val updatesTitle = stringResource(R.string.dash_updates)
+                val showAll = stringResource(R.string.dash_updates_history)
+                if (display.updates.isEmpty()) {
+                    // Empty state lives in the same titled plate as the rail:
+                    // no bare copy, and "Show all updates" sits in the header
+                    // instead of floating below the insights card.
                     EiSectionCard(
-                        title = stringResource(R.string.dash_updates),
+                        title = updatesTitle,
+                        actionLabel = showAll,
+                        onAction = onUpdatesOpen,
                         compact = true,
                         contentPadding = PaddingValues(
                             horizontal = EiSpace.M,
@@ -367,21 +370,15 @@ fun DashboardScreen(
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(EiSpace.Xs)) {
                         SectionHeader(
-                            title = stringResource(R.string.dash_updates),
+                            title = updatesTitle,
+                            actionLabel = showAll,
+                            onAction = onUpdatesOpen,
                             compact = true,
                         )
-                        if (display.updates.isEmpty()) {
-                            Text(
-                                text = stringResource(R.string.dash_up_to_date),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = LocalEiExtraColors.current.muted,
-                            )
-                        } else {
-                            UpdatesRail(
-                                updates = display.updates,
-                                onOpenBook = onBookOpen,
-                            )
-                        }
+                        UpdatesRail(
+                            updates = display.updates,
+                            onOpenBook = onBookOpen,
+                        )
                     }
                 }
             }
@@ -394,22 +391,6 @@ fun DashboardScreen(
                     ),
                 ) {
                     ReadingInsights(stats = display.stats!!)
-                }
-            }
-
-            // Footer link sits at the very bottom of the dashboard, below the
-            // Reading insights card.
-            item(key = "updates_footer") {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    EiButton(
-                        onClick = onUpdatesOpen,
-                        style = EiButtonStyle.Text,
-                    ) {
-                        Text(text = stringResource(R.string.dash_updates_history))
-                    }
                 }
             }
         }

@@ -18,17 +18,17 @@ import dev.eireader.core.api.PluginMetadata
 import dev.eireader.core.api.SUPPORTED_PLUGIN_API
 import dev.eireader.core.network.PluginHttpClient
 import dev.eireader.core.network.cf.CfGate
-import dev.eireader.translator.BatchTranslationRequest
-import dev.eireader.translator.BatchTranslationResult
 import dev.eireader.translator.CoreTranslationHttpClient
-import dev.eireader.translator.LanguageCode
 import dev.eireader.translator.TranslationManager
 import dev.eireader.translator.TranslationManagerImpl
-import dev.eireader.translator.TranslationProviderConfig
-import dev.eireader.translator.TranslationUnit
+import dev.eireader.translator.pingOpenAiCompatible
 import io.ktor.client.engine.HttpClientEngine
 
 private const val SOURCE_ID = "translation"
+
+// Matches the largest per-profile timeout the settings screen allows (900s);
+// the provider's own withProviderTimeout still cancels sooner when configured.
+private const val TRANSLATION_SOCKET_TIMEOUT_MS = 900_000L
 
 // `gate` is the process-wide CfGate owned by PluginGraph: translation only
 // reads cooldown state, it never solves (no solver is wired below). The cookie
@@ -53,6 +53,14 @@ class TranslationGraph(context: Context, gate: CfGate, engine: HttpClientEngine)
                 logger = EiCoreLogger,
                 engine = engine,
                 gate = gate,
+                // Provider timeouts (up to 900s) own the deadline; the 10s
+                // plugin socket timeout and 3s GET ladder would abort slow
+                // LLM replies as "Socket timeout" first.
+                socketTimeoutMs = TRANSLATION_SOCKET_TIMEOUT_MS,
+                transportRetries = false,
+                // No whole-call deadline: a slow redirect or challenge must not
+                // expire at 90s before the provider timeout (up to 900s) fires.
+                defaultDeadlineMs = null,
             ),
             sourceId = SOURCE_ID,
             // One transport guard covers batch, metadata, title and detection:
@@ -74,28 +82,12 @@ class TranslationGraph(context: Context, gate: CfGate, engine: HttpClientEngine)
     )
 
     /**
-     * Sends one short unit through [config] and returns the engine outcome, so the
-     * settings screen can prove a provider answers before the user relies on it.
-     * A throwaway manager keeps the cached provider of the live settings untouched.
+     * Lightweight ping for a saved OpenAI-compatible endpoint: one tiny chat
+     * request instead of a full translation, so the settings row reports the
+     * real connection latency.
      */
-    suspend fun testProvider(config: TranslationProviderConfig): Outcome<BatchTranslationResult> =
-        TranslationManagerImpl(
-            http = http,
-            configs = listOf(config),
-        ).translateBatch(
-            BatchTranslationRequest(
-                bookId = 0L,
-                chapterKey = "provider-test",
-                units = listOf(TranslationUnit("1", "Hello, this is a connection test.")),
-                source = LanguageCode.parse("en"),
-                target = LanguageCode.parse("es"),
-                provider = config.provider,
-            ),
-        )
-
-    /** Test a saved OpenAI-compatible endpoint with the current limits. */
-    suspend fun testCompatibleProfile(profile: CompatibleProfile): Outcome<BatchTranslationResult> =
-        testProvider(resolveCompatibleProfileConfig(settingsSnapshot(), profile))
+    suspend fun testCompatibleProfile(profile: CompatibleProfile): Outcome<String> =
+        pingOpenAiCompatible(http, resolveCompatibleProfileConfig(settingsSnapshot(), profile))
 
     private data class Cached(
         val snapshot: TranslationSettingsSnapshot,
@@ -153,6 +145,7 @@ private fun settingsSnapshot() = TranslationSettingsSnapshot(
     maxAttempts = AppSettings.maxAttempts,
     maxCharsPerRequest = AppSettings.maxCharsPerRequest,
     chunkConcurrency = AppSettings.chunkConcurrency,
+    keyRoundRobin = AppSettings.keyRoundRobin,
 )
 
 private val TRANSLATION_METADATA = PluginMetadata(

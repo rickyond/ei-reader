@@ -1,12 +1,17 @@
 package dev.eireader.app.features.settings.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,16 +30,13 @@ import dev.eireader.uikit.EiSpace
 import dev.eireader.uikit.AppBottomSheet
 import dev.eireader.uikit.ChipOption
 import dev.eireader.uikit.ChipRow
-import dev.eireader.uikit.EiChipFlow
-import dev.eireader.uikit.EiConfirmDialog
-import dev.eireader.uikit.EiFilterChip
+
 import dev.eireader.uikit.EiRowDivider
 import dev.eireader.uikit.EiSectionCard
 import dev.eireader.uikit.SettingsPage
 import dev.eireader.uikit.SettingsRadioRow
 import dev.eireader.uikit.SettingsSliderRow
 import dev.eireader.uikit.SettingsSwitchRow
-import dev.eireader.uikit.SettingsTextField
 import dev.eireader.uikit.SettingsValueRow
 import dev.eireader.uikit.SheetHeaderAction
 import dev.eireader.uikit.SheetSection
@@ -45,21 +47,13 @@ import androidx.compose.ui.platform.LocalContext
 import dev.eireader.app.features.manga.MangaFeature
 import dev.eireader.app.features.settings.data.AppSettings
 import dev.eireader.app.features.translation.data.TranslationMemory
+import dev.eireader.app.features.translation.data.providerKeyCount
 import dev.eireader.app.features.translation.data.providerKeysCount
-import dev.eireader.translator.ProviderId
 import dev.eireader.uikit.EiTextField
 import dev.eireader.uikit.EiButton
 import dev.eireader.uikit.EiButtonStyle
 import dev.eireader.uikit.EiIconButton
-
-private val GeminiModels = listOf(
-    "gemini-3.5-flash-lite",
-    "gemini-3.1-flash-lite",
-    // Kept as a fallback: not deprecated, but limited to accounts that already
-    // used it, so it is no longer the default.
-    "gemini-2.5-flash-lite",
-)
-private val OpenAiModels = listOf("gpt-4o-mini", "gpt-4o", "gpt-4.1-mini", "deepseek-chat", "mistral-small-latest")
+import dev.eireader.uikit.EiIconButtonStyle
 
 private enum class PromptSheetTarget { System, Manga }
 
@@ -78,46 +72,34 @@ fun TranslationSettingsScreen(
     var promptTarget by remember { mutableStateOf<PromptSheetTarget?>(null) }
     val providerOption = TranslationProviderOption.from(s.provider)
     val isLlm = providerOption.isLlm
-    // Both editable OpenAI base URLs carry the key and chapter text, so the
-    // shared endpoint policy guards them alike: a LAN host needs Android 17's
-    // local-network grant, a public http host is rejected.
-    val endpointProvider = when (providerOption) {
-        TranslationProviderOption.OpenAi -> ProviderId.OPENAI
-        TranslationProviderOption.OpenAiCompatible -> ProviderId.OPENAI_COMPATIBLE
-        else -> ProviderId.GOOGLE_PA
-    }
-    val endpointBaseUrl = when (providerOption) {
-        TranslationProviderOption.OpenAi -> s.openAiBaseUrl
-        TranslationProviderOption.OpenAiCompatible ->
-            s.compatibleProfiles.firstOrNull { it.id == s.compatibleProfileId }?.baseUrl
-                ?: s.compatibleProfiles.firstOrNull()?.baseUrl
-                ?: s.openAiCompatibleBaseUrl
-        else -> ""
-    }
-    val localNetwork = rememberLocalNetworkPermission(
-        provider = endpointProvider,
-        baseUrl = endpointBaseUrl,
-    )
-    // The global switch is only meaningful once a target language is set.
-    val hasGlobalPair = s.globalTarget.isNotBlank()
+    // The global switch is only meaningful with a resolved pair: both sides
+    // set and different (same rule as the per-novel/per-plugin editors).
+    val hasGlobalPair = s.globalSource.isNotBlank() && s.globalTarget.isNotBlank()
+    val sameGlobalPair = hasGlobalPair && s.globalSource == s.globalTarget
+    val globalPairValid = hasGlobalPair && !sameGlobalPair
     val mangaContext = LocalContext.current
     val mangaAvailable = MangaFeature.available(mangaContext)
+    val extra = LocalEiExtraColors.current
 
     SettingsPage(contentPadding) {
         item(key = "mode") {
             EiSectionCard(
-                title = stringResource(R.string.st_tr_global_title),
+                title = stringResource(R.string.st_tr_mode),
                 description = stringResource(R.string.st_tr_global_desc),
                 contentPadding = PaddingValues(0.dp),
             ) {
                 SettingsSwitchRow(
                     title = stringResource(R.string.st_tr_global_switch),
                     subtitle = stringResource(
-                        if (hasGlobalPair) R.string.st_tr_global_switch_desc else R.string.st_tr_global_needs_pair,
+                        when {
+                            !hasGlobalPair -> R.string.st_tr_global_needs_pair
+                            sameGlobalPair -> R.string.st_pt_pair_same
+                            else -> R.string.st_tr_global_switch_desc
+                        },
                     ),
-                    checked = s.translationGlobalMode && hasGlobalPair,
+                    checked = s.translationGlobalMode && globalPairValid,
                     onChange = { s.translationGlobalMode = it },
-                    enabled = hasGlobalPair,
+                    enabled = globalPairValid,
                 )
                 EiRowDivider()
                 // Same pair editor as the per-novel and per-plugin levels.
@@ -135,13 +117,70 @@ fun TranslationSettingsScreen(
                         onPairChange = { source, target ->
                             s.globalSource = source
                             s.globalTarget = target
-                            // The global mode can never stay on without a target.
-                            if (s.globalTarget.isBlank()) s.translationGlobalMode = false
+                            // The global mode can never stay on without a valid pair.
+                            if (s.globalSource.isBlank() || s.globalTarget.isBlank() || s.globalSource == s.globalTarget) {
+                                s.translationGlobalMode = false
+                            }
                         },
                         isGlobal = true,
                         sectionTitle = stringResource(R.string.st_tr_pair),
                     )
                 }
+            }
+        }
+        item(key = "provider") {
+            EiSectionCard(
+                title = stringResource(R.string.st_tr_provider),
+                description = stringResource(R.string.st_tr_provider_desc),
+                contentPadding = PaddingValues(0.dp),
+            ) {
+                TranslationProviderOption.entries.forEachIndexed { index, option ->
+                    if (index > 0) EiRowDivider()
+                    // Inset the selected wash so it reads as its own pill and
+                    // never runs into the full-width dividers between rows.
+                    SettingsRadioRow(
+                        title = stringResource(option.label),
+                        subtitle = stringResource(option.description),
+                        selected = s.provider == option.key,
+                        modifier = Modifier.padding(horizontal = EiSpace.S),
+                        onClick = {
+                            s.provider = option.key
+                            // Yandex PA caps concurrency lower than the rest.
+                            s.chunkConcurrency = s.chunkConcurrency.coerceAtMost(option.maxChunkConcurrency)
+                        },
+                        trailing = if (option.hasSettings) {
+                            {
+                                EiIconButton(
+                                    icon = Icons.Filled.Edit,
+                                    contentDescription = stringResource(R.string.st_edit),
+                                    style = EiIconButtonStyle.Plate,
+                                    tint = extra.accent,
+                                    modifier = Modifier.padding(end = EiSpace.S),
+                                    onClick = {
+                                        s.provider = option.key
+                                        s.chunkConcurrency = s.chunkConcurrency.coerceAtMost(
+                                            option.maxChunkConcurrency,
+                                        )
+                                        onOpen(SettingsRoutes.providerDetail(option.key))
+                                    },
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                    )
+                }
+                EiRowDivider()
+                SettingsValueRow(
+                    title = stringResource(R.string.st_keys_title),
+                    subtitle = stringResource(R.string.st_keys_row_desc),
+                    value = stringResource(
+                        R.string.st_keys_value_fmt,
+                        providerKeyCount(),
+                        providerKeysCount(),
+                    ),
+                    onClick = { onOpen(SettingsRoutes.ProviderKeys) },
+                )
             }
         }
         if (mangaAvailable) {
@@ -155,211 +194,6 @@ fun TranslationSettingsScreen(
                 }
             }
         }
-        item(key = "provider") {
-            EiSectionCard(
-                title = stringResource(R.string.st_tr_provider),
-                description = stringResource(R.string.st_tr_provider_desc),
-                contentPadding = PaddingValues(0.dp),
-            ) {
-                TranslationProviderOption.entries.forEachIndexed { index, option ->
-                    if (index > 0) EiRowDivider()
-                    SettingsRadioRow(
-                        title = stringResource(option.label),
-                        subtitle = stringResource(option.description),
-                        selected = s.provider == option.key,
-                        onClick = {
-                            s.provider = option.key
-                            // Yandex PA caps concurrency lower than the rest.
-                            s.chunkConcurrency = s.chunkConcurrency.coerceAtMost(option.maxChunkConcurrency)
-                        },
-                    )
-                }
-            }
-        }
-        when (providerOption) {
-            TranslationProviderOption.GooglePa -> item(key = "pa") {
-                EiSectionCard(
-                    title = stringResource(R.string.st_tr_pa_keys),
-                    contentPadding = PaddingValues(0.dp),
-                ) {
-                    SettingsTextField(
-                        label = stringResource(R.string.st_tr_keys_label),
-                        value = s.googlePaKeys,
-                        onChange = { s.googlePaKeys = it },
-                        placeholder = "AIzaSy…\nAIzaSy…",
-                        tip = stringResource(R.string.st_tr_pa_keys_tip),
-                        singleLine = false,
-                        minLines = 2,
-                        maxLines = 5,
-                        revealable = true,
-                    )
-                }
-            }
-            TranslationProviderOption.Gemini -> item(key = "gemini") {
-                EiSectionCard(
-                    title = stringResource(R.string.st_provider_gemini),
-                    contentPadding = PaddingValues(0.dp),
-                ) {
-                    SettingsTextField(
-                        label = stringResource(R.string.st_tr_gemini_key),
-                        value = s.geminiKeys,
-                        onChange = { s.geminiKeys = it },
-                        placeholder = "AIzaSy…\nAIzaSy…",
-                        tip = stringResource(R.string.st_tr_gemini_key_tip),
-                        singleLine = false,
-                        minLines = 2,
-                        maxLines = 5,
-                        revealable = true,
-                    )
-                    EiRowDivider()
-                    SettingsTextField(
-                        label = stringResource(R.string.st_tr_model),
-                        value = s.geminiModel,
-                        onChange = { s.geminiModel = it },
-                        tip = stringResource(R.string.st_tr_gemini_model_tip),
-                    )
-                    ModelChips(models = GeminiModels, selected = s.geminiModel, onPick = { s.geminiModel = it })
-                }
-            }
-            TranslationProviderOption.OpenAi -> item(key = "openai") {
-                EiSectionCard(
-                    title = stringResource(R.string.st_provider_openai),
-                    contentPadding = PaddingValues(0.dp),
-                ) {
-                    SettingsTextField(
-                        label = stringResource(R.string.st_tr_openai_url),
-                        value = s.openAiBaseUrl,
-                        onChange = { s.openAiBaseUrl = it },
-                        tip = stringResource(R.string.st_tr_openai_url_tip),
-                        error = localNetwork.errorRes?.let { stringResource(it) },
-                    )
-                    if (localNetwork.required) {
-                        EiRowDivider()
-                        SettingsValueRow(
-                            title = stringResource(R.string.st_tr_local_network_allow),
-                            subtitle = stringResource(
-                                if (localNetwork.denied) {
-                                    R.string.st_tr_local_network_denied
-                                } else {
-                                    R.string.st_tr_local_network_allow_desc
-                                },
-                            ),
-                            value = stringResource(R.string.st_tr_local_network_grant),
-                            onClick = localNetwork.request,
-                        )
-                    }
-                    EiRowDivider()
-                    SettingsTextField(
-                        label = stringResource(R.string.st_tr_openai_keys),
-                        value = s.openAiKeys,
-                        onChange = { s.openAiKeys = it },
-                        placeholder = "sk-…\nsk-…",
-                        tip = stringResource(R.string.st_tr_openai_keys_tip),
-                        singleLine = false,
-                        minLines = 2,
-                        maxLines = 5,
-                    )
-                    EiRowDivider()
-                    SettingsTextField(
-                        label = stringResource(R.string.st_tr_model),
-                        value = s.openAiModel,
-                        onChange = { s.openAiModel = it },
-                        tip = stringResource(R.string.st_tr_openai_model_tip),
-                    )
-                    ModelChips(models = OpenAiModels, selected = s.openAiModel, onPick = { s.openAiModel = it })
-                }
-            }
-            TranslationProviderOption.OpenAiCompatible -> item(key = "openai_compatible") {
-                CompatibleProfilesSection()
-                if (localNetwork.required) {
-                    EiSectionCard(
-                        title = stringResource(R.string.st_provider_openai_compatible),
-                        contentPadding = PaddingValues(0.dp),
-                    ) {
-                        SettingsValueRow(
-                            title = stringResource(R.string.st_tr_local_network_allow),
-                            subtitle = stringResource(
-                                if (localNetwork.denied) {
-                                    R.string.st_tr_local_network_denied
-                                } else {
-                                    R.string.st_tr_local_network_allow_desc
-                                },
-                            ),
-                            value = stringResource(R.string.st_tr_local_network_grant),
-                            onClick = localNetwork.request,
-                        )
-                    }
-                }
-            }
-            TranslationProviderOption.Anthropic -> item(key = "anthropic") {
-                EiSectionCard(
-                    title = stringResource(R.string.st_provider_anthropic),
-                    contentPadding = PaddingValues(0.dp),
-                ) {
-                    SettingsTextField(
-                        label = stringResource(R.string.st_tr_anthropic_keys),
-                        value = s.anthropicKeys,
-                        onChange = { s.anthropicKeys = it },
-                        placeholder = "sk-ant-…\nsk-ant-…",
-                        tip = stringResource(R.string.st_tr_anthropic_keys_tip),
-                        singleLine = false,
-                        minLines = 2,
-                        maxLines = 5,
-                    )
-                    EiRowDivider()
-                    SettingsTextField(
-                        label = stringResource(R.string.st_tr_model),
-                        value = s.anthropicModel,
-                        onChange = { s.anthropicModel = it },
-                        tip = stringResource(R.string.st_tr_anthropic_model_tip),
-                    )
-                }
-            }
-            TranslationProviderOption.DeepL -> item(key = "deepl") {
-                EiSectionCard(
-                    title = stringResource(R.string.st_provider_deepl),
-                    contentPadding = PaddingValues(0.dp),
-                ) {
-                    SettingsTextField(
-                        label = stringResource(R.string.st_tr_deepl_keys),
-                        value = s.deeplKeys,
-                        onChange = { s.deeplKeys = it },
-                        placeholder = "…:fx\n…:fx",
-                        tip = stringResource(R.string.st_tr_deepl_keys_tip),
-                        singleLine = false,
-                        minLines = 2,
-                        maxLines = 5,
-                    )
-                }
-            }
-            TranslationProviderOption.YandexCloud -> item(key = "yandex_cloud") {
-                EiSectionCard(
-                    title = stringResource(R.string.st_provider_yandex_cloud),
-                    contentPadding = PaddingValues(0.dp),
-                ) {
-                    SettingsTextField(
-                        label = stringResource(R.string.st_tr_yandex_cloud_keys),
-                        value = s.yandexCloudKeys,
-                        onChange = { s.yandexCloudKeys = it },
-                        placeholder = "AQVN…\nAQVN…",
-                        tip = stringResource(R.string.st_tr_yandex_cloud_keys_tip),
-                        singleLine = false,
-                        minLines = 2,
-                        maxLines = 5,
-                    )
-                    EiRowDivider()
-                    SettingsTextField(
-                        label = stringResource(R.string.st_tr_yandex_cloud_folder),
-                        value = s.yandexCloudFolderId,
-                        onChange = { s.yandexCloudFolderId = it },
-                        tip = stringResource(R.string.st_tr_yandex_cloud_folder_tip),
-                    )
-                }
-            }
-            TranslationProviderOption.GoogleFree,
-            TranslationProviderOption.YandexFree,
-            TranslationProviderOption.YandexPa -> Unit
-        }
         item(key = "advanced") {
             val maxConcurrency = providerOption.maxChunkConcurrency
             val concurrency = s.chunkConcurrency.coerceIn(1, maxConcurrency)
@@ -368,6 +202,19 @@ fun TranslationSettingsScreen(
                 description = stringResource(R.string.st_tr_advanced_desc),
                 contentPadding = PaddingValues(0.dp),
             ) {
+                SettingsSwitchRow(
+                    title = stringResource(R.string.st_tr_key_rotation),
+                    subtitle = stringResource(
+                        if (s.keyRoundRobin) {
+                            R.string.st_tr_key_rotation_on
+                        } else {
+                            R.string.st_tr_key_rotation_off
+                        },
+                    ),
+                    checked = s.keyRoundRobin,
+                    onChange = { s.keyRoundRobin = it },
+                )
+                EiRowDivider()
                 SettingsSliderRow(
                     title = stringResource(R.string.st_tr_timeout),
                     subtitle = stringResource(R.string.st_tr_timeout_desc),
@@ -411,20 +258,22 @@ fun TranslationSettingsScreen(
                     steps = maxConcurrency - 2,
                     onChange = { s.chunkConcurrency = it.toInt().coerceIn(1, maxConcurrency) },
                 )
-                EiRowDivider()
-                SettingsSliderRow(
-                    title = stringResource(R.string.st_tr_max_output),
-                    subtitle = stringResource(R.string.st_tr_max_output_desc),
-                    valueText = if (s.maxOutputTokens == 0) {
-                        stringResource(R.string.st_tr_tokens_auto)
-                    } else {
-                        s.maxOutputTokens.toString()
-                    },
-                    value = s.maxOutputTokens.toFloat(),
-                    range = 0f..8_192f,
-                    steps = 31,
-                    onChange = { s.maxOutputTokens = it.toInt() / 256 * 256 },
-                )
+                if (isLlm) {
+                    EiRowDivider()
+                    SettingsSliderRow(
+                        title = stringResource(R.string.st_tr_max_output),
+                        subtitle = stringResource(R.string.st_tr_max_output_desc),
+                        valueText = if (s.maxOutputTokens == 0) {
+                            stringResource(R.string.st_tr_tokens_auto)
+                        } else {
+                            s.maxOutputTokens.toString()
+                        },
+                        value = s.maxOutputTokens.toFloat(),
+                        range = 0f..16_000f,
+                        steps = 15,
+                        onChange = { s.maxOutputTokens = it.toInt() / 1_000 * 1_000 },
+                    )
+                }
             }
         }
         if (isLlm) {
@@ -479,34 +328,6 @@ fun TranslationSettingsScreen(
                         subtitle = stringResource(R.string.st_ts_row_desc),
                         value = "",
                         onClick = { onOpen(SettingsRoutes.TranslationSearch) },
-                    )
-                    EiRowDivider()
-                    SettingsValueRow(
-                        title = stringResource(R.string.st_keys_title),
-                        subtitle = stringResource(R.string.st_keys_row_desc),
-                        value = stringResource(R.string.st_keys_value_fmt, providerKeysCount()),
-                        onClick = { onOpen(SettingsRoutes.ProviderKeys) },
-                    )
-                }
-            }
-            item(key = "limits") {
-                EiSectionCard(
-                    title = stringResource(R.string.st_tr_limits),
-                    description = stringResource(R.string.st_tr_limits_desc),
-                    contentPadding = PaddingValues(0.dp),
-                ) {
-                    SettingsSliderRow(
-                        title = stringResource(R.string.st_tr_tokens),
-                        subtitle = stringResource(R.string.st_tr_tokens_desc),
-                        valueText = if (s.maxOutputTokens == 0) {
-                            stringResource(R.string.st_tr_tokens_auto)
-                        } else {
-                            s.maxOutputTokens.toString()
-                        },
-                        value = s.maxOutputTokens.toFloat(),
-                        range = 0f..16_000f,
-                        steps = 15,
-                        onChange = { s.maxOutputTokens = it.toInt() / 1000 * 1000 },
                     )
                 }
             }
@@ -598,20 +419,6 @@ fun TranslationSettingsScreen(
     }
 }
 
-@Composable
-private fun ModelChips(models: List<String>, selected: String, onPick: (String) -> Unit) {
-    EiChipFlow(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = EiSpace.L)
-            .padding(bottom = EiSpace.M),
-    ) {
-        models.forEach { model ->
-            EiFilterChip(selected = selected == model, onClick = { onPick(model) }, label = model)
-        }
-    }
-}
-
 // The LLM system prompt: editor with the two placeholders, saved presets
 // (tap loads, cross deletes), "save as preset" by name, and the locale switch
 // for the language names put into the placeholders. Applies on Apply.
@@ -676,7 +483,7 @@ fun PromptManagerSheet(
             }
             s.promptPresets.toList().forEach { (name, prompt) ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    EiButton(style = EiButtonStyle.Text, onClick = { text = prompt }, modifier = Modifier.weight(1f)) {
+                    EiButton(style = EiButtonStyle.Secondary, onClick = { text = prompt }, modifier = Modifier.weight(1f)) {
                         Text(
                             text = name,
                             style = MaterialTheme.typography.labelLarge,
@@ -687,10 +494,44 @@ fun PromptManagerSheet(
                     EiIconButton(
                         icon = Icons.Filled.Close,
                         contentDescription = stringResource(R.string.st_delete),
+                        style = EiIconButtonStyle.Plate,
+                        tint = MaterialTheme.colorScheme.error,
                         onClick = { pendingPresetDelete = name },
-                        tint = extra.muted,
+                        modifier = Modifier.padding(start = EiSpace.S),
                     )
                 }
+                Spacer(modifier = Modifier.height(EiSpace.S))
+            }
+            val nameToDelete = pendingPresetDelete
+            if (nameToDelete != null) {
+                // Inline confirm keeps the delete on the sheet instead of
+                // stacking a dialog over the bottom sheet.
+                Column(verticalArrangement = Arrangement.spacedBy(EiSpace.Xs)) {
+                    Text(
+                        text = stringResource(R.string.st_tr_preset_delete_title),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    Text(
+                        text = stringResource(R.string.st_tr_preset_delete_message),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = extra.muted,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(EiSpace.S)) {
+                        EiButton(
+                            style = EiButtonStyle.Text,
+                            onClick = { pendingPresetDelete = null },
+                        ) { Text(stringResource(R.string.st_cancel)) }
+                        EiButton(
+                            style = EiButtonStyle.Destructive,
+                            onClick = {
+                                s.promptPresets.removeAll { it.first == nameToDelete }
+                                pendingPresetDelete = null
+                            },
+                        ) { Text(stringResource(R.string.st_delete)) }
+                    }
+                }
+                Spacer(modifier = Modifier.height(EiSpace.S))
             }
             EiTextField(
                 value = presetName,
@@ -701,15 +542,12 @@ fun PromptManagerSheet(
                     .fillMaxWidth()
                     .padding(top = EiSpace.S),
             )
-            EiButton(style = EiButtonStyle.Text, onClick = {
+            EiButton(style = EiButtonStyle.Secondary, leadingIcon = Icons.Filled.Add, onClick = {
                     s.promptPresets.removeAll { it.first.equals(clean, ignoreCase = true) }
                     s.promptPresets.add(0, clean to text)
                     presetName = ""
                 }, enabled = clean.isNotEmpty() && text.isNotBlank()) {
-                Text(
-                    text = stringResource(R.string.st_tr_preset_save),
-                    style = MaterialTheme.typography.labelLarge,
-                )
+                Text(text = stringResource(R.string.st_tr_preset_save))
             }
         }
         SettingsSwitchRow(
@@ -720,17 +558,4 @@ fun PromptManagerSheet(
         )
     }
 
-    pendingPresetDelete?.let { name ->
-        EiConfirmDialog(
-            title = stringResource(R.string.st_tr_preset_delete_title),
-            message = stringResource(R.string.st_tr_preset_delete_message),
-            confirmLabel = stringResource(R.string.st_delete),
-            cancelLabel = stringResource(R.string.st_cancel),
-            onConfirm = {
-                s.promptPresets.removeAll { it.first == name }
-                pendingPresetDelete = null
-            },
-            onDismiss = { pendingPresetDelete = null },
-        )
-    }
 }

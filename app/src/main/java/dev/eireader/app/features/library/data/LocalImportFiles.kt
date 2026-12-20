@@ -15,6 +15,12 @@ data class PickedImportFile(
     fun documentUri(): Uri = Uri.parse(uri)
 }
 
+/** Per-file progress for a multi-book import (0-based done / total). */
+data class ImportProgress(val done: Int, val total: Int) {
+    val fraction: Float
+        get() = if (total <= 0) 0f else (done.toFloat() / total).coerceIn(0f, 1f)
+}
+
 /** Why an import failed, in the terms the UI can explain to the user. */
 sealed interface ImportFailureReason {
     data class SizeLimit(val limitBytes: Long, val actualBytes: Long) : ImportFailureReason

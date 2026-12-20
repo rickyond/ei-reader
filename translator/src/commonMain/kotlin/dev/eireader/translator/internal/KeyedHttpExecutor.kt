@@ -1,5 +1,6 @@
 package dev.eireader.translator.internal
 
+import dev.eireader.translator.KeyRotationMode
 import dev.eireader.translator.ProviderId
 import dev.eireader.translator.TranslationError
 import dev.eireader.translator.TranslationFailure
@@ -12,6 +13,7 @@ import kotlinx.coroutines.delay
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 internal class KeyedHttpExecutor(
@@ -140,7 +142,15 @@ internal class KeyedHttpExecutor(
                             )
                             retryImmediately = hasAnotherKey
                         } else if (hasAnotherKey) {
-                            keys.coolDown(key, backoff(attempt + 1))
+                            // Failover always starts at the first key again, so a
+                            // sub-second backoff here would send the next chunk
+                            // straight back to the same rate-limited key.
+                            val cooldown = if (keys.mode == KeyRotationMode.FAILOVER) {
+                                FAILOVER_RATE_LIMIT_COOLDOWN
+                            } else {
+                                backoff(attempt + 1)
+                            }
+                            keys.coolDown(key, cooldown)
                             retryImmediately = true
                         }
                     }
@@ -196,6 +206,7 @@ internal class KeyedHttpExecutor(
 
     private companion object {
         val AUTH_COOLDOWN = 1.hours
+        val FAILOVER_RATE_LIMIT_COOLDOWN = 1.minutes
         val MAX_RETRY_DELAY = 30.seconds
         val INVALID_KEY_MARKERS = listOf(
             "api_key_invalid",

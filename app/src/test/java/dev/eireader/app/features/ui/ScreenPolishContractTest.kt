@@ -79,18 +79,19 @@ class ScreenPolishContractTest {
         assertTrue(dash.contains("val libraryEmpty = display.libraryCount == 0"))
         assertTrue(dash.contains("onBrowseSources"))
         assertFalse(dash.contains("UpdatesEmptyCopy"))
-        // Show all updates is the dashboard footer, below Reading insights.
+        // Show all updates sits in the Updates header; the insights card is
+        // the last block on the dashboard.
         val updatesAt = dash.indexOf("item(key = \"updates\")")
         val insightsAt = dash.indexOf("item(key = \"insights\")")
         val footerAt = dash.indexOf("item(key = \"updates_footer\")")
         val updatesBlock = dash.substring(updatesAt, insightsAt)
         assertTrue(updatesBlock.contains("R.string.dash_up_to_date"))
-        assertTrue(updatesBlock.contains("display.updates.isEmpty() && LocalEiOnImage.current"))
         assertTrue(updatesBlock.contains("EiSectionCard("))
-        assertFalse(updatesBlock.contains("dash_updates_history"))
-        assertTrue("updates footer must sit below insights", footerAt > insightsAt)
-        val footerBlock = dash.substring(footerAt)
-        assertTrue(footerBlock.contains("R.string.dash_updates_history"))
+        assertTrue(updatesBlock.contains("actionLabel = showAll"))
+        assertTrue(updatesBlock.contains("onAction = onUpdatesOpen"))
+        assertTrue(updatesBlock.contains("R.string.dash_updates_history"))
+        assertTrue("footer item must be gone", footerAt == -1)
+        assertTrue(dash.indexOf("item(key = \"insights\")") > updatesAt)
         assertTrue(panel.contains("approxHours("))
         assertTrue(panel.contains("dash_duration_approx_fmt"))
     }
@@ -149,7 +150,11 @@ class ScreenPolishContractTest {
         assertTrue(text.contains("providerInitiallyExpanded = true"))
         val content = source("src/main/java/dev/eireader/app/features/settings/ui/TranslationConfigContent.kt")
         assertTrue(content.contains("initiallyExpanded = providerInitiallyExpanded"))
-        assertTrue(content.contains("CompatibleProfilesSection()"))
+        // Endpoint management lives behind the provider Edit plate, same as
+        // Settings; the sheet opens a page instead of stacking modals.
+        assertFalse(content.contains("CompatibleProfilesSection()"))
+        assertTrue(content.contains("onEditProvider(option)"))
+        assertTrue(text.contains("TranslationProviderPage("))
         assertTrue(content.contains("activeCompatibleProfile(s.compatibleProfiles, s.compatibleProfileId)"))
     }
 

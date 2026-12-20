@@ -104,6 +104,7 @@ import dev.eireader.core.log.EiLog
 import dev.eireader.app.di.ReaderGraph
 import dev.eireader.app.features.library.data.BulkActionResult
 import dev.eireader.app.features.library.data.FolderImportFile
+import dev.eireader.app.features.library.data.ImportProgress
 import dev.eireader.app.features.library.data.LibraryDataProvider
 import dev.eireader.data.library.LibraryFacets
 import dev.eireader.app.features.library.data.LibraryPageCursor
@@ -217,6 +218,8 @@ fun LibraryScreen(
     // True from the picker handoff until importFiles + the library reload
     // finish; the sheet stays open and shows a blocking progress state.
     var importing by remember { mutableStateOf(false) }
+    // Multi-book imports report per-file progress after the user confirms.
+    var importProgress by remember { mutableStateOf<ImportProgress?>(null) }
     // Folder import: the scanned files waiting for the picker sheet; null
     // means that sheet is closed.
     var folderScan by remember { mutableStateOf<List<FolderImportFile>?>(null) }
@@ -1387,12 +1390,17 @@ fun LibraryScreen(
     ) {
         if (files.isEmpty() || importing) return
         importing = true
+        importProgress = ImportProgress(done = 0, total = files.size)
         EiLog.event("library", "import-start", "files" to files.size)
         val wasReading = selShelves.isEmpty() || "reading" in selShelves
         ioScope.launch {
             try {
                 val summary = try {
-                    provider.importFiles(files)
+                    provider.importFiles(files) { done, total ->
+                        ioScope.launch {
+                            if (importing) importProgress = ImportProgress(done, total)
+                        }
+                    }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -1446,6 +1454,7 @@ fun LibraryScreen(
                 }
             } finally {
                 importing = false
+                importProgress = null
                 // Close only after the import + reload finish: the sheet
                 // owns the blocking progress state.
                 onDone()
@@ -1492,8 +1501,9 @@ fun LibraryScreen(
     if (importOpen) {
         ImportSheet(
             busy = importing,
+            progress = importProgress,
             folderBusy = folderScanning,
-            onClose = { if (!importing) importOpen = false },
+            onClose = { if (!importing && !folderScanning) importOpen = false },
             onImport = { file -> performImport(listOf(file)) { importOpen = false } },
             onImportUris = { files -> performImport(files) { importOpen = false } },
             onFolderPicked = { uri -> scanImportFolder(uri) },
@@ -1504,6 +1514,7 @@ fun LibraryScreen(
         FolderImportSheet(
             files = scannedFolder,
             busy = importing,
+            progress = importProgress,
             onClose = { if (!importing) folderScan = null },
             onImport = { files ->
                 performImport(

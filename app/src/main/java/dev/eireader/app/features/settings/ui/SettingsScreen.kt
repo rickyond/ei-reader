@@ -3,6 +3,7 @@ package dev.eireader.app.features.settings.ui
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FindReplace
 import androidx.compose.material.icons.filled.Info
@@ -31,26 +32,33 @@ import dev.eireader.uikit.EiRowDivider
 import dev.eireader.uikit.EiSectionCard
 import dev.eireader.uikit.SettingsPage
 import dev.eireader.uikit.SettingsSwitchRow
+import dev.eireader.uikit.ThemeMode
 import dev.eireader.feature.reader.ReaderStyle
 import dev.eireader.app.features.migration.ui.MigrationRoutes
 import dev.eireader.app.features.settings.data.AppSettings
 import dev.eireader.app.features.settings.data.StorageBucket
 
-// Settings home: NOT a wall of switches. Every
-// section is its own screen; this page lists them in three groups, each row
-// showing a live one-line summary of what is set inside. Nothing is edited
-// here.
+// Settings home: NOT a wall of switches. Every section is its own screen;
+// this page lists them in three groups, each row showing a live one-line
+// summary of what is set inside. The one exception is the Glossary master
+// switch, which stays here so it is one tap away from the Reading card.
 @Composable
 fun SettingsScreen(
     contentPadding: PaddingValues,
     onOpen: (route: String) -> Unit,
     readerStyle: ReaderStyle = ReaderStyle.Default,
+    themeMode: ThemeMode? = null,
 ) {
     val settings = AppSettings
     val perNovel = !settings.translationGlobalMode
     val readingTone = MaterialTheme.colorScheme.secondary
     val locale = LocalEiLocale.current
     val context = LocalContext.current
+    val versionName = remember(context) {
+        runCatching {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName
+        }.getOrNull() ?: "dev"
+    }
     val storage = remember(context) {
         (context.applicationContext as dev.eireader.app.EiApp).storageUsageService
     }
@@ -71,14 +79,15 @@ fun SettingsScreen(
         item(key = "app") {
             EiSectionCard(
                 title = stringResource(R.string.st_group_app),
-                description = stringResource(R.string.st_group_app_desc),
                 contentPadding = PaddingValues(0.dp),
             ) {
                 EiActionRow(
                     icon = Icons.Filled.Palette,
                     title = stringResource(R.string.st_appearance),
-                    subtitle = appLanguageLabel(settings.appLanguage) + " · " +
-                        stringResource(R.string.st_appearance_summary),
+                    subtitle = listOfNotNull(
+                        appLanguageLabel(settings.appLanguage),
+                        themeMode?.let { stringResource(it.titleRes) },
+                    ).joinToString(" · "),
                     onClick = { onOpen(SettingsRoutes.Appearance) },
                 )
                 EiRowDivider()
@@ -121,7 +130,6 @@ fun SettingsScreen(
         item(key = "reading") {
             EiSectionCard(
                 title = stringResource(R.string.st_group_reading),
-                description = stringResource(R.string.st_group_reading_desc),
                 contentPadding = PaddingValues(0.dp),
             ) {
                 EiActionRow(
@@ -171,13 +179,14 @@ fun SettingsScreen(
                     ),
                     checked = settings.glossaryEnabled,
                     onChange = { AppSettings.glossaryEnabled = it },
+                    icon = Icons.Filled.Bookmarks,
+                    tone = readingTone,
                 )
             }
         }
         item(key = "system") {
             EiSectionCard(
                 title = stringResource(R.string.st_group_system),
-                description = stringResource(R.string.st_group_system_desc),
                 contentPadding = PaddingValues(0.dp),
             ) {
                 EiActionRow(
@@ -208,7 +217,7 @@ fun SettingsScreen(
                 EiActionRow(
                     icon = Icons.Filled.Info,
                     title = stringResource(R.string.st_about),
-                    subtitle = stringResource(R.string.st_about_summary),
+                    subtitle = versionName,
                     onClick = { onOpen(SettingsRoutes.About) },
                 )
             }

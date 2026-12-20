@@ -66,6 +66,17 @@ class SettingsStoreTest {
     }
 
     @Test
+    fun keyRoundRobinPersistenceDefaultsOnAndRoundTrips() {
+        val values = InMemoryKeyValueStore()
+        assertTrue(SettingsStore(values).load().keyRoundRobin)
+
+        SettingsStore(values).save(PersistedSettings(keyRoundRobin = false))
+
+        assertFalse(SettingsStore(values).load().keyRoundRobin)
+        assertTrue(values.contains("TRANSLATION_KEY_ROUND_ROBIN"))
+    }
+
+    @Test
     fun cardStyleUsesItsOwnKeyAndStillReadsTheLegacyOne() {
         // Builds before LIBRARY_CARD_STYLE stored the style under the retired
         // source-strip key; that value is read once and rewritten on save.

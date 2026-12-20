@@ -7,6 +7,7 @@
     <string name="loading_history">Carregando histórico…</string>
     <string name="loading_searching">Buscando…</string>
     <string name="loading_importing">Importando arquivos…</string>
+    <string name="import_progress_fmt">Importando %1$d de %2$d…</string>
     <string name="loading_downloads">Carregando downloads…</string>
     <string name="loading_deleting">Excluindo…</string>
     <string name="loading_cleaning">Limpando…</string>

@@ -38,6 +38,7 @@ import kotlinx.coroutines.withContext
 import dev.eireader.uikit.EiButton
 import dev.eireader.uikit.EiButtonStyle
 import dev.eireader.uikit.EiDialog
+import dev.eireader.uikit.EiRowDivider
 
 // Provider keys travel in their own encrypted file: the settings backup and the
 // glossary export never carry secrets, so this screen is the only place where a
@@ -118,25 +119,24 @@ fun ProviderKeysScreen(contentPadding: PaddingValues) {
                     title = stringResource(R.string.st_keys_export),
                     subtitle = stringResource(R.string.st_keys_row_desc),
                     value = "",
-                    trailing = {},
                     onClick = {
                         exportPass = ""
                         exportRepeat = ""
                         exportDialog = true
                     },
                 )
+                EiRowDivider()
                 SettingsValueRow(
                     title = stringResource(R.string.st_keys_import),
                     subtitle = stringResource(R.string.st_keys_import_row_desc),
                     value = "",
-                    trailing = {},
                     onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
                 )
+                EiRowDivider()
                 SettingsValueRow(
                     title = stringResource(R.string.st_keys_clear),
                     subtitle = stringResource(R.string.st_keys_clear_row_desc),
                     value = "",
-                    trailing = {},
                     onClick = { clearDialog = true },
                 )
             }
@@ -171,7 +171,7 @@ fun ProviderKeysScreen(contentPadding: PaddingValues) {
                 }
             },
             confirmButton = {
-                EiButton(style = EiButtonStyle.Text, enabled = ready, onClick = {
+                EiButton(style = EiButtonStyle.Primary, enabled = ready, onClick = {
                         pendingExport = exportPass.toCharArray()
                         exportPass = ""
                         exportRepeat = ""
@@ -193,7 +193,7 @@ fun ProviderKeysScreen(contentPadding: PaddingValues) {
             title = { Text(stringResource(R.string.st_keys_clear)) },
             text = { Text(stringResource(R.string.st_keys_clear_dialog)) },
             confirmButton = {
-                EiButton(style = EiButtonStyle.Text, onClick = {
+                EiButton(style = EiButtonStyle.Destructive, onClick = {
                         clearDialog = false
                         val cleared = clearProviderKeys()
                         toast(context, resources.getString(R.string.st_keys_cleared_fmt, cleared))
@@ -222,7 +222,7 @@ fun ProviderKeysScreen(contentPadding: PaddingValues) {
                 }
             },
             confirmButton = {
-                EiButton(style = EiButtonStyle.Text, enabled = importPass.length >= minProviderKeysPassphrase(), onClick = {
+                EiButton(style = EiButtonStyle.Primary, enabled = importPass.length >= minProviderKeysPassphrase(), onClick = {
                         val text = importText
                         val pass = importPass.toCharArray()
                         importDialog = false

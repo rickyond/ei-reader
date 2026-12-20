@@ -43,6 +43,7 @@ class ProviderKeysVaultTest {
                     baseUrl = "http://192.168.1.7:11434",
                     model = "qwen3:8b",
                     keys = "local-key",
+                    maxOutputTokens = 16_000,
                 ),
             ),
             endpoints = ProviderEndpoints(
@@ -55,6 +56,7 @@ class ProviderKeysVaultTest {
         val restored = decryptProviderKeys(encryptProviderKeys(file, pass), pass).getOrThrow()
 
         assertEquals(file, restored)
+        assertEquals(16_000, restored.profileDetails.single().maxOutputTokens)
     }
 
     @Test
@@ -191,6 +193,20 @@ class ProviderKeysVaultTest {
         AppSettings.compatibleProfiles = listOf(CompatibleProfile(id = "p1", keys = "k"))
 
         assertEquals(2, providerKeysCount())
+        assertEquals(2, providerKeyCount())
+    }
+
+    @Test
+    fun `providerKeyCount sums every key per provider and profile`() {
+        AppSettings.openAiKeys = "sk-a\nsk-b\nsk-a\n\n"
+        AppSettings.deeplKeys = "d1"
+        AppSettings.compatibleProfiles = listOf(
+            CompatibleProfile(id = "p1", keys = "k1\nk2"),
+            CompatibleProfile(id = "p2", keys = "k3"),
+        )
+
+        assertEquals(4, providerKeysCount())
+        assertEquals(6, providerKeyCount())
     }
 
     @Test

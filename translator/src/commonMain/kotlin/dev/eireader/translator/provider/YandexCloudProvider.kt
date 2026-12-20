@@ -43,7 +43,7 @@ internal class YandexCloudProvider(
     private val folderId = config.folderId?.takeIf { it.isNotBlank() }
     private val timeout = config.timeout
     private val maxChars = cappedMaxChars(config.maxCharsPerRequest, MAX_CHARS)
-    private val keys = KeyRotator(config.apiKeys, timeSource = timeSource)
+    private val keys = KeyRotator(config.apiKeys, timeSource = timeSource, mode = config.keyRotation)
     private val executor = KeyedHttpExecutor(keys, id, config.maxAttempts)
 
     override suspend fun translate(request: ProviderRequest): ProviderResult {

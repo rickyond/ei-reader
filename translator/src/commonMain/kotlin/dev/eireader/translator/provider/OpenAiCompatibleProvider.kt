@@ -58,7 +58,7 @@ internal class OpenAiCompatibleProvider(
     private val maxCharsPerRequest = config.maxCharsPerRequest
     private val useJsonSchema = config.useJsonSchema
     private val concurrency = config.chunkConcurrency.coerceIn(1, 32)
-    private val keys = KeyRotator(config.apiKeys, timeSource = timeSource)
+    private val keys = KeyRotator(config.apiKeys, timeSource = timeSource, mode = config.keyRotation)
     private val executor = KeyedHttpExecutor(keys, id, config.maxAttempts, retryTimeout = false)
 
     override suspend fun translate(request: ProviderRequest): ProviderResult {

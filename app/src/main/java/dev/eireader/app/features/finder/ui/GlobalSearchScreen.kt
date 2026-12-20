@@ -386,7 +386,7 @@ fun GlobalSearchScreen(
         contentPadding = PaddingValues(
             start = EiSize.ScreenPad,
             end = EiSize.ScreenPad,
-            top = contentPadding.calculateTopPadding() + EiSpace.Xs,
+            top = contentPadding.calculateTopPadding() + EiSpace.S,
             bottom = contentPadding.calculateBottomPadding() + EiSpace.L,
         ),
     ) {

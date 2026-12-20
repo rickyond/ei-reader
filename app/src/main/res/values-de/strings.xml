@@ -378,6 +378,8 @@
     <string name="lib_bulk_mark_unread">Als ungelesen markieren</string>
     <string name="lib_bulk_delete">Löschen</string>
     <string name="lib_bulk_delete_title">Ausgewählte Bücher löschen?</string>
+    <string name="lib_delete_book_title">Dieses Buch löschen?</string>
+    <string name="lib_action_refresh_cover">Cover aktualisieren</string>
     <string name="lib_move_title">In anderes Regal</string>
     <string name="lib_move_system">System</string>
     <string name="lib_bulk_none_fmt">Nichts geändert · fehlgeschlagen: %1$d</string>
@@ -508,7 +510,14 @@
         <item quantity="one">%1$d Tag</item>
         <item quantity="other">%1$d Tage</item>
     </plurals>
-    <string name="dash_insight_none">–</string>
+    <string name="dash_insight_none">-</string>
+    <string name="dash_read">Lesen</string>
+    <string name="dash_chapter_of_fmt">Kap. %1$d von %2$d</string>
+    <string name="dash_duration_approx_fmt">≈ %1$s %2$s</string>
+    <string name="dash_time_left_approx_fmt">noch %1$s</string>
+    <string name="dash_empty_title">Deine Bibliothek ist leer</string>
+    <string name="dash_empty_desc">Durchsuche Quellen oder importiere EPUB-, FB2-, TXT- oder PDF-Bücher von diesem Gerät.</string>
+    <string name="dash_empty_action">Quellen durchsuchen</string>
     <string name="st_goal_title">Tägliches Leseziel</string>
     <string name="st_goal_desc">Zählt Lese- und Hörzeit auf dem Dashboard.</string>
     <string name="st_goal_value_fmt">%1$d Min.</string>
@@ -1970,4 +1979,14 @@
     <string name="book_translate_synopsis">Synopsis übersetzen</string>
     <string name="book_synopsis_original">Original anzeigen</string>
     <string name="book_synopsis_translation">Übersetzung anzeigen</string>
+    <string name="import_folder_choose">Ordner mit Büchern wählen</string>
+    <string name="import_folder_hint">Durchsucht EPUB-, FB2-, TXT- und PDF-Dateien samt Unterordnern</string>
+    <string name="import_folder_scanning">Ordner wird durchsucht…</string>
+    <string name="import_folder_empty">Keine unterstützten Bücher in diesem Ordner</string>
+    <string name="import_folder_title">Aus Ordner importieren</string>
+    <string name="import_folder_desc">Bücher zum Hinzufügen wählen. Dateien, die bereits in deiner Bibliothek sind, werden übersprungen.</string>
+    <string name="import_folder_search">Dateien suchen</string>
+    <string name="import_folder_in_library">In der Bibliothek</string>
+    <string name="import_folder_no_match">Keine Dateien passen zu deiner Suche</string>
+    <string name="import_folder_add_fmt">%1$d hinzufügen</string>
 </resources>

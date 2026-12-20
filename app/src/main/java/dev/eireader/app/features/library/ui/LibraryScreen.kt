@@ -103,6 +103,7 @@ import dev.eireader.core.api.getOrNull
 import dev.eireader.core.log.EiLog
 import dev.eireader.app.di.ReaderGraph
 import dev.eireader.app.features.library.data.BulkActionResult
+import dev.eireader.app.features.library.data.FolderImportFile
 import dev.eireader.app.features.library.data.LibraryDataProvider
 import dev.eireader.data.library.LibraryFacets
 import dev.eireader.app.features.library.data.LibraryPageCursor
@@ -216,12 +217,22 @@ fun LibraryScreen(
     // True from the picker handoff until importFiles + the library reload
     // finish; the sheet stays open and shows a blocking progress state.
     var importing by remember { mutableStateOf(false) }
+    // Folder import: the scanned files waiting for the picker sheet; null
+    // means that sheet is closed.
+    var folderScan by remember { mutableStateOf<List<FolderImportFile>?>(null) }
+    var folderScanning by remember { mutableStateOf(false) }
     // Selection is UI-only and keyed by the stable book URL. Cleared after a
     // fully successful bulk action; failed URLs stay selected for a retry.
     var selection by remember { mutableStateOf(LibrarySelection()) }
     var bulkBusy by remember { mutableStateOf(false) }
     var bulkDeleteOpen by remember { mutableStateOf(false) }
     var bulkMoveOpen by remember { mutableStateOf(false) }
+    // Per-book action menu (long-press outside selection mode). Move and
+    // delete need their own confirming sheets, so they keep the target book
+    // while the action sheet closes.
+    var actionBook by remember { mutableStateOf<LibraryBook?>(null) }
+    var actionMoveBook by remember { mutableStateOf<LibraryBook?>(null) }
+    var actionDeleteBook by remember { mutableStateOf<LibraryBook?>(null) }
     val context = LocalContext.current
     val resources = LocalResources.current
     val ioScope = rememberCoroutineScope()
@@ -686,6 +697,16 @@ fun LibraryScreen(
         selection = next
     }
 
+    // Outside selection mode a long-press opens the per-book action menu;
+    // inside it, long-press keeps its range-select meaning.
+    fun onLongPressBook(book: LibraryBook) {
+        if (selection.active) {
+            longPressSelection(book.bookKey)
+        } else {
+            actionBook = book
+        }
+    }
+
     fun bulkMessage(action: BulkAction, result: BulkActionResult): String {
         val done = result.succeeded.size
         val failed = result.failed.size
@@ -708,6 +729,51 @@ fun LibraryScreen(
             doneText
         } else {
             resources.getString(R.string.lib_bulk_partial_fmt, doneText, failed)
+        }
+    }
+
+    // Single-book actions reuse the bulk provider contract with one key.
+    fun runOnBook(
+        book: LibraryBook,
+        action: BulkAction,
+        block: suspend (Set<String>) -> BulkActionResult,
+    ) {
+        if (bulkBusy) return
+        val keys = setOf(book.bookKey)
+        bulkBusy = true
+        ioScope.launch {
+            EiLog.event("library", "book-action", "action" to action.name)
+            val result = try {
+                block(keys)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                EiLog.w("library", "Book action $action failed", e)
+                BulkActionResult(emptySet(), keys)
+            }
+            if (action == BulkAction.Delete && result.succeeded.isNotEmpty()) {
+                onLibraryChanged()
+            }
+            reloadMeta()
+            refreshPages()
+            bulkBusy = false
+            android.widget.Toast.makeText(
+                context,
+                bulkMessage(action, result),
+                android.widget.Toast.LENGTH_SHORT,
+            ).show()
+        }
+    }
+
+    fun refreshBookCover(book: LibraryBook) {
+        ioScope.launch {
+            val fresh = provider.refreshCover(book.bookKey).getOrNull()
+            if (fresh != null) coverFixes[book.bookKey] = fresh
+            android.widget.Toast.makeText(
+                context,
+                if (fresh != null) R.string.book_cover_updated else R.string.book_cover_failed,
+                android.widget.Toast.LENGTH_SHORT,
+            ).show()
         }
     }
 
@@ -780,6 +846,9 @@ fun LibraryScreen(
             contentPadding = PaddingValues(
                 start = EiSize.ScreenPad,
                 end = EiSize.ScreenPad,
+                // Search bar's 48dp touch box centers the 40dp plate, adding
+                // 4dp above it: Xs here lands the visible gap at S like the
+                // other main tabs.
                 top = contentPadding.calculateTopPadding() + EiSpace.Xs,
                 bottom = selectionBarInset,
             ),
@@ -927,10 +996,6 @@ fun LibraryScreen(
                                         R.string.lib_resume_complete_fmt,
                                         (fraction * 100).roundToInt(),
                                     ),
-                                    continueDescription = stringResource(
-                                        R.string.lib_continue_desc_fmt,
-                                        shown.continueLabel,
-                                    ),
                                     onClick = { onBookOpen(book.bookKey) },
                                     cover = {
                                         BookCover(
@@ -1022,7 +1087,7 @@ fun LibraryScreen(
                                         selectionMode = selection.active,
                                         // Tap opens normally; in selection mode it toggles.
                                         onOpen = { openOrToggle(book.bookKey) },
-                                        onLongPress = { longPressSelection(book.bookKey) },
+                                        onLongPress = { onLongPressBook(book) },
                                         onRetry = {
                                             provider.refreshCover(book.bookKey).getOrNull()?.also { fresh ->
                                                 coverFixes[book.bookKey] = fresh
@@ -1048,7 +1113,7 @@ fun LibraryScreen(
                             selected = selection.isSelected(book.bookKey),
                             selectionMode = selection.active,
                             onOpen = { openOrToggle(book.bookKey) },
-                            onLongPress = { longPressSelection(book.bookKey) },
+                            onLongPress = { onLongPressBook(book) },
                             onRetry = {
                                 provider.refreshCover(book.bookKey).getOrNull()?.also { fresh ->
                                     coverFixes[book.bookKey] = fresh
@@ -1316,80 +1381,141 @@ fun LibraryScreen(
             }
         }
     }
-    if (importOpen) {
-        fun performImport(files: List<dev.eireader.app.features.library.data.PickedImportFile>) {
-            if (files.isEmpty() || importing) return
-            importing = true
-            EiLog.event("library", "import-start", "files" to files.size)
-            val wasReading = selShelves.isEmpty() || "reading" in selShelves
-            ioScope.launch {
-                try {
-                    val summary = try {
-                        provider.importFiles(files)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        EiLog.w("library", "Import failed", e)
-                        null
+    fun performImport(
+        files: List<dev.eireader.app.features.library.data.PickedImportFile>,
+        onDone: () -> Unit,
+    ) {
+        if (files.isEmpty() || importing) return
+        importing = true
+        EiLog.event("library", "import-start", "files" to files.size)
+        val wasReading = selShelves.isEmpty() || "reading" in selShelves
+        ioScope.launch {
+            try {
+                val summary = try {
+                    provider.importFiles(files)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    EiLog.w("library", "Import failed", e)
+                    null
+                }
+                if (summary == null) {
+                    EiLog.event("library", "import-result", "ok" to false)
+                    android.widget.Toast.makeText(
+                        context,
+                        resources.getString(R.string.toast_import_failed),
+                        android.widget.Toast.LENGTH_SHORT,
+                    ).show()
+                } else {
+                    EiLog.event(
+                        "library",
+                        "import-result",
+                        "ok" to true,
+                        "imported" to summary.imported,
+                        "duplicates" to summary.duplicates,
+                        "failures" to summary.failures,
+                    )
+                    lastRead = provider.lastRead()
+                    // New books land on Reading; make sure they are visible.
+                    if (selShelves.isNotEmpty() && "reading" !in selShelves) {
+                        selShelves = selShelves + "reading"
                     }
-                    if (summary == null) {
-                        EiLog.event("library", "import-result", "ok" to false)
-                        android.widget.Toast.makeText(
-                            context,
-                            resources.getString(R.string.toast_import_failed),
-                            android.widget.Toast.LENGTH_SHORT,
-                        ).show()
-                    } else {
-                        EiLog.event(
-                            "library",
-                            "import-result",
-                            "ok" to true,
-                            "imported" to summary.imported,
-                            "duplicates" to summary.duplicates,
-                            "failures" to summary.failures,
-                        )
-                        lastRead = provider.lastRead()
-                        // New books land on Reading; make sure they are visible.
-                        if (selShelves.isNotEmpty() && "reading" !in selShelves) {
-                            selShelves = selShelves + "reading"
-                        }
-                        reloadMeta()
-                        // A shelf change already starts its own page load.
-                        if (wasReading) refreshPages()
-                        val count = summary.accepted
-                        val reason = summary.failureToReport
-                        val message = if (reason != null) {
-                            importFailureText(resources, reason)
-                        } else if (count > 0 && summary.failures > 0) {
-                            mixedImportText(resources, count, summary.failures)
-                        } else if (count > 0) {
-                            if (count == 1) {
-                                resources.getString(R.string.toast_imported_one)
-                            } else {
-                                resources.getQuantityString(R.plurals.plural_local_books, count, count)
-                            }
+                    reloadMeta()
+                    // A shelf change already starts its own page load.
+                    if (wasReading) refreshPages()
+                    val count = summary.accepted
+                    val reason = summary.failureToReport
+                    val message = if (reason != null) {
+                        importFailureText(resources, reason)
+                    } else if (count > 0 && summary.failures > 0) {
+                        mixedImportText(resources, count, summary.failures)
+                    } else if (count > 0) {
+                        if (count == 1) {
+                            resources.getString(R.string.toast_imported_one)
                         } else {
-                            resources.getString(R.string.toast_import_failed)
+                            resources.getQuantityString(R.plurals.plural_local_books, count, count)
                         }
-                        android.widget.Toast.makeText(
-                            context,
-                            message,
-                            android.widget.Toast.LENGTH_SHORT,
-                        ).show()
+                    } else {
+                        resources.getString(R.string.toast_import_failed)
                     }
-                } finally {
-                    importing = false
-                    // Close only after the import + reload finish: the sheet
-                    // owns the blocking progress state.
+                    android.widget.Toast.makeText(
+                        context,
+                        message,
+                        android.widget.Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            } finally {
+                importing = false
+                // Close only after the import + reload finish: the sheet
+                // owns the blocking progress state.
+                onDone()
+            }
+        }
+    }
+
+    // Folder picker returns a tree grant; scan it before copying anything so
+    // the user can pick files and files already in the library are skipped.
+    fun scanImportFolder(treeUri: String) {
+        if (folderScanning || importing) return
+        folderScanning = true
+        EiLog.event("library", "folder-scan-start")
+        ioScope.launch {
+            val files = try {
+                provider.scanFolder(treeUri)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                EiLog.w("library", "Folder scan failed", e)
+                null
+            } finally {
+                folderScanning = false
+            }
+            when {
+                files == null -> android.widget.Toast.makeText(
+                    context,
+                    resources.getString(R.string.toast_import_failed),
+                    android.widget.Toast.LENGTH_SHORT,
+                ).show()
+                files.isEmpty() -> android.widget.Toast.makeText(
+                    context,
+                    resources.getString(R.string.import_folder_empty),
+                    android.widget.Toast.LENGTH_SHORT,
+                ).show()
+                else -> {
                     importOpen = false
+                    folderScan = files
                 }
             }
         }
+    }
+
+    if (importOpen) {
         ImportSheet(
             busy = importing,
+            folderBusy = folderScanning,
             onClose = { if (!importing) importOpen = false },
-            onImport = { file -> performImport(listOf(file)) },
-            onImportUris = { files -> performImport(files) },
+            onImport = { file -> performImport(listOf(file)) { importOpen = false } },
+            onImportUris = { files -> performImport(files) { importOpen = false } },
+            onFolderPicked = { uri -> scanImportFolder(uri) },
+        )
+    }
+    val scannedFolder = folderScan
+    if (scannedFolder != null) {
+        FolderImportSheet(
+            files = scannedFolder,
+            busy = importing,
+            onClose = { if (!importing) folderScan = null },
+            onImport = { files ->
+                performImport(
+                    files.map {
+                        dev.eireader.app.features.library.data.PickedImportFile(
+                            uri = it.uri,
+                            fileName = it.fileName,
+                            format = it.format,
+                        )
+                    },
+                ) { folderScan = null }
+            },
         )
     }
     if (shelfManagerOpen) {
@@ -1471,6 +1597,63 @@ fun LibraryScreen(
             onPick = { target ->
                 bulkMoveOpen = false
                 runBulk(BulkAction.Move) { provider.moveBooks(it, target) }
+            },
+        )
+    }
+    actionBook?.let { book ->
+        val finished = book.isFinished
+        LibraryBookActionsSheet(
+            title = book.translatedTitle?.takeIf { it.isNotBlank() } ?: book.title,
+            description = listOf(book.author, book.sourceLabel)
+                .filter { it.isNotBlank() }
+                .joinToString(" · "),
+            finished = finished,
+            onClose = { actionBook = null },
+            onToggleRead = {
+                actionBook = null
+                runOnBook(book, if (finished) BulkAction.Unread else BulkAction.Read) {
+                    provider.markBooksRead(it, read = !finished)
+                }
+            },
+            onMove = {
+                actionBook = null
+                actionMoveBook = book
+            },
+            onRefreshCover = {
+                actionBook = null
+                refreshBookCover(book)
+            },
+            onSelect = {
+                actionBook = null
+                selection = reduceLibrarySelection(
+                    selection,
+                    LibrarySelectionAction.LongPress(book.bookKey, shown.map { it.bookKey }),
+                )
+            },
+            onDelete = {
+                actionBook = null
+                actionDeleteBook = book
+            },
+        )
+    }
+    actionMoveBook?.let { book ->
+        BulkMoveShelfSheet(
+            shelves = shelves,
+            selectedCount = 1,
+            onClose = { actionMoveBook = null },
+            onPick = { target ->
+                actionMoveBook = null
+                runOnBook(book, BulkAction.Move) { provider.moveBooks(it, target) }
+            },
+        )
+    }
+    actionDeleteBook?.let { book ->
+        BulkDeleteSheet(
+            selectedCount = 1,
+            onClose = { actionDeleteBook = null },
+            onConfirm = {
+                actionDeleteBook = null
+                runOnBook(book, BulkAction.Delete) { urls -> provider.deleteBooks(urls) }
             },
         )
     }

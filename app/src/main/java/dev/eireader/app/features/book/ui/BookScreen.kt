@@ -1686,7 +1686,7 @@ internal fun BookScreen(
         contentPadding = PaddingValues(
             start = EiSize.ScreenPad,
             end = EiSize.ScreenPad,
-            top = contentPadding.calculateTopPadding() + EiSpace.Xs,
+            top = contentPadding.calculateTopPadding() + EiSpace.S,
             bottom = contentPadding.calculateBottomPadding() + BottomClearance +
                 if (searchFocused) imeBottom else 0.dp,
         ),

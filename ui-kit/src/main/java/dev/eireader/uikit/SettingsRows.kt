@@ -64,7 +64,7 @@ fun SettingsPage(
             contentPadding = PaddingValues(
                 start = EiSize.ScreenPad,
                 end = EiSize.ScreenPad,
-                top = contentPadding.calculateTopPadding() + EiSpace.Xs,
+                top = contentPadding.calculateTopPadding() + EiSpace.S,
                 bottom = contentPadding.calculateBottomPadding() + EiSize.Touch + bottomInset,
             ),
             content = content,

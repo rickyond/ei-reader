@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -107,6 +109,10 @@ fun ImportSheet(
     // The caller owns the import coroutine; while it runs the sheet shows a
     // blocking progress state, cannot be dismissed and the picker is inert.
     busy: Boolean = false,
+    // Library passes this to offer a one-shot folder scan; Finder keeps its
+    // own managed folders and leaves it null.
+    onFolderPicked: ((String) -> Unit)? = null,
+    folderBusy: Boolean = false,
 ) {
     val context = LocalContext.current
     val picker = rememberLauncherForActivityResult(
@@ -125,6 +131,11 @@ fun ImportSheet(
             picked.isNotEmpty() -> onImportUris(picked)
         }
     }
+    val folderPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree(),
+    ) { uri: Uri? ->
+        if (uri != null) onFolderPicked?.invoke(uri.toString())
+    }
 
     AppBottomSheet(
         title = stringResource(R.string.import_title),
@@ -134,7 +145,7 @@ fun ImportSheet(
         doneEnabled = !busy,
         onDone = { if (!busy) onClose() },
     ) {
-        SheetSection(title = stringResource(R.string.import_from_storage)) {
+        SheetSection(title = stringResource(R.string.import_from_storage), collapsible = false) {
             if (busy) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -155,53 +166,87 @@ fun ImportSheet(
                     )
                 }
             } else {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(EiRadius.Control))
-                        .border(
-                            1.dp,
-                            MaterialTheme.colorScheme.outline,
-                            RoundedCornerShape(EiRadius.Control),
+                ImportPickerCard(
+                    icon = Icons.Filled.Upload,
+                    title = stringResource(R.string.import_choose),
+                    subtitle = stringResource(R.string.import_multi),
+                    enabled = true,
+                    onClick = {
+                        picker.launch(
+                            arrayOf(
+                                "application/epub+zip",
+                                "text/plain",
+                                "text/xml",
+                                "application/x-fictionbook+xml",
+                                "application/x-cbz",
+                                "application/x-cbr",
+                                "application/pdf",
+                                "application/x-pdf",
+                                "application/zip",
+                            ),
                         )
-                        .clickable {
-                            picker.launch(
-                                arrayOf(
-                                    "application/epub+zip",
-                                    "text/plain",
-                                    "text/xml",
-                                    "application/x-fictionbook+xml",
-                                    "application/x-cbz",
-                                    "application/x-cbr",
-                                    "application/pdf",
-                                    "application/x-pdf",
-                                    "application/zip",
-                                ),
-                            )
-                        }
-                        .padding(vertical = EiSpace.Xl, horizontal = 16.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Upload,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = stringResource(R.string.import_choose),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Center,
-                    )
-                    Text(
-                        text = stringResource(R.string.import_multi),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = LocalEiExtraColors.current.muted,
-                        textAlign = TextAlign.Center,
+                    },
+                )
+                if (onFolderPicked != null) {
+                    Spacer(modifier = Modifier.height(EiSpace.S))
+                    ImportPickerCard(
+                        icon = Icons.Filled.FolderOpen,
+                        title = stringResource(
+                            if (folderBusy) {
+                                R.string.import_folder_scanning
+                            } else {
+                                R.string.import_folder_choose
+                            },
+                        ),
+                        subtitle = stringResource(R.string.import_folder_hint),
+                        enabled = !folderBusy,
+                        onClick = { folderPicker.launch(null) },
                     )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ImportPickerCard(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val extra = LocalEiExtraColors.current
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(EiRadius.Control))
+            .border(
+                1.dp,
+                MaterialTheme.colorScheme.outline,
+                RoundedCornerShape(EiRadius.Control),
+            )
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(vertical = EiSpace.Xl, horizontal = 16.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (enabled) MaterialTheme.colorScheme.primary else extra.muted,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            text = subtitle,
+            style = MaterialTheme.typography.bodySmall,
+            color = extra.muted,
+            textAlign = TextAlign.Center,
+        )
     }
 }

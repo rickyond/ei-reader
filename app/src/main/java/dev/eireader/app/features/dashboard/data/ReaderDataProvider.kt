@@ -18,6 +18,9 @@ interface DashboardDataProvider {
     suspend fun history(limit: Int): List<HistoryEntry>
     suspend fun fullHistory(): List<HistoryEntry>
 
+    /** Total books in the library; distinguishes an empty library from one without rails. */
+    suspend fun libraryBookCount(): Int
+
     /** Removes the selected history records; books and their state are kept (FR-063/FR-065). */
     suspend fun deleteHistory(bookUrls: List<String>)
 

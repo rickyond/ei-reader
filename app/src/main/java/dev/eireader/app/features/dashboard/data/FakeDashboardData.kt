@@ -56,6 +56,8 @@ class FakeDashboardDataProvider : DashboardDataProvider {
         return DashboardFixtures.history
     }
 
+    override suspend fun libraryBookCount(): Int = DashboardFixtures.books.size
+
     override suspend fun deleteHistory(bookUrls: List<String>) {
         delay(50)
     }

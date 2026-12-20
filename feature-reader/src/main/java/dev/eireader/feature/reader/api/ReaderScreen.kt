@@ -831,6 +831,12 @@ fun ReaderScreen(
     // ready, and only when it points at the chapter the reader actually opened.
     LaunchedEffect(sessionCaptured, state.restorePhase, state.activeChapterIndex, activeDocument) {
         val session = restoreSession ?: return@LaunchedEffect
+        // Listen starts a fresh session at the reading anchor; restoring the
+        // old paused cursor here would overwrite that playback as paused.
+        if (startTtsOnOpen) {
+            restoreSession = null
+            return@LaunchedEffect
+        }
         val document = activeDocument ?: return@LaunchedEffect
         if (state.restorePhase != RestorePhase.Ready) return@LaunchedEffect
         if (state.activeChapterIndex != session.chapterIndex ||
@@ -1060,12 +1066,17 @@ fun ReaderScreen(
     val stopTts: () -> Unit = {
         graph.ttsCoordinator.stop()
     }
-    // "Listen" entry: fire once per open, after the chapter document lands and
-    // only from a clean TTS state so an existing session is never clobbered.
+    // "Listen" entry: fire once per open, after the chapter is restored. An
+    // explicit tap takes over any paused/playing session instead of being
+    // skipped as a "live" session.
     var autoTtsStarted by rememberSaveable(bookUrl) { mutableStateOf(false) }
-    LaunchedEffect(startTtsOnOpen, activeDocument?.chapterUrl) {
-        if (startTtsOnOpen && !autoTtsStarted && activeDocument != null &&
-            graph.tts.state.value.status == TtsStatus.Idle
+    LaunchedEffect(startTtsOnOpen, state.restorePhase, activeDocument?.chapterUrl) {
+        if (shouldAutoStartTts(
+                startTtsOnOpen = startTtsOnOpen,
+                alreadyStarted = autoTtsStarted,
+                hasDocument = activeDocument != null,
+                restorePhase = state.restorePhase,
+            )
         ) {
             autoTtsStarted = true
             ensureTtsNotificationPermission()
@@ -1984,6 +1995,18 @@ internal fun pausedFollowAction(
 
 /** Leaving the reader keeps a paused session alive; running audio must stop. */
 internal fun shouldStopTtsOnExit(status: TtsStatus): Boolean = status != TtsStatus.Paused
+
+/**
+ * A "Listen" open starts TTS once the restored chapter is on screen. The
+ * current status is deliberately not consulted: a previous paused or running
+ * session must be taken over, not silently kept paused.
+ */
+internal fun shouldAutoStartTts(
+    startTtsOnOpen: Boolean,
+    alreadyStarted: Boolean,
+    hasDocument: Boolean,
+    restorePhase: RestorePhase,
+): Boolean = startTtsOnOpen && !alreadyStarted && hasDocument && restorePhase == RestorePhase.Ready
 
 /**
  * The button is available with an active language pair on a loaded chapter,

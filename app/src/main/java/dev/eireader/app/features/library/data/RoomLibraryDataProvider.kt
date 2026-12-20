@@ -46,6 +46,9 @@ class RoomLibraryDataProvider(
     // Cover repair is owned by the plugin book provider (source re-resolve +
     // forced fetch); this screen-side provider only forwards the request.
     private val coverRefresh: (suspend (String) -> Outcome<String?>)? = null,
+    // Folder import walks a freshly picked SAF tree in the finder data layer
+    // (same scan as local catalogues); the provider only adds library state.
+    private val folderFiles: (suspend (String) -> List<PickedImportFile>)? = null,
 ) : LibraryDataProvider {
     override fun sourceLabel(installId: String): String = sourceName(installId)
     override suspend fun refreshCover(bookUrl: String): Outcome<String?> =
@@ -396,6 +399,28 @@ class RoomLibraryDataProvider(
         // must not run there.
         return withContext(Dispatchers.IO) {
             summarizeImports(files.map { importer.import(it.documentUri()) })
+        }
+    }
+
+    override suspend fun scanFolder(treeUri: String): List<FolderImportFile> {
+        val scan = folderFiles ?: return emptyList()
+        val files = try {
+            scan(treeUri)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            EiLog.w("library", "Folder scan failed", e)
+            return emptyList()
+        }
+        // Same URI identity as the live local catalogue: imported files keep
+        // the SAF document URI, so a rescan skips them without hashing.
+        return files.map { file ->
+            FolderImportFile(
+                uri = file.uri,
+                fileName = file.fileName,
+                format = file.format,
+                alreadyInLibrary = library.localBookFileByUri(file.uri) != null,
+            )
         }
     }
 

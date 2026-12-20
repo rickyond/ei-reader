@@ -1,6 +1,8 @@
 package dev.eireader.feature.reader.api
 
+import dev.eireader.feature.reader.session.RestorePhase
 import dev.eireader.feature.tts.TtsStatus
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -91,5 +93,41 @@ class ReaderTtsHandoffTest {
         assertTrue(shouldStopTtsOnExit(TtsStatus.Playing))
         assertTrue(shouldStopTtsOnExit(TtsStatus.Loading))
         assertTrue(shouldStopTtsOnExit(TtsStatus.Idle))
+    }
+
+    @Test
+    fun `listen starts once the restored chapter is ready`() {
+        assertTrue(shouldAutoStartTts(true, false, true, RestorePhase.Ready))
+        assertFalse(shouldAutoStartTts(false, false, true, RestorePhase.Ready))
+        assertFalse(shouldAutoStartTts(true, true, true, RestorePhase.Ready))
+        assertFalse(shouldAutoStartTts(true, false, false, RestorePhase.Ready))
+        assertFalse(shouldAutoStartTts(true, false, true, RestorePhase.Restoring))
+        assertFalse(shouldAutoStartTts(true, false, true, RestorePhase.Failed))
+    }
+
+    @Test
+    fun `listen takes over a previous session and skips the paused restore`() {
+        val screen = source(
+            "feature-reader/src/main/java/dev/eireader/feature/reader/api/ReaderScreen.kt",
+        )
+        // A paused/playing session from an earlier Listen tap must not block
+        // the new one; the old Idle-only guard left the tap silent.
+        val startBlock = screen.substringAfter("LaunchedEffect(startTtsOnOpen, state.restorePhase")
+            .substringBefore("// \"Start here\"")
+        assertFalse(startBlock.contains("TtsStatus.Idle"))
+        assertTrue(startBlock.contains("shouldAutoStartTts("))
+        // Restoring the persisted paused cursor after the fresh start would
+        // overwrite playback as paused, so Listen skips that restore.
+        val restoreBlock = screen.substringAfter("val session = restoreSession ?: return@LaunchedEffect")
+            .substringBefore("val document = activeDocument ?: return@LaunchedEffect")
+        assertTrue(restoreBlock.contains("if (startTtsOnOpen)"))
+    }
+
+    private fun source(path: String): String = File(repoRoot, path).readText()
+
+    private companion object {
+        val repoRoot: File = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
+            .firstOrNull { File(it, "settings.gradle.kts").isFile }
+            ?: error("repository root not found")
     }
 }

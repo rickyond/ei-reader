@@ -69,7 +69,9 @@ import androidx.navigation.navArgument
 import dev.eireader.app.R
 import dev.eireader.core.host.CfChallenge
 import dev.eireader.core.log.EiLog
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import dev.eireader.uikit.LocalEiExtraColors
 import dev.eireader.uikit.LocalEiOnImage
 import dev.eireader.uikit.EiMedia
@@ -100,6 +102,7 @@ import dev.eireader.app.features.finder.ui.GlobalSearchScreen
 import dev.eireader.app.features.finder.ui.ManageExtensionsScreen
 import dev.eireader.app.features.finder.ui.SourceCatalogScreen
 import dev.eireader.app.features.library.data.LibraryUpdateService
+import dev.eireader.app.features.library.data.PickedImportFile
 import dev.eireader.app.features.library.data.RoomLibraryDataProvider
 import dev.eireader.app.features.library.ui.LibraryScreen
 import dev.eireader.app.features.migration.ui.MigrationRoutes
@@ -260,6 +263,17 @@ fun EiShell(
             localFiles = app.localBookProvider,
             onBooksDeleted = { bookUrls -> app.removeVideoDownloads(bookUrls) },
             coverRefresh = { bookUrl -> pluginBookProvider.refreshCover(bookUrl) },
+            folderFiles = { treeUri ->
+                withContext(Dispatchers.IO) {
+                    app.localSourceFolders.importableBookFiles(Uri.parse(treeUri)).map { file ->
+                        PickedImportFile(
+                            uri = file.uri.toString(),
+                            fileName = file.name,
+                            format = file.format,
+                        )
+                    }
+                }
+            },
             sourceName = { id ->
                 sourceDisplayName(
                     id = id,
@@ -635,6 +649,9 @@ fun EiShell(
                     },
                     onHistoryOpen = {
                         navController.navigate("history")
+                    },
+                    onBrowseSources = {
+                        navigateFrom(navController, EiDestination.Finder.route)
                     },
                     onListenBook = { bookKey, chapter ->
                         navController.navigate(

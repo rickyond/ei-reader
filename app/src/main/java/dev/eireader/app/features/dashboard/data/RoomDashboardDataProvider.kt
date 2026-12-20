@@ -36,6 +36,8 @@ class RoomDashboardDataProvider(
     private val now: () -> Long = System::currentTimeMillis,
     private val sourceName: (String) -> String = { it },
 ) : DashboardDataProvider {
+    override suspend fun libraryBookCount(): Int = library.libraryBookCount()
+
     override suspend fun readingStats(): ReadingStats {
         val zone = ZoneId.systemDefault()
         val today = Instant.ofEpochMilli(now()).atZone(zone).toLocalDate()

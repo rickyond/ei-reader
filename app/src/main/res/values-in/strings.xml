@@ -378,6 +378,8 @@
     <string name="lib_bulk_mark_unread">Tandai belum dibaca</string>
     <string name="lib_bulk_delete">Hapus</string>
     <string name="lib_bulk_delete_title">Hapus buku terpilih?</string>
+    <string name="lib_delete_book_title">Hapus buku ini?</string>
+    <string name="lib_action_refresh_cover">Segarkan sampul</string>
     <string name="lib_move_title">Pindahkan ke rak</string>
     <string name="lib_move_system">Sistem</string>
     <string name="lib_bulk_none_fmt">Tidak ada perubahan · gagal: %1$d</string>
@@ -507,7 +509,14 @@
     <plurals name="dash_insight_days">
         <item quantity="other">%1$d hari</item>
     </plurals>
-    <string name="dash_insight_none">–</string>
+    <string name="dash_insight_none">-</string>
+    <string name="dash_read">Baca</string>
+    <string name="dash_chapter_of_fmt">Bab %1$d dari %2$d</string>
+    <string name="dash_duration_approx_fmt">≈ %1$s %2$s</string>
+    <string name="dash_time_left_approx_fmt">sisa %1$s</string>
+    <string name="dash_empty_title">Pustaka Anda masih kosong</string>
+    <string name="dash_empty_desc">Jelajahi sumber atau impor buku EPUB, FB2, TXT, atau PDF dari perangkat ini.</string>
+    <string name="dash_empty_action">Jelajahi sumber</string>
     <string name="st_goal_title">Target baca harian</string>
     <string name="st_goal_desc">Menghitung waktu baca dan dengar di dasbor.</string>
     <string name="st_goal_value_fmt">%1$d mnt</string>
@@ -1956,4 +1965,14 @@
     <string name="book_translate_synopsis">Terjemahkan sinopsis</string>
     <string name="book_synopsis_original">Tampilkan asli</string>
     <string name="book_synopsis_translation">Tampilkan terjemahan</string>
+    <string name="import_folder_choose">Pilih folder buku</string>
+    <string name="import_folder_hint">Memindai file EPUB, FB2, TXT, atau PDF, termasuk subfolder</string>
+    <string name="import_folder_scanning">Memindai folder…</string>
+    <string name="import_folder_empty">Tidak ada buku yang didukung di folder ini</string>
+    <string name="import_folder_title">Impor dari folder</string>
+    <string name="import_folder_desc">Pilih buku yang akan ditambahkan. File yang sudah ada di library dilewati.</string>
+    <string name="import_folder_search">Cari file</string>
+    <string name="import_folder_in_library">Sudah ada di library</string>
+    <string name="import_folder_no_match">Tidak ada file yang cocok dengan pencarian</string>
+    <string name="import_folder_add_fmt">Tambahkan %1$d</string>
 </resources>

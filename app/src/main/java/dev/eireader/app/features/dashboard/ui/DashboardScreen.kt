@@ -1,8 +1,6 @@
 package dev.eireader.app.features.dashboard.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,12 +11,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,7 +38,6 @@ import dev.eireader.app.design.components.BookCover
 import dev.eireader.uikit.LocalEiExtraColors
 import dev.eireader.uikit.EiRadius
 import dev.eireader.uikit.EiSize
-import dev.eireader.uikit.isLargeText
 import dev.eireader.app.design.components.BookTileWidth
 import dev.eireader.uikit.CardProgressBar
 import dev.eireader.uikit.EiButton
@@ -47,6 +45,8 @@ import dev.eireader.uikit.EiButtonStyle
 import dev.eireader.uikit.EiCard
 import dev.eireader.uikit.EiContinueCard
 import dev.eireader.uikit.EiEmptyState
+import dev.eireader.uikit.EiSectionCard
+import dev.eireader.uikit.LocalEiOnImage
 import dev.eireader.uikit.SectionHeader
 import dev.eireader.uikit.EiSpace
 import dev.eireader.uikit.SkeletonBar
@@ -68,7 +68,6 @@ import dev.eireader.app.features.translation.ui.rememberTranslatedTitles
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.supervisorScope
-import kotlin.math.roundToInt
 
 // Dashboard books are library books without the shelf/ranking metadata; the
 // shared library card consumes this mapped shape.
@@ -100,12 +99,34 @@ private fun DashboardBook.toLibraryBook(): LibraryBook = LibraryBook(
 private fun DashboardBook.withTitle(titles: Map<String, String>): DashboardBook =
     titles[bookKey]?.let { copy(translatedTitle = it) } ?: this
 
+// Pure dashboard rails filters: the hero is repeated nowhere (Up next and
+// History), and Up next skips books already shown in History. Keeping them
+// separate makes the dedup rule testable without Compose.
+internal fun filterUpNext(
+    books: List<DashboardBook>,
+    continueKey: String?,
+    historyKeys: Set<String>,
+): List<DashboardBook> = books.filterNot { it.bookKey == continueKey || it.bookKey in historyKeys }
+
+internal fun historyWithoutHero(
+    history: List<HistoryEntry>,
+    continueKey: String?,
+): List<HistoryEntry> = history.filterNot { it.book.bookKey == continueKey }
+
+// History rail estimate: hidden for unopened books (0% read) and when no
+// per-chapter sample exists.
+internal fun historyLeftMs(book: DashboardBook, avgChapterMs: Long?): Long? {
+    if (book.readChapters <= 0 || book.chaptersLeft <= 0) return null
+    return avgChapterMs?.takeIf { it >= 60_000L }?.let { it * book.chaptersLeft }
+}
+
 private data class DashboardState(
     val stats: ReadingStats? = null,
     val continueBook: DashboardBook? = null,
     val nextUp: List<DashboardBook> = emptyList(),
     val updates: List<UpdateItem> = emptyList(),
     val history: List<HistoryEntry> = emptyList(),
+    val libraryCount: Int = 0,
     val failed: Boolean = false,
 )
 
@@ -121,6 +142,8 @@ fun DashboardScreen(
     onBookOpen: (String) -> Unit = {},
     onUpdatesOpen: () -> Unit = {},
     onHistoryOpen: () -> Unit = {},
+    // Opens the Finder tab from the empty-library onboarding card.
+    onBrowseSources: (() -> Unit)? = null,
     // Opens the reader's TTS directly from the hero (nullable: absent hides
     // the action, e.g. in previews/tests).
     onListenBook: ((bookKey: String, chapter: Int) -> Unit)? = null,
@@ -138,12 +161,14 @@ fun DashboardScreen(
                 val nextUpDeferred = async { provider.nextUp() }
                 val updatesDeferred = async { provider.updates() }
                 val historyDeferred = async { provider.history(6) }
+                val countDeferred = async { provider.libraryBookCount() }
                 state = DashboardState(
                     stats = statsDeferred.await(),
                     continueBook = continueDeferred.await(),
                     nextUp = nextUpDeferred.await(),
                     updates = updatesDeferred.await(),
                     history = historyDeferred.await(),
+                    libraryCount = countDeferred.await(),
                 )
             }
         } catch (e: CancellationException) {
@@ -178,11 +203,21 @@ fun DashboardScreen(
             history = state.history.map { it.copy(book = it.book.withTitle(historyTitles)) },
         )
     }
-    // The hero already shows the current book; Up next lists the other
-    // unfinished books, so never repeat the hero title in the rail.
-    val upNext = remember(display.nextUp, display.continueBook?.bookKey) {
-        display.nextUp.filterNot { it.bookKey == display.continueBook?.bookKey }
+    // The hero already shows the current book; Up next lists other unfinished
+    // books and never repeats a book from History.
+    val history = remember(display.history, display.continueBook?.bookKey) {
+        historyWithoutHero(display.history, display.continueBook?.bookKey)
     }
+    val upNext = remember(display.nextUp, display.continueBook?.bookKey, display.history) {
+        filterUpNext(
+            books = display.nextUp,
+            continueKey = display.continueBook?.bookKey,
+            historyKeys = display.history.map { it.book.bookKey }.toSet(),
+        )
+    }
+    // A library with only finished/unopened books still has rails to show;
+    // only a truly empty library gets the onboarding card.
+    val libraryEmpty = display.libraryCount == 0
 
     if (state.failed) {
         LazyColumn(
@@ -190,7 +225,7 @@ fun DashboardScreen(
             contentPadding = PaddingValues(
                 start = EiSize.ScreenPad,
                 end = EiSize.ScreenPad,
-                top = contentPadding.calculateTopPadding() + EiSpace.Xs,
+                top = contentPadding.calculateTopPadding() + EiSpace.S,
                 bottom = contentPadding.calculateBottomPadding(),
             ),
         ) {
@@ -220,7 +255,7 @@ fun DashboardScreen(
             contentPadding = PaddingValues(
                 start = EiSize.ScreenPad,
                 end = EiSize.ScreenPad,
-                top = contentPadding.calculateTopPadding() + EiSpace.Xs,
+                top = contentPadding.calculateTopPadding() + EiSpace.S,
                 bottom = contentPadding.calculateBottomPadding(),
             ),
         ) {
@@ -235,7 +270,7 @@ fun DashboardScreen(
         contentPadding = PaddingValues(
             start = EiSize.ScreenPad,
             end = EiSize.ScreenPad,
-            top = contentPadding.calculateTopPadding() + EiSpace.Xs,
+            top = contentPadding.calculateTopPadding() + EiSpace.S,
             bottom = contentPadding.calculateBottomPadding(),
         ),
     ) {
@@ -255,7 +290,10 @@ fun DashboardScreen(
 
         item(key = "today") {
             EiCard(
-                contentPadding = PaddingValues(EiSpace.M),
+                contentPadding = PaddingValues(
+                    horizontal = EiSpace.M,
+                    vertical = EiSpace.S,
+                ),
             ) {
                 TimeStatsPanel(
                     stats = display.stats!!,
@@ -264,112 +302,117 @@ fun DashboardScreen(
             }
         }
 
-        if (upNext.isNotEmpty()) {
-            item(key = "next_up") {
-                Column(verticalArrangement = Arrangement.spacedBy(EiSpace.Xs)) {
-                    SectionHeader(
-                        title = stringResource(R.string.dash_up_next),
-                        compact = true,
-                    )
-                    UpNextRail(
-                        books = upNext,
-                        onOpenBook = onBookOpen,
-                    )
-                }
-            }
-        }
-
-        item(key = "history") {
-            if (display.history.isEmpty()) {
+        if (libraryEmpty) {
+            item(key = "empty") {
                 EiEmptyState(
-                    title = stringResource(R.string.dash_history),
-                    description = stringResource(R.string.dash_history_empty),
+                    title = stringResource(R.string.dash_empty_title),
+                    description = stringResource(R.string.dash_empty_desc),
+                    actionLabel = onBrowseSources?.let { stringResource(R.string.dash_empty_action) },
+                    onAction = onBrowseSources,
                 )
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(EiSpace.Xs)) {
-                    SectionHeader(
-                        title = stringResource(R.string.dash_history),
-                        compact = true,
-                        actionLabel = stringResource(R.string.dash_show_history),
-                        onAction = onHistoryOpen,
-                    )
-                    HistoryRail(
-                        history = display.history,
-                        onOpenBook = onBookOpen,
-                        avgChapterMs = display.stats?.avgChapterMs,
-                    )
+            }
+        } else {
+            if (upNext.isNotEmpty()) {
+                item(key = "next_up") {
+                    Column(verticalArrangement = Arrangement.spacedBy(EiSpace.Xs)) {
+                        SectionHeader(
+                            title = stringResource(R.string.dash_up_next),
+                            compact = true,
+                        )
+                        UpNextRail(
+                            books = upNext,
+                            onOpenBook = onBookOpen,
+                        )
+                    }
                 }
             }
-        }
 
-        item(key = "updates") {
-            if (display.updates.isEmpty()) {
+            if (history.isNotEmpty()) {
+                item(key = "history") {
+                    Column(verticalArrangement = Arrangement.spacedBy(EiSpace.Xs)) {
+                        SectionHeader(
+                            title = stringResource(R.string.dash_history),
+                            compact = true,
+                            actionLabel = stringResource(R.string.dash_show_history),
+                            onAction = onHistoryOpen,
+                        )
+                        HistoryRail(
+                            history = history,
+                            onOpenBook = onBookOpen,
+                            avgChapterMs = display.stats?.avgChapterMs,
+                        )
+                    }
+                }
+            }
+
+            item(key = "updates") {
+                if (display.updates.isEmpty() && LocalEiOnImage.current) {
+                    // Photo theme: the header becomes a plate, so keep the
+                    // empty status inside that same plate instead of leaving
+                    // bare copy floating over the artwork.
+                    EiSectionCard(
+                        title = stringResource(R.string.dash_updates),
+                        compact = true,
+                        contentPadding = PaddingValues(
+                            horizontal = EiSpace.M,
+                            vertical = EiSpace.S,
+                        ),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.dash_up_to_date),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LocalEiExtraColors.current.muted,
+                        )
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(EiSpace.Xs)) {
+                        SectionHeader(
+                            title = stringResource(R.string.dash_updates),
+                            compact = true,
+                        )
+                        if (display.updates.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.dash_up_to_date),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = LocalEiExtraColors.current.muted,
+                            )
+                        } else {
+                            UpdatesRail(
+                                updates = display.updates,
+                                onOpenBook = onBookOpen,
+                            )
+                        }
+                    }
+                }
+            }
+
+            item(key = "insights") {
                 EiCard(
                     contentPadding = PaddingValues(
                         horizontal = EiSpace.M,
                         vertical = EiSpace.S,
                     ),
                 ) {
-                    if (isLargeText()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(EiSpace.Xs)) {
-                            UpdatesEmptyCopy()
-                            EiButton(
-                                onClick = onUpdatesOpen,
-                                style = EiButtonStyle.Text,
-                            ) {
-                                Text(text = stringResource(R.string.dash_updates_history))
-                            }
-                        }
-                    } else {
-                        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                            val maxActionWidth = maxWidth / 2
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                UpdatesEmptyCopy(modifier = Modifier.weight(1f))
-                                EiButton(
-                                    onClick = onUpdatesOpen,
-                                    style = EiButtonStyle.Text,
-                                    modifier = Modifier.widthIn(max = maxActionWidth),
-                                ) {
-                                    Text(text = stringResource(R.string.dash_updates_history))
-                                }
-                            }
-                        }
-                    }
+                    ReadingInsights(stats = display.stats!!)
                 }
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(EiSpace.Xs)) {
-                    SectionHeader(
-                        title = stringResource(R.string.dash_updates),
-                        compact = true,
-                        actionLabel = stringResource(R.string.dash_updates_history),
-                        onAction = onUpdatesOpen,
-                    )
-                    UpdatesRail(
-                        updates = display.updates,
-                        onOpenBook = onBookOpen,
-                    )
+            }
+
+            // Footer link sits at the very bottom of the dashboard, below the
+            // Reading insights card.
+            item(key = "updates_footer") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    EiButton(
+                        onClick = onUpdatesOpen,
+                        style = EiButtonStyle.Text,
+                    ) {
+                        Text(text = stringResource(R.string.dash_updates_history))
+                    }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun UpdatesEmptyCopy(modifier: Modifier = Modifier) {
-    Column(modifier = modifier) {
-        Text(
-            text = stringResource(R.string.dash_updates),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Text(
-            text = stringResource(R.string.dash_up_to_date),
-            style = MaterialTheme.typography.bodySmall,
-            color = LocalEiExtraColors.current.muted,
-        )
     }
 }
 
@@ -389,36 +432,41 @@ private fun ContinueCard(
     val read = book.readChapters.coerceIn(0, total)
     val fraction = if (total > 0) read.toFloat() / total else 0f
     val sessionChapter = lastSession?.chapter?.takeIf { it > 0 }
+    // One-line meta: chapter · source · last-read time (author/ratio moved
+    // into the progress line so the hero stays scannable).
     val meta = listOfNotNull(
-        stringResource(R.string.card_ratio_fmt, read, total).takeIf { total > 0 },
         sessionChapter?.let { stringResource(R.string.card_next_ch_fmt, it) },
         book.sourceLabel.trim().takeIf { it.isNotBlank() },
-        book.author.trim().takeIf { it.isNotBlank() && !it.equals("Unknown", ignoreCase = true) },
         lastSession?.readLabel?.takeIf { it.isNotBlank() },
     ).joinToString(" · ").ifBlank { stringResource(R.string.book_no_chapters) }
     val listeningChapter = sessionChapter ?: book.nextChapter
     val listen = onListenBook
         ?.takeIf { book.contentType == ContentType.Novel }
         ?.let { open -> { open(book.bookKey, listeningChapter) } }
+    // Unopened books (0% read) have no meaningful time estimate yet.
+    val leftMs = book.estimatedLeftMs?.takeIf { it > 0L && read > 0 }
+    val progressLabel = listOfNotNull(
+        if (total > 0) {
+            stringResource(R.string.dash_chapter_of_fmt, book.nextChapter, total)
+        } else {
+            null
+        },
+        leftMs?.let { formatTimeLeftLocalized(it) },
+    ).joinToString(" · ")
     EiContinueCard(
         title = title,
         meta = meta,
         progressFraction = fraction,
-        progressLabel = stringResource(
-            R.string.lib_resume_complete_fmt,
-            (fraction * 100).roundToInt(),
-        ),
-        continueDescription = sessionChapter
-            ?.let { stringResource(R.string.book_continue_fmt, it) }
-            ?: stringResource(R.string.dash_open),
+        progressLabel = progressLabel,
         onClick = { onOpenBook(book.bookKey) },
         modifier = modifier,
         eyebrow = stringResource(R.string.lib_section_continue),
-        detail = book.estimatedLeftMs
-            ?.takeIf { it > 0L }
-            ?.let { stringResource(R.string.dash_time_left_fmt, formatDurationLocalized(it)) },
+        primaryActionLabel = stringResource(R.string.dash_read),
+        onPrimaryAction = { onOpenBook(book.bookKey) },
+        primaryActionIcon = Icons.AutoMirrored.Filled.MenuBook,
         actionLabel = listen?.let { stringResource(R.string.dash_listen) },
         onAction = listen,
+        actionIcon = Icons.Filled.Headphones,
         cover = {
             BookCover(
                 title = title,
@@ -546,9 +594,7 @@ private fun HistoryRail(
             key = { index, entry -> "history:${entry.book.bookKey}:$index" },
         ) { _, entry ->
             val book = entry.book
-            val leftMs = avgChapterMs
-                ?.takeIf { it >= 60_000L && book.chaptersLeft > 0 }
-                ?.let { it * book.chaptersLeft }
+            val leftMs = historyLeftMs(book, avgChapterMs)
             LibraryCard(
                 book = book.toLibraryBook(),
                 onOpen = { onOpenBook(book.bookKey) },
@@ -557,10 +603,7 @@ private fun HistoryRail(
                 footer = leftMs?.let { ms ->
                     {
                         Text(
-                            text = stringResource(
-                                R.string.dash_time_left_fmt,
-                                formatDurationLocalized(ms),
-                            ),
+                            text = formatTimeLeftLocalized(ms),
                             style = MaterialTheme.typography.labelSmall,
                             color = LocalEiExtraColors.current.muted,
                             maxLines = 1,

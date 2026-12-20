@@ -378,6 +378,8 @@
     <string name="lib_bulk_mark_unread">Segna come non letto</string>
     <string name="lib_bulk_delete">Elimina</string>
     <string name="lib_bulk_delete_title">Eliminare i libri selezionati?</string>
+    <string name="lib_delete_book_title">Eliminare questo libro?</string>
+    <string name="lib_action_refresh_cover">Aggiorna copertina</string>
     <string name="lib_move_title">Sposta nello scaffale</string>
     <string name="lib_move_system">Sistema</string>
     <string name="lib_bulk_none_fmt">Nessuna modifica · non riusciti: %1$d</string>
@@ -509,7 +511,14 @@
         <item quantity="many">%1$d giorni</item>
         <item quantity="other">%1$d giorni</item>
     </plurals>
-    <string name="dash_insight_none">–</string>
+    <string name="dash_insight_none">-</string>
+    <string name="dash_read">Leggi</string>
+    <string name="dash_chapter_of_fmt">Cap. %1$d di %2$d</string>
+    <string name="dash_duration_approx_fmt">≈ %1$s %2$s</string>
+    <string name="dash_time_left_approx_fmt">%1$s rimanenti</string>
+    <string name="dash_empty_title">La tua libreria è vuota</string>
+    <string name="dash_empty_desc">Esplora le fonti o importa libri EPUB, FB2, TXT o PDF da questo dispositivo.</string>
+    <string name="dash_empty_action">Esplora le fonti</string>
     <string name="st_goal_title">Obiettivo di lettura giornaliero</string>
     <string name="st_goal_desc">Conta il tempo di lettura e ascolto nella dashboard.</string>
     <string name="st_goal_value_fmt">%1$d min</string>
@@ -1985,4 +1994,14 @@
     <string name="book_translate_synopsis">Traduci sinossi</string>
     <string name="book_synopsis_original">Mostra originale</string>
     <string name="book_synopsis_translation">Mostra traduzione</string>
+    <string name="import_folder_choose">Scegli una cartella di libri</string>
+    <string name="import_folder_hint">Cerca file EPUB, FB2, TXT o PDF, incluse le sottocartelle</string>
+    <string name="import_folder_scanning">Scansione della cartella…</string>
+    <string name="import_folder_empty">Nessun libro supportato in questa cartella</string>
+    <string name="import_folder_title">Importa da cartella</string>
+    <string name="import_folder_desc">Scegli i libri da aggiungere. I file già presenti nella tua libreria vengono saltati.</string>
+    <string name="import_folder_search">Cerca file</string>
+    <string name="import_folder_in_library">Nella libreria</string>
+    <string name="import_folder_no_match">Nessun file corrisponde alla tua ricerca</string>
+    <string name="import_folder_add_fmt">Aggiungi %1$d</string>
 </resources>

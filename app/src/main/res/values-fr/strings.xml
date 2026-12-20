@@ -378,6 +378,8 @@
     <string name="lib_bulk_mark_unread">Marquer comme non lu</string>
     <string name="lib_bulk_delete">Supprimer</string>
     <string name="lib_bulk_delete_title">Supprimer les livres sélectionnés ?</string>
+    <string name="lib_delete_book_title">Supprimer ce livre ?</string>
+    <string name="lib_action_refresh_cover">Actualiser la couverture</string>
     <string name="lib_move_title">Déplacer vers une étagère</string>
     <string name="lib_move_system">Système</string>
     <string name="lib_bulk_none_fmt">Rien n\'a changé · échecs : %1$d</string>
@@ -509,7 +511,14 @@
         <item quantity="many">%1$d jours</item>
         <item quantity="other">%1$d jours</item>
     </plurals>
-    <string name="dash_insight_none">–</string>
+    <string name="dash_insight_none">-</string>
+    <string name="dash_read">Lire</string>
+    <string name="dash_chapter_of_fmt">Ch. %1$d sur %2$d</string>
+    <string name="dash_duration_approx_fmt">≈ %1$s %2$s</string>
+    <string name="dash_time_left_approx_fmt">%1$s restant</string>
+    <string name="dash_empty_title">Votre bibliothèque est vide</string>
+    <string name="dash_empty_desc">Parcourez les sources ou importez des livres EPUB, FB2, TXT ou PDF depuis cet appareil.</string>
+    <string name="dash_empty_action">Parcourir les sources</string>
     <string name="st_goal_title">Objectif quotidien de lecture</string>
     <string name="st_goal_desc">Compte le temps de lecture et d\'écoute sur le tableau de bord.</string>
     <string name="st_goal_value_fmt">%1$d min</string>
@@ -1985,4 +1994,14 @@
     <string name="book_translate_synopsis">Traduire le synopsis</string>
     <string name="book_synopsis_original">Afficher la version originale</string>
     <string name="book_synopsis_translation">Afficher la traduction</string>
+    <string name="import_folder_choose">Choisir un dossier de livres</string>
+    <string name="import_folder_hint">Parcourt les fichiers EPUB, FB2, TXT ou PDF, sous-dossiers compris</string>
+    <string name="import_folder_scanning">Analyse du dossier…</string>
+    <string name="import_folder_empty">Aucun livre pris en charge dans ce dossier</string>
+    <string name="import_folder_title">Importer depuis un dossier</string>
+    <string name="import_folder_desc">Choisissez les livres à ajouter. Les fichiers déjà présents dans votre bibliothèque sont ignorés.</string>
+    <string name="import_folder_search">Rechercher des fichiers</string>
+    <string name="import_folder_in_library">Dans la bibliothèque</string>
+    <string name="import_folder_no_match">Aucun fichier ne correspond à votre recherche</string>
+    <string name="import_folder_add_fmt">Ajouter %1$d</string>
 </resources>

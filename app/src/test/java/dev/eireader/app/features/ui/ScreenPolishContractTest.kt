@@ -32,7 +32,7 @@ class ScreenPolishContractTest {
         assertFalse("floating tab clearance is stale", text.contains("BottomFloatClearance"))
         assertTrue(
             "the dashboard list must leave a gap below the header plate",
-            Regex("top = contentPadding\\.calculateTopPadding\\(\\) \\+ EiSpace\\.Xs").findAll(text).count() == 3,
+            Regex("top = contentPadding\\.calculateTopPadding\\(\\) \\+ EiSpace\\.S").findAll(text).count() == 3,
         )
     }
 
@@ -43,12 +43,56 @@ class ScreenPolishContractTest {
         val card = source("../ui-kit/src/main/java/dev/eireader/uikit/EiContinueCard.kt")
         assertTrue(panel.contains("GoalStreakRow("))
         assertTrue(panel.contains("stats.streakDays"))
+        assertTrue(panel.contains("IntrinsicSize.Max"))
+        assertTrue(panel.contains("verticalAlignment = Alignment.Top"))
         assertTrue(panel.contains("dash_goal_progress_fmt"))
         assertTrue(dash.contains("dailyGoalMinutes = AppSettings.dailyGoalMinutes"))
         assertTrue(dash.contains("onListenBook"))
-        assertTrue(dash.contains("dash_time_left_fmt"))
+        assertTrue(dash.contains("formatTimeLeftLocalized("))
+        assertTrue(panel.contains("dash_time_left_fmt"))
+        assertTrue(panel.contains("dash_time_left_approx_fmt"))
+        assertTrue(dash.contains("R.string.dash_read"))
+        assertTrue(dash.contains("primaryActionLabel = stringResource(R.string.dash_read)"))
         assertTrue(dash.contains("R.string.dash_listen"))
         assertTrue(card.contains("EiCompactButton("))
+        assertTrue(card.contains("primaryActionLabel"))
+        assertTrue(card.contains("primaryActionIcon"))
+        assertTrue(card.contains("actionIcon"))
+        assertTrue(card.contains("icon = primaryActionIcon"))
+        assertTrue(card.contains("icon = actionIcon"))
+        assertTrue(dash.contains("primaryActionIcon = Icons.AutoMirrored.Filled.MenuBook"))
+        assertTrue(dash.contains("actionIcon = Icons.Filled.Headphones"))
+        assertTrue(card.contains("ContinueBody("))
+        assertFalse(card.contains("ArrowForward"))
+    }
+
+    @Test
+    fun `dashboard dedups rails, compacts empty updates and onboards an empty library`() {
+        val dash = source("src/main/java/dev/eireader/app/features/dashboard/ui/DashboardScreen.kt")
+        val panel = source("src/main/java/dev/eireader/app/features/dashboard/ui/TimeStatsPanel.kt")
+        assertTrue(dash.contains("filterUpNext("))
+        assertTrue(dash.contains("historyWithoutHero("))
+        assertTrue(dash.contains("historyLeftMs("))
+        assertTrue(dash.contains("history.isNotEmpty()"))
+        assertTrue(dash.contains("R.string.dash_empty_title"))
+        assertTrue(dash.contains("provider.libraryBookCount()"))
+        assertTrue(dash.contains("val libraryEmpty = display.libraryCount == 0"))
+        assertTrue(dash.contains("onBrowseSources"))
+        assertFalse(dash.contains("UpdatesEmptyCopy"))
+        // Show all updates is the dashboard footer, below Reading insights.
+        val updatesAt = dash.indexOf("item(key = \"updates\")")
+        val insightsAt = dash.indexOf("item(key = \"insights\")")
+        val footerAt = dash.indexOf("item(key = \"updates_footer\")")
+        val updatesBlock = dash.substring(updatesAt, insightsAt)
+        assertTrue(updatesBlock.contains("R.string.dash_up_to_date"))
+        assertTrue(updatesBlock.contains("display.updates.isEmpty() && LocalEiOnImage.current"))
+        assertTrue(updatesBlock.contains("EiSectionCard("))
+        assertFalse(updatesBlock.contains("dash_updates_history"))
+        assertTrue("updates footer must sit below insights", footerAt > insightsAt)
+        val footerBlock = dash.substring(footerAt)
+        assertTrue(footerBlock.contains("R.string.dash_updates_history"))
+        assertTrue(panel.contains("approxHours("))
+        assertTrue(panel.contains("dash_duration_approx_fmt"))
     }
 
     @Test
@@ -59,6 +103,11 @@ class ScreenPolishContractTest {
         assertTrue(panel.contains("ReadingInsights("))
         assertTrue(panel.contains("dash_insight_books_finished"))
         assertTrue(panel.contains("dash_insight_peak_hour"))
+        assertTrue(dash.contains("item(key = \"insights\")"))
+        assertTrue(dash.contains("ReadingInsights(stats = display.stats!!)"))
+        val updatesAt = dash.indexOf("item(key = \"updates\")")
+        val insightsAt = dash.indexOf("item(key = \"insights\")")
+        assertTrue("insights sit below updates", updatesAt in 0 until insightsAt)
         assertTrue(dash.contains("avgChapterMs = display.stats?.avgChapterMs"))
         assertTrue(dash.contains("footer = leftMs?.let"))
         assertFalse(card.contains("onLongClick"))
@@ -112,5 +161,19 @@ class ScreenPolishContractTest {
         val window = text.substring(at, (at + 240).coerceAtMost(text.length))
         assertTrue(window.contains("LocalEiExtraColors.current.muted"))
         assertFalse(window.contains("onSurfaceVariant"))
+    }
+
+    @Test
+    fun `main tabs leave the same visual gap below the header`() {
+        val dash = source("src/main/java/dev/eireader/app/features/dashboard/ui/DashboardScreen.kt")
+        val finder = source("src/main/java/dev/eireader/app/features/finder/ui/FinderScreen.kt")
+        val settings = source("../ui-kit/src/main/java/dev/eireader/uikit/SettingsRows.kt")
+        val library = source("src/main/java/dev/eireader/app/features/library/ui/LibraryScreen.kt")
+        assertTrue(dash.contains("contentPadding.calculateTopPadding() + EiSpace.S"))
+        assertTrue(finder.contains("contentPadding.calculateTopPadding() + EiSpace.S"))
+        assertTrue(settings.contains("contentPadding.calculateTopPadding() + EiSpace.S"))
+        // BasicTextField's 48dp touch box centers the 40dp plate 4dp down, so
+        // the library keeps Xs to land on the same 8dp visible gap.
+        assertTrue(library.contains("contentPadding.calculateTopPadding() + EiSpace.Xs"))
     }
 }

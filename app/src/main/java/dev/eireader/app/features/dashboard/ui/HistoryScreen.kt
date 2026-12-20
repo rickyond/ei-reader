@@ -141,7 +141,7 @@ fun HistoryScreen(
             contentPadding = PaddingValues(
                 start = EiSize.ScreenPad,
                 end = EiSize.ScreenPad,
-                top = contentPadding.calculateTopPadding() + EiSpace.Xs,
+                top = contentPadding.calculateTopPadding() + EiSpace.S,
                 // The selection plate floats over the list: reserve its height so
                 // the last row stays reachable while selecting.
                 bottom = contentPadding.calculateBottomPadding() +

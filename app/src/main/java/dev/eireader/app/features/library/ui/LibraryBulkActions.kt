@@ -1,6 +1,7 @@
 package dev.eireader.app.features.library.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,14 +13,20 @@ import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.RemoveCircleOutline
+import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.eireader.app.R
@@ -136,7 +143,13 @@ fun BulkDeleteSheet(
     onConfirm: () -> Unit,
 ) {
     AppBottomSheet(
-        title = stringResource(R.string.lib_bulk_delete_title),
+        title = stringResource(
+            if (selectedCount == 1) {
+                R.string.lib_delete_book_title
+            } else {
+                R.string.lib_bulk_delete_title
+            },
+        ),
         description = pluralStringResource(
             R.plurals.plural_bulk_delete_desc,
             selectedCount,
@@ -199,5 +212,88 @@ fun BulkMoveShelfSheet(
                 }
             }
         }
+    }
+}
+
+// Per-book quick actions, opened from a long-press outside selection mode.
+// Selection mode stays one tap away through the Select row.
+@Composable
+fun LibraryBookActionsSheet(
+    title: String,
+    description: String,
+    finished: Boolean,
+    onClose: () -> Unit,
+    onToggleRead: () -> Unit,
+    onMove: () -> Unit,
+    onRefreshCover: () -> Unit,
+    onSelect: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    AppBottomSheet(
+        title = title,
+        description = description,
+        onClose = onClose,
+        closeLabel = stringResource(R.string.lib_cancel),
+    ) {
+        BookActionRow(
+            icon = if (finished) Icons.Filled.RemoveCircleOutline else Icons.Filled.CheckCircle,
+            label = stringResource(
+                if (finished) R.string.lib_bulk_mark_unread else R.string.lib_bulk_mark_read,
+            ),
+            onClick = onToggleRead,
+        )
+        BookActionRow(
+            icon = Icons.AutoMirrored.Filled.DriveFileMove,
+            label = stringResource(R.string.lib_bulk_move),
+            onClick = onMove,
+        )
+        BookActionRow(
+            icon = Icons.Filled.Refresh,
+            label = stringResource(R.string.lib_action_refresh_cover),
+            onClick = onRefreshCover,
+        )
+        BookActionRow(
+            icon = Icons.Filled.SelectAll,
+            label = stringResource(R.string.book_btn_select),
+            onClick = onSelect,
+        )
+        BookActionRow(
+            icon = Icons.Filled.Delete,
+            label = stringResource(R.string.lib_bulk_delete),
+            tint = MaterialTheme.colorScheme.error,
+            onClick = onDelete,
+        )
+    }
+}
+
+@Composable
+private fun BookActionRow(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    tint: Color = MaterialTheme.colorScheme.onSurface,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = EiSpace.M),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(EiSpace.M),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(EiSize.IconCompact),
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = tint,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
     }
 }

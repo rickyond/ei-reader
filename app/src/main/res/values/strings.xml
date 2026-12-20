@@ -388,6 +388,8 @@
     <string name="lib_bulk_mark_unread">Mark as unread</string>
     <string name="lib_bulk_delete">Delete</string>
     <string name="lib_bulk_delete_title">Delete selected books?</string>
+    <string name="lib_delete_book_title">Delete this book?</string>
+    <string name="lib_action_refresh_cover">Refresh cover</string>
     <string name="lib_move_title">Move to shelf</string>
     <string name="lib_move_system">System</string>
     <string name="lib_bulk_none_fmt">Nothing changed · failed: %1$d</string>
@@ -519,7 +521,14 @@
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>
     </plurals>
-    <string name="dash_insight_none">–</string>
+    <string name="dash_insight_none">-</string>
+    <string name="dash_read">Read</string>
+    <string name="dash_chapter_of_fmt">Ch. %1$d of %2$d</string>
+    <string name="dash_duration_approx_fmt">≈ %1$s %2$s</string>
+    <string name="dash_time_left_approx_fmt">%1$s left</string>
+    <string name="dash_empty_title">Your library is empty</string>
+    <string name="dash_empty_desc">Browse sources or import EPUB, FB2, TXT or PDF books from this device.</string>
+    <string name="dash_empty_action">Browse sources</string>
     <string name="st_goal_title">Daily reading goal</string>
     <string name="st_goal_desc">Counts reading and listening time on the dashboard.</string>
     <string name="st_goal_value_fmt">%1$d min</string>
@@ -1977,4 +1986,14 @@
     <string name="book_translate_synopsis">Translate synopsis</string>
     <string name="book_synopsis_original">Show original</string>
     <string name="book_synopsis_translation">Show translation</string>
+    <string name="import_folder_choose">Choose a folder of books</string>
+    <string name="import_folder_hint">Scans EPUB, FB2, TXT or PDF files, including subfolders</string>
+    <string name="import_folder_scanning">Scanning folder…</string>
+    <string name="import_folder_empty">No supported books in this folder</string>
+    <string name="import_folder_title">Import from folder</string>
+    <string name="import_folder_desc">Pick the books to add. Files already in your library are skipped.</string>
+    <string name="import_folder_search">Search files</string>
+    <string name="import_folder_in_library">In library</string>
+    <string name="import_folder_no_match">No files match your search</string>
+    <string name="import_folder_add_fmt">Add %1$d</string>
 </resources>

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -49,6 +50,14 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlin.math.abs
 
+// Big durations (>= 10 h) lose their minutes: "≈ 74 h" reads better than
+// "73 h 48 min" on cards and rails. Null keeps the exact h/min format.
+internal fun approxHours(ms: Long): Int? {
+    val minutes = ms / 60_000L
+    if (minutes < 600L) return null
+    return ((minutes + 30L) / 60L).toInt()
+}
+
 // Duration with localized units (shared by the dashboard panels).
 @Composable
 internal fun formatDurationLocalized(ms: Long): String {
@@ -56,6 +65,13 @@ internal fun formatDurationLocalized(ms: Long): String {
     val minutes = (ms / 60_000).toInt()
     val min = stringResource(R.string.dash_unit_min)
     val h = stringResource(R.string.dash_unit_h)
+    approxHours(ms)?.let { hours ->
+        return stringResource(
+            R.string.dash_duration_approx_fmt,
+            eiDecimal(hours, 0, locale),
+            h,
+        )
+    }
     if (minutes < 60) return "${eiDecimal(minutes, 0, locale)} $min"
     val hours = minutes / 60
     val rest = minutes % 60
@@ -66,8 +82,20 @@ internal fun formatDurationLocalized(ms: Long): String {
     }
 }
 
-private val WeekBarArea = 32.dp
-private val WeekBarMax = 16.dp
+// "About 2 h 9 min left" for normal estimates, "≈ 74 h left" for big ones
+// (avoids "About ≈ 74 h left").
+@Composable
+internal fun formatTimeLeftLocalized(ms: Long): String {
+    val duration = formatDurationLocalized(ms)
+    return if (approxHours(ms) != null) {
+        stringResource(R.string.dash_time_left_approx_fmt, duration)
+    } else {
+        stringResource(R.string.dash_time_left_fmt, duration)
+    }
+}
+
+private val WeekBarArea = 24.dp
+private val WeekBarMax = 12.dp
 
 // Compact "Today" Bento stats block (no standalone outer plate; hosted inside a
 // EiCard at the top of Dashboard):
@@ -124,7 +152,7 @@ fun TimeStatsPanel(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Bottom,
+                    verticalAlignment = Alignment.Top,
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Row(
@@ -153,24 +181,29 @@ fun TimeStatsPanel(
                         verticalArrangement = Arrangement.spacedBy(EiSpace.Xxs),
                         modifier = Modifier
                             .widthIn(max = maxLegendWidth)
+                            .width(IntrinsicSize.Max)
                             .padding(start = EiSpace.S),
                     ) {
                         LegendItem(
                             color = extra.accent,
                             value = formatDurationLocalized(stats.today.readMs),
                             label = stringResource(R.string.dash_stat_read),
+                            modifier = Modifier.fillMaxWidth(),
+                            spread = true,
                         )
                         LegendItem(
                             color = extra.muted,
                             value = formatDurationLocalized(stats.today.listenMs),
                             label = stringResource(R.string.dash_stat_listened),
+                            modifier = Modifier.fillMaxWidth(),
+                            spread = true,
                         )
                     }
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(EiSpace.S))
+        Spacer(modifier = Modifier.height(EiSpace.Xs))
         SplitBar(readMs = stats.today.readMs, listenMs = stats.today.listenMs)
 
         if (dailyGoalMinutes > 0) {
@@ -183,21 +216,20 @@ fun TimeStatsPanel(
         }
 
         Spacer(modifier = Modifier.height(EiSpace.S))
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
         Spacer(modifier = Modifier.height(EiSpace.S))
         WeekChart(weekMs = stats.weekMs)
-
-        Spacer(modifier = Modifier.height(EiSpace.S))
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
-        Spacer(modifier = Modifier.height(EiSpace.S))
-        ReadingInsights(stats)
     }
 }
 
-// Lifetime-ish snapshot from the same bounded session range: finished books
-// come from the library counter, the rest from the range read.
+// Own sheet/card on the dashboard: lifetime-ish snapshot from the same
+// bounded session range; finished books come from the library counter, the
+// rest from the range read.
 @Composable
-private fun ReadingInsights(stats: ReadingStats) {
+internal fun ReadingInsights(
+    stats: ReadingStats,
+    modifier: Modifier = Modifier,
+) {
     val locale = LocalLocale.current.platformLocale
     val numberLocale = LocalEiLocale.current
     val none = stringResource(R.string.dash_insight_none)
@@ -231,7 +263,10 @@ private fun ReadingInsights(stats: ReadingStats) {
         stringResource(R.string.dash_insight_avg_chapter) to avgChapter,
         stringResource(R.string.dash_insight_peak_hour) to peakHour,
     )
-    Column(verticalArrangement = Arrangement.spacedBy(EiSpace.S)) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(EiSpace.S),
+    ) {
         Text(
             text = stringResource(R.string.dash_insights_title),
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
@@ -245,7 +280,7 @@ private fun ReadingInsights(stats: ReadingStats) {
             cells.chunked(2).forEach { row ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(EiSpace.M),
+                    horizontalArrangement = Arrangement.spacedBy(EiSpace.S),
                 ) {
                     row.forEach { (label, value) ->
                         InsightCell(
@@ -340,7 +375,7 @@ private fun GoalStreakRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ring()
-            Spacer(modifier = Modifier.width(EiSpace.S))
+            Spacer(modifier = Modifier.width(EiSpace.M))
             GoalProgressCopy(
                 title = title,
                 progress = progress,
@@ -469,14 +504,25 @@ private fun SplitBar(readMs: Long, listenMs: Long) {
 }
 
 @Composable
-private fun LegendItem(color: androidx.compose.ui.graphics.Color, value: String, label: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+private fun LegendItem(
+    color: androidx.compose.ui.graphics.Color,
+    value: String,
+    label: String,
+    modifier: Modifier = Modifier,
+    spread: Boolean = false,
+) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier
                 .size(6.dp)
                 .background(color, CircleShape),
         )
         Spacer(modifier = Modifier.width(EiSpace.Xs))
+        if (spread) {
+            // Column is IntrinsicSize.Max, so the dots line up on the left
+            // while each value+label pair stays flush right.
+            Spacer(modifier = Modifier.weight(1f))
+        }
         Text(
             text = value,
             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),

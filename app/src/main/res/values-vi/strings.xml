@@ -378,6 +378,8 @@
     <string name="lib_bulk_mark_unread">Đánh dấu chưa đọc</string>
     <string name="lib_bulk_delete">Xóa</string>
     <string name="lib_bulk_delete_title">Xóa sách đã chọn?</string>
+    <string name="lib_delete_book_title">Xóa sách này?</string>
+    <string name="lib_action_refresh_cover">Làm mới bìa</string>
     <string name="lib_move_title">Chuyển sang kệ</string>
     <string name="lib_move_system">Hệ thống</string>
     <string name="lib_bulk_none_fmt">Không thay đổi · thất bại: %1$d</string>
@@ -507,7 +509,14 @@
     <plurals name="dash_insight_days">
         <item quantity="other">%1$d ngày</item>
     </plurals>
-    <string name="dash_insight_none">–</string>
+    <string name="dash_insight_none">-</string>
+    <string name="dash_read">Đọc</string>
+    <string name="dash_chapter_of_fmt">Chương %1$d / %2$d</string>
+    <string name="dash_duration_approx_fmt">≈ %1$s %2$s</string>
+    <string name="dash_time_left_approx_fmt">còn %1$s</string>
+    <string name="dash_empty_title">Thư viện của bạn đang trống</string>
+    <string name="dash_empty_desc">Duyệt nguồn hoặc nhập sách EPUB, FB2, TXT hoặc PDF từ thiết bị này.</string>
+    <string name="dash_empty_action">Duyệt nguồn</string>
     <string name="st_goal_title">Mục tiêu đọc hằng ngày</string>
     <string name="st_goal_desc">Tính thời gian đọc và nghe trên bảng điều khiển.</string>
     <string name="st_goal_value_fmt">%1$d phút</string>
@@ -1955,4 +1964,14 @@
     <string name="book_translate_synopsis">Dịch tóm tắt</string>
     <string name="book_synopsis_original">Hiện bản gốc</string>
     <string name="book_synopsis_translation">Hiện bản dịch</string>
+    <string name="import_folder_choose">Chọn thư mục sách</string>
+    <string name="import_folder_hint">Quét tệp EPUB, FB2, TXT hoặc PDF, kể cả thư mục con</string>
+    <string name="import_folder_scanning">Đang quét thư mục…</string>
+    <string name="import_folder_empty">Không có sách được hỗ trợ trong thư mục này</string>
+    <string name="import_folder_title">Nhập từ thư mục</string>
+    <string name="import_folder_desc">Chọn sách để thêm. Tệp đã có trong thư viện sẽ được bỏ qua.</string>
+    <string name="import_folder_search">Tìm tệp</string>
+    <string name="import_folder_in_library">Đã có trong thư viện</string>
+    <string name="import_folder_no_match">Không có tệp nào khớp với tìm kiếm</string>
+    <string name="import_folder_add_fmt">Thêm %1$d</string>
 </resources>

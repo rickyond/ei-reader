@@ -378,6 +378,8 @@
     <string name="lib_bulk_mark_unread">Marcar como não lido</string>
     <string name="lib_bulk_delete">Excluir</string>
     <string name="lib_bulk_delete_title">Excluir os livros selecionados?</string>
+    <string name="lib_delete_book_title">Excluir este livro?</string>
+    <string name="lib_action_refresh_cover">Atualizar capa</string>
     <string name="lib_move_title">Mover para estante</string>
     <string name="lib_move_system">Sistema</string>
     <string name="lib_bulk_none_fmt">Nada mudou · falharam: %1$d</string>
@@ -509,7 +511,14 @@
         <item quantity="many">%1$d dias</item>
         <item quantity="other">%1$d dias</item>
     </plurals>
-    <string name="dash_insight_none">–</string>
+    <string name="dash_insight_none">-</string>
+    <string name="dash_read">Ler</string>
+    <string name="dash_chapter_of_fmt">Cap. %1$d de %2$d</string>
+    <string name="dash_duration_approx_fmt">≈ %1$s %2$s</string>
+    <string name="dash_time_left_approx_fmt">%1$s restantes</string>
+    <string name="dash_empty_title">Sua biblioteca está vazia</string>
+    <string name="dash_empty_desc">Explore fontes ou importe livros EPUB, FB2, TXT ou PDF deste dispositivo.</string>
+    <string name="dash_empty_action">Explorar fontes</string>
     <string name="st_goal_title">Meta diária de leitura</string>
     <string name="st_goal_desc">Conta o tempo de leitura e escuta no painel.</string>
     <string name="st_goal_value_fmt">%1$d min</string>
@@ -1984,4 +1993,14 @@
     <string name="book_translate_synopsis">Traduzir sinopse</string>
     <string name="book_synopsis_original">Mostrar original</string>
     <string name="book_synopsis_translation">Mostrar tradução</string>
+    <string name="import_folder_choose">Escolher uma pasta de livros</string>
+    <string name="import_folder_hint">Procura ficheiros EPUB, FB2, TXT ou PDF, incluindo subpastas</string>
+    <string name="import_folder_scanning">A analisar a pasta…</string>
+    <string name="import_folder_empty">Nenhum livro compatível nesta pasta</string>
+    <string name="import_folder_title">Importar de pasta</string>
+    <string name="import_folder_desc">Escolha os livros a adicionar. Os ficheiros que já estão na sua biblioteca são ignorados.</string>
+    <string name="import_folder_search">Pesquisar ficheiros</string>
+    <string name="import_folder_in_library">Na biblioteca</string>
+    <string name="import_folder_no_match">Nenhum ficheiro corresponde à sua pesquisa</string>
+    <string name="import_folder_add_fmt">Adicionar %1$d</string>
 </resources>

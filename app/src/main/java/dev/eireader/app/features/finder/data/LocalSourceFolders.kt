@@ -28,6 +28,9 @@ private const val KIND_MANGA = "manga"
 // otherwise a file is listed but never scanned (or the reverse).
 private val BookFolderExtensions = setOf("epub", "fb2", "txt")
 private val MangaFolderExtensions = setOf("cbz")
+// Library's folder import accepts PDF too (one-shot copy through the normal
+// importer); the Finder catalogue stays PDF-free because it reads in place.
+private val BookImportExtensions = BookFolderExtensions + "pdf"
 
 /** Durable folder list seam; tests use an in-memory implementation. */
 interface LocalFolderStore {
@@ -178,10 +181,18 @@ class LocalSourceFolders(
     // PDF is deliberately absent: an imported PDF stores `pdfpage://` chapter
     // rows, which this scan (page files on disk) cannot produce yet.
     fun files(kind: String, uri: Uri): List<LocalFolderFile> {
+        val extensions = if (kind == "manga") MangaFolderExtensions else BookFolderExtensions
+        return filesIn(uri, extensions)
+    }
+
+    // One-shot import scan of any picked tree; folders are flattened.
+    fun importableBookFiles(uri: Uri): List<LocalFolderFile> =
+        filesIn(uri, BookImportExtensions)
+
+    private fun filesIn(uri: Uri, extensions: Set<String>): List<LocalFolderFile> {
         val warnings = mutableListOf<String>()
         val root = runCatching { walkTree(uri, displayName(uri), warnings) }.getOrNull()
             ?: return emptyList()
-        val extensions = if (kind == "manga") MangaFolderExtensions else BookFolderExtensions
         val result = mutableListOf<LocalFolderFile>()
         fun collect(node: ScannedNode) {
             for (child in node.children) {
@@ -189,7 +200,8 @@ class LocalSourceFolders(
                     collect(child)
                     continue
                 }
-                val ext = child.name.substringAfterLast('.', "").lowercase()
+                val lower = child.name.lowercase()
+                val ext = if (lower.endsWith(".fb2.zip")) "fb2" else lower.substringAfterLast('.', "")
                 if (ext !in extensions) continue
                 result += LocalFolderFile(
                     name = child.name,

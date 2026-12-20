@@ -382,6 +382,8 @@
     <string name="lib_bulk_mark_unread">تعليم كغير مقروء</string>
     <string name="lib_bulk_delete">حذف</string>
     <string name="lib_bulk_delete_title">حذف الكتب المحددة؟</string>
+    <string name="lib_delete_book_title">حذف هذا الكتاب؟</string>
+    <string name="lib_action_refresh_cover">تحديث الغلاف</string>
     <string name="lib_move_title">نقل إلى رف</string>
     <string name="lib_move_system">النظام</string>
     <string name="lib_bulk_none_fmt">لم يتغير شيء · فشل: %1$d</string>
@@ -517,7 +519,14 @@
         <item quantity="many">%1$d يومًا</item>
         <item quantity="other">%1$d يوم</item>
     </plurals>
-    <string name="dash_insight_none">–</string>
+    <string name="dash_insight_none">-</string>
+    <string name="dash_read">قراءة</string>
+    <string name="dash_chapter_of_fmt">الفصل %1$d من %2$d</string>
+    <string name="dash_duration_approx_fmt">≈ %1$s %2$s</string>
+    <string name="dash_time_left_approx_fmt">متبقٍ %1$s</string>
+    <string name="dash_empty_title">مكتبتك فارغة</string>
+    <string name="dash_empty_desc">تصفح المصادر أو استورد كتب EPUB أو FB2 أو TXT أو PDF من هذا الجهاز.</string>
+    <string name="dash_empty_action">تصفح المصادر</string>
     <string name="st_goal_title">هدف القراءة اليومي</string>
     <string name="st_goal_desc">يحسب وقت القراءة والاستماع في اللوحة.</string>
     <string name="st_goal_value_fmt">%1$d دقيقة</string>
@@ -2034,4 +2043,14 @@
     <string name="book_translate_synopsis">ترجمة الملخص</string>
     <string name="book_synopsis_original">إظهار الأصل</string>
     <string name="book_synopsis_translation">إظهار الترجمة</string>
+    <string name="import_folder_choose">اختر مجلد كتب</string>
+    <string name="import_folder_hint">يفحص ملفات EPUB وFB2 وTXT وPDF، بما فيها المجلدات الفرعية</string>
+    <string name="import_folder_scanning">جارٍ فحص المجلد…</string>
+    <string name="import_folder_empty">لا توجد كتب مدعومة في هذا المجلد</string>
+    <string name="import_folder_title">استيراد من مجلد</string>
+    <string name="import_folder_desc">اختر الكتب التي تريد إضافتها. يتم تخطي الملفات الموجودة في مكتبتك.</string>
+    <string name="import_folder_search">بحث في الملفات</string>
+    <string name="import_folder_in_library">في المكتبة</string>
+    <string name="import_folder_no_match">لا توجد ملفات مطابقة لبحثك</string>
+    <string name="import_folder_add_fmt">إضافة %1$d</string>
 </resources>

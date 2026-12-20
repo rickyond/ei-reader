@@ -389,6 +389,8 @@
     <string name="lib_bulk_mark_unread">Отметить непрочитанным</string>
     <string name="lib_bulk_delete">Удалить</string>
     <string name="lib_bulk_delete_title">Удалить выбранные книги?</string>
+    <string name="lib_delete_book_title">Удалить эту книгу?</string>
+    <string name="lib_action_refresh_cover">Обновить обложку</string>
     <string name="lib_move_title">Переместить на полку</string>
     <string name="lib_move_system">Системная</string>
     <string name="lib_bulk_none_fmt">Ничего не изменено · ошибок: %1$d</string>
@@ -517,7 +519,14 @@
         <item quantity="many">%1$d дней</item>
         <item quantity="other">%1$d дней</item>
     </plurals>
-    <string name="dash_insight_none">–</string>
+    <string name="dash_insight_none">-</string>
+    <string name="dash_read">Читать</string>
+    <string name="dash_chapter_of_fmt">Гл. %1$d из %2$d</string>
+    <string name="dash_duration_approx_fmt">≈ %1$s %2$s</string>
+    <string name="dash_time_left_approx_fmt">осталось %1$s</string>
+    <string name="dash_empty_title">Ваша библиотека пуста</string>
+    <string name="dash_empty_desc">Обзор источников или импорт книг EPUB, FB2, TXT или PDF с этого устройства.</string>
+    <string name="dash_empty_action">Обзор источников</string>
     <string name="st_goal_title">Дневная цель чтения</string>
     <string name="st_goal_desc">Учитывает время чтения и прослушивания на панели.</string>
     <string name="st_goal_value_fmt">%1$d мин</string>
@@ -2002,4 +2011,14 @@
     <string name="book_translate_synopsis">Перевести описание</string>
     <string name="book_synopsis_original">Показать оригинал</string>
     <string name="book_synopsis_translation">Показать перевод</string>
+    <string name="import_folder_choose">Выбрать папку с книгами</string>
+    <string name="import_folder_hint">Ищет файлы EPUB, FB2, TXT и PDF, включая подпапки</string>
+    <string name="import_folder_scanning">Сканирование папки…</string>
+    <string name="import_folder_empty">В этой папке нет поддерживаемых книг</string>
+    <string name="import_folder_title">Импорт из папки</string>
+    <string name="import_folder_desc">Выберите книги для добавления. Файлы, которые уже есть в библиотеке, пропускаются.</string>
+    <string name="import_folder_search">Поиск файлов</string>
+    <string name="import_folder_in_library">В библиотеке</string>
+    <string name="import_folder_no_match">Нет файлов, соответствующих запросу</string>
+    <string name="import_folder_add_fmt">Добавить %1$d</string>
 </resources>

@@ -14,6 +14,15 @@ data class BulkActionResult(
     val failed: Set<String>,
 )
 
+// One book file found in a folder picked for import. `alreadyInLibrary` lets
+// the sheet skip files whose SAF document URI is already linked to a book.
+data class FolderImportFile(
+    val uri: String,
+    val fileName: String,
+    val format: String,
+    val alreadyInLibrary: Boolean,
+)
+
 // Library-shaped slice of the future data layer.
 // Shelves (Reading "" + Completed + custom), search across titles/sources,
 // chapter states and update dots all come from real tables later; the screen
@@ -79,4 +88,7 @@ interface LibraryDataProvider {
     // Real SAF import: copies, hashes and persists every picked file. The
     // fake provider keeps an in-memory approximation for previews/tests.
     suspend fun importFiles(files: List<PickedImportFile>): ImportSummary
+    // One-shot scan of a picked SAF folder before importing: supported book
+    // files, each flagged when the library already holds that document.
+    suspend fun scanFolder(treeUri: String): List<FolderImportFile> = emptyList()
 }

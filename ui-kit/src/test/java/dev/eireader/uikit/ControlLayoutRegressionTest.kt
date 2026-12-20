@@ -81,7 +81,7 @@ class ControlLayoutRegressionTest {
             .substringBefore("private fun RowTexts(")
         assertTrue(page.contains("Alignment.TopCenter"))
         assertTrue(page.contains("widthIn(max = EiSize.ContentMaxWidth)"))
-        assertTrue(page.contains("contentPadding.calculateTopPadding() + EiSpace.Xs"))
+        assertTrue(page.contains("contentPadding.calculateTopPadding() + EiSpace.S"))
         assertTrue(page.contains("contentPadding.calculateBottomPadding() + EiSize.Touch"))
     }
 

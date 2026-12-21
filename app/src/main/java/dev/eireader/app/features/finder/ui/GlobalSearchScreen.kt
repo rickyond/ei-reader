@@ -72,6 +72,8 @@ import dev.eireader.app.features.finder.data.SourceResult
 import dev.eireader.app.features.finder.data.dedupeSourceResults
 import dev.eireader.app.features.finder.data.resumeGlobalSearch
 import dev.eireader.app.features.finder.data.searchCacheKey
+import dev.eireader.app.features.finder.data.searchTitleKey
+import dev.eireader.app.features.finder.data.sourceCountByTitle
 import dev.eireader.app.features.finder.domain.CatalogBook
 import dev.eireader.app.features.finder.domain.CatalogSource
 import dev.eireader.app.features.finder.domain.dedupeCatalogBooks
@@ -277,6 +279,7 @@ fun GlobalSearchScreen(
         }
     }
     val withBooks = remember(shown) { shown.filter { it.books.isNotEmpty() } }
+    val titleCounts = remember(shown) { sourceCountByTitle(shown) }
     val failureReports = remember(ordered, failures) {
         ordered.mapNotNull { result ->
             failures[result.source.id]?.let { report -> result.source to report }
@@ -529,6 +532,9 @@ fun GlobalSearchScreen(
                                 inLibrary = book.inLibrary,
                                 membership = book.badge?.toEiBadge(),
                                 translatedTitle = translatedTitles[book.bookUrl],
+                                caption = titleCounts[searchTitleKey(book.title)]
+                                    ?.takeIf { it > 1 }
+                                    ?.let { stringResource(R.string.finder_gs_also_on_fmt, it) },
                                 onClick = { onBookOpen(book.bookKey) },
                                 onLongClick = { toggleMembership(book) },
                             )

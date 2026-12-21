@@ -705,6 +705,7 @@
     <string name="source_count_fmt">%1$s (%2$d)</string>
     <string name="finder_gs_open_catalogue">Buka katalog</string>
     <string name="finder_gs_not_in_library">Belum di pustaka</string>
+    <string name="finder_gs_also_on_fmt">Juga ada di %1$d sumber</string>
     <string name="finder_gs_nothing">Tidak ada yang ditemukan di sumber mana pun</string>
     <string name="finder_gs_failed_fmt">Tidak ada jawaban dari: %1$s</string>
     <string name="finder_link_title">Tambah lewat tautan</string>

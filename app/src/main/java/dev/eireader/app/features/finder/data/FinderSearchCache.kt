@@ -13,6 +13,17 @@ data class SourceResult(
     val failed: Boolean,
 )
 
+// Case/space-insensitive title key for cross-source duplicate hints.
+internal fun searchTitleKey(title: String): String =
+    title.trim().lowercase().replace(Regex("\\s+"), " ")
+
+// How many distinct sources found a title: "also on N sources" on each tile.
+fun sourceCountByTitle(results: List<SourceResult>): Map<String, Int> =
+    results
+        .flatMap { result -> result.books.map { searchTitleKey(it.title) to result.source.id } }
+        .groupBy({ it.first }, { it.second })
+        .mapValues { (_, ids) -> ids.distinct().size }
+
 // One global-search section per source, even if a resumed snapshot repeated it.
 internal fun dedupeSourceResults(results: List<SourceResult>): List<SourceResult> =
     results.distinctBy { it.source.id }

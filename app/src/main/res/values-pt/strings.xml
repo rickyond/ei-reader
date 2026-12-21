@@ -727,6 +727,7 @@
     <string name="source_count_fmt">%1$s (%2$d)</string>
     <string name="finder_gs_open_catalogue">Abrir catálogo</string>
     <string name="finder_gs_not_in_library">Fora da biblioteca</string>
+    <string name="finder_gs_also_on_fmt">Também em %1$d fontes</string>
     <string name="finder_gs_nothing">Nada encontrado em nenhuma fonte</string>
     <string name="finder_gs_failed_fmt">Sem resposta de: %1$s</string>
     <string name="finder_link_title">Adicionar por link</string>

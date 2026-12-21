@@ -59,6 +59,7 @@ fun SearchResultTile(
     selectionMode: Boolean = false,
     membership: EiMembershipBadge? = null,
     translatedTitle: String? = null,
+    caption: String? = null,
 ) {
     val width = EiSize.TileCompact * LocalDensity.current.fontScale.coerceIn(1f, 1.4f)
     Box(modifier = modifier.width(width)) {
@@ -71,6 +72,7 @@ fun SearchResultTile(
             selectionMode = selectionMode,
             membership = membership,
             translatedTitle = translatedTitle,
+            caption = caption,
             onClick = onClick,
             onLongClick = onLongClick,
         )

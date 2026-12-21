@@ -42,6 +42,23 @@ class CatalogGlobalDedupeTest {
     }
 
     @Test
+    fun `title source counts count distinct sources case-insensitively`() {
+        val a = CatalogBook("https://a/1", "The  Silent  Archivist", 0f, 0, emptyList(), false)
+        val b = CatalogBook("https://b/1", "the silent archivist", 0f, 0, emptyList(), false)
+        val c = CatalogBook("https://a/2", "THE SILENT ARCHIVIST", 0f, 0, emptyList(), false)
+        val unique = CatalogBook("https://b/2", "Other Work", 0f, 0, emptyList(), false)
+        val results = listOf(
+            SourceResult(source("one"), listOf(a, c), failed = false),
+            SourceResult(source("two"), listOf(b, unique), failed = false),
+        )
+
+        val counts = sourceCountByTitle(results)
+
+        assertEquals(2, counts[searchTitleKey("The Silent Archivist")])
+        assertEquals(1, counts[searchTitleKey("Other Work")])
+    }
+
+    @Test
     fun `global sections dedupe by source id`() {
         val first = SourceResult(source("one"), listOf(book("https://site/a")), failed = false)
         val duplicate = SourceResult(source("one"), emptyList(), failed = true)

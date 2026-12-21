@@ -772,6 +772,7 @@
     <string name="finder_link_add_failed">تعذّرت إضافة هذا الكتاب إلى المكتبة. حاول مرة أخرى.</string>
     <string name="finder_link_hint">https://…</string>
     <string name="finder_link_example">مثال تجريبي: https://toonsource.example/silent-archivist</string>
+    <string name="finder_link_paste">لصق</string>
     <string name="finder_link_checking">جارٍ التحقق من الرابط…</string>
     <string name="finder_link_found_fmt">وُجد في %1$s</string>
     <string name="finder_link_unknown_fmt">لا مصدر مثبّت يعالج %1$s.</string>

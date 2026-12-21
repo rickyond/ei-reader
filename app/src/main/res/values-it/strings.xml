@@ -735,6 +735,7 @@
     <string name="finder_link_add_failed">Impossibile aggiungere questo libro alla libreria. Riprova.</string>
     <string name="finder_link_hint">https://…</string>
     <string name="finder_link_example">Esempio fixture: https://toonsource.example/silent-archivist</string>
+    <string name="finder_link_paste">Incolla</string>
     <string name="finder_link_checking">Controllo del link…</string>
     <string name="finder_link_found_fmt">Trovato in %1$s</string>
     <string name="finder_link_unknown_fmt">Nessuna origine installata gestisce %1$s.</string>

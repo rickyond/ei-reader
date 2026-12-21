@@ -60,6 +60,7 @@ fun AddByLinkSheet(
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val extra = LocalEiExtraColors.current
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
 
     var input by remember { mutableStateOf("") }
     var preflight by remember { mutableStateOf<LinkBatch.Preflight?>(null) }
@@ -68,6 +69,19 @@ fun AddByLinkSheet(
     var adding by remember { mutableStateOf(false) }
     var addError by remember { mutableStateOf<String?>(null) }
     var recheck by remember { mutableIntStateOf(0) }
+
+    fun pasteFromClipboard() {
+        val pasted = LinkBatch.clipboardText(clipboard.getText()?.text)
+        if (pasted == null) {
+            Toast.makeText(
+                context,
+                resources.getString(R.string.webview_clipboard_empty),
+                Toast.LENGTH_SHORT,
+            ).show()
+        } else {
+            input = if (input.isBlank()) pasted else input.trimEnd() + "\n" + pasted
+        }
+    }
 
     // Debounced preflight of the whole list: waits for a pause in typing/paste.
     LaunchedEffect(input, recheck) {
@@ -146,6 +160,17 @@ fun AddByLinkSheet(
             }
         },
     ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            EiButton(
+                onClick = { pasteFromClipboard() },
+                style = EiButtonStyle.Text,
+            ) {
+                Text(text = stringResource(R.string.finder_link_paste))
+            }
+        }
         EiTextField(
             value = input,
             onValueChange = { input = it },

@@ -735,6 +735,7 @@
     <string name="finder_link_add_failed">Could not add this book to the library. Try again.</string>
     <string name="finder_link_hint">https://…</string>
     <string name="finder_link_example">Fixture example: https://toonsource.example/silent-archivist</string>
+    <string name="finder_link_paste">Paste</string>
     <string name="finder_link_checking">Checking the link…</string>
     <string name="finder_link_found_fmt">Found in %1$s</string>
     <string name="finder_link_unknown_fmt">No installed source handles %1$s.</string>

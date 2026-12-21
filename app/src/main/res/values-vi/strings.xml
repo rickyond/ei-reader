@@ -713,6 +713,7 @@
     <string name="finder_link_add_failed">Không thêm được sách này vào thư viện. Thử lại.</string>
     <string name="finder_link_hint">https://…</string>
     <string name="finder_link_example">Ví dụ mẫu: https://toonsource.example/silent-archivist</string>
+    <string name="finder_link_paste">Dán</string>
     <string name="finder_link_checking">Đang kiểm tra liên kết…</string>
     <string name="finder_link_found_fmt">Thấy trong %1$s</string>
     <string name="finder_link_unknown_fmt">Không nguồn đã cài nào xử lý %1$s.</string>

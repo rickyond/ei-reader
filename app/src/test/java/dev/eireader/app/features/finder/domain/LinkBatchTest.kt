@@ -6,10 +6,22 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LinkBatchTest {
+
+    @Test
+    fun `clipboard text is offered only when it holds a link`() {
+        assertEquals(
+            "https://a.example/1",
+            LinkBatch.clipboardText("  https://a.example/1 \n"),
+        )
+        assertNull(LinkBatch.clipboardText("just some words"))
+        assertNull(LinkBatch.clipboardText("   "))
+        assertNull(LinkBatch.clipboardText(null))
+    }
 
     @Test
     fun `parse splits newlines and commas trims and dedupes`() {

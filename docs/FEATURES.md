@@ -12,7 +12,7 @@ Status per v1.2.10. Jika menambah/mengubah fitur, update bagian ini di commit ya
 
 ## Finder, plugin, OPDS
 
-- Sumber plugin Lua (`:eireader-core` runtime + `PluginGraph`), katalog sumber, filter, search global, kelola ekstensi, pin/riwayat pencarian, health source; daftar sumber Finde punya pencarian teks (nama/id/bahasa/tipe), chip filter menampilkan jumlah pilihan aktif, dan chip Reset saat filter/query aktif.
+- Sumber plugin Lua (`:eireader-core` runtime + `PluginGraph`), katalog sumber, filter, search global, kelola ekstensi, pin/riwayat pencarian, health source; daftar sumber Finder punya pencarian teks (nama/id/bahasa/tipe), chip filter menampilkan jumlah pilihan aktif, dan chip Reset saat filter/query aktif; sheet Add by link punya tombol Paste dari clipboard (hanya link valid, `LinkBatch.clipboardText`).
 - OPDS: `OpdsControllerImpl`, katalog & kredensial terenkripsi, pencarian, unduh buku.
 - Folder lokal & registry SAF (`LocalSourceFolders`, `LocalSafRegistry`).
 - WebView in-app (login/localStorage bridge plugin, CF challenge terisolasi).

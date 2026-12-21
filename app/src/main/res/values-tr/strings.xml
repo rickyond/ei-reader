@@ -724,6 +724,7 @@
     <string name="finder_link_add_failed">Bu kitap kitaplığa eklenemedi. Yeniden deneyin.</string>
     <string name="finder_link_hint">https://…</string>
     <string name="finder_link_example">Örnek: https://toonsource.example/silent-archivist</string>
+    <string name="finder_link_paste">Yapıştır</string>
     <string name="finder_link_checking">Bağlantı kontrol ediliyor…</string>
     <string name="finder_link_found_fmt">%1$s içinde bulundu</string>
     <string name="finder_link_unknown_fmt">%1$s adresini işleyen yüklü kaynak yok.</string>

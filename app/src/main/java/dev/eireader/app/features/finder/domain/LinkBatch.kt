@@ -27,6 +27,13 @@ object LinkBatch {
             .filter { it.isNotEmpty() }
             .distinct()
 
+    /** Clipboard text worth offering on Paste: trimmed, only when it holds a link. */
+    fun clipboardText(raw: String?): String? {
+        val trimmed = raw?.trim().orEmpty()
+        if (trimmed.isEmpty()) return null
+        return trimmed.takeIf { parse(trimmed).any { token -> token.contains("://") } }
+    }
+
     /** One link's preflight verdict. */
     sealed interface Verdict {
         val url: String

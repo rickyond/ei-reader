@@ -713,6 +713,7 @@
     <string name="finder_link_add_failed">Tidak dapat menambahkan buku ini ke perpustakaan. Coba lagi.</string>
     <string name="finder_link_hint">https://…</string>
     <string name="finder_link_example">Contoh fixture: https://toonsource.example/silent-archivist</string>
+    <string name="finder_link_paste">Tempel</string>
     <string name="finder_link_checking">Memeriksa tautan…</string>
     <string name="finder_link_found_fmt">Ditemukan di %1$s</string>
     <string name="finder_link_unknown_fmt">Tidak ada sumber terpasang yang menangani %1$s.</string>

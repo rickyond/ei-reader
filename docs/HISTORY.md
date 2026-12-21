@@ -63,3 +63,4 @@ Ringkasan kronologis. Detail per rilis juga ada di GitHub Releases `rickyond/ei-
 ## 2026-12-22 - Finder: pencarian sumber & reset filter
 
 - Daftar sumber Finder kini bisa dicari (nama, id, bahasa, tipe) via `applySourceQuery`; chip Type/Language menampilkan jumlah pilihan aktif (`source_count_fmt`) dan chip Reset muncul saat filter atau query aktif; `SourceQueryTest`.
+- Sheet Add by link punya tombol Paste: clipboard hanya dipakai bila berisi link (`LinkBatch.clipboardText`), clipboard kosong memunculkan toast; string `finder_link_paste` di 11 locale; `LinkBatchTest`.

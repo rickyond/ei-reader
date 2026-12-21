@@ -735,6 +735,7 @@
     <string name="finder_link_add_failed">Não foi possível adicionar este livro à biblioteca. Tente de novo.</string>
     <string name="finder_link_hint">https://…</string>
     <string name="finder_link_example">Exemplo de teste: https://toonsource.example/silent-archivist</string>
+    <string name="finder_link_paste">Colar</string>
     <string name="finder_link_checking">Verificando o link…</string>
     <string name="finder_link_found_fmt">Encontrado em %1$s</string>
     <string name="finder_link_unknown_fmt">Nenhuma fonte instalada trata %1$s.</string>

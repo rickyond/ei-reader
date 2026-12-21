@@ -23,7 +23,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -45,13 +47,18 @@ import dev.eireader.uikit.EiButtonStyle
 import dev.eireader.uikit.EiCard
 import dev.eireader.uikit.EiContinueCard
 import dev.eireader.uikit.EiEmptyState
+import dev.eireader.uikit.EiPullToRefreshBox
 import dev.eireader.uikit.EiSectionCard
 import dev.eireader.uikit.SectionHeader
 import dev.eireader.uikit.EiSpace
 import dev.eireader.uikit.SkeletonBar
 import dev.eireader.uikit.SkeletonBox
+import dev.eireader.app.core.relativeTimeLabel
 import dev.eireader.app.features.dashboard.data.DashboardDataProvider
 import dev.eireader.app.features.dashboard.domain.DashboardBook
+import dev.eireader.app.features.library.data.LibraryUpdateScheduler
+import dev.eireader.app.features.library.data.LibraryUpdateStatus
+import dev.eireader.app.features.settings.ui.uiLocale
 import dev.eireader.app.features.dashboard.domain.HistoryEntry
 import dev.eireader.app.features.dashboard.domain.ReadingStats
 import dev.eireader.app.features.dashboard.domain.UpdateItem
@@ -126,6 +133,12 @@ internal fun historyLeftMs(book: DashboardBook, avgChapterMs: Long?): Long? {
         ?.let { it * book.chaptersLeft }
 }
 
+// Empty Updates card: a partial failure in the last run deserves a warning
+// instead of the calm "up to date" line. Hard run errors are persisted in
+// AppSettings.libraryLastRunFailed; scheduler sync errors are not check runs.
+internal fun updatesEmptyIsFailed(status: LibraryUpdateStatus): Boolean =
+    (status as? LibraryUpdateStatus.LastRun)?.failed?.let { it > 0 } == true
+
 private data class DashboardState(
     val stats: ReadingStats? = null,
     val continueBook: DashboardBook? = null,
@@ -157,9 +170,26 @@ fun DashboardScreen(
 ) {
     var state by remember { mutableStateOf(DashboardState()) }
     var retryTick by remember { mutableStateOf(0) }
+    var goalEditOpen by remember { mutableStateOf(false) }
+    var pullTick by remember { mutableStateOf(0) }
+    var refreshing by remember { mutableStateOf(false) }
+    var refreshFailed by remember { mutableStateOf(false) }
+    var lastLoadedAt by remember { mutableLongStateOf(0L) }
+    val updateStatus by LibraryUpdateScheduler.status.collectAsState()
+    var nowTick by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000L)
+            nowTick = System.currentTimeMillis()
+        }
+    }
 
-    LaunchedEffect(provider, refreshKey, retryTick) {
-        state = DashboardState()
+    LaunchedEffect(provider, refreshKey, retryTick, pullTick) {
+        // Pull-to-refresh keeps the loaded cards on screen; every other load
+        // (first paint, retry, tab refresh, midnight rollover) resets.
+        val keptCards = refreshing && state.stats != null
+        refreshFailed = false
+        if (!keptCards) state = DashboardState()
         try {
             // Concurrent, one commit: sequential loads popped the screen in parts.
             supervisorScope {
@@ -177,11 +207,20 @@ fun DashboardScreen(
                     history = historyDeferred.await(),
                     libraryCount = countDeferred.await(),
                 )
+                lastLoadedAt = System.currentTimeMillis()
             }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Throwable) {
-            state = DashboardState(failed = true)
+            // A failed pull keeps the last good cards and shows an inline note;
+            // initial/retry loads fall back to the full error card.
+            if (keptCards) {
+                refreshFailed = true
+            } else {
+                state = DashboardState(failed = true)
+            }
+        } finally {
+            refreshing = false
         }
     }
 
@@ -280,6 +319,14 @@ fun DashboardScreen(
         return
     }
 
+    EiPullToRefreshBox(
+        isRefreshing = refreshing,
+        onRefresh = {
+            refreshing = true
+            pullTick++
+        },
+        modifier = Modifier.fillMaxSize(),
+    ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(EiSize.Gap),
@@ -290,6 +337,32 @@ fun DashboardScreen(
             bottom = contentPadding.calculateBottomPadding(),
         ),
     ) {
+        if (refreshFailed) {
+            item(key = "refresh_error") {
+                Text(
+                    text = stringResource(R.string.dash_load_error),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+        if (lastLoadedAt > 0L) {
+            item(key = "updated") {
+                val relative = if (nowTick - lastLoadedAt < 60_000L) {
+                    stringResource(R.string.dash_updated_just_now)
+                } else {
+                    relativeTimeLabel(lastLoadedAt, nowTick, uiLocale())
+                }
+                Text(
+                    text = stringResource(R.string.dash_updated_fmt, relative),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = LocalEiExtraColors.current.muted,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+
         display.continueBook?.let { continueBook ->
             item(key = "continue") {
                 val lastSession = remember(display.history, continueBook.bookKey) {
@@ -315,6 +388,7 @@ fun DashboardScreen(
                 TimeStatsPanel(
                     stats = display.stats!!,
                     dailyGoalMinutes = AppSettings.dailyGoalMinutes,
+                    onGoalEdit = { goalEditOpen = true },
                 )
             }
         }
@@ -366,11 +440,25 @@ fun DashboardScreen(
                 val updatesTitle = stringResource(R.string.dash_updates)
                 val showAll = stringResource(R.string.dash_updates_history)
                 if (display.updates.isEmpty()) {
+                    val lastRunAt = AppSettings.libraryLastRunAt
+                    val now = nowTick
+                    val relative = when {
+                        lastRunAt <= 0L -> null
+                        now - lastRunAt < 60_000L -> stringResource(R.string.updates_last_run_just_now)
+                        else -> relativeTimeLabel(lastRunAt, now, uiLocale())
+                    }
+                    val description = when {
+                        AppSettings.libraryLastRunFailed || updatesEmptyIsFailed(updateStatus) ->
+                            stringResource(R.string.dash_updates_failed)
+                        relative != null ->
+                            stringResource(R.string.dash_updates_checked_fmt, relative)
+                        else -> stringResource(R.string.dash_up_to_date)
+                    }
                     // Empty state collapses to the card header: no body and no
                     // divider until there is something to list.
                     EiSectionCard(
                         title = updatesTitle,
-                        description = stringResource(R.string.dash_up_to_date),
+                        description = description,
                         actionLabel = showAll,
                         onAction = onUpdatesOpen,
                         compact = true,
@@ -402,6 +490,10 @@ fun DashboardScreen(
                 }
             }
         }
+    }
+    }
+    if (goalEditOpen) {
+        GoalEditSheet(onClose = { goalEditOpen = false })
     }
 }
 

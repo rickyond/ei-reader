@@ -188,6 +188,8 @@ object AppSettings {
     var libraryAutoUpdate by mutableStateOf(true)
     // Epoch millis of the last completed library update run (persisted).
     var libraryLastRunAt by androidx.compose.runtime.mutableLongStateOf(0L)
+    // True when the last run ended with an error or failed sources (persisted).
+    var libraryLastRunFailed by mutableStateOf(false)
     var libraryIntervalHours by mutableIntStateOf(24)
     var updateWifiOnly by mutableStateOf(false)
     var updateWhileCharging by mutableStateOf(true)
@@ -479,6 +481,7 @@ object AppSettings {
         appUpdateCheck = appUpdateCheck,
         libraryAutoUpdate = libraryAutoUpdate,
         libraryLastRunAt = libraryLastRunAt,
+        libraryLastRunFailed = libraryLastRunFailed,
         libraryIntervalHours = libraryIntervalHours,
         updateWifiOnly = updateWifiOnly,
         updateWhileCharging = updateWhileCharging,
@@ -585,6 +588,7 @@ object AppSettings {
         appUpdateCheck = settings.appUpdateCheck
         libraryAutoUpdate = settings.libraryAutoUpdate
         libraryLastRunAt = settings.libraryLastRunAt
+        libraryLastRunFailed = settings.libraryLastRunFailed
         libraryIntervalHours = settings.libraryIntervalHours
         updateWifiOnly = settings.updateWifiOnly
         updateWhileCharging = settings.updateWhileCharging

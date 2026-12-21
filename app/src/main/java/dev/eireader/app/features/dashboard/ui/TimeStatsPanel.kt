@@ -2,6 +2,7 @@ package dev.eireader.app.features.dashboard.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,6 +35,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -41,11 +44,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.eireader.app.R
+import dev.eireader.app.features.settings.data.AppSettings
+import dev.eireader.uikit.AppBottomSheet
 import dev.eireader.uikit.LocalEiExtraColors
 import dev.eireader.uikit.EiRadius
+import dev.eireader.uikit.EiSize
 import dev.eireader.uikit.EiSpace
+import dev.eireader.uikit.SettingsSliderRow
 import dev.eireader.uikit.isLargeText
 import dev.eireader.app.features.dashboard.domain.ReadingStats
+import kotlin.math.roundToInt
 import java.time.LocalDate
 import java.time.format.TextStyle
 import dev.eireader.uikit.LocalEiLocale
@@ -122,6 +130,8 @@ fun TimeStatsPanel(
     stats: ReadingStats,
     modifier: Modifier = Modifier,
     dailyGoalMinutes: Int = 20,
+    // Opens the goal editor sheet from the goal row; null keeps the row inert.
+    onGoalEdit: (() -> Unit)? = null,
 ) {
     val extra = LocalEiExtraColors.current
     val total = stats.today.totalMs
@@ -227,6 +237,7 @@ fun TimeStatsPanel(
                 todayMs = total,
                 goalMinutes = dailyGoalMinutes,
                 streakDays = stats.streakDays,
+                onGoalEdit = onGoalEdit,
             )
         }
 
@@ -333,6 +344,7 @@ private fun GoalStreakRow(
     todayMs: Long,
     goalMinutes: Int,
     streakDays: Int,
+    onGoalEdit: (() -> Unit)? = null,
 ) {
     val extra = LocalEiExtraColors.current
     val goalMs = goalMinutes * 60_000L
@@ -361,8 +373,19 @@ private fun GoalStreakRow(
             track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f),
         )
     }
+    val clickableModifier = if (onGoalEdit != null) {
+        Modifier
+            .heightIn(min = EiSize.Touch)
+            .clip(RoundedCornerShape(EiRadius.Control))
+            .clickable(role = Role.Button, onClick = onGoalEdit)
+    } else {
+        Modifier
+    }
     if (isLargeText()) {
-        Column(verticalArrangement = Arrangement.spacedBy(EiSpace.Xxs)) {
+        Column(
+            modifier = clickableModifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(EiSpace.Xxs),
+        ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(EiSpace.S),
@@ -378,7 +401,7 @@ private fun GoalStreakRow(
         }
     } else {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = clickableModifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ring()
@@ -399,6 +422,32 @@ private fun GoalStreakRow(
                 modifier = Modifier.padding(start = EiSpace.S),
             )
         }
+    }
+}
+
+// Inline daily-goal editor: the same 5..120 step-5 slider as Settings >
+// Reader, reachable from the dashboard/stats goal row without leaving the
+// screen. AppSettings debounces the durable write.
+@Composable
+internal fun GoalEditSheet(onClose: () -> Unit) {
+    AppBottomSheet(
+        title = stringResource(R.string.st_goal_title),
+        description = stringResource(R.string.st_goal_desc),
+        onClose = onClose,
+        doneLabel = stringResource(R.string.lib_done),
+        onDone = onClose,
+    ) {
+        SettingsSliderRow(
+            title = stringResource(R.string.dash_goal_title),
+            valueText = stringResource(R.string.st_goal_value_fmt, AppSettings.dailyGoalMinutes),
+            value = AppSettings.dailyGoalMinutes.toFloat(),
+            range = 5f..120f,
+            steps = 22,
+            onChange = { value ->
+                AppSettings.dailyGoalMinutes = (value / 5f).roundToInt().coerceIn(1, 24) * 5
+            },
+            horizontalPadding = 0.dp,
+        )
     }
 }
 

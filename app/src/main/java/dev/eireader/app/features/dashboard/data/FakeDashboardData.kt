@@ -2,8 +2,10 @@ package dev.eireader.app.features.dashboard.data
 
 import dev.eireader.app.features.dashboard.domain.DashboardBook
 import dev.eireader.app.features.dashboard.domain.HistoryEntry
+import dev.eireader.app.features.dashboard.domain.ReadingRangeStats
 import dev.eireader.app.features.dashboard.domain.ReadingStats
 import dev.eireader.app.features.dashboard.domain.ReadingTotals
+import dev.eireader.app.features.dashboard.domain.StatsRange
 import dev.eireader.app.features.dashboard.domain.UpdateItem
 import dev.eireader.app.features.library.domain.ContentType
 import kotlinx.coroutines.delay
@@ -28,6 +30,25 @@ class FakeDashboardDataProvider : DashboardDataProvider {
             avgChapterMs = 4 * 60_000L,
             peakHour = 21,
             booksFinished = 7,
+            monthMs = List(23) { 0L } +
+                listOf(52L, 0L, 88L, 141L, 75L, 108L, 137L).map { it * 60_000L },
+        )
+    }
+
+    override suspend fun readingRange(range: StatsRange): ReadingRangeStats {
+        delay(100)
+        val count = when (range) {
+            StatsRange.WEEK -> 7
+            StatsRange.MONTH -> 30
+            StatsRange.ALL -> 12
+        }
+        val buckets = List(count) { index ->
+            if (index % 3 == 0) (25 + index % 5) * 60_000L else 0L
+        }
+        return ReadingRangeStats(
+            buckets = buckets,
+            totalMs = buckets.sum(),
+            activeDays = buckets.count { it > 0L },
         )
     }
 

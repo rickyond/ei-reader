@@ -36,7 +36,7 @@ Gunakan wrapper `Ei*`; cek signature di file sebelum memakai.
 - Surface/kartu: `EiCard.kt` (`eiCardSurface`), `BookCard.kt`, `BookCardBadges.kt`, `SectionHeader.kt`, `CardProgressBar.kt`, `SplitProgress.kt`, `EiContinueCard.kt`.
 - Input/pilihan: `EiTextField.kt` (`revealable`), `EiCompactTextField.kt`, `EiSearchBar.kt`, `EiSearchField.kt`, `EiInlineField.kt`, `EiFieldFrame.kt`, `EiSlider.kt`, `EiPickerRows.kt`, `FilterChips.kt`, `FilterChipGroup.kt`, `EiSelection.kt`, `EiSelectionPlate.kt`.
 - Dialog/sheet/overlay: `AppBottomSheet.kt` (Material `ModalBottomSheet` + guard; sheet 24dp; `SheetStandardTest`), `EiDialog.kt`, `EiConfirmDialog.kt`, `EiMenu.kt`, `EiPlateHeader.kt`, `ThemeBackground.kt`.
-- Baris/feedback: `SettingsRows.kt`, `EiRows.kt`, `EiEmptyState.kt`, `EiProgress.kt`, `Skeleton.kt`, `EiTag.kt`, `EiSourceChip.kt`, `SourceLabel.kt`, `EiTabItem.kt`, `EiTabPill.kt`, `BookCard*.kt`.
+- Baris/feedback: `SettingsRows.kt`, `EiRows.kt`, `EiEmptyState.kt`, `EiProgress.kt`, `Skeleton.kt`, `EiPullToRefresh.kt` (`PullToRefreshBox` + indikator; dipakai dashboard), `EiTag.kt`, `EiSourceChip.kt`, `SourceLabel.kt`, `EiTabItem.kt`, `EiTabPill.kt`, `BookCard*.kt`.
 - Komponen app yang belum di kit ada di `app/src/main/java/dev/eireader/app/design/components/` (`BookCover`, `BookTile`, `CatalogTile`, `PluginAvatar`, `PluginErrorState`, `CardStylePicker`, `SelectionBadge`, `SourceResultSection`, `ThemePicker`).
 
 Aturan wajib:
@@ -47,6 +47,8 @@ Aturan wajib:
 - Layout lokal tetap `private` di screen; kalau dipakai di ≥2 tempat pindahkan ke `:ui-kit`.
 - `EiSectionCard` menerima `content = null` untuk kartu runtuh yang hanya menampilkan header + deskripsi + aksi (dipakai kartu Updates kosong di dashboard); mode runtuh memakai padding vertikal `EiSpace.S` agar teks tidak mepet ke tepi kartu.
 - `EiBookCard` `StatusRow` menumpuk source chip di atas split-progress saat lebar konten < 150dp (rail dashboard 140dp) supaya nama sumber tidak terpotong `...`.
+- `EiPullToRefreshBox` membungkus `PullToRefreshBox` Material agar refresh tarik tetap lewat layer `Ei*`; dashboard memakainya tanpa mengosongkan kartu yang sudah tampil.
+- Sheet edit goal (`GoalEditSheet`) memakai `AppBottomSheet` + `SettingsSliderRow` yang sama dengan Settings > Reader; rentang 5–120 menit, langkah 5 menit. Rentang statistik memakai `EiFilterChip`; heatmap 30 hari memakai sel `aspectRatio(1f)` dengan `contentDescription` per tanggal.
 
 ## Pola layar
 

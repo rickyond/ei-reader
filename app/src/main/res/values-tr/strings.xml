@@ -472,6 +472,13 @@
     <string name="dash_stat_vs_yesterday_fmt">Düne göre %1$s</string>
     <string name="dash_week_title">Son 7 gün</string>
     <string name="dash_week_avg_fmt">ort. %1$s / gün</string>
+    <string name="dash_range_week">7 gün</string>
+    <string name="dash_range_month">30 gün</string>
+    <string name="dash_range_all">Tümü</string>
+    <string name="dash_range_avg_month_fmt">ort. %1$s / ay</string>
+    <string name="dash_heatmap_title">Son 30 gün</string>
+    <string name="dash_heatmap_cell_cd">%1$s: %2$s</string>
+    <string name="dash_heatmap_selected_fmt">%1$s · %2$s</string>
     <string name="dash_updates">Güncellemeler</string>
     <string name="dash_updates_desc">Takip ettiğiniz kitaplardaki yeni bölümler</string>
     <string name="dash_updates_history">Tüm güncellemeleri göster</string>
@@ -486,6 +493,10 @@
     <string name="dash_show_history">Tüm geçmişi göster</string>
     <string name="dash_new">YENİ</string>
     <string name="dash_up_to_date">Her şey güncel.</string>
+    <string name="dash_updates_checked_fmt">Her şey güncel · kontrol edildi %1$s</string>
+    <string name="dash_updates_failed">Son kontrol başarısız. Yeniden denemek için Güncellemeleri açın.</string>
+    <string name="dash_updated_fmt">Güncellendi %1$s</string>
+    <string name="dash_updated_just_now">az önce</string>
     <string name="dash_open">Aç</string>
     <string name="dash_unit_h">sa</string>
     <string name="dash_unit_min">dk</string>

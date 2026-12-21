@@ -472,6 +472,13 @@
     <string name="dash_stat_vs_yesterday_fmt">%1$s so với hôm qua</string>
     <string name="dash_week_title">7 ngày qua</string>
     <string name="dash_week_avg_fmt">tb %1$s / ngày</string>
+    <string name="dash_range_week">7 ngày</string>
+    <string name="dash_range_month">30 ngày</string>
+    <string name="dash_range_all">Tất cả</string>
+    <string name="dash_range_avg_month_fmt">TB %1$s / tháng</string>
+    <string name="dash_heatmap_title">30 ngày qua</string>
+    <string name="dash_heatmap_cell_cd">%1$s: %2$s</string>
+    <string name="dash_heatmap_selected_fmt">%1$s · %2$s</string>
     <string name="dash_updates">Cập nhật</string>
     <string name="dash_updates_desc">Chương mới trong sách bạn theo dõi</string>
     <string name="dash_updates_history">Xem tất cả cập nhật</string>
@@ -486,6 +493,10 @@
     <string name="dash_show_history">Xem toàn bộ lịch sử</string>
     <string name="dash_new">MỚI</string>
     <string name="dash_up_to_date">Mọi thứ đã cập nhật.</string>
+    <string name="dash_updates_checked_fmt">Mọi thứ đã cập nhật · kiểm tra %1$s</string>
+    <string name="dash_updates_failed">Lần kiểm tra cuối thất bại. Mở Cập nhật để thử lại.</string>
+    <string name="dash_updated_fmt">Cập nhật %1$s</string>
+    <string name="dash_updated_just_now">vừa xong</string>
     <string name="dash_open">Mở</string>
     <string name="dash_unit_h">g</string>
     <string name="dash_unit_min">phút</string>

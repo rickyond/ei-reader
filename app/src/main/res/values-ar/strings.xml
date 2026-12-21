@@ -476,6 +476,13 @@
     <string name="dash_stat_vs_yesterday_fmt">%1$s مقارنة بالأمس</string>
     <string name="dash_week_title">آخر 7 أيام</string>
     <string name="dash_week_avg_fmt">المتوسط %1$s / يوم</string>
+    <string name="dash_range_week">7 أيام</string>
+    <string name="dash_range_month">30 يومًا</string>
+    <string name="dash_range_all">الكل</string>
+    <string name="dash_range_avg_month_fmt">المتوسط %1$s / شهر</string>
+    <string name="dash_heatmap_title">آخر 30 يومًا</string>
+    <string name="dash_heatmap_cell_cd">%1$s: %2$s</string>
+    <string name="dash_heatmap_selected_fmt">%1$s · %2$s</string>
     <string name="dash_updates">التحديثات</string>
     <string name="dash_updates_desc">فصول جديدة في الكتب التي تتابعها</string>
     <string name="dash_updates_history">عرض كل التحديثات</string>
@@ -490,6 +497,10 @@
     <string name="dash_show_history">عرض كل السجل</string>
     <string name="dash_new">جديد</string>
     <string name="dash_up_to_date">كل شيء محدَّث.</string>
+    <string name="dash_updates_checked_fmt">كل شيء محدث · تم الفحص %1$s</string>
+    <string name="dash_updates_failed">فشل الفحص الأخير. افتح التحديثات لإعادة المحاولة.</string>
+    <string name="dash_updated_fmt">تم التحديث %1$s</string>
+    <string name="dash_updated_just_now">الآن</string>
     <string name="dash_open">فتح</string>
     <string name="dash_unit_h">س</string>
     <string name="dash_unit_min">د</string>

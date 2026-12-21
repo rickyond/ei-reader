@@ -479,6 +479,13 @@
     <string name="dash_stat_vs_yesterday_fmt">%1$s к вчерашнему дню</string>
     <string name="dash_week_title">Последние 7 дней</string>
     <string name="dash_week_avg_fmt">в среднем %1$s в день</string>
+    <string name="dash_range_week">7 дней</string>
+    <string name="dash_range_month">30 дней</string>
+    <string name="dash_range_all">Всё</string>
+    <string name="dash_range_avg_month_fmt">в среднем %1$s / мес.</string>
+    <string name="dash_heatmap_title">Последние 30 дней</string>
+    <string name="dash_heatmap_cell_cd">%1$s: %2$s</string>
+    <string name="dash_heatmap_selected_fmt">%1$s · %2$s</string>
     <string name="dash_updates">Обновления</string>
     <string name="dash_updates_desc">Новые главы книг, за которыми следите</string>
     <string name="dash_updates_history">Все обновления</string>
@@ -493,6 +500,10 @@
     <string name="dash_show_history">Вся история</string>
     <string name="dash_new">NEW</string>
     <string name="dash_up_to_date">Всё актуально.</string>
+    <string name="dash_updates_checked_fmt">Всё актуально · проверено %1$s</string>
+    <string name="dash_updates_failed">Последняя проверка не удалась. Откройте Обновления, чтобы повторить.</string>
+    <string name="dash_updated_fmt">Обновлено %1$s</string>
+    <string name="dash_updated_just_now">только что</string>
     <string name="dash_open">Открыть</string>
     <string name="dash_unit_h">ч</string>
     <string name="dash_unit_min">мин</string>

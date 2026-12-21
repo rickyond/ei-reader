@@ -62,7 +62,10 @@ class DashboardFollowupContractTest {
         val insightsAt = dash.indexOf("item(key = \"insights\")")
         val block = dash.substring(updatesAt, insightsAt)
 
-        assertTrue(block.contains("description = stringResource(R.string.dash_up_to_date)"))
+        assertTrue(block.contains("description = when {"))
+        assertTrue(block.contains("R.string.dash_up_to_date"))
+        assertTrue(block.contains("R.string.dash_updates_checked_fmt"))
+        assertTrue(block.contains("R.string.dash_updates_failed"))
         assertTrue(block.indexOf("R.string.dash_up_to_date") < block.indexOf("} else {"))
         assertFalse(block.substringBefore("} else {").contains("Text("))
         assertTrue(section.contains("content: (@Composable ColumnScope.() -> Unit)? = null"))

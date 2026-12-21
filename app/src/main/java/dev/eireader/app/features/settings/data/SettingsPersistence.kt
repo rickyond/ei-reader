@@ -56,6 +56,7 @@ data class PersistedSettings(
     val appUpdateCheck: Boolean = true,
     val libraryAutoUpdate: Boolean = true,
     val libraryLastRunAt: Long = 0L,
+    val libraryLastRunFailed: Boolean = false,
     val libraryIntervalHours: Int = 24,
     val updateWifiOnly: Boolean = false,
     val updateWhileCharging: Boolean = true,
@@ -314,6 +315,8 @@ class SettingsStore(private val values: KeyValueStore) {
                 ?: defaults.libraryAutoUpdate,
             libraryLastRunAt = values.getLong(KEY_LIBRARY_LAST_RUN)
                 ?: defaults.libraryLastRunAt,
+            libraryLastRunFailed = values.getBoolean(KEY_LIBRARY_LAST_RUN_FAILED)
+                ?: defaults.libraryLastRunFailed,
             libraryIntervalHours = values.getInt(KEY_LIBRARY_INTERVAL_HOURS)
                 ?: defaults.libraryIntervalHours,
             updateWifiOnly = values.getBoolean(KEY_UPDATE_WIFI_ONLY) ?: defaults.updateWifiOnly,
@@ -484,6 +487,7 @@ class SettingsStore(private val values: KeyValueStore) {
                 KEY_APP_UPDATE_CHECK to settings.appUpdateCheck,
                 KEY_LIBRARY_AUTO_UPDATE to settings.libraryAutoUpdate,
                 KEY_LIBRARY_LAST_RUN to settings.libraryLastRunAt,
+                KEY_LIBRARY_LAST_RUN_FAILED to settings.libraryLastRunFailed,
                 KEY_LIBRARY_INTERVAL_HOURS to settings.libraryIntervalHours,
                 KEY_UPDATE_WIFI_ONLY to settings.updateWifiOnly,
                 KEY_UPDATE_WHILE_CHARGING to settings.updateWhileCharging,
@@ -595,6 +599,7 @@ class SettingsStore(private val values: KeyValueStore) {
         private const val KEY_APP_UPDATE_CHECK = "GLOBAL_APP_UPDATER_CHECKER_ENABLED"
         private const val KEY_LIBRARY_AUTO_UPDATE = "GLOBAL_APP_AUTOMATIC_LIBRARY_UPDATES_ENABLED"
         private const val KEY_LIBRARY_LAST_RUN = "GLOBAL_APP_LIBRARY_LAST_RUN_AT"
+        private const val KEY_LIBRARY_LAST_RUN_FAILED = "GLOBAL_APP_LIBRARY_LAST_RUN_FAILED"
         private const val KEY_LIBRARY_INTERVAL_HOURS = "GLOBAL_APP_AUTOMATIC_LIBRARY_UPDATES_INTERVAL_HOURS"
         private const val KEY_UPDATE_WIFI_ONLY = "GLOBAL_APP_UPDATES_WIFI_ONLY"
         private const val KEY_UPDATE_WHILE_CHARGING = "GLOBAL_APP_UPDATES_WHILE_CHARGING"

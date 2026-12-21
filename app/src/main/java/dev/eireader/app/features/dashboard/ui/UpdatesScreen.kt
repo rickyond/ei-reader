@@ -121,6 +121,7 @@ fun UpdatesScreen(
         scope.launch {
             try {
                 val summary = onRefresh { p -> progress = p }
+                AppSettings.libraryLastRunFailed = summary.failed > 0
                 failure = summary.firstError?.let { error ->
                     buildPluginErrorReport(
                         error = error,

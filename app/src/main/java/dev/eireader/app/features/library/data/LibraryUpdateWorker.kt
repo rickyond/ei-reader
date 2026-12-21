@@ -35,6 +35,7 @@ class LibraryUpdateWorker(
                 val summary = service.checkAll()
                 LibraryUpdateScheduler.recordRun(summary)
                 AppSettings.libraryLastRunAt = System.currentTimeMillis()
+                AppSettings.libraryLastRunFailed = summary.failed > 0
                 EiLog.i(
                     "updates",
                     "library run checked=${summary.checked} updated=${summary.updated} " +
@@ -72,6 +73,7 @@ class LibraryUpdateWorker(
                 throw e
             } catch (e: Exception) {
                 LibraryUpdateScheduler.recordFailure(e.message)
+                AppSettings.libraryLastRunFailed = true
                 // Never log Ktor's raw message (it carries the full URL).
                 EiLog.w(
                     "updates",

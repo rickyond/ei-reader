@@ -472,6 +472,13 @@
     <string name="dash_stat_vs_yesterday_fmt">%1$s gegenüber gestern</string>
     <string name="dash_week_title">Letzte 7 Tage</string>
     <string name="dash_week_avg_fmt">Ø %1$s / Tag</string>
+    <string name="dash_range_week">7 Tage</string>
+    <string name="dash_range_month">30 Tage</string>
+    <string name="dash_range_all">Alle</string>
+    <string name="dash_range_avg_month_fmt">Ø %1$s / Monat</string>
+    <string name="dash_heatmap_title">Letzte 30 Tage</string>
+    <string name="dash_heatmap_cell_cd">%1$s: %2$s</string>
+    <string name="dash_heatmap_selected_fmt">%1$s · %2$s</string>
     <string name="dash_updates">Updates</string>
     <string name="dash_updates_desc">Neue Kapitel in Büchern, denen du folgst</string>
     <string name="dash_updates_history">Alle Updates anzeigen</string>
@@ -486,6 +493,10 @@
     <string name="dash_show_history">Gesamten Verlauf anzeigen</string>
     <string name="dash_new">NEU</string>
     <string name="dash_up_to_date">Alles ist aktuell.</string>
+    <string name="dash_updates_checked_fmt">Alles ist aktuell · geprüft %1$s</string>
+    <string name="dash_updates_failed">Letzte Prüfung fehlgeschlagen. Updates öffnen und erneut versuchen.</string>
+    <string name="dash_updated_fmt">Aktualisiert %1$s</string>
+    <string name="dash_updated_just_now">gerade eben</string>
     <string name="dash_open">Öffnen</string>
     <string name="dash_unit_h">Std.</string>
     <string name="dash_unit_min">Min.</string>

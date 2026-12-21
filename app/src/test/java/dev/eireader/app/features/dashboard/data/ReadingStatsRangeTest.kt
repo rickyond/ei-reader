@@ -1,6 +1,7 @@
 package dev.eireader.app.features.dashboard.data
 
 import dev.eireader.app.features.dashboard.domain.ReadingTotals
+import dev.eireader.app.features.dashboard.domain.StatsRange
 import dev.eireader.data.library.LibraryDao
 import dev.eireader.data.library.LibraryRepository
 import dev.eireader.data.library.ReadingSessionEntity
@@ -109,6 +110,10 @@ class ReadingStatsRangeTest {
         // regardless of the local hour of the +1h session.
         assertEquals(0, stats.peakHour)
         assertEquals(3, stats.booksFinished)
+        assertEquals(30, stats.monthMs.size)
+        assertEquals(stats.weekMs, stats.monthMs.takeLast(7))
+        // The older 999 ms session falls in the 30-day window but outside the week.
+        assertEquals(stats.weekMs.sum() + 999L, stats.monthMs.sum())
     }
 
     @Test
@@ -128,6 +133,46 @@ class ReadingStatsRangeTest {
         assertEquals(null, stats.avgChapterMs)
         assertEquals(null, stats.peakHour)
         assertEquals(3, stats.booksFinished)
+    }
+
+    @Test
+    fun `reading range buckets 30 days and all-time months`() = runTest {
+        val zone = ZoneId.systemDefault()
+        val today = LocalDate.of(2026, 12, 19)
+        fun startOf(date: LocalDate): Long =
+            date.atStartOfDay(zone).toInstant().toEpochMilli()
+        val todayStart = startOf(today)
+        val dao = CountingDao(
+            sessions = listOf(
+                session(todayStart + 1_000, 500, "reading"),
+                session(todayStart + 2_000, 700, "tts"),
+                session(startOf(today.minusDays(29)) + 100, 300, "reading"),
+                session(startOf(today.minusDays(40)) + 100, 900, "reading"),
+                session(startOf(today.minusMonths(2)) + 100, 1_100, "reading"),
+                session(todayStart + 3_000, 0, "reading"),
+            ),
+        )
+        val provider = RoomDashboardDataProvider(
+            library = LibraryRepository(dao.proxy),
+            now = { todayStart + 12 * 3_600_000 },
+        )
+
+        val month = provider.readingRange(StatsRange.MONTH)
+        assertEquals(30, month.buckets.size)
+        assertEquals(1_500L, month.totalMs)
+        assertEquals(2, month.activeDays)
+        assertEquals(300L, month.buckets.first())
+        assertEquals(1_200L, month.buckets.last())
+
+        val week = provider.readingRange(StatsRange.WEEK)
+        assertEquals(7, week.buckets.size)
+        assertEquals(1_200L, week.totalMs)
+        assertEquals(1, week.activeDays)
+
+        val all = provider.readingRange(StatsRange.ALL)
+        assertEquals(3, all.buckets.size)
+        assertEquals(3_500L, all.totalMs)
+        assertEquals(4, all.activeDays)
     }
 
     @Test

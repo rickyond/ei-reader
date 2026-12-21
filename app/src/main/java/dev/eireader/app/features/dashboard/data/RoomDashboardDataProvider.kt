@@ -2,8 +2,10 @@ package dev.eireader.app.features.dashboard.data
 
 import dev.eireader.app.features.dashboard.domain.DashboardBook
 import dev.eireader.app.features.dashboard.domain.HistoryEntry
+import dev.eireader.app.features.dashboard.domain.ReadingRangeStats
 import dev.eireader.app.features.dashboard.domain.ReadingStats
 import dev.eireader.app.features.dashboard.domain.ReadingTotals
+import dev.eireader.app.features.dashboard.domain.StatsRange
 import dev.eireader.app.features.dashboard.domain.UpdateItem
 import dev.eireader.app.features.library.data.BookCoverStore
 import dev.eireader.app.features.library.data.loadTranslatedTitles
@@ -50,9 +52,12 @@ class RoomDashboardDataProvider(
         // read stays bounded on old installs.
         val firstWeekDay = today.minusDays(6)
         val firstStreakDay = today.minusDays(StreakWindowDays - 1)
+        val firstMonthDay = today.minusDays(29)
         val weekBounds = LongArray(8) { index -> startOf(firstWeekDay.plusDays(index.toLong())) }
+        val monthBounds = LongArray(31) { index -> startOf(firstMonthDay.plusDays(index.toLong())) }
         val readByDay = LongArray(7)
         val listenByDay = LongArray(7)
+        val monthByDay = LongArray(30)
         val activeDays = mutableSetOf<LocalDate>()
         val chapterDurations = mutableMapOf<Long, Long>()
         val readingByHour = IntArray(24)
@@ -67,6 +72,11 @@ class RoomDashboardDataProvider(
                     chapterDurations[chapterId] =
                         (chapterDurations[chapterId] ?: 0L) + session.durationMs
                 }
+            }
+            if (startedAt >= monthBounds[0] && startedAt < monthBounds[30]) {
+                var monthDay = 29
+                while (monthDay > 0 && startedAt < monthBounds[monthDay]) monthDay--
+                monthByDay[monthDay] += session.durationMs
             }
             // Older than the week chart: only the streak and insights matter.
             if (startedAt < weekBounds[0] || startedAt >= weekBounds[7]) return@forEach
@@ -97,6 +107,58 @@ class RoomDashboardDataProvider(
             avgChapterMs = avgChapterMs,
             peakHour = peakHour,
             booksFinished = library.completedBookCount(),
+            monthMs = (0..29).map { monthByDay[it] },
+        )
+    }
+
+    override suspend fun readingRange(range: StatsRange): ReadingRangeStats {
+        val zone = ZoneId.systemDefault()
+        val today = Instant.ofEpochMilli(now()).atZone(zone).toLocalDate()
+        fun startOf(date: LocalDate): Long =
+            date.atStartOfDay(zone).toInstant().toEpochMilli()
+        val dayAfterToday = startOf(today.plusDays(1))
+        if (range == StatsRange.ALL) {
+            // Every session since the start of time, grouped into calendar
+            // months from the first active month through the current one.
+            val sessions = library.sessionsBetween(0L, dayAfterToday)
+                .filter { it.durationMs > 0L && it.kind in SessionKinds }
+            if (sessions.isEmpty()) return ReadingRangeStats(emptyList(), 0L, 0)
+            val dates = sessions.map {
+                Instant.ofEpochMilli(it.startedAt).atZone(zone).toLocalDate()
+            }
+            val firstMonth = dates.min().withDayOfMonth(1)
+            val currentMonth = today.withDayOfMonth(1)
+            val months = generateSequence(firstMonth) { month ->
+                month.plusMonths(1).takeIf { !it.isAfter(currentMonth) }
+            }.toList()
+            val index = months.withIndex().associate { it.value to it.index }
+            val monthly = LongArray(months.size)
+            sessions.forEachIndexed { i, session ->
+                index[dates[i].withDayOfMonth(1)]?.let { monthly[it] += session.durationMs }
+            }
+            return ReadingRangeStats(
+                buckets = monthly.toList(),
+                totalMs = monthly.sum(),
+                activeDays = dates.toSet().size,
+            )
+        }
+        val days = if (range == StatsRange.WEEK) 7 else 30
+        val firstDay = today.minusDays(days - 1L)
+        val bounds = LongArray(days + 1) { i -> startOf(firstDay.plusDays(i.toLong())) }
+        val daily = LongArray(days)
+        val activeDays = mutableSetOf<LocalDate>()
+        library.sessionsBetween(bounds[0], bounds[days]).forEach { session ->
+            if (session.durationMs <= 0L || session.kind !in SessionKinds) return@forEach
+            val startedAt = session.startedAt
+            activeDays += Instant.ofEpochMilli(startedAt).atZone(zone).toLocalDate()
+            var day = days - 1
+            while (day > 0 && startedAt < bounds[day]) day--
+            daily[day] += session.durationMs
+        }
+        return ReadingRangeStats(
+            buckets = daily.toList(),
+            totalMs = daily.sum(),
+            activeDays = activeDays.size,
         )
     }
 

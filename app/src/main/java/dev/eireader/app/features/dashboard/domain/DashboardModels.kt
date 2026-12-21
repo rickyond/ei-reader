@@ -63,6 +63,19 @@ data class ReadingStats(
     val peakHour: Int? = null,
     // Library books with every chapter marked read.
     val booksFinished: Int = 0,
+    // Last 30 days oldest first, today LAST (used by the stats heatmap).
+    val monthMs: List<Long> = emptyList(),
+)
+
+// Stats drill-in time ranges: fixed daily windows for week/month, monthly
+// buckets across the whole session history for ALL.
+enum class StatsRange { WEEK, MONTH, ALL }
+
+data class ReadingRangeStats(
+    // Oldest first, current bucket last. Daily for WEEK/MONTH, monthly for ALL.
+    val buckets: List<Long>,
+    val totalMs: Long,
+    val activeDays: Int,
 )
 
 data class UpdateItem(

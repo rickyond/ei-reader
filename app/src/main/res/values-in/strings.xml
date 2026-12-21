@@ -472,6 +472,13 @@
     <string name="dash_stat_vs_yesterday_fmt">%1$s vs kemarin</string>
     <string name="dash_week_title">7 hari terakhir</string>
     <string name="dash_week_avg_fmt">rata-rata %1$s / hari</string>
+    <string name="dash_range_week">7 hari</string>
+    <string name="dash_range_month">30 hari</string>
+    <string name="dash_range_all">Semua</string>
+    <string name="dash_range_avg_month_fmt">rata-rata %1$s / bulan</string>
+    <string name="dash_heatmap_title">30 hari terakhir</string>
+    <string name="dash_heatmap_cell_cd">%1$s: %2$s</string>
+    <string name="dash_heatmap_selected_fmt">%1$s · %2$s</string>
     <string name="dash_updates">Pembaruan</string>
     <string name="dash_updates_desc">Bab baru di buku yang Anda ikuti</string>
     <string name="dash_updates_history">Tampilkan semua pembaruan</string>
@@ -486,6 +493,10 @@
     <string name="dash_show_history">Tampilkan semua riwayat</string>
     <string name="dash_new">BARU</string>
     <string name="dash_up_to_date">Semuanya sudah mutakhir.</string>
+    <string name="dash_updates_checked_fmt">Semua sudah terbaru · dicek %1$s</string>
+    <string name="dash_updates_failed">Pengecekan terakhir gagal. Buka Pembaruan untuk mencoba lagi.</string>
+    <string name="dash_updated_fmt">Diperbarui %1$s</string>
+    <string name="dash_updated_just_now">baru saja</string>
     <string name="dash_open">Buka</string>
     <string name="dash_unit_h">jam</string>
     <string name="dash_unit_min">mnt</string>

@@ -7,7 +7,7 @@ Status per v1.2.10. Jika menambah/mengubah fitur, update bagian ini di commit ya
 - Format: EPUB, FB2, TXT, PDF, CBZ; impor file lokal + folder (SAF), shelf, filter, sort, pencarian judul, grid/list, card style.
 - `RoomLibraryDataProvider` + `LibraryRepository`; cover cache; progress baca; statistik; riwayat; `DownloadsScreen` untuk antrean/hasil.
 - PDF dirender di proses terisolasi (`pdf/PdfPageRenderer` + `PdfRenderService`, `isolatedProcess=true`, exported=false).
-- Dashboard: hero "Continue reading", action cepat header (cari global + impor lokal), kartu Today yang membuka halaman statistik (panel waktu, rincian 7 hari, insights), up-next rail, goal harian, streak, estimasi waktu baca, insights (`features/dashboard`); kartu Updates kosong runtuh jadi header saja; label waktu relatif mengikuti locale aplikasi.
+- Dashboard: hero "Continue reading", action cepat header (cari global + impor lokal), tarik-untuk-refresh + label "Diperbarui X lalu", kartu Today yang membuka halaman statistik (panel waktu, rincian rentang 7 hari/30 hari/semua, heatmap kalender 30 hari yang bisa di-tap, insights), edit goal harian langsung lewat sheet dari baris goal (slider 5–120 menit), up-next rail, streak, estimasi waktu baca, insights (`features/dashboard`); kartu Updates kosong runtuh jadi header dengan status "dicek X lalu" atau peringatan bila cek terakhir gagal; label waktu relatif mengikuti locale aplikasi.
 
 ## Finder, plugin, OPDS
 

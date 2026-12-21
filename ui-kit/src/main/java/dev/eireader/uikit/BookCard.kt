@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -29,12 +30,16 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 
 // 6 grid presets + the 96 dp list. The preset changes
 // placement/surface, never the data ownership. Catalog callers pass source,
@@ -64,6 +69,15 @@ internal fun layoutSpec(preset: EiCardPreset): CardLayoutSpec = when (preset) {
 private const val CoverAspect = 1f / 1.45f
 private val CardShape = RoundedCornerShape(EiRadius.Card)
 private val CoverShape = RoundedCornerShape(EiRadius.Cover)
+
+// Whole-percent reading progress for the card strip: 0% stays 0, any read
+// chapter shows at least 1% instead of a rounded-down zero.
+internal fun cardProgressPercent(read: Int?, total: Int?): Int? {
+    if (total == null || total <= 0) return null
+    val readValue = (read ?: 0).coerceIn(0, total)
+    if (readValue == 0) return 0
+    return (readValue.toFloat() / total * 100f).roundToInt().coerceAtLeast(1)
+}
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -195,6 +209,13 @@ fun EiBookCard(
             bottomNewChapters = if (spec.progressFullWidth) newChapters else 0,
             cover = cover,
         )
+        if (!spec.progressFullWidth && readChapters != null && readChapters > 0 && totalChapters != null && totalChapters > 0) {
+            CardProgressStrip(
+                read = readChapters,
+                total = totalChapters,
+                modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 4.dp),
+            )
+        }
         val hasBottomStatus = !spec.progressFullWidth && !spec.statusAbove && !source.isNullOrBlank()
         if (spec.titleOnCover) {
             // The cover carries the only title; nothing below it.
@@ -492,6 +513,41 @@ private fun CoverBox(
                     .padding(4.dp),
             )
         }
+    }
+}
+
+// Scannable reading progress under the cover: a 3dp accent line across the
+// card plus the whole percent. The split-progress pill still carries the
+// read/total counts and the accessibility label, so this strip is decorative
+// for TalkBack.
+@Composable
+private fun CardProgressStrip(
+    read: Int?,
+    total: Int,
+    modifier: Modifier = Modifier,
+) {
+    val percent = cardProgressPercent(read, total) ?: return
+    val fraction = (read ?: 0).coerceIn(0, total).toFloat() / total
+    val extra = LocalEiExtraColors.current
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clearAndSetSemantics {},
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        CardProgressBar(
+            fraction = fraction,
+            modifier = Modifier.weight(1f),
+            height = 3.dp,
+        )
+        Text(
+            text = "$percent%",
+            style = EiCardType.Num.copy(fontSize = 9.sp),
+            color = extra.muted,
+            maxLines = 1,
+            overflow = TextOverflow.Clip,
+        )
     }
 }
 

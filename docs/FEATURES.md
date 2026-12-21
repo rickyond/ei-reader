@@ -6,7 +6,7 @@ Status per v1.2.10. Jika menambah/mengubah fitur, update bagian ini di commit ya
 
 - Format: EPUB, FB2, TXT, PDF, CBZ; impor file lokal + folder (SAF), shelf, filter, sort, pencarian judul, grid/list, card style.
 - `RoomLibraryDataProvider` + `LibraryRepository`; cover cache; progress baca; statistik; riwayat; `DownloadsScreen` untuk antrean/hasil.
-- Layout `Library`: grid adaptif (preferensi 2–6 kolom jadi batas atas; di layar sempit diturunkan agar kartu tetap ≥104dp, teks besar tetap 2 kolom), list/grid, card style, pencarian, filter source/genre/type, sort, paging keyset.
+- Layout `Library`: grid adaptif (preferensi 2–6 kolom jadi batas atas; di layar sempit diturunkan agar kartu tetap ≥104dp, teks besar tetap 2 kolom), list/grid, card style, pencarian, filter source/genre/type, sort, paging keyset; kartu menampilkan strip progres tipis + persen chapter terbaca di bawah cover.
 - PDF dirender di proses terisolasi (`pdf/PdfPageRenderer` + `PdfRenderService`, `isolatedProcess=true`, exported=false).
 - Dashboard: hero "Continue reading", action cepat header (cari global + impor lokal), tarik-untuk-refresh + label "Diperbarui X lalu", kartu Today yang membuka halaman statistik (panel waktu, rincian rentang 7 hari/30 hari/semua, heatmap kalender 30 hari yang bisa di-tap, insights), edit goal harian langsung lewat sheet dari baris goal (slider 5–120 menit), up-next rail, streak, estimasi waktu baca, insights (`features/dashboard`); kartu Updates kosong runtuh jadi header dengan status "dicek X lalu" atau peringatan bila cek terakhir gagal; label waktu relatif mengikuti locale aplikasi.
 

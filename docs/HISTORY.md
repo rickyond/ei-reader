@@ -52,7 +52,8 @@ Ringkasan kronologis. Detail per rilis juga ada di GitHub Releases `rickyond/ei-
 - Tindak lanjut brainstorming: kartu Today membuka halaman statistik (`StatsScreen`, route `stats`); aksi cepat header dashboard (cari global, impor lokal lewat Finder); kartu Updates kosong runtuh jadi header; `StatusRow` kartu sempit menumpuk sumber di atas progress; insight "Best streak" diganti "This week" agar tidak duplikat dengan streak di goal row.
 - Saran dashboard lanjutan: edit goal harian dari baris goal lewat sheet (5–120 menit); kartu Updates kosong menampilkan status "dicek X lalu" atau peringatan cek gagal; `StatsScreen` punya toggle rentang 7 hari/30 hari/semua + heatmap kalender 30 hari yang bisa di-tap; dashboard mendukung tarik-untuk-refresh dan label "Diperbarui X lalu".
 
-## 2026-12-22 - Ikon tab Library & grid adaptif
+## 2026-12-22 - Ikon tab Library, grid adaptif & progres kartu
 
-- Tab Library memakai ikon kustom `EiTabLibrary` (buku berdiri di rak, satu miring) menggantikan ikon buku terbuka `MenuBook`; `TabIconContractTest` menjaga pemakaiannya.
+- `EiBookCard` menampilkan strip progres 3dp + persen bulat di bawah cover untuk kartu yang sudah dibaca (bukan preset `ProgressAbove`); `cardProgressPercent` di `BookCard.kt` + `BookCardProgressTest`.
+- Ikon tab Library kustom `EiTabLibrary` (buku berdiri di rak, satu miring) menggantikan ikon buku terbuka `MenuBook`; `TabIconContractTest` menjaga pemakaiannya.
 - Grid Library adaptif: preferensi kolom tersimpan (2–6) jadi batas atas, lebar layar menurunkan jumlah kolom bila kartu akan < 104dp (mis. 4 → 3 di ponsel); `LibraryGridColumnsTest`.

@@ -31,7 +31,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 
 import androidx.compose.ui.unit.Dp
@@ -78,6 +77,7 @@ internal fun coverImageRequest(context: Context, url: String): ImageRequest =
 fun BookCover(
     title: String,
     modifier: Modifier = Modifier,
+    author: String? = null,
     badge: String? = null,
     progress: Float? = null,
     // Update dot on covers (dots pair the dashboard
@@ -119,12 +119,10 @@ fun BookCover(
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             if (showInitial && !loaded) {
-                Text(
-                    text = title.firstOrNull()?.uppercase() ?: "?",
-                    style = MaterialTheme.typography.displaySmall,
-                    color = LocalEiExtraColors.current.muted,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.align(Alignment.Center),
+                GeneratedBookCover(
+                    title = title,
+                    author = author,
+                    modifier = Modifier.fillMaxSize(),
                 )
             } else if (placeholderIcon != null && !loaded) {
                 Icon(

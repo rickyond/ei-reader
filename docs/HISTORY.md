@@ -56,4 +56,5 @@ Ringkasan kronologis. Detail per rilis juga ada di GitHub Releases `rickyond/ei-
 
 - `EiBookCard` menampilkan strip progres 3dp + persen bulat di bawah cover untuk kartu yang sudah dibaca (bukan preset `ProgressAbove`); `cardProgressPercent` di `BookCard.kt` + `BookCardProgressTest`.
 - Ikon tab Library kustom `EiTabLibrary` (buku berdiri di rak, satu miring) menggantikan ikon buku terbuka `MenuBook`; `TabIconContractTest` menjaga pemakaiannya.
-- Grid Library adaptif: preferensi kolom tersimpan (2–6) jadi batas atas, lebar layar menurunkan jumlah kolom bila kartu akan < 104dp (mis. 4 → 3 di ponsel); `LibraryGridColumnsTest`.
+- Grid Library adaptif: preferensi kolom tersimpan (2-6) jadi batas atas, lebar layar menurunkan jumlah kolom bila kartu akan < 104dp (mis. 4 → 3 di ponsel); `LibraryGridColumnsTest`.
+- Cover generated untuk buku tanpa gambar (`GeneratedBookCover` di `design/components`): gradien hue deterministik dari judul + judul + penulis, menggantikan monogram; `GeneratedBookCoverTest`.

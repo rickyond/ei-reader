@@ -91,6 +91,7 @@ fun LibraryCard(
         cover = {
             BookCover(
                 title = book.displayTitle(),
+                author = book.author,
                 modifier = Modifier.fillMaxSize(),
                 coverUrl = book.coverUrl,
                 corner = EiRadius.Cover,

@@ -49,6 +49,7 @@ Aturan wajib:
 - `EiBookCard` `StatusRow` menumpuk source chip di atas split-progress saat lebar konten < 150dp (rail dashboard 140dp) supaya nama sumber tidak terpotong `...`.
 - Kartu buku (`EiBookCard`) menampilkan strip progres tipis 3dp + persen bulat di bawah cover untuk preset grid non-`ProgressAbove` (hanya bila sudah ada chapter terbaca; track/fill memakai `CardProgressBar`, strip dekoratif untuk TalkBack karena pill split-progress tetap membawa hitungan).
 - `EiPullToRefreshBox` membungkus `PullToRefreshBox` Material agar refresh tarik tetap lewat layer `Ei*`; dashboard memakainya tanpa mengosongkan kartu yang sudah tampil.
+- Cover tanpa gambar (`BookCover` dengan `showInitial`) memakai `GeneratedBookCover`: gradien hue deterministik dari judul + judul + penulis (penulis/3 baris hanya saat lebar ≥ 150dp), pengganti monogram huruf awal; `MigrationComponents` tetap memakai `placeholderIcon`.
 - Sheet edit goal (`GoalEditSheet`) memakai `AppBottomSheet` + `SettingsSliderRow` yang sama dengan Settings > Reader; rentang 5–120 menit, langkah 5 menit. Rentang statistik memakai `EiFilterChip`; heatmap 30 hari memakai sel `aspectRatio(1f)` dengan `contentDescription` per tanggal.
 
 ## Pola layar

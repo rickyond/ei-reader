@@ -8,6 +8,11 @@
 /app/storeFile.jks
 /custom.properties
 *.jks
+# Secrets (never track)
+.env
+*.local.enc.txt
+*.pem
+*.key
 /build
 /eireader-core/build
 /translator/build
@@ -19,7 +24,6 @@ app/src/.DS_Store
 local.properties
 
 # Documentation and change notes (not part of code snapshot)
-docs/
 CHANGES*.md
 /testfile
 /eireader-core/.gradle
@@ -30,7 +34,6 @@ CHANGES*.md
 /core-reader-model/.gradle/
 
 # Local agent instructions
-AGENTS.md
 
 /ui-kit/build/
 /ui-kit/.gradle/
@@ -49,7 +52,9 @@ AGENTS.md
 /feature-reader/.kotlin/
 tools/device-ui-qa.sh
 /.context
-/.opencode
+/.opencode/*
+!/.opencode/skills/
+!/.opencode/skills/**
 /plan
 /image-loader/build
 # Local test script
@@ -68,3 +73,7 @@ tools/simulate-new-chapters.sh
 /manga-vision/.kotlin
 /manga-vision/.cxx
 /app/manga/release
+
+# Local-only notes (canonical docs are tracked)
+/docs/DEVLOG.md
+/docs/RESEARCH.md

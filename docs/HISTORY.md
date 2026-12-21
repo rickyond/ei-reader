@@ -1,0 +1,47 @@
+# Riwayat Perubahan
+
+Ringkasan kronologis. Detail per rilis juga ada di GitHub Releases `rickyond/ei-reader`; build debug private di `rickyond/ei-reader-builds` (`vX.Y.Z-plain-debug`, asset `app-plain-debug.apk`).
+
+## 2026-12-14 — Fork & rebrand
+
+- Keputusan: fork MiruTime (GPL-3.0), bukan app baru; fokus glossary per-buku + translation memory.
+- Rebranding: `app_name` EI Reader, `applicationId dev.eireader.app`, package/modul/simbol `Ei*` (commit `2ccc2a6`), updater ke `rickyond/ei-reader`, URL preset/background ke fork.
+- Data lama tetap kompatibel lewat `LegacyStorageMigration` dan format backup lama; identifier lama hanya di konstanta migrasi.
+
+## v0.1.17–v0.1.18 — Fondasi fitur & audit keamanan
+
+- Engine terjemahan: chunking, bisect saat timeout, batas output token, meter token per buku, failover multi profil OpenAI-compatible, limit per profil (timeout/attempts/chars/concurrency/output).
+- Glossary per-buku + harvest + switch per buku; translation memory + layar kelola + export/import; export/import kunci API terenkripsi passphrase (`ProviderKeysVault`); export/import glossary.
+- Backup: opsi tanpa kunci API (default tanpa kunci), containment path, restore tahan putus (`recoverInterruptedRestore`), kredensial OPDS disegel Android Keystore.
+- Keamanan/CI: action dipin ke SHA, `persist-credentials: false`, guard tag vs `appVersionName`, hapus kunci Google PA bawaan, batas baca file SAF, `custom.properties`/`*.jks` di-ignore.
+- Fitur: terjemahkan seluruh buku + resume, cek kepatuhan glossary, deteksi bahasa sumber, cari di seluruh terjemahan, sinopsis terjemahan, meter token, diagnostics redacted, bersihkan UI review mati, konsistensi empty state (`EiEmptyState`).
+- Gate Windows hijau: path/URI dinormalkan di kode/tes; test gate 1900+ tes app.
+
+## v1.0.0 — Rilis stabil pertama
+
+- Garis 0.1.x ditutup; `versionCode` 1_010_000; rilis bertanda tangan di `rickyond/ei-reader`, build debug private di `rickyond/ei-reader-builds`.
+
+## v1.1.0 — Redesign "EI Atelier"
+
+- Tema Material 3 rumah: light/dark parchment-ink-gold, Alegreya/Noto, token radius/spacing/size/type, sheet 24dp, dialog konfirmasi.
+- Shell: header datar action-only, tab bar docked tonal, bottom sheet dengan guard, tema pindah ke Settings > Appearance.
+- Layar: dashboard hero Continue reading, glossary editor, panel glossary, reader heading mengikuti skala teks, TTS token muted.
+- QA: kontras semua tema, TalkBack tab satu label, large-text wrap, guard touch 48dp/tab 64dp.
+
+## v1.2.0–v1.2.8
+
+- v1.2.0: lock konsistensi Atelier (token/font/shape/parity + overlay contrast) dan polish lintas layar.
+- v1.2.1: perbaikan dashboard continue-reading, perf low-end, sheet terjemahan.
+- v1.2.2: section header compact & endpoint picker panel terjemahan.
+- v1.2.3–v1.2.5: label Continue reading di hero, goal harian/streak/estimasi, up-next rail.
+- v1.2.6–v1.2.8: insight baca, estimate, hero long-press, folder import, book actions, ikon ContinueCard, fix Listen TTS, plural streak.
+
+## v1.2.9
+
+- Fix timeout terjemahan (socket), halaman settings provider (tanpa modal bertingkat), rotasi/failover key API, connection ping, polish UI, kunci dismissal import sheet, tes kontrak polish.
+
+## v1.2.10
+
+- Perf startup: recovery crash dipindah dari `Application.onCreate` ke `startupRecovery` async di `appScope`; settings di-load di IO; plugin bootstrap dan settings persistence setelah recovery; worker/service menunggu `awaitStartup()`.
+- `EiShell` hanya resolve graph dashboard di frame pertama; graph Finder/video/exporter/migration/library dicari lazy di destination + pre-warm off-main.
+- Dokumentasi kanonik (`AGENTS.md`, `docs/*.md`) dan project skill `.opencode/skills/ei-reader-*` ditambahkan; riwayat lama dipindahkan dari ROADMAP ke file ini.

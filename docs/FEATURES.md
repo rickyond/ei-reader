@@ -1,0 +1,54 @@
+# Katalog Fitur
+
+Status per v1.2.10. Jika menambah/mengubah fitur, update bagian ini di commit yang sama. Implementasi utama di `app/src/main/java/dev/eireader/app/features/<area>/` kecuali disebut lain.
+
+## Library & baca lokal
+
+- Format: EPUB, FB2, TXT, PDF, CBZ; impor file lokal + folder (SAF), shelf, filter, sort, pencarian judul, grid/list, card style.
+- `RoomLibraryDataProvider` + `LibraryRepository`; cover cache; progress baca; statistik; riwayat; `DownloadsScreen` untuk antrean/hasil.
+- PDF dirender di proses terisolasi (`pdf/PdfPageRenderer` + `PdfRenderService`, `isolatedProcess=true`, exported=false).
+- Dashboard: hero "Continue reading", up-next rail, goal harian, streak, estimasi waktu baca, reading insights (`features/dashboard`).
+
+## Finder, plugin, OPDS
+
+- Sumber plugin Lua (`:eireader-core` runtime + `PluginGraph`), katalog sumber, filter, search global, kelola ekstensi, pin/riwayat pencarian, health source.
+- OPDS: `OpdsControllerImpl`, katalog & kredensial terenkripsi, pencarian, unduh buku.
+- Folder lokal & registry SAF (`LocalSourceFolders`, `LocalSafRegistry`).
+- WebView in-app (login/localStorage bridge plugin, CF challenge terisolasi).
+
+## Terjemahan
+
+- Provider: Google PA/Free, Gemini, OpenAI, OpenAI-compatible (multi profil + failover/key rotation), Anthropic, DeepL, Yandex Cloud/Free/PA. Key per provider, export/import terenkripsi (`ProviderKeysVault`), test koneksi.
+- Engine `:translator`: chunking, bisect saat timeout/truncated, concurrency, output token, kualitas terjemahan (skrip sumber), `Outcome`.
+- Reader: mode terjemahan paralel/split, panel terjemahan, retranslate chapter, export EPUB terjemahan, regex rules, prompt novel/plugin per buku.
+- Glossary per buku: default + custom term, harvest otomatis, switch per buku, drift check pasca-terjemah, compliance check bab usang, export/import glossary.
+- Translation memory lintas provider, layar kelola/cari, export/import; meter token per buku; cari di seluruh terjemahan; deteksi bahasa sumber; terjemahkan seluruh buku + resume; terjemahkan sinopsis/judul/metadata.
+- Antrean: `TranslationWorker` (WorkManager), `TranslationQueueStore`, `DownloadTranslationQueue`/`Runner`, `BookTranslationJobs`.
+
+## TTS & reader
+
+- `:feature-tts`: pemutaran background + overlay, session, skip symbols, kecepatan/suara; `ReaderText.kt` menangani font/palette reader yang bisa diatur user.
+- `:feature-reader`: model halaman, paging, mode scroll/split, terjemahan paralel; reader UI di `features/reader/ui`.
+
+## Backup & data
+
+- Backup/restore zip lokal/SAF/tree, auto-backup WorkManager, rotasi, notifikasi, restore dengan journal recovery, opsi sertakan kunci API (default off), import format NoveLA, export/import kredensial/glossary/memory, export log support teredaksi, storage usage.
+- Detail format: `docs/DATA_AND_STORAGE.md`.
+
+## Update & notifikasi
+
+- Cek rilis GitHub `rickyond/ei-reader` (`AppUpdateChecker`), notifikasi update (harian, wifi/charging), pembaruan library otomatis per sumber, halaman Updates + riwayat + antrean; scheduler WorkManager.
+
+## Video & manga
+
+- Video: player activity + media3 (HLS/DASH), gesture/kecepatan, unduhan offline (`VideoDownloadManager` + service + receiver), progress tercatat sebagai reading session. Flavor `plain` menyertakan fitur ini.
+- Manga: modul `:manga-vision`, `:manga-engine`, `:manga-translate` hanya di flavor `manga` (APK terpisah, NCNN/ONNX). Lihat `ROADMAP.md` untuk status QA runtime.
+
+## Migrasi & audit
+
+- `MigrationScreen` (impor data sumber lain/backup asing), `migrationGraph`, `MigrationSourceGate`.
+- Audit/riwayat keputusan: `docs/HISTORY.md`, backlog terbuka: `ROADMAP.md`.
+
+## Di luar fokus fork
+
+- Menambah fitur manga/video/plugin baru di luar perbaikan bug sebaiknya jangan diutamakan (fokus fork: EPUB/FB2, terjemahan LLM + glossary/TM, TTS). Fitur upstream dipertahankan lewat `tools/upstream-sync.ps1`.

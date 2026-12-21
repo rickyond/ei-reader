@@ -23,7 +23,8 @@
 
 - [ ] Regression test added for a bug fix
 - [ ] Affected modes checked (split / parallel / TTS) if the reader changed
-- [ ] User-facing strings added to `values/strings.xml` and `values-ru/strings.xml`
+- [ ] User-facing strings added to all 11 locales (`StringResourceParityTest` passes)
+- [ ] Affected `docs/*.md` updated (see Definition of Done in `AGENTS.md`)
 - [ ] Screenshots attached for UI changes
 - [ ] No secrets, keys, tokens or cookies in the diff or logs
 

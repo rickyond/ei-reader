@@ -1,0 +1,59 @@
+# Data dan Storage
+
+Sumber kebenaran skema/format ada di kode: `:eireader-data` (Room), `app/.../features/settings/data/` (settings, backup, restore), `app/.../features/translation/data/` (memory, vault, queue). Update dokumen ini bila menambah prefs/file/tabel/format backup.
+
+## Database
+
+- Nama DB: `eireader.db` (jangan di-rename; `LegacyStorageMigration` memindahkan data lama dari `mirutime.db`/nama pra-rebrand dan restore masih menerima `database/mirutime.db`).
+- Akses Android: `Room.databaseBuilder` di `eireader-data/src/androidMain/.../LibraryDatabaseAndroid.kt`; JVM untuk tes: `LibraryDatabaseJvm.kt`.
+- Isi utama: `books`, chapter, `translation_blocks` (cache terjemahan ber-hash), reading sessions/statistik, shelves, riwayat, metadata terjemahan, FTS search index (`books.genresJson` ikut di-index, ada `SearchIndexVersion` backfill).
+- Semua query baru lewat DAO/repository; jangan akses DB dari main thread. Panggil `app.awaitStartup()` di entry point non-UI sebelum membaca DB.
+
+## SharedPreferences / file kecil
+
+| Nama | Isi | Pemilik |
+|---|---|---|
+| `eireader_settings` | Semua settings aplikasi (JSON value per key via `SettingsStore`) | `SettingsPersistence.kt` |
+| `ei_theme` | Tema (`ThemeMode`) + preset background | `ThemeStorage.kt`, `BackgroundPresets.kt` |
+| `eireader_view_state` | State UI ringan (mis. first-launch, exit reason log) | `PersistedState.kt` (`ViewStateStore`) |
+| `reader_config` | Konfigurasi reader per buku/global (JSON) | `PrefsReaderConfigStore.kt` |
+| `reader_positions` | Posisi baca terakhir | `ReadingPositionRepository.kt` |
+| `local_source_folders` | Folder lokal (SAF tree) | `LocalSourceFolders.kt` |
+| `local_saf_registry` | Registry SAF | `LocalSafRegistry.kt` |
+| `eireader_kv` | Key-value plugin (localStorage) | `AndroidHosts.kt` |
+| `plugin_book_index` | Index cache buku plugin | `PluginBookIndex.kt` |
+| `noBackupFilesDir/opds_credentials.json` | Kredensial OPDS; di device disegel `ei1:` + base64(IV||ciphertext||tag) AES-256-GCM Android Keystore (alias `opds_credentials`); berkas plaintext lama dibaca lalu disegel saat tulis berikutnya | `OpdsCredentialStore.kt` |
+| `filesDir/translation-memory.tsv` | Translation memory (key hash, value, chapter, book; tulis lewat single-thread writer) | `TranslationMemory.kt` |
+| `filesDir/translation-usage.tsv` | Meter token per buku (LRU 200 buku) | `TranslationUsageStore.kt` |
+| `filesDir/book-translations.txt` | Permintaan terjemahkan seluruh buku untuk resume boot (URL Base64 per baris, tulis atomic tmp+rename) | `BookTranslationJobs.kt` |
+| `eireader_plugins/` | Folder plugin Lua + aset | `PluginGraph.kt` |
+| `filesDir/` lainnya | Cover, body bab, cache reader, page manga, PDF | `BookCoverStore`, `ReaderAssetStore`, dll |
+
+Catatan: `SettingsStore` menulis lewat `SharedPreferencesKeyValueStore`; `applyPersisted` hanya di main thread, load/save di IO. Persistence di-start setelah `startupRecovery` selesai (`EiApp.kt`).
+
+## Settings
+
+- Field `AppSettings` + key `KEY_*` + mapping `PersistedSettings` ada di `app/.../features/settings/data/AppSettings.kt` dan `SettingsPersistence.kt`.
+- Settings ikut backup (`settings.json`), termasuk pilihan user; kunci API hanya ikut bila `backupIncludeApiKeys = true` (default `false`).
+- `CompatibleProfile` menyimpan endpoint OpenAI-compatible (nama, baseUrl, model, key, override timeout/attempts/chars/concurrency/output).
+- String JSON untuk backup/ekspor memakai `BackupJson`; jangan ganti nama field tanpa migrasi/kompatibilitas baca lama.
+
+## Backup, restore, export
+
+- Backup zip (`BackupService.kt`): entri pertama wajib `manifest.json` (`EIReader` backup manifest), lalu `settings.json`, `reader.json`, `settings/plugin-kv.json`, `settings/local-sources.json`, `database/eireader.db`, `files/...`, `plugins/...`. Arsip lama dengan `database/mirutime.db` tetap didukung.
+- Containment: `BackupService.resolve()` menolak path yang keluar dari `filesDir` (bukan seluruh direktori data app; `shared_prefs/` dan `no_backup/` sengaja tidak ikut); `files/_external/<bookId>/<kind>/<file>` hanya untuk arsip lama.
+- Restore (`BackupRestoreService.kt`) memakai journal/staging dan `recoverInterruptedRestore()` saat startup; restore live tetap lewat `BackupOperationService`/Settings dan memanggil `app.awaitStartup()` agar tidak recovery ganda.
+- `BackupOptions.includeApiKeys` default `false`; restore tanpa kunci tidak menghapus kunci yang ada di device (`withApiKeysFrom()`).
+- Export portable terpisah:
+  - Kunci API: `ProviderKeysVault.kt`, format `ei-reader/provider-keys` v1, AES-256-GCM + PBKDF2-HMAC-SHA256 210.000 iterasi, passphrase ≥8 karakter tidak disimpan, import hanya menimpa slot yang ada, batas ukuran 1.000.000 karakter.
+  - Translation memory: `TranslationMemoryTransfer.kt`, `version = 1`, batas 5.000 entri/10.000.000 karakter, merge idempoten.
+  - Glossary: `GlossaryTransfer.kt`, `version = 1`, batas 1.000 term/1.000.000 karakter, dedupe case-insensitive.
+  - Log support: `DiagnosticsSummary.kt` + redaksi di `ErrorReportRedactionTest`; header environment tanpa key/cookie/URL penuh.
+
+## Aturan perubahan data
+
+- Perubahan skema Room wajib migrasi + tes round-trip; jangan hapus kolom/rename tabel tanpa migrasi.
+- Jangan rename `eireader.db`, nama prefs, key settings, atau format backup yang sudah dirilis.
+- Data sensitif (key API, kredensial OPDS, cookie) tidak boleh masuk log, backup default, atau export tanpa enkripsi/passphrase.
+- Jangan menaruh file di luar `filesDir`/`noBackupFilesDir` tanpa alasan; hapus data user lewat fitur Data/Storage yang ada.
+- Tes relevan: `:eireader-data:jvmTest`, `app/src/test/.../features/settings/data/*`, `app/src/androidTest/.../backup/*` (instrumented), `ProviderKeysVaultTest`, `TranslationMemoryTest`, `GlossaryTransfer*`, `Backup*Test`.

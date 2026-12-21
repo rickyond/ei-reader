@@ -11,9 +11,10 @@ the tag. The version guard still refuses a tag that does not match
 
 ## 1. Version
 
-- Bump `val appVersionName` in `app/build.gradle.kts`; `versionCode` is derived, `appVersionCode` stays 6 digits (major*1_000_000 + minor*1_000 + patch).
+- Bump `val appVersionName` in `app/build.gradle.kts`; `versionCode` is derived, `appVersionCode` stays 7 digits (`1_000_000 + major*10_000 + minor*100 + patch`).
 - Commit as `chore(release): vX.Y.Z` so the generated changelog skips it.
 - Update the "Status" line in `README.md` if the feature set changed.
+- Update docs: `docs/FEATURES.md`, `docs/HISTORY.md`, `docs/TESTING.md`/`docs/DESIGN_SYSTEM.md` if rules changed. Keep docs commits with the related feature/bump.
 
 ## 2. Gate (same list as `release.yml`, run before tagging)
 
@@ -49,8 +50,8 @@ needs enabling/approval in the GitHub UI.
 
 ## 4. Fallback: signed build locally
 
-Only if Actions cannot run. Requires `custom.properties` (gitignored) pointing at
-`C:\Users\Sunless\WorkSpace AI\.keystores\ei-reader`.
+Only if Actions cannot run. Requires `custom.properties` (gitignored) pointing at a
+local keystore folder outside the repo (e.g. `<keystore-dir>/ei-reader`).
 
 ```
 gradlew :app:assemblePlainRelease :app:assembleMangaRelease \
@@ -81,5 +82,13 @@ Artifacts: `app/build/outputs/apk/plain/release/app-plain-{arm64-v8a,universal}-
 
 - `gradlew :app:assemblePlainDebug`; output `app/build/outputs/apk/plain/debug/app-plain-debug.apk`.
 - Check `aapt2 dump badging`: `dev.eireader.app.debug`, `versionName` = bumped version + `-debug`.
-- Tag `vX.Y.Z-plain-debug` in `rickyond/ei-reader-builds`, asset named exactly
-  `app-plain-debug.apk` (that is the name the earlier uploads used).
+- Publish to `rickyond/ei-reader-builds`; tag `vX.Y.Z-plain-debug`, asset named exactly
+  `app-plain-debug.apk` (that is the name the earlier uploads used):
+
+```powershell
+gh release create vX.Y.Z-plain-debug app/build/outputs/apk/plain/debug/app-plain-debug.apk `
+  --repo rickyond/ei-reader-builds --title "vX.Y.Z plain debug" `
+  --notes "Private debug build vX.Y.Z. sha256: <hash>"
+```
+
+- Optional QA: install on emulator, restart app, measure cold start (`docs/TESTING.md`).

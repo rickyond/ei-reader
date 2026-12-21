@@ -6,7 +6,7 @@ EI Reader is a GPL-3.0 fork of [MiruTime](https://github.com/HnDK0/MiruTime). Ev
 
 ## Before you start
 
-- **Fork scope** is decided here: EPUB/FB2 reading, in-reader LLM translation, per-book glossary consistency, TTS. Manga, video and plugin-source expansion stay with upstream — do not grow them in this fork.
+- **Fork scope** is decided here: EPUB/FB2 reading, in-reader LLM translation, per-book glossary consistency, and TTS. Existing manga, video and plugin-source features are maintained for compatibility, not expanded as new focus areas.
 - **Upstream features** (screens, options, defaults, new modules) are decided by the MiruTime maintainer. If the change belongs upstream, open an issue at [HnDK0/MiruTime](https://github.com/HnDK0/MiruTime) first and send the PR there.
 - **Security issues** must be reported privately — see [SECURITY.md](SECURITY.md).
 
@@ -33,8 +33,9 @@ AGP installs the matching NDK and CMake on the first build. Point Gradle at the 
 - Branding lives in `app/src/main/res/values*/strings.xml` (`app_name`, `header_app_icon`) and in `app/build.gradle.kts` (`applicationId = dev.eireader.app`, debug label).
 - Kotlin packages (`dev.eireader.*`), Gradle modules (`:eireader-core`, `:eireader-data`), `Ei*` symbols, log tags, storage names and backup names use the EI Reader names. `LegacyStorageMigration` moves pre-rename install data (`eireader.db`, preferences, plugin folder) on first start, and restore still accepts old archives. Do not add new `mirutime` identifiers outside those migration/back-compat constants.
 - Updates from upstream are a manual cherry-pick/merge step: `pwsh tools/upstream-sync.ps1` fetches `upstream` and creates a branch with the upstream tree mapped to the EI Reader names (`dev.mirutime` -> `dev.eireader`, `:mirutime-*` -> `:eireader-*`, `Miru*` -> `Ei*`). Merge that branch; conflicts only show in files this fork already customised. The `upstream` remote stays read-only.
-- `eireader-core` and `eireader-data` are published for the plugin tester under the fork's `com.github.rickyond.ei-reader` Maven group in the release workflows.
-- `docs/`, `AGENTS.md`, `local.properties` are gitignored by upstream convention and stay local.
+- `eireader-core` is published for the plugin tester under the fork's `com.github.rickyond.ei-reader` Maven group in the release workflows.
+- Canonical docs are tracked: `AGENTS.md` and `docs/*.md` (except local `docs/DEVLOG.md`/`docs/RESEARCH.md`). Read the area doc before editing and update it in the same commit. `local.properties`, `custom.properties` and keystores stay local/ignored.
+- Project skills for OpenCode live in `.opencode/skills/ei-reader-*`; they route to the docs and keep only a short invariant summary, not full duplicates.
 
 ## Tests
 
@@ -45,7 +46,8 @@ Run only the modules you touched; the full suite runs in CI.
 ./gradlew :core-reader-model:test
 ./gradlew :ui-kit:testDebugUnitTest :feature-reader:testDebugUnitTest :feature-tts:testDebugUnitTest
 ./gradlew :<module>:lintDebug
-./gradlew :app:testDebugUnitTest --tests '*ArchitectureBoundaryTest'   # import/boundary changes
+./gradlew :app:testPlainDebugUnitTest --tests '*ArchitectureBoundaryTest'   # import/boundary changes
+./gradlew :app:testPlainDebugUnitTest :app:assemblePlainDebug             # full app unit suite + debug build
 ```
 
 A bug fix needs a regression test. Empty or fully skipped test runs do not count as passing.
@@ -60,10 +62,11 @@ A bug fix needs a regression test. Empty or fully skipped test runs do not count
 | `:feature-tts` | Text-to-speech playback and overlay |
 | `:core-reader-model` | Pure reader document model |
 | `:eireader-core` | Domain contracts, plugin runtime, storage contracts |
-| `:eireader-data` | Persistence (Room KMP, settings, files) |
+| `:eireader-data` | Room KMP persistence (`eireader.db`) |
 | `:translator` | Translation providers and queue |
 | `:core-log` | `EiLog` logging facade |
 | `:image-loader` | Image fetching and caching |
+| `:manga-vision`, `:manga-engine`, `:manga-translate` | Manga flavor only (plain build does not compile them) |
 
 Module boundaries are enforced by `ArchitectureBoundaryTest` and dependency tests. Do not add a dependency that crosses them without updating the test.
 
@@ -71,11 +74,13 @@ Module boundaries are enforced by `ArchitectureBoundaryTest` and dependency test
 
 - Kotlin and Compose conventions of the surrounding code; no new dependencies without a clear need.
 - Do not silence a diagnostic that points to a real problem. Platform-required annotations (for example `@SuppressLint("SetJavaScriptEnabled")` with its comment) are fine; `@Suppress` to hide a warning you did not fix is not.
-- All user-facing strings live in `app/src/main/res/values/strings.xml` and `values-ru/strings.xml`.
+- All user-facing strings live in the default `values/strings*.xml` (app) and module string files, and must be added to all 10 translated locales (`ru`, `es`, `pt`, `in`, `vi`, `fr`, `de`, `it`, `tr`, `ar`) - `StringResourceParityTest` guards this.
+- UI rules are in `docs/DESIGN_SYSTEM.md`: use `Ei*` wrappers from `:ui-kit`, no raw Material controls, no numeric shape/color/font literals outside `:ui-kit`, no modal-in-modal.
 - Logs go through `EiLog` only, with a stable `event=<name>`. Never log chapter bodies, queries, full URLs, cookies, tokens, keys or SAF paths.
 - New domain APIs are `suspend`; callbacks are for platform events only (TTS, progress).
 - New code should follow the existing patterns for chunked reads (`LIMIT`, keyset), prefs stores and error handling (`Outcome` in `:eireader-core` and `:translator`).
 - Local UI layout stays `private` in its screen; a second use moves it to `:ui-kit`.
+- Read `AGENTS.md` and the relevant `docs/*.md` before coding; update the matching doc in the same commit (Definition of Done table in `AGENTS.md`).
 
 ## Pull requests
 
@@ -83,6 +88,7 @@ Module boundaries are enforced by `ArchitectureBoundaryTest` and dependency test
 - Describe what changed and why, link the issue, list the gate commands you ran.
 - UI changes: attach a screenshot or a short recording.
 - Add a regression test for every bug fix and cover the affected modes (split, parallel, TTS).
+- Update the affected `docs/*.md` (and `ROADMAP.md` if it closes/opens backlog) in the same change.
 - Do not commit secrets, keystores, `local.properties` or generated build output.
 
 ## Commits

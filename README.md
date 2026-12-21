@@ -67,11 +67,12 @@ Release signing lewat `-PlocalPropertiesFilePath=...`; tanpa itu build tetap uns
 ## Test
 
 ```
-./gradlew :translator:jvmTest :core-reader-model:test :eireader-core:jvmTest
-./gradlew :ui-kit:testDebugUnitTest :feature-reader:testDebugUnitTest
+./gradlew :translator:jvmTest :eireader-core:jvmTest :eireader-data:jvmTest
+./gradlew :core-reader-model:test :ui-kit:testDebugUnitTest :feature-reader:testDebugUnitTest :feature-tts:testDebugUnitTest
+./gradlew :app:testPlainDebugUnitTest :app:assemblePlainDebug
 ```
 
-Lint per modul: `./gradlew :<module>:lintDebug`.
+Lint per modul: `./gradlew :<module>:lintDebug`. Detail gate, QA emulator, dan protokol perf: `docs/TESTING.md`.
 
 ## Troubleshooting
 
@@ -86,7 +87,7 @@ Lint per modul: `./gradlew :<module>:lintDebug`.
 - `app/` — aplikasi, DI graph, fitur (library, reader, translation, settings, updates)
 - `feature-reader/`, `feature-tts/`, `ui-kit/`, `translator/` — modul
 - `eireader-core/`, `eireader-data/` - core dan persistensi
-- `docs/` — riset pasar dan panduan provider (lokal, di-ignore upstream, tidak ikut build)
+- `docs/` - dokumentasi kanonik (arsitektur, design system, data/storage, fitur, testing, keputusan, riwayat) + panduan provider; `AGENTS.md` aturan kerja agent; `.opencode/skills/` skill proyek. `docs/DEVLOG.md` dan `docs/RESEARCH.md` tetap catatan lokal.
 
 ## Lisensi
 

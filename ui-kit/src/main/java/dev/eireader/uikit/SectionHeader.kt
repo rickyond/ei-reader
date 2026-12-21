@@ -122,7 +122,9 @@ fun EiSectionCard(
     // Compact result sections keep the dense 32dp strip and only switch the
     // title to labelSmall; the strip itself is the same for every card.
     compact: Boolean = false,
-    content: @Composable ColumnScope.() -> Unit,
+    // Null collapses the card to its header row (e.g. an empty Updates
+    // section): no divider, no body padding.
+    content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -156,8 +158,10 @@ fun EiSectionCard(
                         bottom = if (compact) EiPad.HeaderV else EiSpace.S,
                     ),
             )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-            Column(modifier = Modifier.padding(contentPadding), content = content)
+            if (content != null) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                Column(modifier = Modifier.padding(contentPadding), content = content)
+            }
         }
     }
 }

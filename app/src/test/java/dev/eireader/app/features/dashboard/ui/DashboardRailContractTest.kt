@@ -126,8 +126,10 @@ class DashboardRailContractTest {
         val dash = source("src/main/java/dev/eireader/app/features/dashboard/ui/DashboardScreen.kt")
 
         // Reload at midnight produces a fresh list with the same size, so the
-        // label cache must key on the list itself, not its size.
-        assertTrue(panel.contains("remember(weekMs, locale)"))
+        // label cache must key on the list itself, not its size, and the local
+        // date must flip at midnight even when the reloaded values are equal.
+        assertTrue(panel.contains("remember(weekMs, locale, today)"))
+        assertTrue(panel.contains("rememberLocalDate()"))
         assertTrue(dash.contains("msUntilNextLocalMidnight("))
     }
 

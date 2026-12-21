@@ -148,6 +148,7 @@ fun DashboardScreen(
     onBookOpen: (String) -> Unit = {},
     onUpdatesOpen: () -> Unit = {},
     onHistoryOpen: () -> Unit = {},
+    onStatsOpen: () -> Unit = {},
     // Opens the Finder tab from the empty-library onboarding card.
     onBrowseSources: (() -> Unit)? = null,
     // Opens the reader's TTS directly from the hero (nullable: absent hides
@@ -305,6 +306,7 @@ fun DashboardScreen(
 
         item(key = "today") {
             EiCard(
+                onClick = onStatsOpen,
                 contentPadding = PaddingValues(
                     horizontal = EiSpace.M,
                     vertical = EiSpace.S,
@@ -364,25 +366,15 @@ fun DashboardScreen(
                 val updatesTitle = stringResource(R.string.dash_updates)
                 val showAll = stringResource(R.string.dash_updates_history)
                 if (display.updates.isEmpty()) {
-                    // Empty state lives in the same titled plate as the rail:
-                    // no bare copy, and "Show all updates" sits in the header
-                    // instead of floating below the insights card.
+                    // Empty state collapses to the card header: no body and no
+                    // divider until there is something to list.
                     EiSectionCard(
                         title = updatesTitle,
+                        description = stringResource(R.string.dash_up_to_date),
                         actionLabel = showAll,
                         onAction = onUpdatesOpen,
                         compact = true,
-                        contentPadding = PaddingValues(
-                            horizontal = EiSpace.M,
-                            vertical = EiSpace.S,
-                        ),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.dash_up_to_date),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = LocalEiExtraColors.current.muted,
-                        )
-                    }
+                    )
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(EiSpace.Xs)) {
                         SectionHeader(

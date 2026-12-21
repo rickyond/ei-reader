@@ -20,6 +20,8 @@
     <string name="header_updates_desc">Neue Kapitel und automatische Updates</string>
     <string name="header_history">Verlauf</string>
     <string name="header_history_desc">Was du zuletzt gelesen hast</string>
+    <string name="header_stats">Lesestatistik</string>
+    <string name="header_stats_desc">Zeit, Serie und Einblicke</string>
 
 
     <!-- Extra screens sheet -->
@@ -498,13 +500,9 @@
     <string name="dash_up_next">Als Nächstes</string>
     <string name="dash_insights_title">Leseeinblicke</string>
     <string name="dash_insight_books_finished">Beendete Bücher</string>
-    <string name="dash_insight_best_streak">Beste Serie</string>
+    <string name="dash_insight_this_week">Diese Woche</string>
     <string name="dash_insight_avg_chapter">Ø pro Kapitel</string>
     <string name="dash_insight_peak_hour">Lesezeit-Hoch</string>
-    <plurals name="dash_insight_days">
-        <item quantity="one">%1$d Tag</item>
-        <item quantity="other">%1$d Tage</item>
-    </plurals>
     <string name="dash_insight_none">-</string>
     <string name="dash_read">Lesen</string>
     <string name="dash_chapter_of_fmt">Kap. %1$d von %2$d</string>

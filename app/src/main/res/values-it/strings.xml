@@ -20,6 +20,8 @@
     <string name="header_updates_desc">Nuovi capitoli e aggiornamento automatico</string>
     <string name="header_history">Cronologia</string>
     <string name="header_history_desc">Ciò che hai letto di recente</string>
+    <string name="header_stats">Statistiche di lettura</string>
+    <string name="header_stats_desc">Tempo, serie e approfondimenti</string>
 
 
     <!-- Extra screens sheet -->
@@ -498,14 +500,9 @@
     <string name="dash_up_next">Prossimo</string>
     <string name="dash_insights_title">Riepilogo lettura</string>
     <string name="dash_insight_books_finished">Libri finiti</string>
-    <string name="dash_insight_best_streak">Serie migliore</string>
+    <string name="dash_insight_this_week">Questa settimana</string>
     <string name="dash_insight_avg_chapter">Media per capitolo</string>
     <string name="dash_insight_peak_hour">Ora preferita</string>
-    <plurals name="dash_insight_days">
-        <item quantity="one">%1$d giorno</item>
-        <item quantity="many">%1$d giorni</item>
-        <item quantity="other">%1$d giorni</item>
-    </plurals>
     <string name="dash_insight_none">-</string>
     <string name="dash_read">Leggi</string>
     <string name="dash_chapter_of_fmt">Cap. %1$d di %2$d</string>

@@ -21,13 +21,16 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -53,6 +56,7 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlin.math.abs
+import kotlinx.coroutines.delay
 
 // Big durations (>= 10 h) lose their minutes: "≈ 74 h" reads better than
 // "73 h 48 min" on cards and rails. Null keeps the exact h/min format.
@@ -245,15 +249,7 @@ internal fun ReadingInsights(
     val numberLocale = LocalEiLocale.current
     val none = stringResource(R.string.dash_insight_none)
     val booksFinished = eiDecimal(stats.booksFinished, 0, numberLocale)
-    val bestStreak = if (stats.bestStreakDays > 0) {
-        pluralStringResource(
-            R.plurals.dash_insight_days,
-            stats.bestStreakDays,
-            stats.bestStreakDays,
-        )
-    } else {
-        none
-    }
+    val weekTotal = formatDurationLocalized(stats.weekMs.sum())
     val avgChapter = stats.avgChapterMs
         ?.takeIf { it >= 60_000L }
         ?.let { formatDurationLocalized(it) }
@@ -270,7 +266,7 @@ internal fun ReadingInsights(
     }
     val cells = listOf(
         stringResource(R.string.dash_insight_books_finished) to booksFinished,
-        stringResource(R.string.dash_insight_best_streak) to bestStreak,
+        stringResource(R.string.dash_insight_this_week) to weekTotal,
         stringResource(R.string.dash_insight_avg_chapter) to avgChapter,
         stringResource(R.string.dash_insight_peak_hour) to peakHour,
     )
@@ -552,22 +548,45 @@ private fun LegendItem(
     }
 }
 
+// Short localized day names ending today, oldest first. Shared by the week
+// chart and the full stats breakdown so both use the same labels.
+internal fun weekDayLabels(
+    weekMs: List<Long>,
+    locale: java.util.Locale,
+    today: LocalDate = LocalDate.now(),
+): List<String> {
+    if (weekMs.isEmpty()) return emptyList()
+    return List(weekMs.size) { i ->
+        today.minusDays((weekMs.size - 1 - i).toLong())
+            .dayOfWeek.getDisplayName(TextStyle.SHORT, locale)
+    }
+}
+
+// Local date that flips at midnight even when the reloaded week values are
+// identical (an all-zero week would otherwise keep yesterday's day labels).
+@Composable
+internal fun rememberLocalDate(): LocalDate {
+    var today by remember { mutableStateOf(LocalDate.now()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(msUntilNextLocalMidnight(ZonedDateTime.now()))
+            today = LocalDate.now()
+        }
+    }
+    return today
+}
+
 @Composable
 private fun WeekChart(weekMs: List<Long>) {
     if (weekMs.isEmpty()) return
     val extra = LocalEiExtraColors.current
     val max = weekMs.max().coerceAtLeast(1L)
     val average = weekMs.sum() / weekMs.size
-    // Day names ending today; recomputed when the week reloads or the locale
-    // changes.
+    // Day names ending today; recomputed when the week reloads, the locale
+    // changes, or the date rolls over.
     val locale = LocalLocale.current.platformLocale
-    val days = remember(weekMs, locale) {
-        val today = LocalDate.now()
-        List(weekMs.size) { i ->
-            today.minusDays((weekMs.size - 1 - i).toLong())
-                .dayOfWeek.getDisplayName(TextStyle.SHORT, locale)
-        }
-    }
+    val today = rememberLocalDate()
+    val days = remember(weekMs, locale, today) { weekDayLabels(weekMs, locale, today) }
 
     val avgText = stringResource(R.string.dash_week_avg_fmt, formatDurationLocalized(average))
     if (isLargeText()) {

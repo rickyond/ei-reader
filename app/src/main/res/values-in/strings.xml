@@ -20,6 +20,8 @@
     <string name="header_updates_desc">Bab baru dan pembaruan otomatis</string>
     <string name="header_history">Riwayat</string>
     <string name="header_history_desc">Yang terakhir Anda baca</string>
+    <string name="header_stats">Statistik baca</string>
+    <string name="header_stats_desc">Waktu, rentetan, dan wawasan</string>
 
 
     <!-- Extra screens sheet -->
@@ -498,12 +500,9 @@
     <string name="dash_up_next">Berikutnya</string>
     <string name="dash_insights_title">Ringkasan baca</string>
     <string name="dash_insight_books_finished">Buku tamat</string>
-    <string name="dash_insight_best_streak">Rentetan terbaik</string>
+    <string name="dash_insight_this_week">Minggu ini</string>
     <string name="dash_insight_avg_chapter">Rata-rata per bab</string>
     <string name="dash_insight_peak_hour">Jam baca tersering</string>
-    <plurals name="dash_insight_days">
-        <item quantity="other">%1$d hari</item>
-    </plurals>
     <string name="dash_insight_none">-</string>
     <string name="dash_read">Baca</string>
     <string name="dash_chapter_of_fmt">Bab %1$d dari %2$d</string>

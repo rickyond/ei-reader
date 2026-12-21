@@ -7,6 +7,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -494,6 +495,11 @@ private fun CoverBox(
     }
 }
 
+// Narrow tiles (the 140dp dashboard rails) cannot hold a source chip beside
+// the 56dp split-progress pill: the chip ellipsized "Chikari Novel" to
+// "Chikari ...". Stack them instead; wider cards keep the single row.
+private val NarrowStatusRowWidth = 150.dp
+
 @Composable
 private fun StatusRow(
     source: String,
@@ -504,23 +510,42 @@ private fun StatusRow(
     splitWidth: Dp,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        EiSourceLabel(
-            text = source,
-            newChapters = newChapters,
-            modifier = Modifier.weight(1f, fill = false),
-        )
-        if (read != null || total != null) {
-            EiSplitProgress(
-                read = read,
-                total = total,
-                contentDescription = progressDescription,
-                modifier = Modifier.width(splitWidth),
-            )
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        if (maxWidth < NarrowStatusRowWidth) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                EiSourceLabel(
+                    text = source,
+                    newChapters = newChapters,
+                )
+                if (read != null || total != null) {
+                    EiSplitProgress(
+                        read = read,
+                        total = total,
+                        contentDescription = progressDescription,
+                        modifier = Modifier.width(splitWidth),
+                    )
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                EiSourceLabel(
+                    text = source,
+                    newChapters = newChapters,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (read != null || total != null) {
+                    EiSplitProgress(
+                        read = read,
+                        total = total,
+                        contentDescription = progressDescription,
+                        modifier = Modifier.width(splitWidth),
+                    )
+                }
+            }
         }
     }
 }

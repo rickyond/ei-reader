@@ -130,6 +130,9 @@ fun FinderScreen(
     // Bumped by the shell after a library change/restore: the source rows
     // (local and plugin counts) are a one-shot snapshot, so reload them.
     refreshKey: Int = 0,
+    // Dashboard header import shortcut: open the import sheet once on arrival.
+    openImport: Boolean = false,
+    onOpenImportHandled: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -183,6 +186,11 @@ fun FinderScreen(
         }
     }
     LaunchedEffect(provider, refreshKey, reloadAttempt) { reload() }
+    LaunchedEffect(openImport) {
+        if (!openImport) return@LaunchedEffect
+        importOpen = true
+        onOpenImportHandled()
+    }
 
     fun runImport(files: List<PickedImportFile>) {
         if (importing || files.isEmpty()) return

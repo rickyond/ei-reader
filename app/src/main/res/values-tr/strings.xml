@@ -20,6 +20,8 @@
     <string name="header_updates_desc">Yeni bölümler ve otomatik güncelleme</string>
     <string name="header_history">Geçmiş</string>
     <string name="header_history_desc">En son okuduklarınız</string>
+    <string name="header_stats">Okuma istatistikleri</string>
+    <string name="header_stats_desc">Süre, seri ve içgörüler</string>
 
 
     <!-- Extra screens sheet -->
@@ -498,13 +500,9 @@
     <string name="dash_up_next">Sırada</string>
     <string name="dash_insights_title">Okuma özeti</string>
     <string name="dash_insight_books_finished">Bitirilen kitap</string>
-    <string name="dash_insight_best_streak">En iyi seri</string>
+    <string name="dash_insight_this_week">Bu hafta</string>
     <string name="dash_insight_avg_chapter">Bölüm başına ort.</string>
     <string name="dash_insight_peak_hour">En çok okunan saat</string>
-    <plurals name="dash_insight_days">
-        <item quantity="one">%1$d gün</item>
-        <item quantity="other">%1$d gün</item>
-    </plurals>
     <string name="dash_insight_none">-</string>
     <string name="dash_read">Oku</string>
     <string name="dash_chapter_of_fmt">Bölüm %1$d / %2$d</string>

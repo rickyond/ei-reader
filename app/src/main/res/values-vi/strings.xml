@@ -20,6 +20,8 @@
     <string name="header_updates_desc">Chương mới và tự động cập nhật</string>
     <string name="header_history">Lịch sử</string>
     <string name="header_history_desc">Những gì bạn đọc gần đây</string>
+    <string name="header_stats">Thống kê đọc</string>
+    <string name="header_stats_desc">Thời gian, chuỗi ngày và thông tin chi tiết</string>
 
 
     <!-- Extra screens sheet -->
@@ -498,12 +500,9 @@
     <string name="dash_up_next">Tiếp theo</string>
     <string name="dash_insights_title">Tóm tắt đọc</string>
     <string name="dash_insight_books_finished">Sách đã xong</string>
-    <string name="dash_insight_best_streak">Chuỗi tốt nhất</string>
+    <string name="dash_insight_this_week">Tuần này</string>
     <string name="dash_insight_avg_chapter">TB mỗi chương</string>
     <string name="dash_insight_peak_hour">Giờ đọc nhiều</string>
-    <plurals name="dash_insight_days">
-        <item quantity="other">%1$d ngày</item>
-    </plurals>
     <string name="dash_insight_none">-</string>
     <string name="dash_read">Đọc</string>
     <string name="dash_chapter_of_fmt">Chương %1$d / %2$d</string>

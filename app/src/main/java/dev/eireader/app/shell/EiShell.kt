@@ -29,7 +29,9 @@ import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -46,6 +48,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
@@ -93,6 +96,7 @@ import dev.eireader.app.features.book.ui.BookScreen
 import dev.eireader.app.features.dashboard.data.RoomDashboardDataProvider
 import dev.eireader.app.features.dashboard.ui.DashboardScreen
 import dev.eireader.app.features.dashboard.ui.HistoryScreen
+import dev.eireader.app.features.dashboard.ui.StatsScreen
 import dev.eireader.app.features.dashboard.ui.UpdatesScreen
 import dev.eireader.app.features.downloads.ui.DownloadsScreen
 import dev.eireader.app.features.finder.data.FinderSearchCache
@@ -338,6 +342,9 @@ fun EiShell(
     // Live page URL for the header subtitle; the route argument is only the
     // starting point, in-page links and history move it.
     var webViewCurrentUrl by remember { mutableStateOf("") }
+    // Dashboard header import shortcut: consumed by FinderScreen once it opens
+    // the import sheet, same hand-off as the Updates notification flag.
+    var openImport by remember { mutableStateOf(false) }
     // Standard docked chrome: flat header on classic themes, translucent
     // chrome over a custom photo where the screen behind stays transparent.
     val hasBg = themeMode == ThemeMode.Custom && customBg != null
@@ -425,6 +432,7 @@ fun EiShell(
             }
             val onUpdates = route == "updates"
             val onHistory = route == "history"
+            val onStats = route == "stats"
             val onMigration = route == MigrationRoutes.Screen
             // A plugin catalogue registers its reload in the screen; the header
             // shows it only while that catalogue is the current route, so a
@@ -438,6 +446,38 @@ fun EiShell(
                             onClick = reload,
                         )
                     }
+                }
+            // Dashboard quick actions: global search and local import.
+            val dashboardActions: (@Composable () -> Unit)? =
+                if (route == EiDestination.Dashboard.route) {
+                    {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            EiIconButton(
+                                icon = Icons.Filled.Search,
+                                contentDescription = stringResource(R.string.finder_gs_title),
+                                onClick = { navController.navigate("finder/search") },
+                            )
+                            EiIconButton(
+                                icon = Icons.Filled.UploadFile,
+                                contentDescription = stringResource(R.string.lib_cd_import),
+                                onClick = {
+                                    openImport = true
+                                    // Fresh Finder root: a restored nested
+                                    // Finder route would never compose the
+                                    // screen that consumes openImport.
+                                    navController.navigate(EiDestination.Finder.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) {
+                                            saveState = false
+                                        }
+                                        launchSingleTop = true
+                                        restoreState = false
+                                    }
+                                },
+                            )
+                        }
+                    }
+                } else {
+                    null
                 }
             // Chrome layer: an eased veil under the floating plate so page
             // content sliding past the top fades out instead of reading raw
@@ -457,6 +497,8 @@ fun EiShell(
                         stringResource(R.string.header_updates)
                     } else if (onHistory) {
                         stringResource(R.string.header_history)
+                    } else if (onStats) {
+                        stringResource(R.string.header_stats)
                     } else if (onMigration) {
                         stringResource(R.string.migration_title)
                     } else {
@@ -481,6 +523,8 @@ fun EiShell(
                         stringResource(R.string.header_updates_desc)
                     } else if (onHistory) {
                         stringResource(R.string.header_history_desc)
+                    } else if (onStats) {
+                        stringResource(R.string.header_stats_desc)
                     } else if (onMigration) {
                         stringResource(R.string.migration_desc)
                     } else {
@@ -497,7 +541,7 @@ fun EiShell(
                         if (internal != null) internal() else navController.popBackStack()
                     },
                     opaque = onMigration,
-                    action = catalogRefresh,
+                    action = catalogRefresh ?: dashboardActions,
                 )
             }
         },
@@ -579,6 +623,7 @@ fun EiShell(
                     onHistoryOpen = {
                         navController.navigate("history")
                     },
+                    onStatsOpen = { navController.navigate("stats") },
                     onBrowseSources = {
                         navigateFrom(navController, EiDestination.Finder.route)
                     },
@@ -587,6 +632,13 @@ fun EiShell(
                             "reader/${Uri.encode(bookKey)}/$chapter?restore=true&tts=true",
                         )
                     },
+                )
+            }
+            composable("stats") {
+                StatsScreen(
+                    contentPadding = padding,
+                    provider = dashboardProvider,
+                    refreshKey = dataRevision,
                 )
             }
             composable(EiDestination.Library.route) {
@@ -629,6 +681,8 @@ fun EiShell(
                     onManageExtensions = { navController.navigate("finder/extensions") },
                     onLibraryOpen = { navigateFrom(navController, EiDestination.Library.route) },
                     onLibraryChanged = onLibraryChanged,
+                    openImport = openImport,
+                    onOpenImportHandled = { openImport = false },
                 )
             }
             composable("finder/extensions") {

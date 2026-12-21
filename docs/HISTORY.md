@@ -45,3 +45,8 @@ Ringkasan kronologis. Detail per rilis juga ada di GitHub Releases `rickyond/ei-
 - Perf startup: recovery crash dipindah dari `Application.onCreate` ke `startupRecovery` async di `appScope`; settings di-load di IO; plugin bootstrap dan settings persistence setelah recovery; worker/service menunggu `awaitStartup()`.
 - `EiShell` hanya resolve graph dashboard di frame pertama; graph Finder/video/exporter/migration/library dicari lazy di destination + pre-warm off-main.
 - Dokumentasi kanonik (`AGENTS.md`, `docs/*.md`) dan project skill `.opencode/skills/ei-reader-*` ditambahkan; riwayat lama dipindahkan dari ROADMAP ke file ini.
+
+## 2026-12-21 - Audit dashboard
+
+- Perbaikan UI: tab bar melukis di belakang inset navigasi; cover rail History sejajar atas; estimasi sisa waktu > 200 jam disembunyikan; "Today" reload saat tengah malam lokal; bar minggu punya contentDescription per hari; label waktu relatif memakai locale aplikasi (`relativeTimeLabel` di dashboard, library, updates, backup).
+- Tindak lanjut brainstorming: kartu Today membuka halaman statistik (`StatsScreen`, route `stats`); aksi cepat header dashboard (cari global, impor lokal lewat Finder); kartu Updates kosong runtuh jadi header; `StatusRow` kartu sempit menumpuk sumber di atas progress; insight "Best streak" diganti "This week" agar tidak duplikat dengan streak di goal row.

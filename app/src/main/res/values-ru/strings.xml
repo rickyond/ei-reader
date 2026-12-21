@@ -20,6 +20,8 @@
     <string name="header_updates_desc">Новые главы и автообновление</string>
     <string name="header_history">История</string>
     <string name="header_history_desc">Что вы читали недавно</string>
+    <string name="header_stats">Статистика чтения</string>
+    <string name="header_stats_desc">Время, серия и аналитика</string>
 
     <string name="book_btn_download">Скачать 100</string>
     <string name="book_btn_select">Выбрать</string>
@@ -505,15 +507,9 @@
     <string name="dash_up_next">Далее</string>
     <string name="dash_insights_title">Итоги чтения</string>
     <string name="dash_insight_books_finished">Дочитано книг</string>
-    <string name="dash_insight_best_streak">Лучшая серия</string>
+    <string name="dash_insight_this_week">На этой неделе</string>
     <string name="dash_insight_avg_chapter">В среднем на главу</string>
     <string name="dash_insight_peak_hour">Любимый час</string>
-    <plurals name="dash_insight_days">
-        <item quantity="one">%1$d день</item>
-        <item quantity="few">%1$d дня</item>
-        <item quantity="many">%1$d дней</item>
-        <item quantity="other">%1$d дней</item>
-    </plurals>
     <string name="dash_insight_none">-</string>
     <string name="dash_read">Читать</string>
     <string name="dash_chapter_of_fmt">Гл. %1$d из %2$d</string>

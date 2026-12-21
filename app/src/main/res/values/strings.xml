@@ -24,6 +24,8 @@
     <string name="header_updates_desc">New chapters and auto-update</string>
     <string name="header_history">History</string>
     <string name="header_history_desc">What you read most recently</string>
+    <string name="header_stats">Reading stats</string>
+    <string name="header_stats_desc">Time, streak and insights</string>
 
 
     <!-- Extra screens sheet -->
@@ -509,13 +511,9 @@
     <string name="dash_up_next">Up next</string>
     <string name="dash_insights_title">Reading insights</string>
     <string name="dash_insight_books_finished">Books finished</string>
-    <string name="dash_insight_best_streak">Best streak</string>
+    <string name="dash_insight_this_week">This week</string>
     <string name="dash_insight_avg_chapter">Avg per chapter</string>
     <string name="dash_insight_peak_hour">Peak hour</string>
-    <plurals name="dash_insight_days">
-        <item quantity="one">%1$d day</item>
-        <item quantity="other">%1$d days</item>
-    </plurals>
     <string name="dash_insight_none">-</string>
     <string name="dash_read">Read</string>
     <string name="dash_chapter_of_fmt">Ch. %1$d of %2$d</string>

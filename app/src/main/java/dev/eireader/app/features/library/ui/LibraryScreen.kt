@@ -50,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalDensity
@@ -139,6 +140,18 @@ import dev.eireader.uikit.EiSpinner
 
 private enum class LayoutMode { Grid, List }
 
+// Keep grid cards wide enough for a readable cover and title: the stored
+// 2..6 column preference is a ceiling, narrowed to what the screen width fits.
+internal const val LibraryMinGridCardWidthDp = 104f
+
+internal fun libraryGridColumns(storedColumns: Int, contentWidthDp: Float, fontScale: Float): Int {
+    if (fontScale >= 1.3f) return 2
+    val stored = storedColumns.coerceIn(2, 6)
+    val gap = EiSpace.CardGap.value
+    val fit = ((contentWidthDp + gap) / (LibraryMinGridCardWidthDp + gap)).toInt()
+    return stored.coerceAtMost(fit.coerceAtLeast(2))
+}
+
 private enum class BulkAction { Delete, Move, Read, Unread }
 
 // Returning from a book/bulk action refreshes only the pages the user had
@@ -203,7 +216,9 @@ fun LibraryScreen(
     // At 200 % three columns leave 6–8 characters per line; the approved
     // rule is two columns from 1.3× up, while the stored setting stays.
     val fontScale = LocalDensity.current.fontScale
-    val columns = if (fontScale >= 1.3f) 2 else AppSettings.gridColumns.coerceIn(2, 6)
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp.toFloat()
+    val contentWidthDp = screenWidthDp - 2 * EiSize.ScreenPad.value
+    val columns = libraryGridColumns(AppSettings.gridColumns, contentWidthDp, fontScale)
     // One shared style (LIBRARY_SOURCE_STRIP_POSITION): setting it here also
     // drives the dashboard rails and the catalog grid. List layout always
     // renders C (the file's horizontal variant).

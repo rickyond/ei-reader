@@ -64,8 +64,10 @@ import dev.eireader.app.features.translation.data.MetadataTranslationController
 import dev.eireader.app.features.translation.data.TitleSurface
 import dev.eireader.app.features.translation.ui.TitleItem
 import dev.eireader.app.features.translation.ui.rememberTranslatedTitles
+import java.time.ZonedDateTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.supervisorScope
 
 // Dashboard books are library books without the shelf/ranking metadata; the
@@ -113,10 +115,15 @@ internal fun historyWithoutHero(
 ): List<HistoryEntry> = history.filterNot { it.book.bookKey == continueKey }
 
 // History rail estimate: hidden for unopened books (0% read) and when no
-// per-chapter sample exists.
+// per-chapter sample exists. Estimates past a sane ceiling (e.g. 2 of 2059
+// chapters -> "≈ 1289 h left") are technically right but unreadable on a card.
+internal const val MaxHistoryEstimateMs = 200L * 60 * 60 * 1000
+
 internal fun historyLeftMs(book: DashboardBook, avgChapterMs: Long?): Long? {
     if (book.readChapters <= 0 || book.chaptersLeft <= 0) return null
-    return avgChapterMs?.takeIf { it >= 60_000L }?.let { it * book.chaptersLeft }
+    return avgChapterMs
+        ?.takeIf { it >= 60_000L && book.chaptersLeft <= MaxHistoryEstimateMs / it }
+        ?.let { it * book.chaptersLeft }
 }
 
 private data class DashboardState(
@@ -174,6 +181,15 @@ fun DashboardScreen(
             throw e
         } catch (_: Throwable) {
             state = DashboardState(failed = true)
+        }
+    }
+
+    // Stats are bucketed by local date; roll "today" over at midnight while
+    // the dashboard stays on screen.
+    LaunchedEffect(provider) {
+        while (true) {
+            delay(msUntilNextLocalMidnight(ZonedDateTime.now()))
+            retryTick++
         }
     }
 
@@ -568,7 +584,9 @@ private fun HistoryRail(
     val railWidth = EiSize.Tile * railScale
     LazyRow(
         horizontalArrangement = Arrangement.spacedBy(EiSpace.CardGap),
-        verticalAlignment = Alignment.CenterVertically,
+        // Footer only exists on started books; top alignment keeps covers
+        // aligned even though the taller card adds a footer line.
+        verticalAlignment = Alignment.Top,
     ) {
         itemsIndexed(
             history,

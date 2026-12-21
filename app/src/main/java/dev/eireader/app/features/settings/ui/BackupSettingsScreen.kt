@@ -6,7 +6,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import android.text.format.DateUtils
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -41,6 +40,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.eireader.app.R
+import dev.eireader.app.core.relativeTimeLabel
 import dev.eireader.uikit.LocalEiExtraColors
 import dev.eireader.uikit.EiSpace
 import dev.eireader.uikit.AppBottomSheet
@@ -632,9 +632,5 @@ private fun relativeTime(timestamp: Long, never: String): String =
     if (timestamp <= 0L) {
         never
     } else {
-        DateUtils.getRelativeTimeSpanString(
-            timestamp,
-            System.currentTimeMillis(),
-            DateUtils.MINUTE_IN_MILLIS,
-        ).toString()
+        relativeTimeLabel(timestamp, System.currentTimeMillis(), uiLocale())
     }

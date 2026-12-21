@@ -56,8 +56,10 @@ import dev.eireader.uikit.EiEmptyState
 import dev.eireader.uikit.EiRowDivider
 import dev.eireader.uikit.EiSectionCard
 import dev.eireader.uikit.EiActionRow
+import dev.eireader.app.core.relativeTimeLabel
 import dev.eireader.app.features.library.data.UpdateCheckSummary
 import dev.eireader.app.features.library.data.UpdateProgress
+import dev.eireader.app.features.settings.ui.uiLocale
 import dev.eireader.app.core.buildPluginErrorReport
 import dev.eireader.app.core.PluginErrorReport
 import dev.eireader.app.design.components.PluginErrorState
@@ -287,12 +289,7 @@ private fun UpdatesHeader(
         if (now - lastRunAt < 60_000L) {
             stringResource(R.string.updates_last_run_just_now)
         } else {
-            android.text.format.DateUtils.getRelativeTimeSpanString(
-                lastRunAt,
-                now,
-                android.text.format.DateUtils.MINUTE_IN_MILLIS,
-                android.text.format.DateUtils.FORMAT_ABBREV_RELATIVE,
-            ).toString()
+            relativeTimeLabel(lastRunAt, now, uiLocale())
         }
     } else {
         null

@@ -3,6 +3,8 @@ package dev.eireader.app.features.dashboard.ui
 import dev.eireader.app.features.dashboard.domain.DashboardBook
 import dev.eireader.app.features.dashboard.domain.HistoryEntry
 import java.io.File
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -78,6 +80,55 @@ class DashboardRailContractTest {
         assertNull(historyLeftMs(finished, 120_000L))
         // 9 chapters left x 2 min.
         assertEquals(18 * 60_000L, historyLeftMs(started, 120_000L))
+    }
+
+    @Test
+    fun `history estimate hides implausibly long remaining time`() {
+        val epic = book("epic").copy(totalChapters = 2059, readChapters = 2)
+        // ~1269 h left on a 2059-chapter novel: not useful on a card.
+        assertNull(historyLeftMs(epic, 37 * 60_000L))
+
+        val normal = book("normal").copy(totalChapters = 30, readChapters = 5)
+        assertEquals(25 * 37 * 60_000L, historyLeftMs(normal, 37 * 60_000L))
+    }
+
+    @Test
+    fun `history rail top aligns cards with a footer`() {
+        val text = source("src/main/java/dev/eireader/app/features/dashboard/ui/DashboardScreen.kt")
+        val rail = text.substringAfter("private fun HistoryRail(")
+
+        // The time-left footer only exists on started books; centering would
+        // lift the taller card and misalign every cover in the rail.
+        assertTrue(rail.contains("verticalAlignment = Alignment.Top"))
+    }
+
+    @Test
+    fun `midnight rollover delay targets the next local day`() {
+        val zone = ZoneId.of("UTC")
+        val late = ZonedDateTime.of(2026, 12, 21, 23, 59, 30, 0, zone)
+        assertEquals(30_000L, msUntilNextLocalMidnight(late))
+        val midnight = ZonedDateTime.of(2026, 12, 21, 0, 0, 0, 0, zone)
+        assertEquals(24L * 60 * 60 * 1000, msUntilNextLocalMidnight(midnight))
+    }
+
+    @Test
+    fun `week chart bars expose day values to accessibility`() {
+        val panel = source("src/main/java/dev/eireader/app/features/dashboard/ui/TimeStatsPanel.kt")
+        val chart = panel.substringAfter("private fun WeekChart(")
+
+        assertTrue(chart.contains("clearAndSetSemantics"))
+        assertTrue(chart.contains("contentDescription ="))
+    }
+
+    @Test
+    fun `week labels follow a reloaded week`() {
+        val panel = source("src/main/java/dev/eireader/app/features/dashboard/ui/TimeStatsPanel.kt")
+        val dash = source("src/main/java/dev/eireader/app/features/dashboard/ui/DashboardScreen.kt")
+
+        // Reload at midnight produces a fresh list with the same size, so the
+        // label cache must key on the list itself, not its size.
+        assertTrue(panel.contains("remember(weekMs, locale)"))
+        assertTrue(dash.contains("msUntilNextLocalMidnight("))
     }
 
     @Test

@@ -30,6 +30,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -45,7 +47,9 @@ import java.time.LocalDate
 import java.time.format.TextStyle
 import dev.eireader.uikit.LocalEiLocale
 import dev.eireader.uikit.eiDecimal
+import java.time.Duration
 import java.time.LocalTime
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlin.math.abs
@@ -92,6 +96,13 @@ internal fun formatTimeLeftLocalized(ms: Long): String {
     } else {
         stringResource(R.string.dash_time_left_fmt, duration)
     }
+}
+
+// Time until the next local midnight; the dashboard uses it to roll "today"
+// over while it stays open across midnight.
+internal fun msUntilNextLocalMidnight(now: ZonedDateTime): Long {
+    val next = now.toLocalDate().plusDays(1).atStartOfDay(now.zone)
+    return Duration.between(now, next).toMillis().coerceAtLeast(1_000L)
 }
 
 private val WeekBarArea = 24.dp
@@ -547,9 +558,10 @@ private fun WeekChart(weekMs: List<Long>) {
     val extra = LocalEiExtraColors.current
     val max = weekMs.max().coerceAtLeast(1L)
     val average = weekMs.sum() / weekMs.size
-    // Day names ending today; recomputed only when the locale changes.
+    // Day names ending today; recomputed when the week reloads or the locale
+    // changes.
     val locale = LocalLocale.current.platformLocale
-    val days = remember(weekMs.size, locale) {
+    val days = remember(weekMs, locale) {
         val today = LocalDate.now()
         List(weekMs.size) { i ->
             today.minusDays((weekMs.size - 1 - i).toLong())
@@ -603,8 +615,14 @@ private fun WeekChart(weekMs: List<Long>) {
     ) {
         weekMs.forEachIndexed { index, ms ->
             val isToday = index == weekMs.lastIndex
+            val dayLabel = days[index]
+            val dayValue = formatDurationLocalized(ms)
             Column(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .clearAndSetSemantics {
+                        contentDescription = "$dayLabel, $dayValue"
+                    },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(

@@ -131,6 +131,7 @@ import dev.eireader.app.features.settings.ui.TranslationMemoryScreen
 import dev.eireader.app.features.settings.ui.TranslationSearchScreen
 import dev.eireader.app.features.settings.ui.TranslationProviderOption
 import dev.eireader.app.features.settings.ui.TranslationProviderScreen
+import dev.eireader.app.features.settings.ui.uiLocale
 import dev.eireader.app.features.settings.ui.TranslationSettingsScreen
 import dev.eireader.app.features.settings.ui.UpdatesSettingsScreen
 import dev.eireader.app.features.settings.ui.settingsHeaderRes
@@ -230,6 +231,7 @@ fun EiShell(
                     },
                 )
             },
+            locale = { uiLocale() },
         )
     }
     val shellScope = rememberCoroutineScope()
@@ -1228,6 +1230,7 @@ private fun rememberLibraryProvider(
                 },
             )
         },
+        locale = { uiLocale() },
     )
 }
 
@@ -1245,15 +1248,14 @@ private fun EiTabBar(
         MaterialTheme.colorScheme.surfaceContainerLow
     }
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.navigationBars),
+        modifier = Modifier.fillMaxWidth(),
         color = barColor,
         tonalElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.navigationBars)
                 .padding(horizontal = EiSpace.Xs, vertical = EiSpace.Xs)
                 .selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(EiSpace.Xs),

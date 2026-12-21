@@ -1,8 +1,8 @@
 package dev.eireader.app.features.library.data
 
-import android.text.format.DateUtils
 import dev.eireader.app.core.jsonStringArray
 import dev.eireader.app.core.jsonStringField
+import dev.eireader.app.core.relativeTimeLabel
 import dev.eireader.core.api.Outcome
 import dev.eireader.core.log.EiLog
 import dev.eireader.app.features.library.domain.ContentType
@@ -21,6 +21,7 @@ import dev.eireader.data.library.decodeLibraryBookKey
 import dev.eireader.data.library.LibraryRepository
 import dev.eireader.data.library.ShelfEntity
 import java.net.URI
+import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -49,6 +50,7 @@ class RoomLibraryDataProvider(
     // Folder import walks a freshly picked SAF tree in the finder data layer
     // (same scan as local catalogues); the provider only adds library state.
     private val folderFiles: (suspend (String) -> List<PickedImportFile>)? = null,
+    private val locale: () -> Locale = { Locale.getDefault() },
 ) : LibraryDataProvider {
     override fun sourceLabel(installId: String): String = sourceName(installId)
     override suspend fun refreshCover(bookUrl: String): Outcome<String?> =
@@ -83,6 +85,7 @@ class RoomLibraryDataProvider(
                 coverStore = coverStore,
                 sourceName = sourceName,
                 originNames = batch.originNames,
+                locale = locale(),
             )
         }.distinctBy { it.bookKey }
     }
@@ -102,6 +105,7 @@ class RoomLibraryDataProvider(
             coverStore = coverStore,
             sourceName = sourceName,
             originNames = batch.originNames,
+            locale = locale(),
         )
     }
 
@@ -257,6 +261,7 @@ class RoomLibraryDataProvider(
                 coverStore = coverStore,
                 sourceName = sourceName,
                 originNames = batch.originNames,
+                locale = locale(),
             )
         }
     }
@@ -282,6 +287,7 @@ class RoomLibraryDataProvider(
                 coverStore = coverStore,
                 sourceName = sourceName,
                 originNames = batch.originNames,
+                locale = locale(),
             )
         }.distinctBy { it.bookKey }
     }
@@ -474,6 +480,7 @@ internal fun mapLibraryBookRow(
     coverStore: BookCoverStore?,
     sourceName: (String) -> String = { it },
     originNames: Map<Long, String> = emptyMap(),
+    locale: Locale = Locale.getDefault(),
 ): LibraryBook {
     val rawSource = entity.installId.ifBlank { hostOf(entity.bookUrl) }
     val read = stats[entity.bookId]
@@ -515,15 +522,9 @@ internal fun mapLibraryBookRow(
         lastReadRank = rank,
         lastUpdateRank = rank,
         addedRank = rank,
-        lastReadLabel = entity.lastReadAt?.let { at ->
-            runCatching {
-                DateUtils.getRelativeTimeSpanString(
-                    at,
-                    timestamp,
-                    DateUtils.MINUTE_IN_MILLIS,
-                ).toString()
-            }.getOrDefault("")
-        }.orEmpty(),
+        lastReadLabel = entity.lastReadAt
+            ?.let { at -> relativeTimeLabel(at, timestamp, locale) }
+            .orEmpty(),
         // The card label must match Continue's saved/last-read target, not
         // readCount + 1. The arrow opens the book page, whose Continue button
         // resolves the exact chapter (saved-unread, else first unread).

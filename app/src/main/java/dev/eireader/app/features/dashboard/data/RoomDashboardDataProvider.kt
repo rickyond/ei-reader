@@ -1,6 +1,5 @@
 package dev.eireader.app.features.dashboard.data
 
-import android.text.format.DateUtils
 import dev.eireader.app.features.dashboard.domain.DashboardBook
 import dev.eireader.app.features.dashboard.domain.HistoryEntry
 import dev.eireader.app.features.dashboard.domain.ReadingStats
@@ -10,6 +9,7 @@ import dev.eireader.app.features.library.data.BookCoverStore
 import dev.eireader.app.features.library.data.loadTranslatedTitles
 import dev.eireader.app.features.library.data.resolveStoredCover
 import dev.eireader.app.core.jsonStringField
+import dev.eireader.app.core.relativeTimeLabel
 import dev.eireader.app.features.library.domain.ContentType
 import dev.eireader.app.features.translation.data.MetadataTranslationStore
 import dev.eireader.app.features.translation.data.RoomMetadataTranslationStore
@@ -22,6 +22,7 @@ import java.net.URI
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
 
 // Dashboard/history view over the Room library. Reading-time samples and
 // update detection do not have tables yet: stats stay at zero and updates are
@@ -35,6 +36,7 @@ class RoomDashboardDataProvider(
         RoomMetadataTranslationStore(library),
     private val now: () -> Long = System::currentTimeMillis,
     private val sourceName: (String) -> String = { it },
+    private val locale: () -> Locale = { Locale.getDefault() },
 ) : DashboardDataProvider {
     override suspend fun libraryBookCount(): Int = library.libraryBookCount()
 
@@ -207,13 +209,8 @@ class RoomDashboardDataProvider(
         readLabel = lastReadAt?.let { relativeLabel(it, timestamp) }.orEmpty(),
     )
 
-    private fun relativeLabel(at: Long, timestamp: Long): String = runCatching {
-        DateUtils.getRelativeTimeSpanString(
-            at,
-            timestamp,
-            DateUtils.MINUTE_IN_MILLIS,
-        ).toString()
-    }.getOrDefault("")
+    private fun relativeLabel(at: Long, timestamp: Long): String =
+        relativeTimeLabel(at, timestamp, locale())
 }
 
 // Dashboard share of the one cover precedence; a seam for JVM tests without

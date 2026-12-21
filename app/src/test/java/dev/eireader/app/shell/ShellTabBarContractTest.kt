@@ -34,6 +34,20 @@ class ShellTabBarContractTest {
     }
 
     @Test
+    fun `tab bar plate paints behind the navigation inset`() {
+        val shell = source("src/main/java/dev/eireader/app/shell/EiShell.kt")
+        val bar = shell.substringAfter("private fun EiTabBar(")
+        val surface = bar.substringAfter("Surface(").substringBefore(") {")
+        val content = bar.substringAfter(") {")
+
+        assertFalse("nav inset must not shrink the painted plate", surface.contains("navigationBars"))
+        assertTrue(
+            "nav inset pads the content inside the painted plate",
+            content.contains("windowInsetsPadding(WindowInsets.navigationBars)"),
+        )
+    }
+
+    @Test
     fun `header carries no palette or extras buttons`() {
         val shell = source("src/main/java/dev/eireader/app/shell/EiShell.kt")
         val header = source("src/main/java/dev/eireader/app/shell/AppHeader.kt")

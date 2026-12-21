@@ -716,7 +716,8 @@
     <string name="source_count_fmt">%1$s (%2$d)</string>
     <string name="finder_gs_open_catalogue">Kataloğu aç</string>
     <string name="finder_gs_not_in_library">Kitaplıkta değil</string>
-    <string name="finder_gs_also_on_fmt">Ayrıca %1$d kaynakta</string>
+    <string name="finder_gs_also_on_fmt">%1$d kaynakta bulundu</string>
+    <string name="finder_gs_nothing_outside_library">Tüm sonuçlar zaten kitaplığında</string>
     <string name="finder_gs_nothing">Hiçbir kaynakta sonuç bulunamadı</string>
     <string name="finder_gs_failed_fmt">Yanıt yok: %1$s</string>
     <string name="finder_link_title">Bağlantıyla ekle</string>
@@ -727,6 +728,7 @@
     <string name="finder_link_hint">https://…</string>
     <string name="finder_link_example">Örnek: https://toonsource.example/silent-archivist</string>
     <string name="finder_link_paste">Yapıştır</string>
+    <string name="finder_link_no_link">Panoda bağlantı yok</string>
     <string name="finder_link_checking">Bağlantı kontrol ediliyor…</string>
     <string name="finder_link_found_fmt">%1$s içinde bulundu</string>
     <string name="finder_link_unknown_fmt">%1$s adresini işleyen yüklü kaynak yok.</string>

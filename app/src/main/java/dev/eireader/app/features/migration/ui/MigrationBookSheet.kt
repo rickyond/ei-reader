@@ -80,7 +80,7 @@ fun MigrationBookSheet(
         sourcesLoading = true
         sourcesError = null
         try {
-            val available = graph.search.sources()
+            val available = graph.search.sources().filter { !it.broken }
             noSourcesInstalled = available.isEmpty()
             // The book's own source cannot be its target, and a source of a
             // different content type would offer a manga for a novel. A removed

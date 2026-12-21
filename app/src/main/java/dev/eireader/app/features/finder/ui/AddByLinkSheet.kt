@@ -75,7 +75,7 @@ fun AddByLinkSheet(
         if (pasted == null) {
             Toast.makeText(
                 context,
-                resources.getString(R.string.webview_clipboard_empty),
+                resources.getString(R.string.finder_link_no_link),
                 Toast.LENGTH_SHORT,
             ).show()
         } else {

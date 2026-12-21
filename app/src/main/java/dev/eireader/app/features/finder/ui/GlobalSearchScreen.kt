@@ -279,7 +279,9 @@ fun GlobalSearchScreen(
         }
     }
     val withBooks = remember(shown) { shown.filter { it.books.isNotEmpty() } }
-    val titleCounts = remember(shown) { sourceCountByTitle(shown) }
+    val titleCounts = remember(ordered) { sourceCountByTitle(ordered) }
+    val onlyInLibraryHidden = hideInLibrary && shown.isEmpty() &&
+        ordered.any { it.books.isNotEmpty() }
     val failureReports = remember(ordered, failures) {
         ordered.mapNotNull { result ->
             failures[result.source.id]?.let { report -> result.source to report }
@@ -575,7 +577,13 @@ fun GlobalSearchScreen(
                     finished && withBooks.isEmpty() && failureReports.isEmpty() &&
                         failedNames.isEmpty() -> EiCard(modifier = Modifier.fillMaxWidth()) {
                         Text(
-                            text = stringResource(R.string.finder_gs_nothing),
+                            text = stringResource(
+                                if (onlyInLibraryHidden) {
+                                    R.string.finder_gs_nothing_outside_library
+                                } else {
+                                    R.string.finder_gs_nothing
+                                },
+                            ),
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurface,
                         )

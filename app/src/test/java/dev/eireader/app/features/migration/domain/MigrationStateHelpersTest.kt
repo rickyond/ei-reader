@@ -29,6 +29,7 @@ class MigrationStateHelpersTest {
         val sources = listOf(
             source("local-books", "EPUB", local = true),
             source("plugin-a", "Source A"),
+            source("plugin-broken", "Broken B", broken = true),
         )
 
         assertEquals(listOf("plugin-a"), availableMigrationTargets(sources).map { it.id })
@@ -152,7 +153,7 @@ class MigrationStateHelpersTest {
         url = url,
     )
 
-    private fun source(id: String, name: String, local: Boolean = false) =
+    private fun source(id: String, name: String, local: Boolean = false, broken: Boolean = false) =
         CatalogSource(
             id = id,
             name = name,
@@ -161,6 +162,7 @@ class MigrationStateHelpersTest {
             version = "1",
             pinned = false,
             local = local,
+            broken = broken,
         )
 
     private fun hit(

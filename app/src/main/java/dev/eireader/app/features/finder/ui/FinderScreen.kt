@@ -139,6 +139,8 @@ fun FinderScreen(
     // Dashboard header import shortcut: open the import sheet once on arrival.
     openImport: Boolean = false,
     onOpenImportHandled: () -> Unit = {},
+    // Shared in-app WebView (cookies/UA) for the health sheet; null = external.
+    onOpenWebView: ((String) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -514,7 +516,11 @@ fun FinderScreen(
                                         } catch (_: Throwable) {
                                             null
                                         }
-                                        if (plugin != null) healthFor = plugin else onManageExtensions()
+                                        if (plugin?.error != null) {
+                                            healthFor = plugin
+                                        } else {
+                                            onManageExtensions()
+                                        }
                                     }
                                 } else if (source.local) {
                                     onLocalOpen(LocalSources.kindOf(source.id))
@@ -579,6 +585,7 @@ fun FinderScreen(
             provider = provider,
             onClose = { healthFor = null },
             onChanged = { scope.launch { reload() } },
+            onOpenWebView = onOpenWebView,
         )
     }
     translationFor?.let { source ->

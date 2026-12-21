@@ -27,11 +27,14 @@ object LinkBatch {
             .filter { it.isNotEmpty() }
             .distinct()
 
-    /** Clipboard text worth offering on Paste: trimmed, only when it holds a link. */
+    private val linkToken = Regex("^https?://\\S+$", RegexOption.IGNORE_CASE)
+
+    /** Clipboard text worth offering on Paste: trimmed, only when every token is an http(s) link. */
     fun clipboardText(raw: String?): String? {
         val trimmed = raw?.trim().orEmpty()
-        if (trimmed.isEmpty()) return null
-        return trimmed.takeIf { parse(trimmed).any { token -> token.contains("://") } }
+        val tokens = parse(trimmed)
+        if (tokens.isEmpty() || tokens.any { !linkToken.matches(it) }) return null
+        return tokens.joinToString("\n")
     }
 
     /** One link's preflight verdict. */

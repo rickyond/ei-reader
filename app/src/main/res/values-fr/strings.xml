@@ -727,7 +727,8 @@
     <string name="source_count_fmt">%1$s (%2$d)</string>
     <string name="finder_gs_open_catalogue">Ouvrir le catalogue</string>
     <string name="finder_gs_not_in_library">Pas dans la bibliothèque</string>
-    <string name="finder_gs_also_on_fmt">Aussi sur %1$d sources</string>
+    <string name="finder_gs_also_on_fmt">Trouvé sur %1$d sources</string>
+    <string name="finder_gs_nothing_outside_library">Tous les résultats sont déjà dans votre bibliothèque</string>
     <string name="finder_gs_nothing">Rien trouvé dans aucune source</string>
     <string name="finder_gs_failed_fmt">Aucune réponse de : %1$s</string>
     <string name="finder_link_title">Ajouter par lien</string>
@@ -738,6 +739,7 @@
     <string name="finder_link_hint">https://…</string>
     <string name="finder_link_example">Exemple de test : https://toonsource.example/silent-archivist</string>
     <string name="finder_link_paste">Coller</string>
+    <string name="finder_link_no_link">Aucun lien dans le presse-papiers</string>
     <string name="finder_link_checking">Vérification du lien…</string>
     <string name="finder_link_found_fmt">Trouvé dans %1$s</string>
     <string name="finder_link_unknown_fmt">Aucune source installée ne gère %1$s.</string>

@@ -19,8 +19,16 @@ class LinkBatchTest {
             LinkBatch.clipboardText("  https://a.example/1 \n"),
         )
         assertNull(LinkBatch.clipboardText("just some words"))
+        assertNull(LinkBatch.clipboardText("read https://a.example/1"))
+        assertNull(LinkBatch.clipboardText("ftp://a.example/1"))
+        assertNull(LinkBatch.clipboardText("javascript://alert(1)"))
+        assertNull(LinkBatch.clipboardText("https://a.example/1 junk"))
         assertNull(LinkBatch.clipboardText("   "))
         assertNull(LinkBatch.clipboardText(null))
+        assertEquals(
+            "https://a.example/1\nhttps://b.example/2",
+            LinkBatch.clipboardText("https://a.example/1\r\nhttps://b.example/2"),
+        )
     }
 
     @Test

@@ -679,6 +679,9 @@ fun EiShell(
                     },
                     onSearchOpen = { navController.navigate("finder/search") },
                     onManageExtensions = { navController.navigate("finder/extensions") },
+                    onOpenWebView = { url ->
+                        navController.navigate(WebViewRoute.build(url, ""))
+                    },
                     onLibraryOpen = { navigateFrom(navController, EiDestination.Library.route) },
                     onLibraryChanged = onLibraryChanged,
                     openImport = openImport,

@@ -246,7 +246,7 @@ fun PluginTranslationScreen(
     var sources by remember { mutableStateOf<List<CatalogSource>?>(null) }
     var editing by remember { mutableStateOf<CatalogSource?>(null) }
     LaunchedEffect(provider) {
-        sources = provider.sources().filter { !it.local }
+        sources = provider.sources().filter { !it.local && !it.broken }
     }
 
     SettingsPage(contentPadding) {

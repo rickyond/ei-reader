@@ -121,7 +121,7 @@ fun migrationChapters(bookUrl: String, chapters: List<BookChapter>): List<BookMi
  * of its own migration either.
  */
 fun availableMigrationTargets(sources: List<CatalogSource>): List<CatalogSource> =
-    sources.filter { !it.local && OpdsSources.catalogIdOf(it.id) == null }
+    sources.filter { !it.local && !it.broken && OpdsSources.catalogIdOf(it.id) == null }
 
 /**
  * Mass migration match: exact normalized title wins, then a title containing

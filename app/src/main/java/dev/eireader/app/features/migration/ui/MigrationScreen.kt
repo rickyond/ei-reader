@@ -168,7 +168,7 @@ fun MigrationScreen(
         sourcesError = null
         booksError = null
         val loadedSources = try {
-            graph.search.sources()
+            graph.search.sources().filter { !it.broken }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

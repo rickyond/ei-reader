@@ -46,6 +46,12 @@ Ringkasan kronologis. Detail per rilis juga ada di GitHub Releases `rickyond/ei-
 - `EiShell` hanya resolve graph dashboard di frame pertama; graph Finder/video/exporter/migration/library dicari lazy di destination + pre-warm off-main.
 - Dokumentasi kanonik (`AGENTS.md`, `docs/*.md`) dan project skill `.opencode/skills/ei-reader-*` ditambahkan; riwayat lama dipindahkan dari ROADMAP ke file ini.
 
+## v1.2.11
+
+- Finder: pencarian daftar sumber, chip jumlah filter aktif + Reset, Paste link dari clipboard, chip Not in library, hint judul lintas sumber, dan plugin gagal dimuat tampil dengan badge Error + health sheet.
+- Dashboard/Library: edit goal harian, status cek Updates, halaman statistik (rentang + heatmap 30 hari), tarik-untuk-refresh, ikon tab Library baru, grid adaptif, strip progres kartu, cover generated dari judul.
+- Audit @reviewer ditindaklanjuti (Updates check, layout stats, kartu seragam, GeneratedBookCover di :ui-kit, isolasi plugin rusak, validasi clipboard).
+
 ## 2026-12-21 - Audit dashboard
 
 - Perbaikan UI: tab bar melukis di belakang inset navigasi; cover rail History sejajar atas; estimasi sisa waktu > 200 jam disembunyikan; "Today" reload saat tengah malam lokal; bar minggu punya contentDescription per hari; label waktu relatif memakai locale aplikasi (`relativeTimeLabel` di dashboard, library, updates, backup).

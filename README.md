@@ -21,6 +21,8 @@ overlay media, dan bottom sheet 24dp; tema lama tetap tersedia di Settings > App
 
 Fokus fork ini: konsistensi terjemahan per-buku (glossary + translation memory) yang belum ada di upstream,
 ditambah backup yang sadar kunci API, translation memory per buku, dan kredensial OPDS terenkripsi.
+Sejak v1.2.11 Finder punya pencarian sumber, Paste link, filter "Not in library", hint lintas sumber,
+dan badge plugin gagal dimuat; Library memakai grid adaptif, strip progres kartu, serta cover generated.
 
 ## Fitur (dari upstream)
 

@@ -27,7 +27,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -81,6 +80,7 @@ import dev.eireader.uikit.EiMedia
 import dev.eireader.uikit.EiSize
 import dev.eireader.uikit.EiSpace
 import dev.eireader.uikit.EiTabItem
+import dev.eireader.uikit.EiTabLibrary
 import dev.eireader.uikit.ThemeMode
 import dev.eireader.uikit.EiIconButton
 import dev.eireader.uikit.eiCardSurface
@@ -162,7 +162,7 @@ private fun navigateFrom(navController: NavHostController, route: String) {
 
 private val Tabs = listOf(
     NavTab(EiDestination.Dashboard, Icons.Filled.Home),
-    NavTab(EiDestination.Library, Icons.Filled.MenuBook),
+    NavTab(EiDestination.Library, EiTabLibrary),
     NavTab(EiDestination.Finder, Icons.Filled.Explore),
     NavTab(EiDestination.Settings, Icons.Filled.Settings),
 )

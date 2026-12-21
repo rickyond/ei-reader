@@ -45,7 +45,7 @@ Aturan wajib:
 - Target sentuh: baris/tombol minimal 48dp untuk aksi nyaman; `EiTabItem` 64dp tinggi, `Role.Tab`, satu label (desc `contentDescription = null`, teks ellipsis maxLines 1); switch row dan term glossary minimal `EiSize.Row` 48dp.
 - Large text: `isLargeText()` (fontScale > 1.3); header berganti ke baris wrap (`EiPlateHeader`), kartu/baris padat mengikuti `docs`/kontrak; uji juga teks panjang.
 - Layout lokal tetap `private` di screen; kalau dipakai di ≥2 tempat pindahkan ke `:ui-kit`.
-- `EiSectionCard` menerima `content = null` untuk kartu runtuh yang hanya menampilkan header + deskripsi + aksi (dipakai kartu Updates kosong di dashboard).
+- `EiSectionCard` menerima `content = null` untuk kartu runtuh yang hanya menampilkan header + deskripsi + aksi (dipakai kartu Updates kosong di dashboard); mode runtuh memakai padding vertikal `EiSpace.S` agar teks tidak mepet ke tepi kartu.
 - `EiBookCard` `StatusRow` menumpuk source chip di atas split-progress saat lebar konten < 150dp (rail dashboard 140dp) supaya nama sumber tidak terpotong `...`.
 
 ## Pola layar

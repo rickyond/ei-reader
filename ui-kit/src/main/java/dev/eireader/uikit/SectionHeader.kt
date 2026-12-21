@@ -154,8 +154,16 @@ fun EiSectionCard(
                         } else {
                             EiSpace.L
                         },
-                        top = if (compact) EiPad.HeaderV else EiSpace.S,
-                        bottom = if (compact) EiPad.HeaderV else EiSpace.S,
+                        top = if (compact) {
+                            if (content == null) EiSpace.S else EiPad.HeaderV
+                        } else {
+                            EiSpace.S
+                        },
+                        bottom = if (compact) {
+                            if (content == null) EiSpace.S else EiPad.HeaderV
+                        } else {
+                            EiSpace.S
+                        },
                     ),
             )
             if (content != null) {

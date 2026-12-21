@@ -67,6 +67,9 @@ class DashboardFollowupContractTest {
         assertFalse(block.substringBefore("} else {").contains("Text("))
         assertTrue(section.contains("content: (@Composable ColumnScope.() -> Unit)? = null"))
         assertTrue(section.contains("if (content != null)"))
+        // Collapsed card has no body to carry the rhythm: give the header
+        // real top/bottom air instead of the zero-air strip padding.
+        assertTrue(section.contains("if (content == null) EiSpace.S else EiPad.HeaderV"))
     }
 
     @Test

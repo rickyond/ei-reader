@@ -763,6 +763,7 @@
     <string name="finder_gs_progress_fmt">المصادر التي أجابت: %1$d من %2$d</string>
     <string name="source_count_fmt">%1$s (%2$d)</string>
     <string name="finder_gs_open_catalogue">فتح الكتالوج</string>
+    <string name="finder_gs_not_in_library">ليس في المكتبة</string>
     <string name="finder_gs_nothing">لم يُعثر على شيء في أي مصدر</string>
     <string name="finder_gs_failed_fmt">لا إجابة من: %1$s</string>
     <string name="finder_link_title">إضافة عبر رابط</string>

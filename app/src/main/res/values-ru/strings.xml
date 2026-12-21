@@ -744,6 +744,7 @@
     <string name="finder_gs_progress_fmt">Ответили источники: %1$d из %2$d</string>
     <string name="source_count_fmt">%1$s (%2$d)</string>
     <string name="finder_gs_open_catalogue">Открыть каталог</string>
+    <string name="finder_gs_not_in_library">Нет в библиотеке</string>
     <string name="finder_gs_nothing">Ни в одном источнике ничего не найдено</string>
     <string name="finder_gs_failed_fmt">Не ответили: %1$s</string>
     <string name="finder_link_title">Добавить по ссылке</string>

@@ -122,6 +122,7 @@ fun GlobalSearchScreen(
         mutableStateOf(initialQuery.takeIf { it.isNotBlank() })
     }
     var scopeType by rememberSaveable { mutableStateOf<String?>(null) }
+    var hideInLibrary by rememberSaveable { mutableStateOf(false) }
     // Results survive navigation: the snapshot for this query/scope seeds the
     // state, so backing out of a book never re-runs the whole fan-out.
     val cacheKey = searchCacheKey(submitted, scopeType)
@@ -264,7 +265,18 @@ fun GlobalSearchScreen(
         dedupeSourceResults(results)
             .sortedBy { result -> targets.indexOfFirst { it.id == result.source.id } }
     }
-    val withBooks = remember(ordered) { ordered.filter { it.books.isNotEmpty() } }
+    // "Not in library" narrows every section client-side; a source with no
+    // remaining hits loses its section.
+    val shown = remember(ordered, hideInLibrary) {
+        if (!hideInLibrary) {
+            ordered
+        } else {
+            ordered.map { result ->
+                result.copy(books = result.books.filter { !it.inLibrary })
+            }
+        }
+    }
+    val withBooks = remember(shown) { shown.filter { it.books.isNotEmpty() } }
     val failureReports = remember(ordered, failures) {
         ordered.mapNotNull { result ->
             failures[result.source.id]?.let { report -> result.source to report }
@@ -427,6 +439,13 @@ fun GlobalSearchScreen(
                             selected = scopeType == type.name,
                             onClick = { scopeType = if (scopeType == type.name) null else type.name },
                             label = typeLabel(type),
+                        )
+                    }
+                    item(key = "not-in-library") {
+                        EiFilterChip(
+                            selected = hideInLibrary,
+                            onClick = { hideInLibrary = !hideInLibrary },
+                            label = stringResource(R.string.finder_gs_not_in_library),
                         )
                     }
                 }

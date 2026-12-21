@@ -189,7 +189,7 @@ fun GlobalSearchScreen(
     }
 
     val targets = remember(sources, scopeType) {
-        sources.orEmpty().filter { scopeType == null || it.type.name == scopeType }
+        sources.orEmpty().filter { !it.broken && (scopeType == null || it.type.name == scopeType) }
     }
 
     // Fan-out: every target is asked in parallel, results land as they come.

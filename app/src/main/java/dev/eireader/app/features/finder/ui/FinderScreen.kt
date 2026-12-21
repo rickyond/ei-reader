@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.UploadFile
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -82,6 +83,7 @@ import dev.eireader.app.features.finder.domain.BrowseFilters
 import dev.eireader.app.features.finder.domain.CatalogSource
 import dev.eireader.app.features.finder.domain.LocalSources
 import dev.eireader.app.features.finder.domain.OpdsSources
+import dev.eireader.app.features.finder.domain.PluginExtension
 import dev.eireader.app.features.finder.domain.SourceSort
 import dev.eireader.app.features.finder.domain.applyBrowse
 import dev.eireader.app.features.finder.domain.applySourceQuery
@@ -178,6 +180,7 @@ fun FinderScreen(
     var opdsAddOpen by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<CatalogSource?>(null) }
     var translationFor by remember { mutableStateOf<CatalogSource?>(null) }
+    var healthFor by remember { mutableStateOf<PluginExtension?>(null) }
     var pinningSourceId by remember { mutableStateOf<String?>(null) }
 
     suspend fun reload() {
@@ -500,7 +503,20 @@ fun FinderScreen(
                         SourceRow(
                             source = source,
                             onOpen = {
-                                if (source.local) {
+                                if (source.broken) {
+                                    // A plugin that failed to load has no
+                                    // catalogue: its row opens health instead.
+                                    scope.launch {
+                                        val plugin = try {
+                                            provider.extensions().firstOrNull { it.id == source.id }
+                                        } catch (e: CancellationException) {
+                                            throw e
+                                        } catch (_: Throwable) {
+                                            null
+                                        }
+                                        if (plugin != null) healthFor = plugin else onManageExtensions()
+                                    }
+                                } else if (source.local) {
                                     onLocalOpen(LocalSources.kindOf(source.id))
                                 } else {
                                     onSourceOpen(source.id)
@@ -555,6 +571,14 @@ fun FinderScreen(
             },
             onClose = { sheet = null },
             pinningId = pinningSourceId,
+        )
+    }
+    healthFor?.let { plugin ->
+        PluginHealthSheet(
+            plugin = plugin,
+            provider = provider,
+            onClose = { healthFor = null },
+            onChanged = { scope.launch { reload() } },
         )
     }
     translationFor?.let { source ->
@@ -716,6 +740,25 @@ private fun SourceRow(
                             .padding(start = EiSpace.Xs)
                             .size(14.dp),
                     )
+                }
+                if (source.broken) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(start = EiSpace.Xs),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Warning,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.finder_ext_status_error),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(start = 2.dp),
+                        )
+                    }
                 }
             }
             Text(

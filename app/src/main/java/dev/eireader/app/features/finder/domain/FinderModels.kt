@@ -23,6 +23,9 @@ data class CatalogSource(
     // Declared plugin icon, already resolved against the plugin's baseUrl.
     // Null = no icon: the avatar falls back to the monogram.
     val iconUrl: String? = null,
+    // Enabled plugin that failed to load: shown in Browse with an error badge
+    // that opens the health sheet instead of the catalogue.
+    val broken: Boolean = false,
 )
 
 // The two built-in local sources. Ids are stable: routes and pins use them.

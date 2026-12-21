@@ -1612,7 +1612,7 @@ internal fun mapSources(
     val seen = HashSet<String>()
     val sources = ArrayList<CatalogSource>(installed.size)
     for (plugin in installed) {
-        if (!plugin.enabled || plugin.error != null) continue
+        if (!plugin.enabled) continue
         if (!seen.add(plugin.id)) continue
         sources += CatalogSource(
             id = plugin.id,
@@ -1623,6 +1623,7 @@ internal fun mapSources(
             pinned = plugin.id in pinned,
             libraryCount = counts[plugin.id] ?: 0,
             iconUrl = resolveCoverUrl(plugin.icon, plugin.baseUrl),
+            broken = plugin.error != null,
         )
     }
     return sources

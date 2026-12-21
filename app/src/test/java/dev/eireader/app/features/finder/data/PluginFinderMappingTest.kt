@@ -128,18 +128,19 @@ class PluginFinderMappingTest {
     }
 
     @Test
-    fun `mapSources dedupes by id and skips errored or disabled plugins`() {
+    fun `mapSources dedupes by id, skips disabled and flags broken plugins`() {
         val enabled = plugin("alpha", enabled = true, error = null)
-        val duplicate = plugin("alpha", name = "Alpha Again", enabled = true, error = null)
+        val broken = plugin("alpha", name = "Alpha Broken", enabled = true, error = "boom")
         val disabled = plugin("beta", enabled = false, error = null)
-        val broken = plugin("gamma", enabled = true, error = "boom")
+        val gamma = plugin("gamma", enabled = true, error = "boom")
 
-        val sources = mapSources(listOf(enabled, duplicate, disabled, broken))
+        val sources = mapSources(listOf(enabled, broken, disabled, gamma))
 
-        assertEquals(listOf("alpha"), sources.map { it.id })
-        assertEquals("Alpha", sources.single().name)
+        assertEquals(listOf("alpha", "gamma"), sources.map { it.id })
+        assertEquals("Alpha", sources.single { it.id == "alpha" }.name)
+        assertTrue(!sources.single { it.id == "alpha" }.broken)
+        assertTrue(sources.single { it.id == "gamma" }.broken)
         assertTrue(sources.none { it.id == "beta" })
-        assertTrue(sources.none { it.id == "gamma" })
     }
 
     @Test

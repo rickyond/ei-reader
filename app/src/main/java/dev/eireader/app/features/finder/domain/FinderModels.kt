@@ -73,6 +73,20 @@ data class BrowseFilters(
 ) {
     val sortChanged: Boolean
         get() = sort != SourceSort.Name || descending
+    val hasActiveFilters: Boolean
+        get() = types.isNotEmpty() || languages.isNotEmpty() || sortChanged
+}
+
+// Free-text narrowing of the source list (on top of the browse filters):
+// matches display name, stable id, language code and the English type name so
+// "novel", "manga", "en" or part of a plugin title all find their row.
+fun List<CatalogSource>.applySourceQuery(query: String): List<CatalogSource> {
+    val needle = query.trim()
+    if (needle.isEmpty()) return this
+    return filter { source ->
+        listOf(source.name, source.id, source.language, source.type.name)
+            .any { it.contains(needle, ignoreCase = true) }
+    }
 }
 
 // Optimistic pin state for the Pins sheet. The screen flips one row first and

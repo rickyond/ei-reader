@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Link
@@ -43,6 +44,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,6 +65,7 @@ import dev.eireader.uikit.EiIconButton
 import dev.eireader.uikit.EiIconButtonStyle
 import dev.eireader.uikit.EiRadius
 import dev.eireader.uikit.EiSearchDecoration
+import dev.eireader.uikit.EiSearchField
 import dev.eireader.uikit.EiSize
 import dev.eireader.uikit.EiSpace
 import dev.eireader.uikit.EiFilterChip
@@ -81,6 +84,7 @@ import dev.eireader.app.features.finder.domain.LocalSources
 import dev.eireader.app.features.finder.domain.OpdsSources
 import dev.eireader.app.features.finder.domain.SourceSort
 import dev.eireader.app.features.finder.domain.applyBrowse
+import dev.eireader.app.features.finder.domain.applySourceQuery
 import dev.eireader.app.features.finder.domain.supportsPluginTranslation
 import dev.eireader.app.features.manga.MangaFeature
 import dev.eireader.app.features.finder.domain.withPin
@@ -162,6 +166,7 @@ fun FinderScreen(
         },
     )
     var sheet by remember { mutableStateOf<BrowseSheetKind?>(null) }
+    var sourceQuery by rememberSaveable { mutableStateOf("") }
     var importOpen by remember { mutableStateOf(false) }
     var importing by remember { mutableStateOf(false) }
     var importProgress by remember { mutableStateOf<ImportProgress?>(null) }
@@ -260,7 +265,9 @@ fun FinderScreen(
     }
 
     val all = sources
-    val visible = remember(all, filters) { all.orEmpty().applyBrowse(filters) }
+    val visible = remember(all, filters, sourceQuery) {
+        all.orEmpty().applyBrowse(filters).applySourceQuery(sourceQuery)
+    }
     val languages = remember(all) {
         all.orEmpty()
             .filter { !it.local }
@@ -381,26 +388,47 @@ fun FinderScreen(
             ) {
                 // Four filter buttons, each a bottom sheet. Highlighted when
                 // the filter is not at its default.
+                EiSearchField(
+                    value = sourceQuery,
+                    onValueChange = { sourceQuery = it },
+                    placeholder = stringResource(R.string.finder_search_hint),
+                    onClear = { sourceQuery = "" },
+                    clearContentDescription = stringResource(R.string.st_clear),
+                    modifier = Modifier.padding(
+                        horizontal = EiSpace.L,
+                        vertical = EiSpace.S,
+                    ),
+                )
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(EiSpace.S),
                     contentPadding = PaddingValues(
                         horizontal = EiSpace.L,
-                        vertical = EiSpace.S,
+                        vertical = EiSpace.Xs,
                     ),
                 ) {
                     item {
+                        val label = stringResource(R.string.finder_btn_type)
                         EiFilterChip(
                             selected = filters.types.isNotEmpty(),
                             onClick = { sheet = BrowseSheetKind.Type },
-                            label = stringResource(R.string.finder_btn_type),
+                            label = if (filters.types.isNotEmpty()) {
+                                stringResource(R.string.source_count_fmt, label, filters.types.size)
+                            } else {
+                                label
+                            },
                             leadingIcon = Icons.Filled.Category,
                         )
                     }
                     item {
+                        val label = stringResource(R.string.finder_btn_language)
                         EiFilterChip(
                             selected = filters.languages.isNotEmpty(),
                             onClick = { sheet = BrowseSheetKind.Language },
-                            label = stringResource(R.string.finder_btn_language),
+                            label = if (filters.languages.isNotEmpty()) {
+                                stringResource(R.string.source_count_fmt, label, filters.languages.size)
+                            } else {
+                                label
+                            },
                             leadingIcon = Icons.Filled.Language,
                         )
                     }
@@ -419,6 +447,19 @@ fun FinderScreen(
                             label = stringResource(R.string.finder_btn_pins),
                             leadingIcon = Icons.Filled.PushPin,
                         )
+                    }
+                    if (filters.hasActiveFilters || sourceQuery.isNotBlank()) {
+                        item {
+                            EiFilterChip(
+                                selected = false,
+                                onClick = {
+                                    filters = BrowseFilters()
+                                    sourceQuery = ""
+                                },
+                                label = stringResource(R.string.finder_reset_filters),
+                                leadingIcon = Icons.Filled.Close,
+                            )
+                        }
                     }
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))

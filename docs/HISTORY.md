@@ -59,3 +59,7 @@ Ringkasan kronologis. Detail per rilis juga ada di GitHub Releases `rickyond/ei-
 - Grid Library adaptif: preferensi kolom tersimpan (2-6) jadi batas atas, lebar layar menurunkan jumlah kolom bila kartu akan < 104dp (mis. 4 → 3 di ponsel); `LibraryGridColumnsTest`.
 - Cover generated untuk buku tanpa gambar (`GeneratedBookCover` di `:ui-kit`): gradien hue deterministik dari judul + judul + penulis, mode ringkas untuk slot kecil, dekoratif untuk TalkBack; `GeneratedBookCoverTest`.
 - Tindak lanjut audit: cek manual Updates menangkap exception + mencatat `LibraryUpdateScheduler.recordRun`; sel heatmap minimal 48dp; chip rentang membungkus via `EiChipFlow`; baris breakdown kembali berkartu dengan judul rentang; strip progres kartu selalu tampil (tinggi baris seragam), persen mengikuti locale (`NumberFormat`), dan menjadi label progres saat kartu tanpa baris sumber.
+
+## 2026-12-22 - Finder: pencarian sumber & reset filter
+
+- Daftar sumber Finder kini bisa dicari (nama, id, bahasa, tipe) via `applySourceQuery`; chip Type/Language menampilkan jumlah pilihan aktif (`source_count_fmt`) dan chip Reset muncul saat filter atau query aktif; `SourceQueryTest`.

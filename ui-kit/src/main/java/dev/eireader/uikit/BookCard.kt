@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -38,7 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import java.text.NumberFormat
 import kotlin.math.roundToInt
 
 // 6 grid presets + the 96 dp list. The preset changes
@@ -209,10 +210,13 @@ fun EiBookCard(
             bottomNewChapters = if (spec.progressFullWidth) newChapters else 0,
             cover = cover,
         )
-        if (!spec.progressFullWidth && readChapters != null && readChapters > 0 && totalChapters != null && totalChapters > 0) {
+        if (!spec.progressFullWidth && readChapters != null && totalChapters != null && totalChapters > 0) {
+            // Kept for every card with a chapter count so grid rows share one
+            // height whether or not the book has been started yet.
             CardProgressStrip(
                 read = readChapters,
                 total = totalChapters,
+                description = if (source.isNullOrBlank()) progressDescription else null,
                 modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 4.dp),
             )
         }
@@ -517,22 +521,32 @@ private fun CoverBox(
 }
 
 // Scannable reading progress under the cover: a 3dp accent line across the
-// card plus the whole percent. The split-progress pill still carries the
-// read/total counts and the accessibility label, so this strip is decorative
-// for TalkBack.
+// card plus the whole percent. The split-progress pill carries the read/total
+// counts and the accessibility label; when the card has no source line (and
+// therefore no pill) the strip exposes that description itself.
 @Composable
 private fun CardProgressStrip(
     read: Int?,
     total: Int,
+    description: String?,
     modifier: Modifier = Modifier,
 ) {
     val percent = cardProgressPercent(read, total) ?: return
     val fraction = (read ?: 0).coerceIn(0, total).toFloat() / total
+    val locale = LocalEiLocale.current
+    val percentText = remember(percent, locale) {
+        NumberFormat.getPercentInstance(locale).format(percent / 100.0)
+    }
     val extra = LocalEiExtraColors.current
+    val semanticsModifier = if (description.isNullOrEmpty()) {
+        Modifier.clearAndSetSemantics {}
+    } else {
+        Modifier.clearAndSetSemantics { contentDescription = description }
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clearAndSetSemantics {},
+            .then(semanticsModifier),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -542,8 +556,8 @@ private fun CardProgressStrip(
             height = 3.dp,
         )
         Text(
-            text = "$percent%",
-            style = EiCardType.Num.copy(fontSize = 9.sp),
+            text = percentText,
+            style = EiCardType.Num,
             color = extra.muted,
             maxLines = 1,
             overflow = TextOverflow.Clip,

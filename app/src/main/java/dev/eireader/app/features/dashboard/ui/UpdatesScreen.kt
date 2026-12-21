@@ -57,7 +57,9 @@ import dev.eireader.uikit.EiRowDivider
 import dev.eireader.uikit.EiSectionCard
 import dev.eireader.uikit.EiActionRow
 import dev.eireader.app.core.relativeTimeLabel
+import dev.eireader.app.features.library.data.LibraryUpdateScheduler
 import dev.eireader.app.features.library.data.UpdateCheckSummary
+import kotlinx.coroutines.CancellationException
 import dev.eireader.app.features.library.data.UpdateProgress
 import dev.eireader.app.features.settings.ui.uiLocale
 import dev.eireader.app.core.buildPluginErrorReport
@@ -122,6 +124,7 @@ fun UpdatesScreen(
             try {
                 val summary = onRefresh { p -> progress = p }
                 AppSettings.libraryLastRunFailed = summary.failed > 0
+                LibraryUpdateScheduler.recordRun(summary)
                 failure = summary.firstError?.let { error ->
                     buildPluginErrorReport(
                         error = error,
@@ -130,6 +133,10 @@ fun UpdatesScreen(
                         identity = summary.firstErrorSource,
                     )
                 }
+            } catch (t: Throwable) {
+                if (t is CancellationException) throw t
+                AppSettings.libraryLastRunFailed = true
+                failure = null
             } finally {
                 AppSettings.libraryLastRunAt = System.currentTimeMillis()
                 updates = provider.updates()

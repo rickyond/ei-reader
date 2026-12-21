@@ -1,4 +1,4 @@
-package dev.eireader.app.design.components
+package dev.eireader.uikit
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals

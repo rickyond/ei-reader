@@ -45,6 +45,7 @@ import dev.eireader.uikit.EiRadius
 import dev.eireader.uikit.EiSize
 import dev.eireader.uikit.EiRoundIconButton
 import dev.eireader.uikit.CardProgressBar
+import dev.eireader.uikit.GeneratedBookCover
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch

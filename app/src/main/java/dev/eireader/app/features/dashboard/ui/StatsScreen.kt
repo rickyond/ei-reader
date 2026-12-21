@@ -3,19 +3,22 @@ package dev.eireader.app.features.dashboard.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,6 +50,7 @@ import dev.eireader.app.features.settings.data.AppSettings
 import dev.eireader.uikit.EiButton
 import dev.eireader.uikit.EiButtonStyle
 import dev.eireader.uikit.EiCard
+import dev.eireader.uikit.EiChipFlow
 import dev.eireader.uikit.EiFilterChip
 import dev.eireader.uikit.EiRadius
 import dev.eireader.uikit.EiSize
@@ -184,7 +188,7 @@ fun StatsScreen(
                         ),
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(EiSpace.S)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(EiSpace.S)) {
+                            EiChipFlow {
                                 EiFilterChip(
                                     selected = statsRange == StatsRange.WEEK,
                                     onClick = { statsRange = StatsRange.WEEK },
@@ -263,13 +267,35 @@ fun StatsScreen(
                     }
                 }
                 if (rangeData != null && rangeBucketLabels.size == rangeData.buckets.size) {
-                    // Rows are separate lazy items so an all-time list with
-                    // many months never composes in one shot inside a card.
+                    // Rows stay separate lazy cards so an all-time list with
+                    // many months never composes in one shot.
+                    item(key = "range_breakdown_header") {
+                        Text(
+                            text = stringResource(
+                                when (statsRange) {
+                                    StatsRange.WEEK -> R.string.dash_range_week
+                                    StatsRange.MONTH -> R.string.dash_range_month
+                                    StatsRange.ALL -> R.string.dash_range_all
+                                },
+                            ),
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
                     itemsIndexed(
                         items = rangeData.buckets,
                         key = { index, _ -> "range_row_$index" },
                     ) { index, ms ->
-                        RangeBreakdownRow(label = rangeBucketLabels[index], ms = ms)
+                        EiCard(
+                            contentPadding = PaddingValues(
+                                horizontal = EiSpace.M,
+                                vertical = EiSpace.Xs,
+                            ),
+                        ) {
+                            RangeBreakdownRow(label = rangeBucketLabels[index], ms = ms)
+                        }
                     }
                 }
                 item(key = "heatmap") {
@@ -359,62 +385,63 @@ private fun StreakHeatmap(monthMs: List<Long>, goalMinutes: Int) {
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
             color = MaterialTheme.colorScheme.onSurface,
         )
-        Column(verticalArrangement = Arrangement.spacedBy(EiSpace.Xxs)) {
-            cells.chunked(7).forEach { row ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(EiSpace.Xxs),
-                ) {
-                    row.forEach { index ->
-                        if (index == null) {
-                            Spacer(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .aspectRatio(1f),
-                            )
-                        } else {
-                            val date = today.minusDays((monthMs.size - 1 - index).toLong())
-                            val duration = formatDurationLocalized(monthMs[index])
-                            val description = stringResource(
-                                R.string.dash_heatmap_cell_cd,
-                                dateFormatter.format(date),
-                                duration,
-                            )
-                            val level = heatmapLevel(monthMs[index], goalMs)
-                            val fill = when (level) {
-                                0 -> track
-                                1 -> accent.copy(alpha = 0.25f)
-                                2 -> accent.copy(alpha = 0.45f)
-                                3 -> accent.copy(alpha = 0.70f)
-                                else -> accent
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .aspectRatio(1f)
-                                    .clip(shape)
-                                    .background(fill)
-                                    .then(
-                                        if (index == selectedIndex) {
-                                            Modifier.border(1.5.dp, selectedOutline, shape)
-                                        } else {
-                                            Modifier
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val gap = EiSpace.Xxs
+            val fit = ((maxWidth - gap * 6) / 7f).coerceAtLeast(0.dp)
+            val cellSize = maxOf(fit, EiSize.Touch)
+            val scroll = rememberScrollState()
+            Column(
+                modifier = if (cellSize > fit) {
+                    Modifier.horizontalScroll(scroll)
+                } else {
+                    Modifier
+                },
+                verticalArrangement = Arrangement.spacedBy(gap),
+            ) {
+                cells.chunked(7).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                        row.forEach { index ->
+                            if (index == null) {
+                                Spacer(modifier = Modifier.size(cellSize))
+                            } else {
+                                val date = today.minusDays((monthMs.size - 1 - index).toLong())
+                                val duration = formatDurationLocalized(monthMs[index])
+                                val description = stringResource(
+                                    R.string.dash_heatmap_cell_cd,
+                                    dateFormatter.format(date),
+                                    duration,
+                                )
+                                val level = heatmapLevel(monthMs[index], goalMs)
+                                val fill = when (level) {
+                                    0 -> track
+                                    1 -> accent.copy(alpha = 0.25f)
+                                    2 -> accent.copy(alpha = 0.45f)
+                                    3 -> accent.copy(alpha = 0.70f)
+                                    else -> accent
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .size(cellSize)
+                                        .clip(shape)
+                                        .background(fill)
+                                        .then(
+                                            if (index == selectedIndex) {
+                                                Modifier.border(1.5.dp, selectedOutline, shape)
+                                            } else {
+                                                Modifier
+                                            },
+                                        )
+                                        .clickable(role = Role.Button) { selectedDay = index }
+                                        .semantics {
+                                            contentDescription = description
+                                            selected = index == selectedIndex
                                         },
-                                    )
-                                    .clickable(role = Role.Button) { selectedDay = index }
-                                    .semantics {
-                                        contentDescription = description
-                                        selected = index == selectedIndex
-                                    },
-                            )
+                                )
+                            }
                         }
-                    }
-                    repeat(7 - row.size) {
-                        Spacer(
-                            modifier = Modifier
-                                .weight(1f)
-                                .aspectRatio(1f),
-                        )
+                        repeat(7 - row.size) {
+                            Spacer(modifier = Modifier.size(cellSize))
+                        }
                     }
                 }
             }

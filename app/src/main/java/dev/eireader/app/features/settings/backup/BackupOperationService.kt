@@ -138,6 +138,9 @@ class BackupOperationService : Service() {
         var message = ""
         EiLog.event("backup", "start", "kind" to request.kind.name, "source" to request.source.name)
         try {
+            // A fresh process may start here before startup recovery finished;
+            // a restore must wait for it instead of recovering concurrently.
+            (application as EiApp).awaitStartup()
             when (request.kind) {
                 BackupOperationRequest.Kind.Backup -> {
                     val result = runBackup(request)

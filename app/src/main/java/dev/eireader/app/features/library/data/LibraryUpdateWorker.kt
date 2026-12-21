@@ -21,6 +21,7 @@ class LibraryUpdateWorker(
 
     override suspend fun doWork(): Result {
         val app = applicationContext as? EiApp ?: return Result.failure()
+        app.awaitStartup()
         // A disabled setting must win over work that was already queued.
         if (!AppSettings.persistedSnapshot().libraryAutoUpdate) return Result.success()
 

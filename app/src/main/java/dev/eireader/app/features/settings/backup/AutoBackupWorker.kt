@@ -62,6 +62,7 @@ class AutoBackupWorker(
 
     override suspend fun doWork(): Result {
         val app = applicationContext as? EiApp ?: return Result.failure()
+        app.awaitStartup()
         // Persisted snapshot, not the store: scheduling options must not roll
         // back edits that are still inside the 300 ms save debounce.
         val settings = AppSettings.persistedSnapshot()

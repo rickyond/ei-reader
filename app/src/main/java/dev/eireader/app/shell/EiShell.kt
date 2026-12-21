@@ -101,7 +101,6 @@ import dev.eireader.app.features.finder.ui.FinderScreen
 import dev.eireader.app.features.finder.ui.GlobalSearchScreen
 import dev.eireader.app.features.finder.ui.ManageExtensionsScreen
 import dev.eireader.app.features.finder.ui.SourceCatalogScreen
-import dev.eireader.app.features.library.data.LibraryUpdateService
 import dev.eireader.app.features.library.data.PickedImportFile
 import dev.eireader.app.features.library.data.RoomLibraryDataProvider
 import dev.eireader.app.features.library.ui.LibraryScreen
@@ -203,97 +202,18 @@ fun EiShell(
     onOpenAppUpdateHandled: () -> Unit = {},
 ) {
     val context = LocalContext.current
-    val readerGraph = remember(context) {
-        (context.applicationContext as dev.eireader.app.EiApp).readerGraph
-    }
-    val pluginProvider = remember(context) {
-        (context.applicationContext as dev.eireader.app.EiApp).finderProvider
-    }
-    val pluginBookProvider = remember(context) {
-        (context.applicationContext as dev.eireader.app.EiApp).pluginBookProvider
-    }
-    val opdsController = remember(context) {
-        (context.applicationContext as dev.eireader.app.EiApp).opdsController
-    }
-    // Plugins read a localStorage sign-in from the same store the in-app
-    // browser fills (get_localStorage).
-    val localStorageSync = remember(context) {
-        WebViewLocalStorageSync(
-            (context.applicationContext as dev.eireader.app.EiApp).pluginGraph.keyValueStore,
-        )
-    }
-    val opdsCatalogs by opdsController.catalogs.collectAsState()
-    val downloadEngine = remember(context) {
-        (context.applicationContext as dev.eireader.app.EiApp).downloadEngine
-    }
-    val videoDownloadManager = remember(context) {
-        (context.applicationContext as dev.eireader.app.EiApp).videoDownloadManager
-    }
-    val videoRepository = remember(context) {
-        val app = context.applicationContext as dev.eireader.app.EiApp
-        VideoSourceRepository(
-            provider = app.pluginBookProvider,
-            library = app.libraryRepository,
-            pluginHeaders = app.pluginGraph::streamHeadersFor,
-            offlineStream = app.videoDownloadManager::completedStream,
-        )
-    }
-    val bookEpubExporter = remember(context) {
-        (context.applicationContext as dev.eireader.app.EiApp).bookEpubExporter
-    }
-    val bookCbzExporter = remember(context) {
-        (context.applicationContext as dev.eireader.app.EiApp).bookCbzExporter
-    }
-    val catalogSessions = remember(context) {
-        (context.applicationContext as dev.eireader.app.EiApp).catalogSessions
-    }
-    val migrationGraph = remember(context) {
-        (context.applicationContext as dev.eireader.app.EiApp).migrationGraph
-    }
+    // Only what the first frame and the header need is resolved here. Every
+    // other graph (Finder plugins, media3 video stack, exporters, migration)
+    // is looked up lazily inside its own destination so a cold start does not
+    // pay their construction and disk reads on the dashboard frame.
+    val app = remember(context) { context.applicationContext as dev.eireader.app.EiApp }
+    val readerGraph = remember(context) { app.readerGraph }
     val localBooksName = stringResource(R.string.finder_local_books_title)
     val localMangaName = stringResource(R.string.finder_local_manga_title)
     // Names are cached, so the first frame already has them; collecting keeps
     // cards right after an install, uninstall or rename too.
-    val pluginNames by (context.applicationContext as dev.eireader.app.EiApp)
-        .pluginGraph.pluginNames.collectAsState()
-    val libraryProvider = remember(context, localBooksName, localMangaName, pluginNames) {
-        val app = context.applicationContext as dev.eireader.app.EiApp
-        RoomLibraryDataProvider(
-            library = app.libraryRepository,
-            coverStore = app.coverStore,
-            importer = app.localBookImporter,
-            localFiles = app.localBookProvider,
-            onBooksDeleted = { bookUrls -> app.removeVideoDownloads(bookUrls) },
-            coverRefresh = { bookUrl -> pluginBookProvider.refreshCover(bookUrl) },
-            folderFiles = { treeUri ->
-                withContext(Dispatchers.IO) {
-                    app.localSourceFolders.importableBookFiles(Uri.parse(treeUri)).map { file ->
-                        PickedImportFile(
-                            uri = file.uri.toString(),
-                            fileName = file.name,
-                            format = file.format,
-                        )
-                    }
-                }
-            },
-            sourceName = { id ->
-                sourceDisplayName(
-                    id = id,
-                    pluginName = { pluginId -> pluginNames[pluginId] },
-                    localBooks = localBooksName,
-                    localManga = localMangaName,
-                    opdsCatalogName = { catalogId ->
-                        (context.applicationContext as dev.eireader.app.EiApp)
-                            .opdsController.catalogs.value
-                            .firstOrNull { it.id == catalogId }
-                            ?.name
-                    },
-                )
-            },
-        )
-    }
+    val pluginNames by app.pluginGraph.pluginNames.collectAsState()
     val dashboardProvider = remember(context, localBooksName, localMangaName, pluginNames) {
-        val app = context.applicationContext as dev.eireader.app.EiApp
         RoomDashboardDataProvider(
             library = app.libraryRepository,
             coverStore = app.coverStore,
@@ -304,19 +224,12 @@ fun EiShell(
                     localBooks = localBooksName,
                     localManga = localMangaName,
                     opdsCatalogName = { catalogId ->
-                        (context.applicationContext as dev.eireader.app.EiApp)
-                            .opdsController.catalogs.value
+                        app.opdsController.catalogs.value
                             .firstOrNull { it.id == catalogId }
                             ?.name
                     },
                 )
             },
-        )
-    }
-    val updateService = remember(context) {
-        LibraryUpdateService(
-            provider = BookRefreshPortAdapter(pluginBookProvider),
-            library = (context.applicationContext as dev.eireader.app.EiApp).libraryRepository,
         )
     }
     val shellScope = rememberCoroutineScope()
@@ -381,7 +294,7 @@ fun EiShell(
     // screen that already reloads its own rows. Search snapshots are kept: the
     // search screen re-reads their badges instead of losing the results.
     val invalidateCatalogSessions: () -> Unit = {
-        catalogSessions.invalidateAll()
+        app.catalogSessions.invalidateAll()
     }
     // One invalidation path for every committed membership write: drop the
     // cached catalogue pages and let library/dashboard/Finder reload on the new
@@ -486,7 +399,10 @@ fun EiShell(
             val sourceName = sourceId?.let { id ->
                 // OPDS catalogs are app rows, not plugins: resolve the saved name.
                 dev.eireader.app.features.finder.domain.OpdsSources.catalogIdOf(id)
-                    ?.let { catalogId -> opdsCatalogs.firstOrNull { it.id == catalogId }?.name }
+                    ?.let { catalogId ->
+                        val opdsCatalogs by app.opdsController.catalogs.collectAsState()
+                        opdsCatalogs.firstOrNull { it.id == catalogId }?.name
+                    }
                     ?: sourceDisplayName(
                         id = id,
                         pluginName = { pluginId -> pluginNames[pluginId] },
@@ -672,6 +588,12 @@ fun EiShell(
                 )
             }
             composable(EiDestination.Library.route) {
+                val libraryProvider = rememberLibraryProvider(
+                    app = app,
+                    localBooksName = localBooksName,
+                    localMangaName = localMangaName,
+                    pluginNames = pluginNames,
+                )
                 LibraryScreen(
                     contentPadding = padding,
                     readerGraph = readerGraph,
@@ -690,8 +612,8 @@ fun EiShell(
             composable(EiDestination.Finder.route) {
                 FinderScreen(
                     contentPadding = padding,
-                    provider = pluginProvider,
-                    opdsController = opdsController,
+                    provider = app.finderProvider,
+                    opdsController = app.opdsController,
                     refreshKey = dataRevision,
                     onSourceOpen = { id ->
                         navController.navigate("finder/source/${Uri.encode(id)}")
@@ -710,9 +632,9 @@ fun EiShell(
             composable("finder/extensions") {
                 ManageExtensionsScreen(
                     contentPadding = padding,
-                    provider = pluginProvider,
+                    provider = app.finderProvider,
                     onSourceReset = { sourceId ->
-                        catalogSessions.invalidateSource(sourceId)
+                        app.catalogSessions.invalidateSource(sourceId)
                         // The global search keeps per-source cards with resolved covers and absolute
                         // book URLs; both were built against the old handle.
                         FinderSearchCache.clear()
@@ -808,10 +730,16 @@ fun EiShell(
                 ProviderKeysScreen(contentPadding = padding)
             }
             composable(SettingsRoutes.NovelTranslation) {
+                val libraryProvider = rememberLibraryProvider(
+                    app = app,
+                    localBooksName = localBooksName,
+                    localMangaName = localMangaName,
+                    pluginNames = pluginNames,
+                )
                 NovelTranslationScreen(contentPadding = padding, provider = libraryProvider)
             }
             composable(SettingsRoutes.PluginTranslation) {
-                PluginTranslationScreen(contentPadding = padding, provider = pluginProvider)
+                PluginTranslationScreen(contentPadding = padding, provider = app.finderProvider)
             }
             composable(
                 route = SettingsRoutes.RegexPattern,
@@ -853,7 +781,7 @@ fun EiShell(
             ) { entry ->
                 GlobalSearchScreen(
                     contentPadding = padding,
-                    provider = pluginProvider,
+                    provider = app.finderProvider,
                     metadataTranslations = readerGraph.metadataTranslations,
                     initialQuery = entry.arguments?.getString("q")?.let(Uri::decode).orEmpty(),
                     onBookOpen = { bookUrl ->
@@ -899,8 +827,8 @@ fun EiShell(
                     sourceName = sourceName,
                     initialQuery = entry.arguments?.getString("q")?.let(Uri::decode).orEmpty(),
                     contentPadding = padding,
-                    provider = pluginProvider,
-                    sessions = catalogSessions,
+                    provider = app.finderProvider,
+                    sessions = app.catalogSessions,
                     readerGraph = readerGraph,
                     onBookOpen = { bookUrl ->
                         navController.navigate("book/${Uri.encode(bookUrl)}")
@@ -960,6 +888,11 @@ fun EiShell(
                 val translationManager = (context.applicationContext as dev.eireader.app.EiApp)
                     .translationGraph
                     .manager
+                // Plugins read a localStorage sign-in from the same store the
+                // in-app browser fills (get_localStorage).
+                val localStorageSync = remember(context) {
+                    WebViewLocalStorageSync(app.pluginGraph.keyValueStore)
+                }
                 WebViewScreen(
                     url = startUrl,
                     contentPadding = padding,
@@ -980,16 +913,30 @@ fun EiShell(
                 arguments = listOf(navArgument("bookUrl") { type = NavType.StringType }),
             ) { entry ->
                 val bookUrl = entry.arguments?.getString("bookUrl")?.let(Uri::decode).orEmpty()
+                val libraryProvider = rememberLibraryProvider(
+                    app = app,
+                    localBooksName = localBooksName,
+                    localMangaName = localMangaName,
+                    pluginNames = pluginNames,
+                )
+                val videoRepository = remember(context) {
+                    VideoSourceRepository(
+                        provider = app.pluginBookProvider,
+                        library = app.libraryRepository,
+                        pluginHeaders = app.pluginGraph::streamHeadersFor,
+                        offlineStream = app.videoDownloadManager::completedStream,
+                    )
+                }
                 BookScreen(
                     bookUrl = bookUrl,
                     contentPadding = padding,
                     refreshKey = restoreRevision,
                     readerGraph = readerGraph,
-                    provider = pluginBookProvider,
-                    exporter = bookEpubExporter,
-                    cbzExporter = bookCbzExporter,
-                    downloadEngine = downloadEngine,
-                    videoDownloads = videoDownloadManager,
+                    provider = app.pluginBookProvider,
+                    exporter = app.bookEpubExporter,
+                    cbzExporter = app.bookCbzExporter,
+                    downloadEngine = app.downloadEngine,
+                    videoDownloads = app.videoDownloadManager,
                     videoRepository = videoRepository,
                     libraryProvider = libraryProvider,
                     onOpenRegex = { novelUrl ->
@@ -1020,7 +967,7 @@ fun EiShell(
                     onOpenSearch = { query ->
                         navController.navigate("finder/search?q=${Uri.encode(query)}")
                     },
-                    migration = migrationGraph,
+                    migration = app.migrationGraph,
                     onOpenBook = { targetUrl ->
                         navController.navigate("book/${Uri.encode(targetUrl)}")
                     },
@@ -1028,7 +975,7 @@ fun EiShell(
                     // catalogue they came from.
                     onOpenCatalog = { catalogUrl ->
                         val wanted = dev.eireader.app.features.opds.data.canonicalCatalogUrl(catalogUrl)
-                        val catalog = opdsCatalogs.firstOrNull {
+                        val catalog = app.opdsController.catalogs.value.firstOrNull {
                             dev.eireader.app.features.opds.data.canonicalCatalogUrl(it.url) == wanted
                         }
                         if (catalog != null) {
@@ -1077,7 +1024,7 @@ fun EiShell(
                     // refreshes the library/dashboard/updates views.
                     onBookOpened = { openedUrl ->
                         shellScope.launch {
-                            updateService.markSeen(openedUrl)
+                            app.libraryUpdateService.markSeen(openedUrl)
                             dataRevision++
                             EiLog.event(
                                 "nav",
@@ -1186,7 +1133,7 @@ fun EiShell(
                     provider = dashboardProvider,
                     metadataTranslations = readerGraph.metadataTranslations,
                     refreshKey = dataRevision,
-                    onRefresh = { onProgress -> updateService.checkAll(onProgress) },
+                    onRefresh = { onProgress -> app.libraryUpdateService.checkAll(onProgress) },
                     onOpenSettings = { navController.navigate(SettingsRoutes.Updates) },
                     onBookOpen = { bookKey ->
                         navController.navigate("book/${Uri.encode(bookKey)}")
@@ -1211,7 +1158,7 @@ fun EiShell(
             composable(MigrationRoutes.Screen) {
                 MigrationScreen(
                     contentPadding = padding,
-                    graph = migrationGraph,
+                    graph = app.migrationGraph,
                     onLibraryChanged = onLibraryChanged,
                     onOpenBook = { targetUrl ->
                         navController.navigate("book/${Uri.encode(targetUrl)}")
@@ -1239,6 +1186,49 @@ fun EiShell(
     }
     }
 
+}
+
+// Built only when a destination that lists library rows composes; the
+// importer/pdf renderer behind it are never warmed on the dashboard frame.
+@Composable
+private fun rememberLibraryProvider(
+    app: dev.eireader.app.EiApp,
+    localBooksName: String,
+    localMangaName: String,
+    pluginNames: Map<String, String>,
+) = remember(app, localBooksName, localMangaName, pluginNames) {
+    RoomLibraryDataProvider(
+        library = app.libraryRepository,
+        coverStore = app.coverStore,
+        importer = app.localBookImporter,
+        localFiles = app.localBookProvider,
+        onBooksDeleted = { bookUrls -> app.removeVideoDownloads(bookUrls) },
+        coverRefresh = { bookUrl -> app.pluginBookProvider.refreshCover(bookUrl) },
+        folderFiles = { treeUri ->
+            withContext(Dispatchers.IO) {
+                app.localSourceFolders.importableBookFiles(Uri.parse(treeUri)).map { file ->
+                    PickedImportFile(
+                        uri = file.uri.toString(),
+                        fileName = file.name,
+                        format = file.format,
+                    )
+                }
+            }
+        },
+        sourceName = { id ->
+            sourceDisplayName(
+                id = id,
+                pluginName = { pluginId -> pluginNames[pluginId] },
+                localBooks = localBooksName,
+                localManga = localMangaName,
+                opdsCatalogName = { catalogId ->
+                    app.opdsController.catalogs.value
+                        .firstOrNull { it.id == catalogId }
+                        ?.name
+                },
+            )
+        },
+    )
 }
 
 // Docked Material 3 tonal bottom navigation: full-width surfaceContainerLow

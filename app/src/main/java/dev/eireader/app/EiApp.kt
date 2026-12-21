@@ -64,6 +64,7 @@ import dev.eireader.app.features.migration.data.MigrationSourceGate
 import dev.eireader.app.features.opds.data.AndroidOpdsTransport
 import dev.eireader.app.features.opds.data.OpdsControllerImpl
 import dev.eireader.app.features.opds.data.OpdsCredentialStore
+import dev.eireader.app.features.library.data.LibraryUpdateService
 import dev.eireader.app.features.settings.data.AppSettings
 import dev.eireader.app.features.settings.data.BackupRestoreService
 import dev.eireader.app.features.settings.data.BackupService
@@ -72,6 +73,7 @@ import dev.eireader.app.features.settings.data.LocalSourcesBackup
 import dev.eireader.app.features.settings.data.LocalSourcesBackupStore
 import dev.eireader.app.features.settings.data.NovelaBackupStager
 import dev.eireader.app.features.settings.data.PrefsReaderBackupStore
+import dev.eireader.app.features.settings.data.RestoreApplyResult
 import dev.eireader.app.features.settings.data.SettingsStore
 import dev.eireader.app.features.settings.data.SharedPreferencesKeyValueStore
 import dev.eireader.app.features.settings.data.StorageUsageService
@@ -112,10 +114,12 @@ import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -125,6 +129,59 @@ import org.json.JSONArray
 
 class EiApp : Application(), SingletonImageLoader.Factory {
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    // Crash recovery touches the DB and disk, so it runs on appScope instead of
+    // blocking Application.onCreate. The DB probe and background startup steps
+    // await it so recovered settings are applied before anything reads them.
+    private val startupRecovery: Deferred<RestoreApplyResult?> by lazy {
+        appScope.async {
+            val recovered = try {
+                restoreService.recoverInterruptedRestore()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // An incompatible/corrupt DB must reach the blocking R1 screen,
+                // not kill the process from a background init.
+                EiLog.e("app", "event=restore_recovery_failed", e)
+                null
+            }
+            if (recovered != null) {
+                EiLog.event(
+                    "backup",
+                    "recovery",
+                    "applied" to recovered.applied,
+                    "error" to (recovered.error != null),
+                )
+                if (recovered.applied) {
+                    // Early-return recovery does not rescan a half-written plugin
+                    // dir; refresh the cheap repo URL now, bootstrap handles the rest.
+                    pluginGraph.refreshRepoUrl()
+                }
+                recovered.settings?.let { settings ->
+                    withContext(Dispatchers.Main.immediate) {
+                        AppSettings.applyPersisted(settings)
+                    }
+                }
+            }
+            // The plugin scan reads recovered files/kv, so it runs only after
+            // recovery and before the DB probe releases the first frame.
+            try {
+                pluginGraph.bootstrap()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                EiLog.e("app", "event=startup_plugin_bootstrap_failed", e)
+            }
+            // Persistence starts only after restored settings are applied so a
+            // debounced write cannot overwrite them with pre-recovery values.
+            startSettingsPersistence()
+            recovered
+        }
+    }
+
+    /** Workers, services and secondary entry points wait for this first. */
+    suspend fun awaitStartup() {
+        startupRecovery.await()
+    }
     val settingsStore by lazy {
         SettingsStore(
             SharedPreferencesKeyValueStore(
@@ -272,6 +329,12 @@ class EiApp : Application(), SingletonImageLoader.Factory {
     // book provider so the feature does not import book models.
     val libraryBookRefreshPort: LibraryBookRefreshPort by lazy {
         dev.eireader.app.shell.BookRefreshPortAdapter(pluginBookProvider)
+    }
+    val libraryUpdateService: LibraryUpdateService by lazy {
+        LibraryUpdateService(
+            provider = libraryBookRefreshPort,
+            library = libraryRepository,
+        )
     }
     private val localFileSystem by lazy { AndroidFileSystem(filesDir) }
     val localBookProvider: LocalBookProvider by lazy {
@@ -812,57 +875,38 @@ class EiApp : Application(), SingletonImageLoader.Factory {
         EiLog.debugEnabled = BuildConfig.DEBUG
         // Install logging before everything else: a startup failure must still
         // leave a FATAL record the user can export.
-        runBlocking(Dispatchers.IO) {
+        val initialSettings = runBlocking(Dispatchers.IO) {
             EiFileLogger.install(this@EiApp)
             // Native stage trace: the only record that survives a SIGSEGV/SIGKILL.
             dev.eireader.app.features.manga.MangaFeature.installTrace(this@EiApp)
             PluginBookIndex.attach(this@EiApp)
             ViewStateStore.init(this@EiApp)
             dev.eireader.app.design.presetBgDir(this@EiApp)
+            // Read on IO so the frame thread never waits on the preferences file.
+            settingsStore.load()
         }
+        // Every screen must see saved keys/provider/backup settings on its first
+        // composition; snapshot state is applied on the main thread.
+        AppSettings.applyPersisted(initialSettings)
         CrashReporter.install()
         EiLog.i("app", startupMarker())
         // Only crash recovery runs here: live restores are applied immediately
-        // from Settings. If a process death interrupted one, finish it before
-        // the first provider read.
-        val recovered = try {
-            runBlocking(Dispatchers.IO) {
-                restoreService.recoverInterruptedRestore()
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            // An incompatible/corrupt DB must reach the blocking R1 screen, not
-            // kill the process from a background init.
-            EiLog.e("app", "event=restore_recovery_failed", e)
-            null
-        }
-        if (recovered != null) {
-            EiLog.event(
-                "backup",
-                "recovery",
-                "applied" to recovered.applied,
-                "error" to (recovered.error != null),
-            )
-            if (recovered.applied) {
-                // Early-return recovery does not rescan a half-written plugin
-                // dir; refresh the cheap repo URL now, bootstrap handles the rest.
-                pluginGraph.refreshRepoUrl()
-            }
-        }
-        val restoredSettings = recovered?.settings
-        // Synchronous read: every screen must see saved keys/provider/backup
-        // settings on its first composition. Writes stay on appScope (IO).
-        val initialSettings = restoredSettings ?: settingsStore.load()
-        AppSettings.applyPersisted(initialSettings)
+        // from Settings. Recovery runs off the main thread; the DB probe awaits
+        // it and re-applies restored settings before the first screen composes.
+        startupRecovery
         runBlocking(Dispatchers.IO) {
             TranslationMemory.initialize(File(filesDir, "translation-memory.tsv"))
             TranslationUsageStore.initialize(File(filesDir, "translation-usage.tsv"))
             BookTranslationJobs.initialize(File(filesDir, "book-translations.txt"))
         }
-        startSettingsPersistence()
         registerNetworkRetry()
         appScope.launch {
+            // Recovery and the plugin scan run off the main thread; steps that
+            // resolve chapters start only after both are done.
+            startupRecovery.await()
+            // Persisted whole-book passes continue only now: the plugin graph is
+            // ready, so resolving chapters rarely fails on a cold start.
+            BookTranslationJobs.books().forEach(::startWholeBookTranslation)
             // Manga availability and disk-backed UI snapshots must never touch the UI thread.
             dev.eireader.app.features.manga.MangaFeature.warmUp(this@EiApp)
             readerGraph.warmMangaArtifacts()
@@ -877,6 +921,15 @@ class EiApp : Application(), SingletonImageLoader.Factory {
                 } catch (e: Exception) {
                     EiLog.e("app", "event=$event", e)
                 }
+            }
+            // Main tabs open in-process; their graph constructors read
+            // SharedPreferences and stat folders, so warm them off the frame
+            // thread instead of paying that on the first tab switch.
+            step("startup_finder_warm_failed") { finderProvider }
+            step("startup_library_warm_failed") {
+                coverStore
+                localBookProvider
+                localBookImporter
             }
             step("startup_recovery_sweep_failed") { recoverySweeper.sweep() }
             step("startup_book_key_repair_failed") {
@@ -919,14 +972,15 @@ class EiApp : Application(), SingletonImageLoader.Factory {
             // Catalogue names label their books in the library/dashboard, and
             // the first read can happen before Finder loads.
             step("startup_opds_catalogs_failed") { opdsController.refresh() }
+            val currentSettings = AppSettings.persistedSnapshot()
             step("startup_auto_backup_failed") {
-                AutoBackupScheduler.sync(this@EiApp, initialSettings)
+                AutoBackupScheduler.sync(this@EiApp, currentSettings)
             }
             step("startup_library_update_failed") {
-                LibraryUpdateScheduler.sync(this@EiApp, initialSettings)
+                LibraryUpdateScheduler.sync(this@EiApp, currentSettings)
             }
             step("startup_app_update_failed") {
-                AppUpdateScheduler.sync(this@EiApp, initialSettings)
+                AppUpdateScheduler.sync(this@EiApp, currentSettings)
             }
             step("startup_cover_backfill_failed") { backfillCovers() }
             step("startup_download_reconcile_failed") { downloadEngine.reconcile() }
@@ -940,11 +994,6 @@ class EiApp : Application(), SingletonImageLoader.Factory {
             // on every launch. Last on purpose: it never delays other steps.
             step("startup_plugin_libs_failed") { pluginGraph.ensureLibraries() }
         }
-        // Warm the installed-plugin list once; screens read graph.installed.
-        pluginGraph.bootstrap()
-        // Persisted whole-book passes continue only now: the plugin graph is
-        // ready, so resolving chapters rarely fails on a cold start.
-        BookTranslationJobs.books().forEach(::startWholeBookTranslation)
         // The TTS overlay must know when the whole app leaves the foreground:
         // one Activity stopping (reader -> library) is not "left the app".
         ProcessLifecycleOwner.get().lifecycle.addObserver(
@@ -965,6 +1014,7 @@ class EiApp : Application(), SingletonImageLoader.Factory {
      * goes through the repository instead of touching the DAO directly.
      */
     suspend fun probeLibraryDatabase() {
+        awaitStartup()
         libraryRepository.bookCount()
     }
 
@@ -1033,7 +1083,7 @@ class EiApp : Application(), SingletonImageLoader.Factory {
                 if (Looper.myLooper() != Looper.getMainLooper()) return@penaltyListener
                 val stack = violation.stackTrace.joinToString("\n")
                 if (STRICT_MODE_ALLOWLIST.any { stack.contains(it) }) {
-                    EiLog.d("strict-mode", "allowed policy violation")
+                    EiLog.d("strict-mode", "allowed policy violation\n$stack")
                 } else {
                     EiLog.w("strict-mode", "policy violation\n$stack")
                 }

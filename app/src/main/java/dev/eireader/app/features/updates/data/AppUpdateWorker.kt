@@ -16,9 +16,11 @@ class AppUpdateWorker(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
+        val app = applicationContext as EiApp
+        app.awaitStartup()
         if (!AppSettings.persistedSnapshot().appUpdateCheck) return Result.success()
         return withContext(Dispatchers.IO) {
-            val graph = (applicationContext as EiApp).pluginGraph
+            val graph = app.pluginGraph
             val fetch = AppReleaseFetch { url, headers, timeoutMs ->
                 graph.fetchRemote(url, headers, timeoutMs, followRedirects = true)
             }

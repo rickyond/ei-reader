@@ -35,6 +35,17 @@ class OpdsCredentialStoreTest {
     }
 
     @Test
+    fun `clearing both fields drops the saved credentials`() {
+        val store = OpdsCredentialStore(file("credentials.json"))
+        store.put("a", "user", "pass")
+
+        store.put("a", "", "")
+
+        assertNull(store.get("a"))
+        assertTrue(store.read().isEmpty())
+    }
+
+    @Test
     fun `corrupt file reads as empty instead of throwing`() {
         val file = file("credentials.json")
         file.parentFile?.mkdirs()

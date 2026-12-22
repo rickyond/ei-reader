@@ -174,9 +174,9 @@ fun LibraryScreen(
     provider: LibraryDataProvider,
     refreshKey: Int = 0,
     onBookOpen: (String) -> Unit = {},
-    // Quick resume straight to the reader at the saved chapter; falls back to
-    // the book page when the shell has no reader route wired.
-    onBookContinue: (String) -> Unit = onBookOpen,
+    // Quick resume straight to the reader at [chapter]; the reader restores the
+    // saved offset only when that chapter holds it (ReaderOpenResolver).
+    onBookContinue: (bookKey: String, chapter: Int) -> Unit = { key, _ -> onBookOpen(key) },
     // A bulk delete drops the row, so cached catalogue/search snapshots keep a
     // stale inLibrary badge until the shell invalidates them.
     onLibraryChanged: () -> Unit = {},
@@ -1715,7 +1715,7 @@ fun LibraryScreen(
             onContinue = if (book.progressChapter > 0 || book.readChapters > 0) {
                 {
                     actionBook = null
-                    onBookContinue(book.bookKey)
+                    onBookContinue(book.bookKey, book.progressChapter)
                 }
             } else {
                 null

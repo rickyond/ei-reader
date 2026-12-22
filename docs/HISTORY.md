@@ -87,5 +87,6 @@ Ringkasan kronologis. Detail per rilis juga ada di GitHub Releases `rickyond/ei-
 
 - Smart shelves `Updates`, `Unread`, `Finished`, `Downloaded` sebagai chip filter lintas rak; SQL `LibrarySmartShelf` (`newChapters > 0`, `UnreadExpr`, EXISTS chapter `downloaded = 1`), search path Room memfilter id terunduh via `downloadedBookIdsFor`, fake provider memakai `hasDownloaded`; `LibraryPagingTest` (data) + `FakeLibraryPagingTest`.
 - Saved searches: query + shelf/source/type/genre/smart/sort disimpan sebagai string view-state (`LibrarySavedSearches.kt`), dibuka lewat chip "Saved" (simpan saat ini, terapkan, hapus); `LibrarySavedSearchTest`.
-- Long-press sheet buku punya aksi "Continue reading" (langsung ke reader `restore=true` bila sudah ada progress), tombol lama tetap; `LibraryBookActionsContractTest` tetap hijau.
-- String baru di 11 locale; parity dan tes Library/data hijau.
+- Long-press sheet buku punya aksi "Continue reading" (langsung ke reader di chapter progres tersimpan dengan `restore=true`, bukan selalu chapter 1), tombol lama tetap; `LibraryBookActionsContractTest` tetap hijau.
+- Tindak lanjut @reviewer: `movePinnedSource` melewati pin lokal (pin lokal selalu di atas, jadi panah tidak lagi jadi tekan mati) dengan `FinderPinsTest`; saved search meng-escape ketiga separator + id diturunkan dari record kanonik (`LibrarySavedSearchTest`); OPDS `hasCredentials` memakai cache id dari `refresh()` (bukan satu dekripsi per katalog), kredensial kosong menghapus baris sehingga ikon gembok hilang (`OpdsCredentialStoreTest`, `OpdsControllerTest`).
+- String baru di 11 locale; parity dan tes Library/data/OPDS hijau.

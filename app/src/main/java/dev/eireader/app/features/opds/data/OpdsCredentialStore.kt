@@ -71,6 +71,12 @@ class OpdsCredentialStore internal constructor(
 
     @Synchronized
     fun put(id: String, login: String, password: String) {
+        // Emptying both fields is "no login": drop the row so the catalog row
+        // stops claiming saved credentials.
+        if (login.isBlank() && password.isBlank()) {
+            remove(id)
+            return
+        }
         val all = read().toMutableMap()
         all[id] = Credentials(login, password)
         write(all)

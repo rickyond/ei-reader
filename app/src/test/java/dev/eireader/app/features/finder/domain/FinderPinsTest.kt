@@ -1,6 +1,7 @@
 package dev.eireader.app.features.finder.domain
 
 import dev.eireader.app.features.library.domain.ContentType
+import dev.eireader.app.features.settings.data.AppSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -55,6 +56,29 @@ class FinderPinsTest {
         )
 
         assertEquals(listOf("plugin-c", "plugin-a", "plugin-b"), sorted.map { it.id })
+    }
+
+    @Test
+    fun `moving a pin steps over the local rows instead of dying on them`() {
+        val previous = AppSettings.persistedSnapshot()
+        try {
+            AppSettings.pinnedSources = listOf("local-books", "local-manga", "plugin-a", "plugin-b")
+
+            // Nothing above plugin-a but local rows, which sort first anyway.
+            AppSettings.movePinnedSource("plugin-a", true)
+            assertEquals(
+                listOf("local-books", "local-manga", "plugin-a", "plugin-b"),
+                AppSettings.pinnedSources,
+            )
+
+            AppSettings.movePinnedSource("plugin-b", true)
+            assertEquals(
+                listOf("local-books", "local-manga", "plugin-b", "plugin-a"),
+                AppSettings.pinnedSources,
+            )
+        } finally {
+            AppSettings.applyPersisted(previous)
+        }
     }
 
     @Test

@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.eireader.app.features.finder.domain.FilterPreset
+import dev.eireader.app.features.finder.domain.LocalSources
 import dev.eireader.app.features.library.domain.CardStyle
 import dev.eireader.core.text.RegexRule
 import dev.eireader.core.text.RegexRuleScope
@@ -187,7 +188,13 @@ object AppSettings {
     fun movePinnedSource(sourceId: String, up: Boolean) {
         val from = pinnedSources.indexOf(sourceId)
         if (from < 0) return
-        val to = if (up) from - 1 else from + 1
+        // Local sources always sort above plugin pins (see applyBrowse), so
+        // stepping onto one is a dead press: jump to the next plugin pin.
+        val step = if (up) -1 else 1
+        var to = from + step
+        while (to in pinnedSources.indices && LocalSources.isLocal(pinnedSources[to])) {
+            to += step
+        }
         if (to !in pinnedSources.indices) return
         pinnedSources = pinnedSources.toMutableList().apply {
             add(to, removeAt(from))

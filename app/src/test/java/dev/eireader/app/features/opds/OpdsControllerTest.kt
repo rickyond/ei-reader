@@ -27,6 +27,7 @@ import java.util.Base64
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -881,6 +882,18 @@ class OpdsControllerTest {
         assertTrue(page.books.single().options.none { it.format == OpdsFormat.EPUB })
     }
 
+    @Test
+    fun `has credentials follows saved logins and clearing both fields`() = runTest {
+        val store = OpdsCredentialStore(File(tempDir(), "opds_credentials.json"))
+        val controller = controller(FakeTransport(), credentials = store)
+
+        val catalog = (controller.add("c", "https://private.example/opds", "user", "pass") as Outcome.Ok).value
+        assertTrue(controller.hasCredentials(catalog.id))
+
+        controller.updateCredentials(catalog.id, "", "")
+        assertFalse(controller.hasCredentials(catalog.id))
+    }
+
     private fun succeedingImport(): LocalImportPort = object : LocalImportPort {
         override suspend fun import(file: File, origin: ImportOrigin?): LocalImportResult =
             LocalImportResult.Success(
@@ -901,10 +914,11 @@ class OpdsControllerTest {
         registerHost: (String, String, String?) -> Unit = { _, _, _ -> },
         importer: LocalImportPort? = null,
         dao: FakeDao = FakeDao(),
+        credentials: OpdsCredentialStore = OpdsCredentialStore(File(tempDir(), "opds_credentials.json")),
     ): OpdsControllerImpl {
         return OpdsControllerImpl(
             library = LibraryRepository(dao.proxy),
-            credentials = OpdsCredentialStore(File(tempDir(), "opds_credentials.json")),
+            credentials = credentials,
             transport = transport,
             importer = importer,
             cacheDir = tempDir(),

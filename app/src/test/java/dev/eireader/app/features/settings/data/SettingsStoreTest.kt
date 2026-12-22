@@ -420,13 +420,14 @@ class SettingsStoreTest {
             AppSettings.recordSourceOpened("plugin-a")
             AppSettings.recordSourceOpened("plugin-b")
             AppSettings.recordSourceOpened("plugin-a")
-            AppSettings.movePinnedSource("local-manga", true)
+            AppSettings.pinnedSources = listOf("local-books", "local-manga", "plugin-a", "plugin-b")
+            AppSettings.movePinnedSource("plugin-b", true)
 
             assertTrue(SettingsStore(values).save(AppSettings.persistedSnapshot()))
             val loaded = SettingsStore(values).load()
             assertEquals(mapOf("plugin-a" to 2, "plugin-b" to 1), loaded.sourceOpenCounts)
             assertEquals("plugin-a", loaded.lastSourceId)
-            assertEquals(listOf("local-manga", "local-books"), loaded.pinnedSources)
+            assertEquals(listOf("local-books", "local-manga", "plugin-b", "plugin-a"), loaded.pinnedSources)
         } finally {
             AppSettings.applyPersisted(previous)
         }

@@ -89,11 +89,18 @@ class OpdsControllerImpl(
     // pdf-only item costs one request per session.
     private val archiveEpub = ConcurrentHashMap<String, List<OpdsBookOption>>()
 
+    // The store decrypts the whole file on every read; Finder asks once per
+    // catalog row, so resolve the id set with the catalog list instead.
+    private var credentialIds: Set<String> = emptySet()
+
     override suspend fun refresh() {
         _catalogs.value = library.opdsCatalogs().map { it.toCatalog() }
+        credentialIds = withContext(Dispatchers.IO) {
+            runCatching { credentials.read().keys }.getOrDefault(emptySet())
+        }
     }
 
-    override fun hasCredentials(id: String): Boolean = credentials.get(id) != null
+    override fun hasCredentials(id: String): Boolean = id in credentialIds
 
     override suspend fun add(
         name: String,
@@ -139,6 +146,7 @@ class OpdsControllerImpl(
 
     override suspend fun updateCredentials(id: String, login: String, password: String) {
         withContext(Dispatchers.IO) { credentials.put(id, login, password) }
+        refresh()
         // The options were resolved with the previous credentials.
         resolvedOptions.clear()
         // Covers are fetched by host, so the registry copy must follow the new

@@ -45,6 +45,30 @@ class LibrarySavedSearchTest {
     }
 
     @Test
+    fun `separator characters inside fields do not split records or sets`() {
+        val saved = LibrarySavedSearch.of(
+            query = "a\u001Db\u001Ec\u001Fd",
+            shelves = setOf("one\u001Dtwo"),
+            sources = emptySet(),
+            type = null,
+            genres = emptySet(),
+            smartShelf = null,
+            sort = LibrarySort.LastRead,
+            sortDir = SortDirection.Desc,
+            label = "odd",
+        )
+
+        val decoded = decodeSavedSearches(encodeSavedSearches(listOf(saved)))
+
+        assertEquals(1, decoded.size)
+        assertEquals(
+            setOf("one two"),
+            decoded.single().shelves,
+        )
+        assertEquals("a b c d", decoded.single().query)
+    }
+
+    @Test
     fun `malformed records are skipped instead of crashing`() {
         assertTrue(decodeSavedSearches("garbage").isEmpty())
         assertTrue(decodeSavedSearches("").isEmpty())

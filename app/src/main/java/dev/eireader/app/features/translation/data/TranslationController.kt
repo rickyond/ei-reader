@@ -93,7 +93,6 @@ class TranslationController(
         val previousKey: String? = null,
         val outcome: CompletableDeferred<Boolean>? = null,
         val queueId: Long = 0,
-        val translationMemoryHits: Map<Int, String> = emptyMap(),
     )
 
     private val pending = ArrayDeque<PendingRequest>()
@@ -129,7 +128,6 @@ class TranslationController(
         val key = translationConfigKey(request)
         val queueKey = queueKey(request.chapterUrl, key)
         val lookupEpoch = epochOf(request.chapterUrl)
-        val translationMemoryHits = lookupTranslationMemory(request)
 
         synchronized(queueLock) {
             // A chapter a bulk pass already queued moves to the front when
@@ -149,28 +147,8 @@ class TranslationController(
                 current.status != ChapterTranslationStatus.Failed
             ) return false
             if (queued.isQueued(queueKey)) return false
-            // A forget/delete that raced the memory read owns this chapter now.
+            // A forget/delete that raced the cache read owns this chapter now.
             if ((epochs[request.chapterUrl] ?: 0) != lookupEpoch) return false
-
-            if (request.units.isNotEmpty() && translationMemoryHits.size == request.units.size) {
-                _state.update {
-                    it + (request.chapterUrl to ChapterTranslation(
-                        status = ChapterTranslationStatus.Ready,
-                        translations = translationMemoryHits,
-                        configKey = key,
-                        bookUrl = request.bookUrl,
-                    ))
-                }
-                EiLog.event(
-                    "translation",
-                    "chapter-cache",
-                    "hit" to true,
-                    "kind" to "translation-memory",
-                    "chapter" to chapterHash(request.chapterUrl),
-                    "blocks" to translationMemoryHits.size,
-                )
-                return true
-            }
 
             val cached = memoryCache[key]
             if (cached != null) {
@@ -211,7 +189,6 @@ class TranslationController(
                     request = request,
                     force = false,
                     queueId = queueId,
-                    translationMemoryHits = translationMemoryHits,
                 ),
             )
             startWorkerLocked()
@@ -334,7 +311,6 @@ class TranslationController(
     /** Drops live state/cache entries after their persisted rows were deleted. */
     fun forget(chapterUrls: Collection<String>) {
         if (chapterUrls.isEmpty()) return
-        TranslationMemory.forgetChapters(chapterUrls)
         val urls = chapterUrls.toSet()
         val dropped = synchronized(queueLock) {
             _state.update { state -> state - urls }
@@ -461,7 +437,6 @@ class TranslationController(
                         "blocks" to disk.size,
                     )
                     remember(key, request.chapterUrl, disk)
-                    rememberTranslationMemory(request, disk)
                     _state.update {
                         it + (request.chapterUrl to ChapterTranslation(
                             status = ChapterTranslationStatus.Ready,
@@ -485,16 +460,7 @@ class TranslationController(
                         "kind" to "disk",
                         "chapter" to chapterHash(request.chapterUrl),
                     )
-                    val requestForEngine = if (entry.translationMemoryHits.isEmpty()) {
-                        request
-                    } else {
-                        request.copy(
-                            units = request.units.filter { unit ->
-                                unit.id.toIntOrNull() !in entry.translationMemoryHits.keys
-                            },
-                        )
-                    }
-                    engine.translateChapter(requestForEngine)
+                    engine.translateChapter(request)
                 }
             } catch (timeout: TimeoutCancellationException) {
                 if (forgotten()) return
@@ -544,16 +510,13 @@ class TranslationController(
                 }
                 is Outcome.Ok -> {
                     if (forgotten()) return
-                    val completeResult = outcome.value.copy(
-                        translations = entry.translationMemoryHits + outcome.value.translations,
-                    )
                     // A chunk can come back intact yet untranslated (the model
                     // echoed the source). Saving it would caption source text as
                     // a translation, so a mostly untranslated run fails here and
                     // can be retried; a partial leak is saved and only logged.
                     val quality = assessTranslationQuality(
                         units = request.units,
-                        translations = completeResult.translations,
+                        translations = outcome.value.translations,
                     )
                     if (quality.mostlyUntranslated) {
                         EiLog.event(
@@ -576,7 +539,7 @@ class TranslationController(
                     // the finished text against the pairs the prompt demanded.
                     val drift = glossaryDrift(
                         sources = request.units.map { it.text },
-                        translations = completeResult.translations.values,
+                        translations = outcome.value.translations.values,
                         pairs = glossaryPairsFromPrompt(request.prompt?.text.orEmpty()),
                     )
                     if (drift.isNotEmpty()) {
@@ -588,7 +551,6 @@ class TranslationController(
                         )
                     }
                     harvestTerms(request.bookUrl, request.source?.value, request.units.map { it.text })
-                    rememberTranslationMemory(request, completeResult.translations)
                     // Tokens are billed per request, so a failed chapter never
                     // reaches this point; a cache hit above wrote nothing either.
                     outcome.value.usage?.let { usage ->
@@ -604,13 +566,13 @@ class TranslationController(
                     // row) is logged by the cache itself; here only a missing L2
                     // cache must not read as "saved".
                     val hasCache = cache != null
-                    cacheWrite { cache?.save(request, completeResult) }
+                    cacheWrite { cache?.save(request, outcome.value) }
                     EiLog.event(
                         "translation",
                         "chapter-result",
                         "ok" to true,
                         "chapter" to chapterHash(request.chapterUrl),
-                        "blocks" to completeResult.translations.size,
+                        "blocks" to outcome.value.translations.size,
                         "quality" to "${quality.passed}/${quality.total}",
                         // A cache exists here, not "the row was written": an
                         // unresolvable chapter url logs event=chapter-url-miss.
@@ -623,11 +585,11 @@ class TranslationController(
                     // failed (the text is already persisted).
                     val live = _state.value[request.chapterUrl]
                     if (live == null || live.configKey == key) {
-                        remember(key, request.chapterUrl, completeResult.translations)
+                        remember(key, request.chapterUrl, outcome.value.translations)
                         _state.update {
                             it + (request.chapterUrl to ChapterTranslation(
                                 status = ChapterTranslationStatus.Ready,
-                                translations = completeResult.translations,
+                                translations = outcome.value.translations,
                                 configKey = key,
                                 bookUrl = request.bookUrl,
                                 glossaryDrift = drift,
@@ -801,60 +763,6 @@ class TranslationController(
         } catch (error: Exception) {
             EiLog.w("translation", "chapter cache write failed ${error.javaClass.simpleName}")
         }
-    }
-
-    private fun lookupTranslationMemory(request: TranslationRequest): Map<Int, String> {
-        val source = request.source?.value ?: return emptyMap()
-        val promptHash = ChapterTranslationPlanner.promptContentHash(request.prompt)
-        val hits = request.units.mapNotNull { unit ->
-            val id = unit.id.toIntOrNull() ?: return@mapNotNull null
-            val key = translationMemoryKey(
-                bookUrl = request.bookUrl,
-                source = source,
-                target = request.target.value,
-                promptHash = promptHash,
-                text = unit.text,
-            )
-            // Rows from before v0.1.25 were keyed with the provider; ask once more
-            // so an upgrade does not silently drop the whole memory.
-            val hit = TranslationMemory.get(key, request.chapterUrl)
-                ?: TranslationMemory.get(
-                    legacyTranslationMemoryKey(
-                        bookUrl = request.bookUrl,
-                        source = source,
-                        target = request.target.value,
-                        provider = request.provider.name,
-                        promptHash = promptHash,
-                        text = unit.text,
-                    ),
-                    request.chapterUrl,
-                )
-            hit?.let { id to it }
-        }.toMap()
-        TranslationMemory.flushOwnerChanges()
-        return hits
-    }
-
-    private fun rememberTranslationMemory(request: TranslationRequest, translations: Map<Int, String>) {
-        val source = request.source?.value ?: return
-        val promptHash = ChapterTranslationPlanner.promptContentHash(request.prompt)
-        request.units.forEach { unit ->
-            val id = unit.id.toIntOrNull() ?: return@forEach
-            val translated = translations[id] ?: return@forEach
-            TranslationMemory.put(
-                translationMemoryKey(
-                    bookUrl = request.bookUrl,
-                    source = source,
-                    target = request.target.value,
-                    promptHash = promptHash,
-                    text = unit.text,
-                ),
-                translated,
-                request.chapterUrl,
-                request.bookUrl,
-            )
-        }
-        TranslationMemory.flushOwnerChanges()
     }
 
     private fun remember(key: String, chapterUrl: String, translations: Map<Int, String>) {

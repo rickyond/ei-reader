@@ -19,13 +19,14 @@ Sejak v1.1.0 dan disempurnakan di v1.2.0, tampilan memakai Material 3 dengan tem
 (parchment, ink, aksen emas, judul serif Alegreya), kontrol bersama, header datar, tab bar docked,
 overlay media, dan bottom sheet 24dp; tema lama tetap tersedia di Settings > Appearance.
 
-Fokus fork ini: konsistensi terjemahan per-buku (glossary + translation memory) yang belum ada di upstream,
-ditambah backup yang sadar kunci API, translation memory per buku, dan kredensial OPDS terenkripsi.
+Fokus fork ini: konsistensi terjemahan per-buku (glossary) yang belum ada di upstream,
+ditambah backup yang sadar kunci API dan kredensial OPDS terenkripsi.
 Sejak v1.2.11 Finder punya pencarian sumber, Paste link, filter "Not in library", hint lintas sumber,
 dan badge plugin gagal dimuat; Library memakai grid adaptif, strip progres kartu, serta cover generated.
 Sejak v1.2.12 Finder menambah aksi long-press sumber, rescan folder, sort "Most opened", reorder pin, dan
 meta OPDS; Library menambah smart shelves, saved searches, dan "Continue reading"; terjemahan merotasi
 kunci yang kuota habis di dalam satu provider tanpa meminjam kunci profil lain.
+Sejak v1.2.14 translation memory dihapus (reuse lintas chapter jarang terpakai); cache Room per chapter, cari terjemahan, dan meter token tetap.
 
 ## Fitur (dari upstream)
 

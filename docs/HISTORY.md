@@ -102,3 +102,8 @@ Ringkasan kronologis. Detail per rilis juga ada di GitHub Releases `rickyond/ei-
 
 - Keluhan "translasi lama padahal provider dashboard sudah selesai": `ChapterBulkTranslator` (terjemahkan seluruh buku/seleksi) mengisi antrean FIFO `TranslationController`; chapter yang dibuka user di reader mengantre di belakang semua chapter bulk. Sekarang `submit` (tanpa `background`) masuk jalur depan dan bulk memakai `submit(request, background = true)`; kalau chapter sudah terlanjur diantrekan bulk, submit reader memindahkannya ke jalur depan. Worker mengambil jalur depan dulu, FIFO di masing-masing jalur; retry manual (`submitForced`) tetap paling depan.
 - Tes regresi `TranslationControllerTest.reader chapter jumps ahead of queued bulk chapters` dan `reader submit promotes a chapter already queued by bulk`; toggle round-robin global sudah ada di Settings → Translation → Advanced ("Round-robin keys", default on) dan tetap teruji; `docs/PROVIDERS.md` diperbarui (rotasi kunci dalam satu profil, bukan failover profil).
+
+## 2026-12-22 - Terjemahan: hapus translation memory
+
+- Fitur translation memory dihapus karena reuse lintas chapter jarang terpakai: `TranslationMemory`, `TranslationMemoryTransfer`, layar `TranslationMemoryScreen`, route `settings/translation/memory`, string `st_tm_*` di 11 locale, dan lookup/promosi TM di `TranslationController`; antrean prioritas chapter reader tetap.
+- Sisa `filesDir/translation-memory.tsv` dihapus saat startup (`EiApp.kt`); cache Room per chapter, cari terjemahan, dan meter token tetap.

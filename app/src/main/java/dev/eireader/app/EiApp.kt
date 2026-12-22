@@ -87,7 +87,6 @@ import dev.eireader.app.features.translation.data.DownloadTranslationRunner
 import dev.eireader.app.features.translation.data.GlossaryCheckResult
 import dev.eireader.app.features.translation.data.RoomTranslationCache
 import dev.eireader.app.features.translation.data.RoomTranslationQueueStore
-import dev.eireader.app.features.translation.data.TranslationMemory
 import dev.eireader.app.features.translation.data.TranslationUsageStore
 import dev.eireader.app.features.translation.data.WorkManagerTranslationScheduler
 import dev.eireader.app.features.translation.data.activeTranslationMode
@@ -895,7 +894,9 @@ class EiApp : Application(), SingletonImageLoader.Factory {
         // it and re-applies restored settings before the first screen composes.
         startupRecovery
         runBlocking(Dispatchers.IO) {
-            TranslationMemory.initialize(File(filesDir, "translation-memory.tsv"))
+            // Translation memory was removed; drop the legacy cache on upgrade.
+            File(filesDir, "translation-memory.tsv").delete()
+            File(filesDir, "translation-memory.tsv.tmp").delete()
             TranslationUsageStore.initialize(File(filesDir, "translation-usage.tsv"))
             BookTranslationJobs.initialize(File(filesDir, "book-translations.txt"))
         }

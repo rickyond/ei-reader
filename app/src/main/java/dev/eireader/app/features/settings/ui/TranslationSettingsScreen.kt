@@ -46,7 +46,6 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalContext
 import dev.eireader.app.features.manga.MangaFeature
 import dev.eireader.app.features.settings.data.AppSettings
-import dev.eireader.app.features.translation.data.TranslationMemory
 import dev.eireader.app.features.translation.data.providerKeyCount
 import dev.eireader.app.features.translation.data.providerKeysCount
 import dev.eireader.uikit.EiTextField
@@ -311,16 +310,6 @@ fun TranslationSettingsScreen(
                         subtitle = stringResource(R.string.st_tr_novel_prompts_desc),
                         value = stringResource(R.string.st_tr_novel_prompts_count_fmt, s.novelPrompts.size),
                         onClick = { onOpen(SettingsRoutes.NovelPrompts) },
-                    )
-                    EiRowDivider()
-                    SettingsValueRow(
-                        title = stringResource(R.string.st_tm_title),
-                        subtitle = stringResource(R.string.st_tm_row_desc),
-                        value = stringResource(
-                            R.string.st_tm_count_fmt,
-                            TranslationMemory.count(),
-                        ),
-                        onClick = { onOpen(SettingsRoutes.TranslationMemory) },
                     )
                     EiRowDivider()
                     SettingsValueRow(

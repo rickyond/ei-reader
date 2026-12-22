@@ -24,7 +24,7 @@ Status per v1.2.10. Jika menambah/mengubah fitur, update bagian ini di commit ya
 - Engine `:translator`: chunking, bisect saat timeout/truncated, concurrency, output token, kualitas terjemahan (skrip sumber), `Outcome`.
 - Reader: mode terjemahan paralel/split, panel terjemahan, retranslate chapter, export EPUB terjemahan, regex rules, prompt novel/plugin per buku.
 - Glossary per buku: default + custom term, harvest otomatis, switch per buku, drift check pasca-terjemah, compliance check bab usang, export/import glossary.
-- Translation memory lintas provider, layar kelola/cari, export/import; meter token per buku; cari di seluruh terjemahan; deteksi bahasa sumber; terjemahkan seluruh buku + resume; terjemahkan sinopsis/judul/metadata.
+- Meter token per buku; cari di seluruh terjemahan; deteksi bahasa sumber; terjemahkan seluruh buku + resume; terjemahkan sinopsis/judul/metadata.
 - Antrean: `TranslationWorker` (WorkManager), `TranslationQueueStore`, `DownloadTranslationQueue`/`Runner`, `BookTranslationJobs`. `TranslationController` punya dua jalur: chapter yang dibuka/di-prefetch reader didahulukan dari antrean `ChapterBulkTranslator` (chapter yang sudah terlanjur diantrekan bulk dipindah ke depan), retry manual tetap terdepan; jalur latar bisa menunggu selama reader terus meminta chapter baru.
 
 ## TTS & reader
@@ -34,7 +34,7 @@ Status per v1.2.10. Jika menambah/mengubah fitur, update bagian ini di commit ya
 
 ## Backup & data
 
-- Backup/restore zip lokal/SAF/tree, auto-backup WorkManager, rotasi, notifikasi, restore dengan journal recovery, opsi sertakan kunci API (default off), import format NoveLA, export/import kredensial/glossary/memory, export log support teredaksi, storage usage.
+- Backup/restore zip lokal/SAF/tree, auto-backup WorkManager, rotasi, notifikasi, restore dengan journal recovery, opsi sertakan kunci API (default off), import format NoveLA, export/import kredensial/glossary, export log support teredaksi, storage usage.
 - Detail format: `docs/DATA_AND_STORAGE.md`.
 
 ## Update & notifikasi
@@ -53,4 +53,4 @@ Status per v1.2.10. Jika menambah/mengubah fitur, update bagian ini di commit ya
 
 ## Di luar fokus fork
 
-- Menambah fitur manga/video/plugin baru di luar perbaikan bug sebaiknya jangan diutamakan (fokus fork: EPUB/FB2, terjemahan LLM + glossary/TM, TTS). Fitur upstream dipertahankan lewat `tools/upstream-sync.ps1`.
+- Menambah fitur manga/video/plugin baru di luar perbaikan bug sebaiknya jangan diutamakan (fokus fork: EPUB/FB2, terjemahan LLM + glossary, TTS). Fitur upstream dipertahankan lewat `tools/upstream-sync.ps1`.

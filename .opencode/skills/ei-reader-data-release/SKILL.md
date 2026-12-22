@@ -1,6 +1,6 @@
 ---
 name: EI Reader Data Release
-description: Panduan perubahan data/backup/storage dan proses rilis/build debug private ei-reader. Muat saat mengubah DB, prefs, backup/restore, export kunci/glossary/memory, atau saat bump versi, rilis, dan publish build private.
+description: Panduan perubahan data/backup/storage dan proses rilis/build debug private ei-reader. Muat saat mengubah DB, prefs, backup/restore, export kunci/glossary, atau saat bump versi, rilis, dan publish build private.
 ---
 
 # EI Reader - Data & Release Router
@@ -14,7 +14,7 @@ Data:
 - `includeApiKeys` default `false`; restore tanpa kunci tidak menghapus kunci device; path backup dibatasi ke data app.
 - `awaitStartup()` wajib di entry point non-UI sebelum akses DB/settings/plugin.
 
-Gate data: `.\gradlew.bat :eireader-data:jvmTest :app:testPlainDebugUnitTest` (+ tes `features/settings/data`, `ProviderKeysVaultTest`, `TranslationMemoryTest`, `Glossary*`).
+Gate data: `.\gradlew.bat :eireader-data:jvmTest :app:testPlainDebugUnitTest` (+ tes `features/settings/data`, `ProviderKeysVaultTest`, `Glossary*`).
 
 Rilis:
 1. Update dokumen (`docs/FEATURES.md`, `docs/HISTORY.md`, `docs/TESTING.md` bila perlu) + gate rilis di `RELEASE.md`.

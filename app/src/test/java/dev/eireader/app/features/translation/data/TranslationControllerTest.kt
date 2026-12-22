@@ -32,8 +32,6 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import org.junit.After
-import org.junit.Before
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -47,60 +45,22 @@ import kotlin.time.Duration.Companion.seconds
 @OptIn(ExperimentalCoroutinesApi::class)
 class TranslationControllerTest {
 
-    @Before
-    fun clearTranslationMemoryBeforeTest() {
-        TranslationMemory.clearForTests()
-    }
-
-    @After
-    fun clearTranslationMemoryAfterTest() {
-        TranslationMemory.clearForTests()
-    }
-
     @Test
-    fun `translation memory reuses an identical block in another chapter`() = runTest {
-        val engine = FakeEngine { request -> ok(request, "cached translation") }
+    fun `identical block in another chapter is translated again`() = runTest {
+        val engine = FakeEngine { request ->
+            ok(request, "tl:${request.chapterUrl.substringAfterLast('/')}")
+        }
         val controller = TranslationController(engine, this)
 
         controller.submit(request())
         advanceUntilIdle()
         controller.submit(request(chapterUrl = "https://example.com/book/chapter-2"))
+        advanceUntilIdle()
 
-        assertEquals(1, engine.requests.size)
+        assertEquals(2, engine.requests.size)
         assertEquals(
-            mapOf(1 to "cached translation"),
+            mapOf(1 to "tl:chapter-2"),
             controller.state.value["https://example.com/book/chapter-2"]?.translations,
-        )
-    }
-
-    @Test
-    fun `translation memory fills known units and translates only misses`() = runTest {
-        val engine = FakeEngine { request ->
-            Outcome.Ok(
-                ChapterTranslationResult(
-                    translations = request.units.associate { it.id.toInt() to "tl:${it.text}" },
-                    provider = request.provider,
-                    model = null,
-                ),
-            )
-        }
-        val controller = TranslationController(engine, this)
-        controller.submit(request())
-        advanceUntilIdle()
-
-        val secondRequest = request(chapterUrl = "https://example.com/book/chapter-2").copy(
-            units = listOf(
-                TranslationUnit(id = "1", text = "Hello"),
-                TranslationUnit(id = "2", text = "New paragraph"),
-            ),
-        )
-        controller.submit(secondRequest)
-        advanceUntilIdle()
-
-        assertEquals(listOf("New paragraph"), engine.requests.last().units.map { it.text })
-        assertEquals(
-            mapOf(1 to "tl:Hello", 2 to "tl:New paragraph"),
-            controller.state.value[secondRequest.chapterUrl]?.translations,
         )
     }
 
@@ -214,9 +174,9 @@ class TranslationControllerTest {
         val entry = controller.state.value[CHAPTER_URL]
         assertEquals(ChapterTranslationStatus.Ready, entry?.status)
         assertEquals(mapOf(1 to "a"), entry?.translations)
-        // The second revision reuses the exact block from the first revision;
-        // the final request then hits the chapter-level cache.
-        assertEquals(1, engine.requests.size)
+        // The second revision translates separately; the first revision is
+        // still in the chapter-level cache when it returns.
+        assertEquals(2, engine.requests.size)
     }
 
     @Test
@@ -323,25 +283,6 @@ class TranslationControllerTest {
     }
 
     @Test
-    fun `memory made by one provider serves another provider`() = runTest {
-        val engine = FakeEngine { request -> ok(request, "Halo") }
-        val controller = TranslationController(engine, this)
-        val secondChapter = "https://example.com/book/chapter-2"
-
-        controller.submit(request())
-        advanceUntilIdle()
-        controller.submit(
-            request(chapterUrl = secondChapter).copy(provider = ProviderId.OPENAI_COMPATIBLE),
-        )
-        advanceUntilIdle()
-
-        // The cached text was reused, so the second chapter never reached the engine.
-        assertEquals(1, engine.requests.size)
-        assertEquals(ChapterTranslationStatus.Ready, controller.state.value[secondChapter]?.status)
-        assertEquals(mapOf(1 to "Halo"), controller.state.value[secondChapter]?.translations)
-    }
-
-    @Test
     fun `timeout fails the chapter and the worker continues`() = runTest {
         val nextUrl = "https://example.com/book/chapter-2"
         val engine = FakeEngine { request ->
@@ -370,11 +311,11 @@ class TranslationControllerTest {
         )
         assertEquals(2, engine.requests.size)
         assertEquals(1, cache.failures)
-        // The timed-out queue key was released. The duplicate block from the
-        // next chapter is now available from translation memory for this retry.
+        // The timed-out queue key was released, so the chapter can be retried.
         assertTrue(controller.submit(request()))
         advanceUntilIdle()
-        assertEquals(ChapterTranslationStatus.Ready, controller.state.value[CHAPTER_URL]?.status)
+        assertEquals(3, engine.requests.size)
+        assertEquals(ChapterTranslationStatus.Failed, controller.state.value[CHAPTER_URL]?.status)
     }
 
     @Test

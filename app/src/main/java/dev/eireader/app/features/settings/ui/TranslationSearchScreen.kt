@@ -30,10 +30,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-// Full-text search over the translated blocks the reader already cached (the
-// translation memory screen only searches the recent-block cache). A hit is a
-// chapter to jump to, so the scan runs on IO after a short debounce instead of
-// per keystroke.
+// Full-text search over the translated blocks the reader already cached. A hit
+// is a chapter to jump to, so the scan runs on IO after a short debounce
+// instead of per keystroke.
 @Composable
 fun TranslationSearchScreen(
     contentPadding: PaddingValues,

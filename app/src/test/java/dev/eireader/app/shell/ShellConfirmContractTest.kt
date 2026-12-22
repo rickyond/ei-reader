@@ -35,16 +35,6 @@ class ShellConfirmContractTest {
     }
 
     @Test
-    fun `deleting one translation memory row confirms first`() {
-        val memory = source("src/main/java/dev/eireader/app/features/settings/ui/TranslationMemoryScreen.kt")
-        assertTrue(memory.contains("var pendingDelete by remember"))
-        assertTrue(memory.contains("pendingDelete = record"))
-        assertTrue(memory.contains("R.string.st_tm_delete_title"))
-        assertTrue(memory.contains("R.string.st_tm_clear_title"))
-        assertFalse(memory.contains("AlertDialog("))
-    }
-
-    @Test
     fun `deleting a prompt preset confirms first`() {
         val prompt = source("src/main/java/dev/eireader/app/features/settings/ui/TranslationSettingsScreen.kt")
         assertTrue(prompt.contains("var pendingPresetDelete by remember"))
@@ -60,8 +50,6 @@ class ShellConfirmContractTest {
     fun `pass 2 strings exist in all 11 locales`() {
         val keys = listOf(
             "dl_confirm_cancel_desc",
-            "st_tm_delete_title",
-            "st_tm_delete_message",
             "st_tr_preset_delete_title",
             "st_tr_preset_delete_message",
         )

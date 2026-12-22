@@ -54,7 +54,7 @@ Aturan wajib:
 
 ## Pola layar
 
-- **Bukan modal-in-modal.** Alur bertingkat (provider detail, prompt, memory, regex, picker) memakai route/halaman/sub-halaman penuh. Modal hanya satu lapis di akar layar; konfirmasi aksi destruktif memakai `EiConfirmDialog`.
+- **Bukan modal-in-modal.** Alur bertingkat (provider detail, prompt, regex, picker) memakai route/halaman/sub-halaman penuh. Modal hanya satu lapis di akar layar; konfirmasi aksi destruktif memakai `EiConfirmDialog`.
 - Header datar action-only; tab bar docked; bottom sheet 24dp; daftar memakai `EiRows`/`SettingsRows`; empty state memakai `EiEmptyState` (judul + deskripsi opsional + aksi opsional).
 - `EiShell` memegang padding, header, dan tab bar; screen menerima `contentPadding` dan menghormati safe area/IME.
 - Tema/background: `ThemeBackground` + `LocalEiExtraColors`; jangan membuat latar sendiri di screen.

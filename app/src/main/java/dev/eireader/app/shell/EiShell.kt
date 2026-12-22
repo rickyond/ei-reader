@@ -131,7 +131,6 @@ import dev.eireader.app.features.settings.ui.ReaderSettingsScreen
 import dev.eireader.app.features.settings.ui.RegexRulesScreen
 import dev.eireader.app.features.settings.ui.SettingsRoutes
 import dev.eireader.app.features.settings.ui.SettingsScreen
-import dev.eireader.app.features.settings.ui.TranslationMemoryScreen
 import dev.eireader.app.features.settings.ui.TranslationSearchScreen
 import dev.eireader.app.features.settings.ui.TranslationProviderOption
 import dev.eireader.app.features.settings.ui.TranslationProviderScreen
@@ -761,9 +760,6 @@ fun EiShell(
                 )
             }
             composable(SettingsRoutes.NovelPrompts) { NovelPromptsScreen(contentPadding = padding) }
-            composable(SettingsRoutes.TranslationMemory) {
-                TranslationMemoryScreen(contentPadding = padding)
-            }
             composable(SettingsRoutes.TranslationSearch) {
                 TranslationSearchScreen(
                     contentPadding = padding,

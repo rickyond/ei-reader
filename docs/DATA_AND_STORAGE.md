@@ -1,6 +1,6 @@
 # Data dan Storage
 
-Sumber kebenaran skema/format ada di kode: `:eireader-data` (Room), `app/.../features/settings/data/` (settings, backup, restore), `app/.../features/translation/data/` (memory, vault, queue). Update dokumen ini bila menambah prefs/file/tabel/format backup.
+Sumber kebenaran skema/format ada di kode: `:eireader-data` (Room), `app/.../features/settings/data/` (settings, backup, restore), `app/.../features/translation/data/` (vault, queue, cache, usage). Update dokumen ini bila menambah prefs/file/tabel/format backup.
 
 ## Database
 
@@ -23,13 +23,12 @@ Sumber kebenaran skema/format ada di kode: `:eireader-data` (Room), `app/.../fea
 | `eireader_kv` | Key-value plugin (localStorage) | `AndroidHosts.kt` |
 | `plugin_book_index` | Index cache buku plugin | `PluginBookIndex.kt` |
 | `noBackupFilesDir/opds_credentials.json` | Kredensial OPDS; di device disegel `ei1:` + base64(IV||ciphertext||tag) AES-256-GCM Android Keystore (alias `opds_credentials`); berkas plaintext lama dibaca lalu disegel saat tulis berikutnya | `OpdsCredentialStore.kt` |
-| `filesDir/translation-memory.tsv` | Translation memory (key hash, value, chapter, book; tulis lewat single-thread writer) | `TranslationMemory.kt` |
 | `filesDir/translation-usage.tsv` | Meter token per buku (LRU 200 buku) | `TranslationUsageStore.kt` |
 | `filesDir/book-translations.txt` | Permintaan terjemahkan seluruh buku untuk resume boot (URL Base64 per baris, tulis atomic tmp+rename) | `BookTranslationJobs.kt` |
 | `eireader_plugins/` | Folder plugin Lua + aset | `PluginGraph.kt` |
 | `filesDir/` lainnya | Cover, body bab, cache reader, page manga, PDF | `BookCoverStore`, `ReaderAssetStore`, dll |
 
-Catatan: `SettingsStore` menulis lewat `SharedPreferencesKeyValueStore`; `applyPersisted` hanya di main thread, load/save di IO. Persistence di-start setelah `startupRecovery` selesai (`EiApp.kt`).
+Catatan: `SettingsStore` menulis lewat `SharedPreferencesKeyValueStore`; `applyPersisted` hanya di main thread, load/save di IO. Persistence di-start setelah `startupRecovery` selesai (`EiApp.kt`). Sisa `filesDir/translation-memory.tsv` dari versi lama dihapus saat startup setelah fitur translation memory dihapus.
 
 ## Settings
 
@@ -46,7 +45,6 @@ Catatan: `SettingsStore` menulis lewat `SharedPreferencesKeyValueStore`; `applyP
 - `BackupOptions.includeApiKeys` default `false`; restore tanpa kunci tidak menghapus kunci yang ada di device (`withApiKeysFrom()`).
 - Export portable terpisah:
   - Kunci API: `ProviderKeysVault.kt`, format `ei-reader/provider-keys` v1, AES-256-GCM + PBKDF2-HMAC-SHA256 210.000 iterasi, passphrase ≥8 karakter tidak disimpan, import hanya menimpa slot yang ada, batas ukuran 1.000.000 karakter.
-  - Translation memory: `TranslationMemoryTransfer.kt`, `version = 1`, batas 5.000 entri/10.000.000 karakter, merge idempoten.
   - Glossary: `GlossaryTransfer.kt`, `version = 1`, batas 1.000 term/1.000.000 karakter, dedupe case-insensitive.
   - Log support: `DiagnosticsSummary.kt` + redaksi di `ErrorReportRedactionTest`; header environment tanpa key/cookie/URL penuh.
 
@@ -56,4 +54,4 @@ Catatan: `SettingsStore` menulis lewat `SharedPreferencesKeyValueStore`; `applyP
 - Jangan rename `eireader.db`, nama prefs, key settings, atau format backup yang sudah dirilis.
 - Data sensitif (key API, kredensial OPDS, cookie) tidak boleh masuk log, backup default, atau export tanpa enkripsi/passphrase.
 - Jangan menaruh file di luar `filesDir`/`noBackupFilesDir` tanpa alasan; hapus data user lewat fitur Data/Storage yang ada.
-- Tes relevan: `:eireader-data:jvmTest`, `app/src/test/.../features/settings/data/*`, `app/src/androidTest/.../backup/*` (instrumented), `ProviderKeysVaultTest`, `TranslationMemoryTest`, `GlossaryTransfer*`, `Backup*Test`.
+- Tes relevan: `:eireader-data:jvmTest`, `app/src/test/.../features/settings/data/*`, `app/src/androidTest/.../backup/*` (instrumented), `ProviderKeysVaultTest`, `GlossaryTransfer*`, `Backup*Test`.

@@ -8,7 +8,7 @@ Gunakan perintah Windows `.\gradlew.bat` (Linux/macOS/CI: `./gradlew`). Pilih ga
 |---|---|
 | Perubahan app umum | `:translator:jvmTest :eireader-core:jvmTest :eireader-data:jvmTest :app:testPlainDebugUnitTest :app:assemblePlainDebug` |
 | UI/style/komponen/string | Tambah `:ui-kit:testDebugUnitTest`; contract test app sudah termasuk di `:app:testPlainDebugUnitTest` (`UiTokenContractTest`, `MaterialControlContractTest`, `InputStandardContractTest`, `ReleaseQaContractTest`, `StringResourceParityTest`, `ArchitectureBoundaryTest`, `DependencyBoundaryTest`) |
-| Data/backup/storage | `:eireader-data:jvmTest` + tes app `features/settings/data` dan `ProviderKeysVaultTest`/`TranslationMemoryTest`/`Glossary*` |
+| Data/backup/storage | `:eireader-data:jvmTest` + tes app `features/settings/data` dan `ProviderKeysVaultTest`/`Glossary*` |
 | Reader/TTS | `:feature-reader:testDebugUnitTest :feature-tts:testDebugUnitTest :core-reader-model:test` |
 | Lint modul | `:<module>:lintDebug` atau `:app:lintPlainDebug` |
 | Flavor manga | `:manga-engine:testDebugUnitTest :manga-translate:testDebugUnitTest :manga-vision:testDebugUnitTest :app:assembleMangaDebug` (lihat CI) |

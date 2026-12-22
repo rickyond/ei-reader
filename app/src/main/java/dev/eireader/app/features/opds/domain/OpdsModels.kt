@@ -160,6 +160,9 @@ interface OpdsController {
     /** Re-reads saved catalogs from storage. */
     suspend fun refresh()
 
+    /** True when the catalog has a login/password saved outside the database. */
+    fun hasCredentials(id: String): Boolean = false
+
     suspend fun add(name: String, url: String, login: String, password: String): Outcome<OpdsCatalog>
 
     suspend fun remove(id: String)

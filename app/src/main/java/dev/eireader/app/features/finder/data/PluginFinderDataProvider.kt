@@ -188,6 +188,7 @@ class PluginFinderDataProvider(
                 libraryCount = library?.localBookCountByOrigin(
                     canonicalCatalogUrl(catalog.url),
                 ) ?: 0,
+                hasCredentials = opds?.hasCredentials(catalog.id) == true,
             )
         }
         return (local + plugins + opdsSources).distinctBy { it.id }
@@ -1099,7 +1100,7 @@ internal fun localInstallId(kind: String): String =
 
 // The two built-in rows, built from real counts and the persisted pin set.
 internal fun localSourceRows(
-    pinned: Set<String>,
+    pinned: Collection<String>,
     booksCount: Int,
     mangaCount: Int,
 ): List<CatalogSource> = listOf(
@@ -1606,7 +1607,7 @@ internal fun indexContentType(raw: String?): ContentType = when (raw?.trim()?.lo
 // `counts` maps plugin id to its library size; a missing id is simply 0.
 internal fun mapSources(
     installed: List<InstalledPlugin>,
-    pinned: Set<String> = emptySet(),
+    pinned: Collection<String> = emptySet(),
     counts: Map<String, Int> = emptyMap(),
 ): List<CatalogSource> {
     val seen = HashSet<String>()

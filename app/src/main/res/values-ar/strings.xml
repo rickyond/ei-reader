@@ -825,6 +825,9 @@
     <string name="finder_local_folder_books">EPUB، FB2، TXT</string>
     <string name="finder_local_folder_manga">CBZ</string>
     <string name="finder_local_folder_remove_cd">إزالة المجلد</string>
+    <string name="finder_local_rescan">إعادة فحص المجلدات</string>
+    <string name="finder_local_rescan_new_fmt">تم العثور على %1$d ملفات جديدة</string>
+    <string name="finder_local_rescan_none">لا توجد ملفات جديدة</string>
     <string name="finder_local_folders">المجلدات</string>
     <string name="finder_local_import_all">استيراد الكل</string>
     <string name="finder_local_manga_title">مانغا محلية</string>
@@ -880,6 +883,10 @@
     <string name="finder_source_row_fmt">%1$s · %2$d في المكتبة · %3$s</string>
     <string name="finder_source_sort_language">اللغة</string>
     <string name="finder_source_sort_library">العناوين في المكتبة</string>
+    <string name="finder_source_sort_most_used">الأكثر فتحًا</string>
+    <string name="finder_continue_source_fmt">متابعة في %1$s</string>
+    <string name="finder_pin_move_up">تحريك لأعلى</string>
+    <string name="finder_pin_move_down">تحريك لأسفل</string>
     <string name="finder_source_sort_name">الاسم</string>
     <string name="finder_sources_catalogues">المصادر والكتالوجات</string>
     <string name="finder_tab_catalogue_fmt">المستودع (%1$d)</string>
@@ -1868,6 +1875,8 @@
 
     <!-- كتالوجات OPDS -->
     <string name="opds_entry">كتالوجات OPDS</string>
+    <string name="finder_opds_credentials">تم حفظ تسجيل الدخول</string>
+    <string name="finder_opds_meta_fmt">OPDS · %1$d في المكتبة · %2$s</string>
     <string name="opds_add_title">كتالوج جديد</string>
     <string name="opds_add_desc">الصق عنوان الكتالوج. العنوان اختياري: يُستخدم مضيف الخادم افتراضيًا.</string>
     <string name="opds_field_url">عنوان الكتالوج</string>

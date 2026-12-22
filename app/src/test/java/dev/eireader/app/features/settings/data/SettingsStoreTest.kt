@@ -395,17 +395,38 @@ class SettingsStoreTest {
         val values = InMemoryKeyValueStore()
         try {
             AppSettings.applyPersisted(PersistedSettings())
-            assertEquals(setOf("local-books", "local-manga"), AppSettings.pinnedSources)
+            assertEquals(listOf("local-books", "local-manga"), AppSettings.pinnedSources)
 
             AppSettings.togglePinnedSource("local-books")
             AppSettings.togglePinnedSource("wtr-lab")
-            assertEquals(setOf("local-manga", "wtr-lab"), AppSettings.pinnedSources)
+            assertEquals(listOf("local-manga", "wtr-lab"), AppSettings.pinnedSources)
 
             assertTrue(SettingsStore(values).save(AppSettings.persistedSnapshot()))
             assertEquals(
                 listOf("local-manga", "wtr-lab"),
                 SettingsStore(values).load().pinnedSources,
             )
+        } finally {
+            AppSettings.applyPersisted(previous)
+        }
+    }
+
+    @Test
+    fun sourceOpensPersistAndApply() {
+        val previous = AppSettings.persistedSnapshot()
+        val values = InMemoryKeyValueStore()
+        try {
+            AppSettings.applyPersisted(PersistedSettings())
+            AppSettings.recordSourceOpened("plugin-a")
+            AppSettings.recordSourceOpened("plugin-b")
+            AppSettings.recordSourceOpened("plugin-a")
+            AppSettings.movePinnedSource("local-manga", true)
+
+            assertTrue(SettingsStore(values).save(AppSettings.persistedSnapshot()))
+            val loaded = SettingsStore(values).load()
+            assertEquals(mapOf("plugin-a" to 2, "plugin-b" to 1), loaded.sourceOpenCounts)
+            assertEquals("plugin-a", loaded.lastSourceId)
+            assertEquals(listOf("local-manga", "local-books"), loaded.pinnedSources)
         } finally {
             AppSettings.applyPersisted(previous)
         }
@@ -563,7 +584,7 @@ class SettingsStoreTest {
             assertEquals(11L, AppSettings.globalRegexRules.single().id)
             assertEquals(12L, AppSettings.novelRegexRules.getValue("url").single().id)
             assertEquals("agent", AppSettings.userAgent)
-            assertEquals(setOf("local-manga", "alpha"), AppSettings.pinnedSources)
+            assertEquals(listOf("local-manga", "alpha"), AppSettings.pinnedSources)
             assertEquals(listOf("Recent"), AppSettings.filterPresets.getValue("alpha").map { it.name })
             assertEquals(listOf("Dragon"), AppSettings.searchHistoryFor("alpha"))
             assertEquals(listOf("Solo"), AppSettings.searchHistoryFor("__global__"))

@@ -35,6 +35,7 @@ import dev.eireader.uikit.EiButton
 import dev.eireader.uikit.EiButtonStyle
 import dev.eireader.uikit.EiChipFlow
 import dev.eireader.uikit.EiFilterChip
+import dev.eireader.uikit.EiIconButton
 import dev.eireader.app.features.finder.domain.BrowseFilters
 import dev.eireader.app.features.finder.domain.CatalogSource
 import dev.eireader.app.features.finder.domain.SourceSort
@@ -57,6 +58,9 @@ fun BrowseFilterSheet(
     onApply: (BrowseFilters) -> Unit,
     onTogglePin: (String) -> Unit,
     onClose: () -> Unit,
+    // Reorder pinned rows; pinnedOrder is the persisted pin list order.
+    onMovePin: (String, Boolean) -> Unit = { _, _ -> },
+    pinnedOrder: List<String> = emptyList(),
     // Source whose pin write is in flight: the row stays visible and keeps the
     // optimistic switch state; the other switches wait for the write.
     pinningId: String? = null,
@@ -157,7 +161,11 @@ fun BrowseFilterSheet(
                                     draft.copy(descending = !draft.descending)
                                 } else {
                                     // Name reads A-Z, the others biggest first.
-                                    draft.copy(sort = sort, descending = sort == SourceSort.Library)
+                                    draft.copy(
+                                        sort = sort,
+                                        descending = sort == SourceSort.Library ||
+                                            sort == SourceSort.MostUsed,
+                                    )
                                 }
                             }
                             .defaultMinSize(minHeight = EiSize.Touch),
@@ -169,6 +177,7 @@ fun BrowseFilterSheet(
                                     SourceSort.Name -> R.string.finder_source_sort_name
                                     SourceSort.Library -> R.string.finder_source_sort_library
                                     SourceSort.Language -> R.string.finder_source_sort_language
+                                    SourceSort.MostUsed -> R.string.finder_source_sort_most_used
                                 },
                             ),
                             style = MaterialTheme.typography.bodyLarge,
@@ -199,7 +208,18 @@ fun BrowseFilterSheet(
                 }
             }
             BrowseSheetKind.Pins -> {
-                sources.forEach { source ->
+                val pinIndex = pinnedOrder.withIndex().associate { it.value to it.index }
+                val ordered = remember(sources, pinnedOrder) {
+                    sources.sortedWith(
+                        compareBy<CatalogSource> { !(it.pinned && it.local) }
+                            .thenBy { !it.pinned }
+                            .thenBy {
+                                if (it.pinned) pinIndex[it.id] ?: Int.MAX_VALUE else Int.MAX_VALUE
+                            }
+                            .thenBy { it.name.lowercase() },
+                    )
+                }
+                ordered.forEachIndexed { index, source ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
@@ -233,6 +253,23 @@ fun BrowseFilterSheet(
                                     maxLines = 1,
                                 )
                             }
+                        }
+                        if (source.pinned && !source.local) {
+                            val pinnedPosition = ordered.take(index)
+                                .count { it.pinned && !it.local }
+                            val pinnedTotal = ordered.count { it.pinned && !it.local }
+                            EiIconButton(
+                                icon = Icons.Filled.ArrowUpward,
+                                contentDescription = stringResource(R.string.finder_pin_move_up),
+                                onClick = { onMovePin(source.id, true) },
+                                enabled = pinningId == null && pinnedPosition > 0,
+                            )
+                            EiIconButton(
+                                icon = Icons.Filled.ArrowDownward,
+                                contentDescription = stringResource(R.string.finder_pin_move_down),
+                                onClick = { onMovePin(source.id, false) },
+                                enabled = pinningId == null && pinnedPosition < pinnedTotal - 1,
+                            )
                         }
                         EiSwitch(checked = source.pinned, onCheckedChange = null, enabled = pinningId == null)
                     }

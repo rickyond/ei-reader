@@ -26,6 +26,8 @@ data class CatalogSource(
     // Enabled plugin that failed to load: shown in Browse with an error badge
     // that opens the health sheet instead of the catalogue.
     val broken: Boolean = false,
+    // OPDS catalog with a saved login/password (shown as a lock next to name).
+    val hasCredentials: Boolean = false,
 )
 
 // The two built-in local sources. Ids are stable: routes and pins use them.
@@ -64,7 +66,7 @@ data class LocalBook(
 }
 
 // Browse-list sorting (the Sort button of Finder).
-enum class SourceSort { Name, Library, Language }
+enum class SourceSort { Name, Library, Language, MostUsed }
 
 // Four independent Finder filter buttons: type, language, sort (pins are a
 // per-source toggle, not a filter). Empty set = no restriction.
@@ -98,19 +100,27 @@ internal fun List<CatalogSource>.withPin(sourceId: String, pinned: Boolean): Lis
     map { if (it.id == sourceId) it.copy(pinned = pinned) else it }
 
 // Pinned first; pinned LOCAL sources above every other pinned one; the rest
-// by the chosen sort. Local sources ignore the language filter.
-fun List<CatalogSource>.applyBrowse(filters: BrowseFilters): List<CatalogSource> {
+// by the chosen sort. Local sources ignore the language filter. pinnedOrder is
+// the user's reorder of pinned rows (ids missing from it sort by name after).
+fun List<CatalogSource>.applyBrowse(
+    filters: BrowseFilters,
+    openCounts: Map<String, Int> = emptyMap(),
+    pinnedOrder: List<String> = emptyList(),
+): List<CatalogSource> {
     val filtered = filter { filters.types.isEmpty() || it.type in filters.types }
         .filter { it.local || filters.languages.isEmpty() || it.language in filters.languages }
     val byKey: Comparator<CatalogSource> = when (filters.sort) {
         SourceSort.Name -> compareBy { it.name.lowercase() }
         SourceSort.Library -> compareBy<CatalogSource> { it.libraryCount }.thenBy { it.name.lowercase() }
         SourceSort.Language -> compareBy<CatalogSource> { it.language }.thenBy { it.name.lowercase() }
+        SourceSort.MostUsed -> compareBy<CatalogSource> { openCounts[it.id] ?: 0 }.thenBy { it.name.lowercase() }
     }
     val keyed = if (filters.descending) byKey.reversed() else byKey
+    val pinIndex = pinnedOrder.withIndex().associate { it.value to it.index }
     return filtered.sortedWith(
         compareBy<CatalogSource> { !(it.pinned && it.local) }
             .thenBy { !it.pinned }
+            .thenBy { if (it.pinned) pinIndex[it.id] ?: Int.MAX_VALUE else Int.MAX_VALUE }
             .then(keyed),
     )
 }

@@ -766,6 +766,9 @@
     <string name="finder_local_folder_books">EPUB, FB2, TXT</string>
     <string name="finder_local_folder_manga">CBZ</string>
     <string name="finder_local_folder_remove_cd">Hapus folder</string>
+    <string name="finder_local_rescan">Pindai ulang folder</string>
+    <string name="finder_local_rescan_new_fmt">%1$d file baru ditemukan</string>
+    <string name="finder_local_rescan_none">Tidak ada file baru</string>
     <string name="finder_local_folders">Folder</string>
     <string name="finder_local_import_all">Impor semua</string>
     <string name="finder_local_manga_title">Manga lokal</string>
@@ -821,6 +824,10 @@
     <string name="finder_source_row_fmt">%1$s · %2$d di perpustakaan · %3$s</string>
     <string name="finder_source_sort_language">Bahasa</string>
     <string name="finder_source_sort_library">Judul di perpustakaan</string>
+    <string name="finder_source_sort_most_used">Paling sering dibuka</string>
+    <string name="finder_continue_source_fmt">Lanjut baca di %1$s</string>
+    <string name="finder_pin_move_up">Naikkan</string>
+    <string name="finder_pin_move_down">Turunkan</string>
     <string name="finder_source_sort_name">Nama</string>
     <string name="finder_sources_catalogues">Sumber &amp; katalog</string>
     <string name="finder_tab_catalogue_fmt">Repositori (%1$d)</string>
@@ -1811,6 +1818,8 @@
 
     <!-- OPDS catalogs -->
     <string name="opds_entry">Katalog OPDS</string>
+    <string name="finder_opds_credentials">Login tersimpan</string>
+    <string name="finder_opds_meta_fmt">OPDS · %1$d di pustaka · %2$s</string>
     <string name="opds_add_title">Katalog baru</string>
     <string name="opds_add_desc">Tempel alamat katalog. Judul opsional: host server dipakai secara bawaan.</string>
     <string name="opds_field_url">Alamat katalog</string>

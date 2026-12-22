@@ -777,6 +777,9 @@
     <string name="finder_local_folder_books">EPUB, FB2, TXT</string>
     <string name="finder_local_folder_manga">CBZ</string>
     <string name="finder_local_folder_remove_cd">Klasörü kaldır</string>
+    <string name="finder_local_rescan">Klasörleri yeniden tara</string>
+    <string name="finder_local_rescan_new_fmt">%1$d yeni dosya bulundu</string>
+    <string name="finder_local_rescan_none">Yeni dosya yok</string>
     <string name="finder_local_folders">Klasörler</string>
     <string name="finder_local_import_all">Tümünü içe aktar</string>
     <string name="finder_local_manga_title">Yerel manga</string>
@@ -832,6 +835,10 @@
     <string name="finder_source_row_fmt">%1$s · kitaplıkta %2$d · %3$s</string>
     <string name="finder_source_sort_language">Dil</string>
     <string name="finder_source_sort_library">Kitaplıktaki başlıklar</string>
+    <string name="finder_source_sort_most_used">En çok açılanlar</string>
+    <string name="finder_continue_source_fmt">%1$s kaynağında devam et</string>
+    <string name="finder_pin_move_up">Yukarı taşı</string>
+    <string name="finder_pin_move_down">Aşağı taşı</string>
     <string name="finder_source_sort_name">Ad</string>
     <string name="finder_sources_catalogues">Kaynaklar ve kataloglar</string>
     <string name="finder_tab_catalogue_fmt">Depo (%1$d)</string>
@@ -1808,6 +1815,8 @@
 
     <!-- OPDS catalogs -->
     <string name="opds_entry">OPDS katalogları</string>
+    <string name="finder_opds_credentials">Giriş kaydedildi</string>
+    <string name="finder_opds_meta_fmt">OPDS · kitaplıkta %1$d · %2$s</string>
     <string name="opds_add_title">Yeni katalog</string>
     <string name="opds_add_desc">Katalog adresini yapıştırın. Başlık isteğe bağlıdır: varsayılan olarak sunucu ana bilgisayarı kullanılır.</string>
     <string name="opds_field_url">Katalog adresi</string>

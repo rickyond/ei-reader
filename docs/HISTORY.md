@@ -74,3 +74,11 @@ Ringkasan kronologis. Detail per rilis juga ada di GitHub Releases `rickyond/ei-
 - Global Search: tile dengan judul sama di beberapa sumber menampilkan caption "Found on N sources" (`sourceCountByTitle`, case/whitespace-insensitive); string `finder_gs_also_on_fmt` di 11 locale; `CatalogGlobalDedupeTest`.
 - Tindak lanjut @reviewer: plugin rusak hanya tampil di Browse Finder (tidak masuk target migrasi, daftar terjemahan plugin, atau Global Search); hint duplikat memakai total sumber dan tetap dihitung sebelum filter Not in library; empty state khusus saat semua hasil sudah di pustaka; clipboard hanya menerima token http(s) utuh dengan pesan `finder_link_no_link`; health sheet dari Finder memakai WebView in-app dan menolak plugin tanpa error; `MigrationStateHelpersTest`.
 - Sheet Add by link punya tombol Paste: clipboard hanya dipakai bila berisi link (`LinkBatch.clipboardText`), clipboard kosong memunculkan toast; string `finder_link_paste` di 11 locale; `LinkBatchTest`.
+
+## 2026-12-22 - Finder: aksi sumber, sort & pin
+
+- Long-press baris sumber membuka bottom sheet aksi (Pin/Unpin, terjemahan bila aktif, plugin settings, delete OPDS); ikon terjemahan hanya tampil saat terjemahan aktif.
+- Folder lokal: "Scan again" dengan spinner + catatan jumlah file baru (`finder_local_rescan`).
+- Sort "Most opened" (counter buka per sumber + `lastSourceId` tersimpan) dan kartu quick action "Continue in <source>" di atas daftar; reorder pin dengan panah naik/turun di sheet Pins; `FinderPinsTest` + `SettingsStoreTest`.
+- Sumber OPDS: ikon gembok untuk kredensial tersimpan (`OpdsController.hasCredentials`) dan meta `OPDS · N in library · type`.
+- String baru di 11 locale; tes Finder, settings, OPDS dan parity string hijau.

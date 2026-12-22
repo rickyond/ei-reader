@@ -766,6 +766,9 @@
     <string name="finder_local_folder_books">EPUB, FB2, TXT</string>
     <string name="finder_local_folder_manga">CBZ</string>
     <string name="finder_local_folder_remove_cd">Xóa thư mục</string>
+    <string name="finder_local_rescan">Quét lại thư mục</string>
+    <string name="finder_local_rescan_new_fmt">Tìm thấy %1$d tệp mới</string>
+    <string name="finder_local_rescan_none">Không có tệp mới</string>
     <string name="finder_local_folders">Thư mục</string>
     <string name="finder_local_import_all">Nhập tất cả</string>
     <string name="finder_local_manga_title">Manga cục bộ</string>
@@ -821,6 +824,10 @@
     <string name="finder_source_row_fmt">%1$s · %2$d trong thư viện · %3$s</string>
     <string name="finder_source_sort_language">Ngôn ngữ</string>
     <string name="finder_source_sort_library">Số sách trong thư viện</string>
+    <string name="finder_source_sort_most_used">Mở nhiều nhất</string>
+    <string name="finder_continue_source_fmt">Tiếp tục trong %1$s</string>
+    <string name="finder_pin_move_up">Di chuyển lên</string>
+    <string name="finder_pin_move_down">Di chuyển xuống</string>
     <string name="finder_source_sort_name">Tên</string>
     <string name="finder_sources_catalogues">Nguồn &amp; danh mục</string>
     <string name="finder_tab_catalogue_fmt">Kho (%1$d)</string>
@@ -1794,6 +1801,8 @@
 
     <!-- OPDS catalogs -->
     <string name="opds_entry">Danh mục OPDS</string>
+    <string name="finder_opds_credentials">Đã lưu đăng nhập</string>
+    <string name="finder_opds_meta_fmt">OPDS · %1$d trong thư viện · %2$s</string>
     <string name="opds_add_title">Danh mục mới</string>
     <string name="opds_add_desc">Dán địa chỉ danh mục. Tiêu đề là tùy chọn: mặc định dùng host của máy chủ.</string>
     <string name="opds_field_url">Địa chỉ danh mục</string>

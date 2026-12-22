@@ -26,6 +26,38 @@ class FinderPinsTest {
     }
 
     @Test
+    fun `most used sort ranks by open count`() {
+        val sources = listOf(
+            source("plugin-a", pinned = false),
+            source("plugin-b", pinned = false),
+            source("plugin-c", pinned = false),
+        )
+
+        val sorted = sources.applyBrowse(
+            BrowseFilters(sort = SourceSort.MostUsed, descending = true),
+            openCounts = mapOf("plugin-a" to 1, "plugin-b" to 5, "plugin-c" to 2),
+        )
+
+        assertEquals(listOf("plugin-b", "plugin-c", "plugin-a"), sorted.map { it.id })
+    }
+
+    @Test
+    fun `pinned order reorders pinned rows`() {
+        val sources = listOf(
+            source("plugin-a", pinned = true),
+            source("plugin-b", pinned = true),
+            source("plugin-c", pinned = true),
+        )
+
+        val sorted = sources.applyBrowse(
+            BrowseFilters(),
+            pinnedOrder = listOf("plugin-c", "plugin-a", "plugin-b"),
+        )
+
+        assertEquals(listOf("plugin-c", "plugin-a", "plugin-b"), sorted.map { it.id })
+    }
+
+    @Test
     fun `withPin flips one row and reverting restores it`() {
         val sources = listOf(
             source("local-books", local = true, pinned = true),

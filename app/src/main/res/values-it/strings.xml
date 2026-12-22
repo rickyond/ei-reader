@@ -788,6 +788,9 @@
     <string name="finder_local_folder_books">EPUB, FB2, TXT</string>
     <string name="finder_local_folder_manga">CBZ</string>
     <string name="finder_local_folder_remove_cd">Rimuovi cartella</string>
+    <string name="finder_local_rescan">Riscansiona cartelle</string>
+    <string name="finder_local_rescan_new_fmt">%1$d nuovi file trovati</string>
+    <string name="finder_local_rescan_none">Nessun nuovo file</string>
     <string name="finder_local_folders">Cartelle</string>
     <string name="finder_local_import_all">Importa tutto</string>
     <string name="finder_local_manga_title">Manga locali</string>
@@ -843,6 +846,10 @@
     <string name="finder_source_row_fmt">%1$s · %2$d in libreria · %3$s</string>
     <string name="finder_source_sort_language">Lingua</string>
     <string name="finder_source_sort_library">Titoli in libreria</string>
+    <string name="finder_source_sort_most_used">Più aperte</string>
+    <string name="finder_continue_source_fmt">Continua in %1$s</string>
+    <string name="finder_pin_move_up">Sposta su</string>
+    <string name="finder_pin_move_down">Sposta giù</string>
     <string name="finder_source_sort_name">Nome</string>
     <string name="finder_sources_catalogues">Origini &amp; cataloghi</string>
     <string name="finder_tab_catalogue_fmt">Repository (%1$d)</string>
@@ -1822,6 +1829,8 @@
 
     <!-- OPDS catalogs -->
     <string name="opds_entry">Cataloghi OPDS</string>
+    <string name="finder_opds_credentials">Accesso salvato</string>
+    <string name="finder_opds_meta_fmt">OPDS · %1$d in libreria · %2$s</string>
     <string name="opds_add_title">Nuovo catalogo</string>
     <string name="opds_add_desc">Incolla l\'indirizzo del catalogo. Il titolo è facoltativo: di default si usa l\'host del server.</string>
     <string name="opds_field_url">Indirizzo del catalogo</string>

@@ -52,6 +52,8 @@ data class PersistedSettings(
     val pinnedSources: List<String> = defaultPinnedSources,
     val filterPresets: Map<String, List<FilterPreset>> = emptyMap(),
     val searchHistory: Map<String, List<String>> = emptyMap(),
+    val sourceOpenCounts: Map<String, Int> = emptyMap(),
+    val lastSourceId: String = "",
     val catalogCoverBackfill: Boolean = true,
     val appUpdateCheck: Boolean = true,
     val libraryAutoUpdate: Boolean = true,
@@ -310,6 +312,10 @@ class SettingsStore(private val values: KeyValueStore) {
             searchHistory = values.getString(KEY_SEARCH_HISTORY)
                 ?.let(::decodeSearchHistory)
                 ?: defaults.searchHistory,
+            sourceOpenCounts = values.getString(KEY_SOURCE_OPEN_COUNTS)
+                ?.let(::decodeSourceOpenCounts)
+                ?: defaults.sourceOpenCounts,
+            lastSourceId = values.getString(KEY_LAST_SOURCE_ID) ?: defaults.lastSourceId,
             appUpdateCheck = values.getBoolean(KEY_APP_UPDATE_CHECK) ?: defaults.appUpdateCheck,
             libraryAutoUpdate = values.getBoolean(KEY_LIBRARY_AUTO_UPDATE)
                 ?: defaults.libraryAutoUpdate,
@@ -484,6 +490,8 @@ class SettingsStore(private val values: KeyValueStore) {
                 KEY_PINNED_SOURCES to encodeStringList(settings.pinnedSources),
                 KEY_FILTER_PRESETS to encodeFilterPresets(settings.filterPresets),
                 KEY_SEARCH_HISTORY to encodeSearchHistory(settings.searchHistory),
+                KEY_SOURCE_OPEN_COUNTS to encodeSourceOpenCounts(settings.sourceOpenCounts),
+                KEY_LAST_SOURCE_ID to settings.lastSourceId,
                 KEY_APP_UPDATE_CHECK to settings.appUpdateCheck,
                 KEY_LIBRARY_AUTO_UPDATE to settings.libraryAutoUpdate,
                 KEY_LIBRARY_LAST_RUN to settings.libraryLastRunAt,
@@ -596,6 +604,8 @@ class SettingsStore(private val values: KeyValueStore) {
         private const val KEY_PINNED_SOURCES = "FINDER_PINNED_SOURCES"
         private const val KEY_FILTER_PRESETS = "FINDER_FILTER_PRESETS"
         private const val KEY_SEARCH_HISTORY = "FINDER_SEARCH_HISTORY"
+        private const val KEY_SOURCE_OPEN_COUNTS = "FINDER_SOURCE_OPEN_COUNTS"
+        private const val KEY_LAST_SOURCE_ID = "FINDER_LAST_SOURCE_ID"
         private const val KEY_APP_UPDATE_CHECK = "GLOBAL_APP_UPDATER_CHECKER_ENABLED"
         private const val KEY_LIBRARY_AUTO_UPDATE = "GLOBAL_APP_AUTOMATIC_LIBRARY_UPDATES_ENABLED"
         private const val KEY_LIBRARY_LAST_RUN = "GLOBAL_APP_LIBRARY_LAST_RUN_AT"
@@ -881,6 +891,19 @@ private const val KEY_GLOSSARY_EDIT_AT = "TRANSLATION_GLOSSARY_EDIT_AT"
             decodeRecords(raw).forEach { fields ->
                 if (fields.size < 2) return@forEach
                 result.getOrPut(fields[0]) { mutableListOf() }.add(fields[1])
+            }
+            return result
+        }
+
+        internal fun encodeSourceOpenCounts(map: Map<String, Int>): String =
+            encodeRecords(map.map { (id, count) -> listOf(id, count.toString()) })
+
+        internal fun decodeSourceOpenCounts(raw: String): Map<String, Int> {
+            val result = linkedMapOf<String, Int>()
+            decodeRecords(raw).forEach { fields ->
+                if (fields.size < 2 || fields[0].isBlank()) return@forEach
+                val count = fields[1].toIntOrNull()?.takeIf { it > 0 } ?: return@forEach
+                result[fields[0]] = count
             }
             return result
         }

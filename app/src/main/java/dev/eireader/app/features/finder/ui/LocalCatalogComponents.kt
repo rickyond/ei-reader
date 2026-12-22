@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -223,6 +224,8 @@ internal fun LocalFoldersSheet(
     var busyUri by remember(kind) { mutableStateOf<String?>(null) }
     var removingUri by remember(kind) { mutableStateOf<String?>(null) }
     var addingFolder by remember(kind) { mutableStateOf(false) }
+    var scanning by remember(kind) { mutableStateOf(false) }
+    var scanNote by remember(kind) { mutableStateOf<String?>(null) }
     var messages by remember(kind) { mutableStateOf<Map<String, FolderMessage>>(emptyMap()) }
     val formats = stringResource(
         if (kind == "manga") R.string.finder_local_folder_manga else R.string.finder_local_folder_books,
@@ -241,6 +244,35 @@ internal fun LocalFoldersSheet(
             throw e
         } catch (e: Exception) {
             loadError = e.message ?: e.toString()
+        }
+    }
+
+    fun rescanFolders() {
+        if (scanning || busyUri != null || removingUri != null) return
+        scanning = true
+        scanNote = null
+        scope.launch {
+            val before = folders?.associate { it.uri to it.fileCount }.orEmpty()
+            try {
+                val fresh = provider.localCatalogFolders(kind)
+                folders = fresh
+                loadError = null
+                val added = fresh.sumOf { folder ->
+                    before[folder.uri]?.let { (folder.fileCount - it).coerceAtLeast(0) } ?: 0
+                }
+                scanNote = if (added > 0) {
+                    resources.getString(R.string.finder_local_rescan_new_fmt, added)
+                } else {
+                    resources.getString(R.string.finder_local_rescan_none)
+                }
+                if (added > 0) onCatalogChanged()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                loadError = e.message ?: resources.getString(R.string.finder_local_folder_error)
+            } finally {
+                scanning = false
+            }
         }
     }
 
@@ -386,6 +418,24 @@ internal fun LocalFoldersSheet(
         }
         Spacer(modifier = Modifier.height(EiSpace.S))
         EiRowDivider()
+        EiActionRow(
+            icon = Icons.Filled.Refresh,
+            title = stringResource(R.string.finder_local_rescan),
+            subtitle = scanNote ?: formats,
+            onClick = { rescanFolders() },
+            enabled = folders != null && busyUri == null && removingUri == null && !scanning,
+            trailing = if (scanning) {
+                {
+                    EiSpinner(
+                        strokeWidth = 2.dp,
+                        color = extra.accent,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            } else {
+                null
+            },
+        )
         EiActionRow(
             icon = Icons.Filled.FolderOpen,
             title = stringResource(R.string.finder_local_add_folder),

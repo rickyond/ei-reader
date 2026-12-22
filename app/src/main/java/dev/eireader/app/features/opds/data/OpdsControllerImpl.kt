@@ -93,6 +93,8 @@ class OpdsControllerImpl(
         _catalogs.value = library.opdsCatalogs().map { it.toCatalog() }
     }
 
+    override fun hasCredentials(id: String): Boolean = credentials.get(id) != null
+
     override suspend fun add(
         name: String,
         url: String,

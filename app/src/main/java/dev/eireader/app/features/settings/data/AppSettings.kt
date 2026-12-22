@@ -154,7 +154,11 @@ object AppSettings {
     // old stores/backups that still carry the key are simply ignored.
     // FINDER_PINNED_SOURCES: the built-in local sources start pinned.
     // An explicit empty set from the store stays empty.
-    var pinnedSources by mutableStateOf<Set<String>>(defaultPinnedSources.toSet())
+    var pinnedSources by mutableStateOf<List<String>>(defaultPinnedSources)
+    // FINDER_SOURCE_OPEN_COUNTS + FINDER_LAST_SOURCE_ID: feed the "Most opened"
+    // sort and the quick "Continue in <source>" action.
+    var sourceOpenCounts by mutableStateOf<Map<String, Int>>(emptyMap())
+    var lastSourceId by mutableStateOf("")
     // FINDER_FILTER_PRESETS, key = source id. Max FilterPreset.Max per source.
     val filterPresets = mutableStateMapOf<String, List<FilterPreset>>()
     // FINDER_SEARCH_HISTORY, key = source id or "__global__". Persisted through
@@ -178,6 +182,21 @@ object AppSettings {
         } else {
             pinnedSources + sourceId
         }
+    }
+
+    fun movePinnedSource(sourceId: String, up: Boolean) {
+        val from = pinnedSources.indexOf(sourceId)
+        if (from < 0) return
+        val to = if (up) from - 1 else from + 1
+        if (to !in pinnedSources.indices) return
+        pinnedSources = pinnedSources.toMutableList().apply {
+            add(to, removeAt(from))
+        }
+    }
+
+    fun recordSourceOpened(sourceId: String) {
+        lastSourceId = sourceId
+        sourceOpenCounts = sourceOpenCounts + (sourceId to ((sourceOpenCounts[sourceId] ?: 0) + 1))
     }
 
     // --- Updates ---
@@ -474,9 +493,11 @@ object AppSettings {
         uiScale = uiScale,
         newestFirst = newestFirst,
         dailyGoalMinutes = dailyGoalMinutes,
-        pinnedSources = pinnedSources.toList(),
+        pinnedSources = pinnedSources,
         filterPresets = filterPresets.toMap(),
         searchHistory = searchHistory.toMap(),
+        sourceOpenCounts = sourceOpenCounts,
+        lastSourceId = lastSourceId,
         catalogCoverBackfill = catalogCoverBackfill,
         appUpdateCheck = appUpdateCheck,
         libraryAutoUpdate = libraryAutoUpdate,
@@ -579,11 +600,13 @@ object AppSettings {
         uiScale = settings.uiScale.coerceIn(50, 150)
         newestFirst = settings.newestFirst
         dailyGoalMinutes = settings.dailyGoalMinutes.coerceIn(5, 120)
-        pinnedSources = settings.pinnedSources.toSet()
+        pinnedSources = settings.pinnedSources
         filterPresets.clear()
         filterPresets.putAll(settings.filterPresets)
         searchHistory.clear()
         searchHistory.putAll(settings.searchHistory)
+        sourceOpenCounts = settings.sourceOpenCounts
+        lastSourceId = settings.lastSourceId
         catalogCoverBackfill = settings.catalogCoverBackfill
         appUpdateCheck = settings.appUpdateCheck
         libraryAutoUpdate = settings.libraryAutoUpdate

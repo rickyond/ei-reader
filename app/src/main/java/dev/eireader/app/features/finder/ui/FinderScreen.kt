@@ -27,10 +27,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.rounded.Translate
@@ -106,6 +110,7 @@ import dev.eireader.app.features.settings.ui.PluginTranslationSheet
 import dev.eireader.core.log.EiLog
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
+import dev.eireader.uikit.EiActionRow
 import dev.eireader.uikit.EiButton
 import dev.eireader.uikit.EiButtonStyle
 
@@ -183,6 +188,7 @@ fun FinderScreen(
     var pendingDelete by remember { mutableStateOf<CatalogSource?>(null) }
     var translationFor by remember { mutableStateOf<CatalogSource?>(null) }
     var healthFor by remember { mutableStateOf<PluginExtension?>(null) }
+    var menuFor by remember { mutableStateOf<CatalogSource?>(null) }
     var pinningSourceId by remember { mutableStateOf<String?>(null) }
 
     suspend fun reload() {
@@ -193,6 +199,54 @@ fun FinderScreen(
             throw e
         } catch (_: Throwable) {
             sourcesFailed = true
+        }
+    }
+    fun togglePin(id: String) {
+        val current = sources?.firstOrNull { it.id == id }
+        if (current == null || pinningSourceId != null) return
+        val desired = !current.pinned
+        sources = sources?.withPin(id, desired)
+        pinningSourceId = id
+        scope.launch {
+            val written = try {
+                provider.togglePin(id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                false
+            }
+            if (!written) {
+                sources = sources?.withPin(id, !desired)
+                Toast.makeText(
+                    context,
+                    resources.getString(R.string.finder_pin_failed),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+            pinningSourceId = null
+        }
+    }
+    fun openSource(source: CatalogSource) {
+        if (source.broken) {
+            // A plugin that failed to load has no catalogue: its row opens
+            // health instead.
+            scope.launch {
+                val plugin = try {
+                    provider.extensions().firstOrNull { it.id == source.id }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Throwable) {
+                    null
+                }
+                if (plugin?.error != null) {
+                    healthFor = plugin
+                } else {
+                    onManageExtensions()
+                }
+            }
+        } else {
+            AppSettings.recordSourceOpened(source.id)
+            if (source.local) onLocalOpen(LocalSources.kindOf(source.id)) else onSourceOpen(source.id)
         }
     }
     LaunchedEffect(provider, refreshKey, reloadAttempt) { reload() }
@@ -270,8 +324,13 @@ fun FinderScreen(
     }
 
     val all = sources
-    val visible = remember(all, filters, sourceQuery) {
-        all.orEmpty().applyBrowse(filters).applySourceQuery(sourceQuery)
+    val visible = remember(all, filters, sourceQuery, AppSettings.sourceOpenCounts) {
+        all.orEmpty()
+            .applyBrowse(filters, AppSettings.sourceOpenCounts, AppSettings.pinnedSources)
+            .applySourceQuery(sourceQuery)
+    }
+    val lastOpened = remember(all, AppSettings.lastSourceId) {
+        all.orEmpty().firstOrNull { it.id == AppSettings.lastSourceId && !it.broken }
     }
     val languages = remember(all) {
         all.orEmpty()
@@ -294,6 +353,14 @@ fun FinderScreen(
     ) {
         item(key = "global-search") {
             GlobalSearchEntry(onClick = onSearchOpen)
+        }
+        lastOpened?.let { last ->
+            item(key = "continue-source") {
+                ContinueSourceCard(
+                    sourceName = sourceDisplayName(last),
+                    onClick = { openSource(last) },
+                )
+            }
         }
         item(key = "quick-actions") {
             val addUrlLabel = stringResource(R.string.finder_big_add_url)
@@ -504,36 +571,10 @@ fun FinderScreen(
                         if (index > 0) EiRowDivider()
                         SourceRow(
                             source = source,
-                            onOpen = {
-                                if (source.broken) {
-                                    // A plugin that failed to load has no
-                                    // catalogue: its row opens health instead.
-                                    scope.launch {
-                                        val plugin = try {
-                                            provider.extensions().firstOrNull { it.id == source.id }
-                                        } catch (e: CancellationException) {
-                                            throw e
-                                        } catch (_: Throwable) {
-                                            null
-                                        }
-                                        if (plugin?.error != null) {
-                                            healthFor = plugin
-                                        } else {
-                                            onManageExtensions()
-                                        }
-                                    }
-                                } else if (source.local) {
-                                    onLocalOpen(LocalSources.kindOf(source.id))
-                                } else {
-                                    onSourceOpen(source.id)
-                                }
-                            },
-                            // An OPDS row is a saved catalog: long-press forgets it.
-                            onLongClick = if (OpdsSources.catalogIdOf(source.id) != null) {
-                                { pendingDelete = source }
-                            } else {
-                                null
-                            },
+                            onOpen = { openSource(source) },
+                            // Every row has a long-press action sheet (pin,
+                            // translation, plugin settings, OPDS forget).
+                            onLongClick = { menuFor = source },
                             onTranslation = { translationFor = source },
                         )
                     }
@@ -549,35 +590,73 @@ fun FinderScreen(
             sources = all.orEmpty(),
             languages = languages,
             onApply = { filters = it },
-            onTogglePin = { id ->
-                val current = sources?.firstOrNull { it.id == id }
-                if (current != null && pinningSourceId == null) {
-                    val desired = !current.pinned
-                    sources = sources?.withPin(id, desired)
-                    pinningSourceId = id
-                    scope.launch {
-                        val written = try {
-                            provider.togglePin(id)
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (_: Throwable) {
-                            false
-                        }
-                        if (!written) {
-                            sources = sources?.withPin(id, !desired)
-                            Toast.makeText(
-                                context,
-                                resources.getString(R.string.finder_pin_failed),
-                                Toast.LENGTH_SHORT,
-                            ).show()
-                        }
-                        pinningSourceId = null
-                    }
-                }
-            },
+            onTogglePin = { id -> togglePin(id) },
+            onMovePin = { id, up -> AppSettings.movePinnedSource(id, up) },
             onClose = { sheet = null },
             pinningId = pinningSourceId,
+            pinnedOrder = AppSettings.pinnedSources,
         )
+    }
+    menuFor?.let { source ->
+        AppBottomSheet(
+            title = stringResource(R.string.finder_source_management),
+            description = "",
+            onClose = { menuFor = null },
+        ) {
+            EiActionRow(
+                icon = Icons.Filled.PushPin,
+                title = stringResource(
+                    if (source.pinned) R.string.finder_unpin_cd else R.string.finder_pin_cd,
+                ),
+                subtitle = stringResource(R.string.finder_sheet_pins_desc),
+                enabled = pinningSourceId == null,
+                onClick = {
+                    menuFor = null
+                    togglePin(source.id)
+                },
+            )
+            val canTranslate = !source.local &&
+                OpdsSources.catalogIdOf(source.id) == null &&
+                supportsPluginTranslation(
+                    source.type,
+                    mangaSupported = MangaFeature.available(context),
+                )
+            if (canTranslate) {
+                EiActionRow(
+                    icon = Icons.Rounded.Translate,
+                    title = stringResource(R.string.finder_plugin_translation),
+                    subtitle = stringResource(R.string.finder_cd_plugin_translation),
+                    onClick = {
+                        menuFor = null
+                        translationFor = source
+                    },
+                )
+            }
+            val isOpds = OpdsSources.catalogIdOf(source.id) != null
+            if (!source.local && !isOpds) {
+                EiActionRow(
+                    icon = Icons.Filled.Settings,
+                    title = stringResource(R.string.finder_action_settings),
+                    subtitle = stringResource(R.string.finder_action_settings_sub),
+                    onClick = {
+                        menuFor = null
+                        onManageExtensions()
+                    },
+                )
+            }
+            if (isOpds) {
+                EiActionRow(
+                    icon = Icons.Filled.Delete,
+                    title = stringResource(R.string.opds_delete_title),
+                    subtitle = stringResource(R.string.opds_delete_desc_fmt, source.name),
+                    destructive = true,
+                    onClick = {
+                        menuFor = null
+                        pendingDelete = source
+                    },
+                )
+            }
+        }
     }
     healthFor?.let { plugin ->
         PluginHealthSheet(
@@ -721,7 +800,7 @@ private fun SourceRow(
             .defaultMinSize(minHeight = EiSize.Row)
             .padding(
                 start = EiSpace.L,
-                end = if (canTranslate) EiSpace.Xs else EiSpace.L,
+                end = if (canTranslate && translating) EiSpace.Xs else EiSpace.L,
                 top = EiSpace.S,
                 bottom = EiSpace.S,
             ),
@@ -743,6 +822,16 @@ private fun SourceRow(
                         imageVector = Icons.Filled.PushPin,
                         contentDescription = stringResource(R.string.finder_unpin_cd),
                         tint = extra.accent,
+                        modifier = Modifier
+                            .padding(start = EiSpace.Xs)
+                            .size(14.dp),
+                    )
+                }
+                if (source.hasCredentials) {
+                    Icon(
+                        imageVector = Icons.Filled.Lock,
+                        contentDescription = stringResource(R.string.finder_opds_credentials),
+                        tint = extra.muted,
                         modifier = Modifier
                             .padding(start = EiSpace.Xs)
                             .size(14.dp),
@@ -778,6 +867,12 @@ private fun SourceRow(
                         },
                         source.libraryCount,
                     )
+                } else if (OpdsSources.catalogIdOf(source.id) != null) {
+                    stringResource(
+                        R.string.finder_opds_meta_fmt,
+                        source.libraryCount,
+                        typeLabel(source.type),
+                    )
                 } else {
                     stringResource(
                         R.string.finder_source_row_fmt,
@@ -792,12 +887,12 @@ private fun SourceRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (canTranslate) {
+        if (canTranslate && translating) {
             EiIconButton(
                 icon = Icons.Rounded.Translate,
                 contentDescription = stringResource(R.string.finder_cd_plugin_translation),
                 onClick = onTranslation,
-                tint = if (translating) extra.accent else extra.muted,
+                tint = extra.accent,
             )
         }
     }
@@ -897,6 +992,44 @@ private fun BigActionButton(
 }
 
 // Entry to the global search screen: looks like a field, is a button.
+@Composable
+private fun ContinueSourceCard(sourceName: String, onClick: () -> Unit) {
+    val extra = LocalEiExtraColors.current
+    val shape = MaterialTheme.shapes.medium
+    Surface(
+        shape = shape,
+        color = eiCardSurface(),
+        shadowElevation = eiCardElevation(),
+        border = eiCardBorder(),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(EiSpace.M),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = EiSpace.L, vertical = EiSpace.M),
+        ) {
+            Icon(
+                imageVector = Icons.Filled.PlayArrow,
+                contentDescription = null,
+                tint = extra.accent,
+                modifier = Modifier.size(EiSize.IconCompact),
+            )
+            Text(
+                text = stringResource(R.string.finder_continue_source_fmt, sourceName),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
 @Composable
 private fun GlobalSearchEntry(onClick: () -> Unit) {
     val extra = LocalEiExtraColors.current

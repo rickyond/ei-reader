@@ -806,6 +806,9 @@
     <string name="finder_local_folder_books">EPUB, FB2, TXT</string>
     <string name="finder_local_folder_manga">CBZ</string>
     <string name="finder_local_folder_remove_cd">Убрать папку</string>
+    <string name="finder_local_rescan">Пересканировать папки</string>
+    <string name="finder_local_rescan_new_fmt">Найдено новых файлов: %1$d</string>
+    <string name="finder_local_rescan_none">Новых файлов нет</string>
     <string name="finder_local_folders">Папки</string>
     <string name="finder_local_import_all">Импортировать все</string>
     <string name="finder_local_manga_title">Локальная манга</string>
@@ -861,6 +864,10 @@
     <string name="finder_source_row_fmt">%1$s · в библиотеке: %2$d · %3$s</string>
     <string name="finder_source_sort_language">Язык</string>
     <string name="finder_source_sort_library">Тайтлов в библиотеке</string>
+    <string name="finder_source_sort_most_used">Чаще всего открываемые</string>
+    <string name="finder_continue_source_fmt">Продолжить в %1$s</string>
+    <string name="finder_pin_move_up">Переместить вверх</string>
+    <string name="finder_pin_move_down">Переместить вниз</string>
     <string name="finder_source_sort_name">Название</string>
     <string name="finder_sources_catalogues">Источники и каталоги</string>
     <string name="finder_tab_catalogue_fmt">Репозиторий (%1$d)</string>
@@ -1843,6 +1850,8 @@
 
     <!-- OPDS catalogs -->
     <string name="opds_entry">OPDS-каталоги</string>
+    <string name="finder_opds_credentials">Вход сохранён</string>
+    <string name="finder_opds_meta_fmt">OPDS · %1$d в библиотеке · %2$s</string>
     <string name="opds_add_title">Новый каталог</string>
     <string name="opds_add_desc">Вставьте адрес каталога. Название можно не указывать: подставим сам адрес.</string>
     <string name="opds_field_url">Адрес каталога</string>

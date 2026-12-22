@@ -69,7 +69,7 @@ Masukkan base URL OpenAI-compatible API + API key + model name.
 - Auto `max output tokens` is 4096; the automatic chunk budget is capped at 4000 characters so prompt + input fit an 8k-token context. An explicit character limit still wins.
 - A request that times out is split (up to three levels) instead of being resent with the same body.
 - The per-chapter budget is `max(300 s, 2 × timeout)`, so a 600 s timeout is not cut off at 300 s.
-- Several keys for one provider are newline-separated and rotate; auth/quota/rate-limit failures move to the next profile.
+- Several keys for one provider are newline-separated and rotate (round-robin on by default; toggle in Settings → Translation → "Advanced limits" → "Round-robin keys"); auth/quota/rate-limit failures move to the next key of the same profile, never to another profile.
 
 ---
 

@@ -119,6 +119,60 @@ class TranslationControllerTest {
     }
 
     @Test
+    fun `reader chapter jumps ahead of queued bulk chapters`() = runTest {
+        val releaseFirst = CompletableDeferred<Unit>()
+        val engine = FakeEngine { request ->
+            if (request.chapterUrl == CHAPTER_URL) releaseFirst.await()
+            ok(request, "tl:${request.units.single().text}")
+        }
+        val controller = TranslationController(engine, this)
+        fun batchRequest(index: Int) = request(chapterUrl = "https://example.com/book/chapter-$index")
+            .copy(units = listOf(TranslationUnit(id = "1", text = "Text $index")))
+
+        controller.submit(batchRequest(1))
+        runCurrent()
+        controller.submit(batchRequest(2), background = true)
+        controller.submit(batchRequest(3), background = true)
+        controller.submit(batchRequest(4))
+        releaseFirst.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf(1, 4, 2, 3),
+            engine.requests.map { it.chapterUrl.substringAfterLast('-').toInt() },
+        )
+    }
+
+    @Test
+    fun `reader submit promotes a chapter already queued by bulk`() = runTest {
+        val releaseFirst = CompletableDeferred<Unit>()
+        val engine = FakeEngine { request ->
+            if (request.chapterUrl == CHAPTER_URL) releaseFirst.await()
+            ok(request, "tl:${request.units.single().text}")
+        }
+        val controller = TranslationController(engine, this)
+        fun batchRequest(index: Int) = request(chapterUrl = "https://example.com/book/chapter-$index")
+            .copy(units = listOf(TranslationUnit(id = "1", text = "Text $index")))
+
+        controller.submit(batchRequest(1))
+        runCurrent()
+        controller.submit(batchRequest(2), background = true)
+        controller.submit(batchRequest(3), background = true)
+        assertTrue(controller.submit(batchRequest(3)))
+        releaseFirst.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf(1, 3, 2),
+            engine.requests.map { it.chapterUrl.substringAfterLast('-').toInt() },
+        )
+        assertEquals(
+            ChapterTranslationStatus.Ready,
+            controller.state.value["https://example.com/book/chapter-3"]?.status,
+        )
+    }
+
+    @Test
     fun `disk cache is used without calling the engine`() = runTest {
         val engine = FakeEngine { request -> ok(request, "from-engine") }
         val cache = FakeCache(mapOf(1 to "from-disk"))

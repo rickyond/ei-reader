@@ -97,12 +97,16 @@ class TranslationController(
     )
 
     private val pending = ArrayDeque<PendingRequest>()
+    // Bulk/whole-book passes wait here; a chapter the reader asked for
+    // (submit) jumps ahead of them instead of sitting behind a whole book.
+    private val backgroundPending = ArrayDeque<PendingRequest>()
     private val queued = TranslationQueueBookkeeping()
     // submit() is called from UI, bulk translation and the reader; the worker
     // and forget() touch the same collections from their own contexts.
     private val queueLock = Any()
-    // shortcut: one FIFO worker and a 12-entry cache; the translator already
-    // retries, so no priorities, backoff or circuit breaker here.
+    // shortcut: one worker and a 12-entry cache; the translator already
+    // retries, so no backoff or circuit breaker here. Only foreground/bulk
+    // lanes keep the opened chapter from waiting behind a bulk selection.
     private val memoryCache = LinkedHashMap<String, Map<Int, String>>()
     // configKey -> chapterUrl: forget() must be able to drop L1 entries, and
     // configKey starts with the BOOK url, so a chapter-url prefix never matched.
@@ -116,14 +120,30 @@ class TranslationController(
     private val inflight = HashMap<String, Job>()
     private var worker: Job? = null
 
-    /** Returns false when the chapter is already current or queued unchanged. */
-    fun submit(request: TranslationRequest): Boolean {
+    /**
+     * Returns false when the chapter is already current or queued unchanged.
+     * [background] puts a bulk/whole-book request behind reader requests that
+     * are already queued or arrive while the bulk pass is still draining.
+     */
+    fun submit(request: TranslationRequest, background: Boolean = false): Boolean {
         val key = translationConfigKey(request)
         val queueKey = queueKey(request.chapterUrl, key)
         val lookupEpoch = epochOf(request.chapterUrl)
         val translationMemoryHits = lookupTranslationMemory(request)
 
         synchronized(queueLock) {
+            // A chapter a bulk pass already queued moves to the front when
+            // the reader asks for it; already running/foreground is a no-op.
+            if (!background && queued.isQueued(queueKey)) {
+                val index = backgroundPending.indexOfFirst {
+                    it.request.chapterUrl == request.chapterUrl &&
+                        translationConfigKey(it.request) == key
+                }
+                if (index >= 0) {
+                    pending.addLast(backgroundPending.removeAt(index))
+                    return true
+                }
+            }
             val current = _state.value[request.chapterUrl]
             if (current != null && current.configKey == key &&
                 current.status != ChapterTranslationStatus.Failed
@@ -186,7 +206,7 @@ class TranslationController(
                 ))
             }
             val queueId = queued.claim(queueKey)
-            pending.addLast(
+            (if (background) backgroundPending else pending).addLast(
                 PendingRequest(
                     request = request,
                     force = false,
@@ -318,8 +338,10 @@ class TranslationController(
         val urls = chapterUrls.toSet()
         val dropped = synchronized(queueLock) {
             _state.update { state -> state - urls }
-            val removed = pending.filter { it.request.chapterUrl in urls }
+            val removed = pending.filter { it.request.chapterUrl in urls } +
+                backgroundPending.filter { it.request.chapterUrl in urls }
             pending.removeAll { it.request.chapterUrl in urls }
+            backgroundPending.removeAll { it.request.chapterUrl in urls }
             queued.removeAll { key -> urls.any { key.startsWith("$it\u0000") } }
             memoryCacheChapter.keys
                 .filter { memoryCacheChapter[it] in urls }
@@ -354,12 +376,9 @@ class TranslationController(
             try {
                 while (true) {
                     val work = synchronized(queueLock) {
-                        if (pending.isEmpty()) {
-                            null
-                        } else {
-                            val next = pending.removeFirst()
-                            next to (epochs[next.request.chapterUrl] ?: 0)
-                        }
+                        val next = pending.removeFirstOrNull()
+                            ?: backgroundPending.removeFirstOrNull()
+                        next?.let { it to (epochs[it.request.chapterUrl] ?: 0) }
                     } ?: break
                     val entry = work.first
                     val epoch = work.second
@@ -384,14 +403,15 @@ class TranslationController(
                 val abandoned = ArrayList<PendingRequest>()
                 synchronized(queueLock) {
                     worker = null
-                    if (pending.isNotEmpty() && scope.isActive) {
+                    if ((pending.isNotEmpty() || backgroundPending.isNotEmpty()) && scope.isActive) {
                         // A record was queued while this worker was stopping:
                         // hand it to a fresh worker instead of dropping it.
                         // Its claim stays with the entry.
                         startWorkerLocked()
                     } else {
-                        val remaining = pending.toList()
+                        val remaining = pending.toList() + backgroundPending.toList()
                         pending.clear()
+                        backgroundPending.clear()
                         remaining.forEach { entry ->
                             val key = translationConfigKey(entry.request)
                             queued.release(queueKey(entry.request.chapterUrl, key), entry.queueId)

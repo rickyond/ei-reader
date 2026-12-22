@@ -20,8 +20,9 @@ data class BulkTranslationResult(
 /**
  * Book-list bulk translation. It ensures the history row once, parses each
  * selected chapter without touching reading progress, and submits one request
- * per chapter to the shared [TranslationController] (single FIFO worker, so a
- * large selection never floods the network).
+ * per chapter to the shared [TranslationController] (single worker; reader
+ * requests jump ahead of this background lane, so a large selection never
+ * floods the network or blocks the open chapter).
  */
 class ChapterBulkTranslator(
     private val provider: BookDataProvider,
@@ -76,7 +77,11 @@ class ChapterBulkTranslator(
                 skipped++
                 continue
             }
-            val submitted = if (force) controller.submitForced(request) else controller.submit(request)
+            val submitted = if (force) {
+                controller.submitForced(request)
+            } else {
+                controller.submit(request, background = true)
+            }
             if (submitted) enqueued++ else alreadyCurrent++
         }
         return BulkTranslationResult(

@@ -23,6 +23,9 @@ Fokus fork ini: konsistensi terjemahan per-buku (glossary + translation memory) 
 ditambah backup yang sadar kunci API, translation memory per buku, dan kredensial OPDS terenkripsi.
 Sejak v1.2.11 Finder punya pencarian sumber, Paste link, filter "Not in library", hint lintas sumber,
 dan badge plugin gagal dimuat; Library memakai grid adaptif, strip progres kartu, serta cover generated.
+Sejak v1.2.12 Finder menambah aksi long-press sumber, rescan folder, sort "Most opened", reorder pin, dan
+meta OPDS; Library menambah smart shelves, saved searches, dan "Continue reading"; terjemahan merotasi
+kunci yang kuota habis di dalam satu provider tanpa meminjam kunci profil lain.
 
 ## Fitur (dari upstream)
 

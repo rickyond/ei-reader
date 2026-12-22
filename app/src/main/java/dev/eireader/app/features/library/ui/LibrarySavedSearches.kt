@@ -47,7 +47,7 @@ internal data class LibrarySavedSearch(
             ).canonical().hashCode().toString()
             return LibrarySavedSearch(
                 id = id,
-                label = label.trim().ifEmpty { trimmed }.ifEmpty { "All books" },
+                label = label.trim().ifEmpty { trimmed },
                 query = trimmed,
                 shelves = shelves,
                 sources = sources,

@@ -40,6 +40,11 @@ internal class KeyRotator(
         states.count { !it.isCooling() }
     }
 
+    /** True when a key other than [key] is usable right now. */
+    suspend fun hasOtherAvailable(key: String): Boolean = mutex.withLock {
+        states.any { it.key != key && !it.isCooling() }
+    }
+
     suspend fun reset(key: String) = mutex.withLock {
         states.firstOrNull { it.key == key }?.coolingUntil = null
     }

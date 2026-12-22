@@ -95,7 +95,8 @@ data class LibraryBook(
     val hasDownloaded: Boolean = false,
 ) {
     val unreadChapters: Int get() = (totalChapters - readChapters).coerceAtLeast(0)
-    val isFinished: Boolean get() = unreadChapters == 0
+    // A 0-chapter placeholder is not a finished book.
+    val isFinished: Boolean get() = totalChapters > 0 && unreadChapters == 0
     // Route/selection identity: two installs may expose different works under
     // the same URL, so URL alone is not stable.
     val bookKey: String = libraryBookKey(installId, bookUrl)

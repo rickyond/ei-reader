@@ -598,6 +598,42 @@ class TranslationManagerTest {
     }
 
     @Test
+    fun multiKeyQuotaRotatesEvenWithASingleAttemptBudget() = networkTest {
+        val usedKeys = mutableListOf<String>()
+        val engine = MockEngine { request ->
+            usedKeys += request.headers["X-Goog-Api-Key"].orEmpty()
+            if (usedKeys.size == 1) {
+                respond(
+                    content = """{"error":{"type":"insufficient_quota"}}""",
+                    status = HttpStatusCode.TooManyRequests,
+                )
+            } else {
+                respond(
+                    content = """[["Hola"]]""",
+                    status = HttpStatusCode.OK,
+                    headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                )
+            }
+        }
+        val manager = TranslationManagerImpl(
+            client = HttpClient(engine),
+            configs = listOf(
+                TranslationProviderConfig(
+                    provider = ProviderId.GOOGLE_PA,
+                    apiKeys = listOf("key-one", "key-two"),
+                    baseUrl = "https://test/pa",
+                    maxAttempts = 1,
+                ),
+            ),
+        )
+
+        val result = manager.translateBatch(request(ProviderId.GOOGLE_PA, "Hello")).requireOk()
+
+        assertEquals(listOf("key-one", "key-two"), usedKeys)
+        assertEquals("Hola", result.translations["1"])
+    }
+
+    @Test
     fun rateLimitedKeepsFullRetryAfter() = networkTest {
         val engine = MockEngine {
             respond(

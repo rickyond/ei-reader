@@ -100,6 +100,9 @@ internal class KeyedHttpExecutor(
             val body = failureDetail(rawBody)
             mapFailure?.invoke(response.status.value, rawBody)?.let { throw TranslationFailure(it) }
             var retryImmediately = false
+            // A parked quota key removes one usable key; it must not eat the
+            // attempt budget, or maxAttempts=1 would give up with keys to spare.
+            var parkedQuota = false
             when (response.status.value) {
                 400 -> {
                     if (isInvalidKey(rawBody)) {
@@ -123,7 +126,7 @@ internal class KeyedHttpExecutor(
                             throw TranslationFailure(TranslationError.Quota(provider, body))
                         }
                         lastError = TranslationError.Quota(provider, body)
-                        retryImmediately = true
+                        parkedQuota = true
                     } else {
                         coolDownIfReplaceable(key)
                         lastError = TranslationError.Auth(provider, body)
@@ -131,41 +134,39 @@ internal class KeyedHttpExecutor(
                 }
 
                 429 -> {
-                    val quota = isQuotaBody(rawBody)
-                    if (quota && !parkQuotaKey(key)) {
-                        throw TranslationFailure(TranslationError.Quota(provider, body))
-                    }
-                    val retryAfter = response.headers[HttpHeaders.RetryAfter]
-                        ?.toLongOrNull()
-                        ?.seconds
-                    lastError = if (quota) {
-                        TranslationError.Quota(provider, body)
+                    if (isQuotaBody(rawBody)) {
+                        if (!parkQuotaKey(key)) {
+                            throw TranslationFailure(TranslationError.Quota(provider, body))
+                        }
+                        lastError = TranslationError.Quota(provider, body)
+                        parkedQuota = true
                     } else {
-                        TranslationError.RateLimited(provider, retryAfter, body)
-                    }
-                    if (quota) {
-                        retryImmediately = true
-                    } else if (keyCooldown) {
-                        // Rotate to a healthy key immediately; only wait when this is the
-                        // last usable key. Never keep it cooling longer than the capped wait.
-                        val hasAnotherKey = keys.availableCount() > 1
-                        if (retryAfter != null) {
-                            keys.coolDown(
-                                key,
-                                if (hasAnotherKey) retryAfter else retryAfter.coerceAtMost(MAX_RETRY_DELAY),
-                            )
-                            retryImmediately = hasAnotherKey
-                        } else if (hasAnotherKey) {
-                            // Failover always starts at the first key again, so a
-                            // sub-second backoff here would send the next chunk
-                            // straight back to the same rate-limited key.
-                            val cooldown = if (keys.mode == KeyRotationMode.FAILOVER) {
-                                FAILOVER_RATE_LIMIT_COOLDOWN
-                            } else {
-                                backoff(attempt + 1)
+                        val retryAfter = response.headers[HttpHeaders.RetryAfter]
+                            ?.toLongOrNull()
+                            ?.seconds
+                        lastError = TranslationError.RateLimited(provider, retryAfter, body)
+                        if (keyCooldown) {
+                            // Rotate to a healthy key immediately; only wait when this is the
+                            // last usable key. Never keep it cooling longer than the capped wait.
+                            val hasAnotherKey = keys.hasOtherAvailable(key)
+                            if (retryAfter != null) {
+                                keys.coolDown(
+                                    key,
+                                    if (hasAnotherKey) retryAfter else retryAfter.coerceAtMost(MAX_RETRY_DELAY),
+                                )
+                                retryImmediately = hasAnotherKey
+                            } else if (hasAnotherKey) {
+                                // Failover always starts at the first key again, so a
+                                // sub-second backoff here would send the next chunk
+                                // straight back to the same rate-limited key.
+                                val cooldown = if (keys.mode == KeyRotationMode.FAILOVER) {
+                                    FAILOVER_RATE_LIMIT_COOLDOWN
+                                } else {
+                                    backoff(attempt + 1)
+                                }
+                                keys.coolDown(key, cooldown)
+                                retryImmediately = true
                             }
-                            keys.coolDown(key, cooldown)
-                            retryImmediately = true
                         }
                     }
                 }
@@ -187,6 +188,7 @@ internal class KeyedHttpExecutor(
                 }
             }
 
+            if (parkedQuota) continue
             attempt++
             if (attempt >= maxAttempts) break
             if (retryImmediately) continue
@@ -212,9 +214,13 @@ internal class KeyedHttpExecutor(
         if (keyCooldown && keys.availableCount() > 1) keys.coolDown(key, AUTH_COOLDOWN)
     }
 
-    /** Parks a quota-exhausted key for an hour; false when no other key is left. */
+    /**
+     * Parks a quota-exhausted key for an hour; false when no other key can take
+     * over. Checks other-than-[key], so a concurrent request that already parked
+     * this key does not turn the remaining healthy key into a failure.
+     */
     private suspend fun parkQuotaKey(key: String): Boolean {
-        if (!keyCooldown || keys.availableCount() <= 1) return false
+        if (!keyCooldown || !keys.hasOtherAvailable(key)) return false
         keys.coolDown(key, AUTH_COOLDOWN)
         return true
     }

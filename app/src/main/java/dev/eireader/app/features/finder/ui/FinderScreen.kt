@@ -324,9 +324,10 @@ fun FinderScreen(
     }
 
     val all = sources
-    val visible = remember(all, filters, sourceQuery, AppSettings.sourceOpenCounts) {
+    val pinnedOrder = AppSettings.pinnedSources
+    val visible = remember(all, filters, sourceQuery, AppSettings.sourceOpenCounts, pinnedOrder) {
         all.orEmpty()
-            .applyBrowse(filters, AppSettings.sourceOpenCounts, AppSettings.pinnedSources)
+            .applyBrowse(filters, AppSettings.sourceOpenCounts, pinnedOrder)
             .applySourceQuery(sourceQuery)
     }
     val lastOpened = remember(all, AppSettings.lastSourceId) {

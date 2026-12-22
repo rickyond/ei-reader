@@ -537,6 +537,8 @@ class LibraryPagingTest {
         val updated = seedOne("Updated", totalChapters = 2, newChapters = 3)
         val finished = seedOne("Finished", totalChapters = 1)
         val downloaded = seedOne("Downloaded", totalChapters = 1)
+        // Placeholder/local rows with no chapters must not read as finished.
+        val empty = seedOne("Empty", totalChapters = 0)
         val dao = db.libraryDao()
         dao.upsertChapter(
             ChapterEntity(
@@ -559,7 +561,7 @@ class LibraryPagingTest {
                 updatedAt = 1L,
             ),
         )
-        val books = listOf(plain, updated, finished, downloaded)
+        val books = listOf(plain, updated, finished, downloaded, empty)
 
         assertFilter(books, LibraryPageFilters(smartShelf = LibrarySmartShelf.Updates), setOf(updated.bookId))
         assertFilter(

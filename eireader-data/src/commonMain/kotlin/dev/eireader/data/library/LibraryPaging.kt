@@ -342,7 +342,8 @@ private class WhereParts {
             clauses += when (smart) {
                 LibrarySmartShelf.Updates -> "b.newChapters > 0"
                 LibrarySmartShelf.Unread -> "$UnreadExpr > 0"
-                LibrarySmartShelf.Finished -> "$UnreadExpr = 0"
+                // A 0-chapter placeholder/local row is not a finished book.
+                LibrarySmartShelf.Finished -> "b.totalChapters > 0 AND $UnreadExpr = 0"
                 LibrarySmartShelf.Downloaded ->
                     "EXISTS (SELECT 1 FROM chapters dc WHERE dc.bookId = b.bookId " +
                         "AND dc.downloaded = 1 AND dc.removedAt IS NULL)"

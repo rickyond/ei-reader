@@ -4,7 +4,9 @@ import dev.eireader.translator.KeyRotationMode
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
@@ -64,6 +66,19 @@ class KeyRotatorTest {
 
         rotator.reset("key-a")
         assertEquals("key-a", rotator.next())
+    }
+
+    @Test
+    fun `has other available ignores the key being parked`() = runTest {
+        val rotator = KeyRotator(listOf("key-a", "key-b"))
+
+        assertTrue(rotator.hasOtherAvailable("key-a"))
+        rotator.coolDown("key-a", 1.minutes)
+        // key-a is parked; key-b is still a healthy replacement.
+        assertTrue(rotator.hasOtherAvailable("key-a"))
+        assertFalse(rotator.hasOtherAvailable("key-b"))
+        rotator.coolDown("key-b", 1.minutes)
+        assertFalse(rotator.hasOtherAvailable("key-a"))
     }
 
     @Test

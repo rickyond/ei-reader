@@ -293,6 +293,18 @@
 
     <!-- Library -->
     <string name="lib_search_hint">Cari judul, penulis, sumber…</string>
+    <string name="lib_smart_updates">Pembaruan</string>
+    <string name="lib_smart_unread">Belum dibaca</string>
+    <string name="lib_smart_finished">Selesai</string>
+    <string name="lib_smart_downloaded">Diunduh</string>
+    <string name="lib_saved_title">Pencarian tersimpan</string>
+    <string name="lib_saved_desc">Simpan kueri dan filter saat ini, lalu buka lagi dengan sekali ketuk.</string>
+    <string name="lib_saved_chip">Tersimpan</string>
+    <string name="lib_saved_save">Simpan saat ini</string>
+    <string name="lib_saved_empty">Belum ada pencarian tersimpan.</string>
+    <string name="lib_saved_delete">Hapus pencarian tersimpan</string>
+    <string name="lib_saved_default">Semua buku</string>
+    <string name="lib_action_continue">Lanjut membaca</string>
     <string name="lib_cd_filters">Filter perpustakaan</string>
     <string name="lib_cd_import">Impor berkas buku</string>
     <string name="lib_cd_scroll_top">Gulir ke atas</string>

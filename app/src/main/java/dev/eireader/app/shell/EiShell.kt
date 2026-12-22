@@ -656,6 +656,9 @@ fun EiShell(
                     onBookOpen = { bookKey ->
                         navController.navigate("book/${Uri.encode(bookKey)}")
                     },
+                    onBookContinue = { bookKey ->
+                        navController.navigate("reader/${Uri.encode(bookKey)}/1?restore=true")
+                    },
                     // The screen reloads its own rows and meta after a delete;
                     // a revision bump would repeat that reload (a second
                     // skeleton and scroll reset), so only cached catalogue

@@ -293,6 +293,18 @@
 
     <!-- Library -->
     <string name="lib_search_hint">Başlık, yazar, kaynak ara…</string>
+    <string name="lib_smart_updates">Güncellemeler</string>
+    <string name="lib_smart_unread">Okunmamış</string>
+    <string name="lib_smart_finished">Tamamlanan</string>
+    <string name="lib_smart_downloaded">İndirilenler</string>
+    <string name="lib_saved_title">Kayıtlı aramalar</string>
+    <string name="lib_saved_desc">Geçerli aramayı ve filtreleri kaydedin, tek dokunuşla geri getirin.</string>
+    <string name="lib_saved_chip">Kayıtlı</string>
+    <string name="lib_saved_save">Geçerli olanı kaydet</string>
+    <string name="lib_saved_empty">Henüz kayıtlı arama yok.</string>
+    <string name="lib_saved_delete">Kayıtlı aramayı sil</string>
+    <string name="lib_saved_default">Tüm kitaplar</string>
+    <string name="lib_action_continue">Okumaya devam et</string>
     <string name="lib_cd_filters">Kitaplık filtreleri</string>
     <string name="lib_cd_import">Kitap dosyası içe aktar</string>
     <string name="lib_cd_scroll_top">Başa kaydır</string>

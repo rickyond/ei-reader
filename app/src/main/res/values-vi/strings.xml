@@ -293,6 +293,18 @@
 
     <!-- Library -->
     <string name="lib_search_hint">Tìm tiêu đề, tác giả, nguồn…</string>
+    <string name="lib_smart_updates">Cập nhật</string>
+    <string name="lib_smart_unread">Chưa đọc</string>
+    <string name="lib_smart_finished">Đã xong</string>
+    <string name="lib_smart_downloaded">Đã tải xuống</string>
+    <string name="lib_saved_title">Tìm kiếm đã lưu</string>
+    <string name="lib_saved_desc">Lưu truy vấn và bộ lọc hiện tại, mở lại chỉ với một chạm.</string>
+    <string name="lib_saved_chip">Đã lưu</string>
+    <string name="lib_saved_save">Lưu hiện tại</string>
+    <string name="lib_saved_empty">Chưa có tìm kiếm đã lưu.</string>
+    <string name="lib_saved_delete">Xóa tìm kiếm đã lưu</string>
+    <string name="lib_saved_default">Tất cả sách</string>
+    <string name="lib_action_continue">Tiếp tục đọc</string>
     <string name="lib_cd_filters">Bộ lọc thư viện</string>
     <string name="lib_cd_import">Nhập tệp sách</string>
     <string name="lib_cd_scroll_top">Cuộn lên đầu</string>

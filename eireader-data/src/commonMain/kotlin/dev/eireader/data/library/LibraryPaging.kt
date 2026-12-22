@@ -37,6 +37,9 @@ enum class LibraryContentType(val stored: String) {
     }
 }
 
+/** Virtual filters that cut across shelves, like auto-generated shelves. */
+enum class LibrarySmartShelf { Updates, Unread, Finished, Downloaded }
+
 /** SQL-level filters; all values are bound, never interpolated. */
 data class LibraryPageFilters(
     // Empty = every shelf (the "All" tab).
@@ -44,6 +47,7 @@ data class LibraryPageFilters(
     val sources: Set<String> = emptySet(),
     val contentType: LibraryContentType? = null,
     val genres: Set<String> = emptySet(),
+    val smartShelf: LibrarySmartShelf? = null,
 )
 
 /**
@@ -333,6 +337,16 @@ private class WhereParts {
                 "EXISTS (SELECT 1 FROM json_each(CASE WHEN json_valid(b.genresJson) " +
                 "THEN b.genresJson ELSE '[]' END) je WHERE je.value IN ($jsonSlots))" +
                 ")"
+        }
+        filters.smartShelf?.let { smart ->
+            clauses += when (smart) {
+                LibrarySmartShelf.Updates -> "b.newChapters > 0"
+                LibrarySmartShelf.Unread -> "$UnreadExpr > 0"
+                LibrarySmartShelf.Finished -> "$UnreadExpr = 0"
+                LibrarySmartShelf.Downloaded ->
+                    "EXISTS (SELECT 1 FROM chapters dc WHERE dc.bookId = b.bookId " +
+                        "AND dc.downloaded = 1 AND dc.removedAt IS NULL)"
+            }
         }
     }
 

@@ -14,6 +14,9 @@ enum class LibrarySort {
 
 enum class SortDirection { Asc, Desc }
 
+/** Auto-generated shelves that cut across user shelves. */
+enum class SmartShelf { Updates, Unread, Finished, Downloaded }
+
 /** Direction a sort starts in when picked: A→Z for titles, newest/most first otherwise. */
 fun LibrarySort.defaultDirection(): SortDirection =
     if (this == LibrarySort.Title) SortDirection.Asc else SortDirection.Desc
@@ -88,6 +91,8 @@ data class LibraryBook(
     val newChapters: Int = 0,
     // Remote cover for the fake providers; null keeps the initial placeholder.
     val coverUrl: String? = null,
+    // True when at least one chapter is downloaded offline (smart shelf).
+    val hasDownloaded: Boolean = false,
 ) {
     val unreadChapters: Int get() = (totalChapters - readChapters).coerceAtLeast(0)
     val isFinished: Boolean get() = unreadChapters == 0

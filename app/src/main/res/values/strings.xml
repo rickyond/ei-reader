@@ -303,6 +303,18 @@
 
     <!-- Library -->
     <string name="lib_search_hint">Search title, author, source…</string>
+    <string name="lib_smart_updates">Updates</string>
+    <string name="lib_smart_unread">Unread</string>
+    <string name="lib_smart_finished">Finished</string>
+    <string name="lib_smart_downloaded">Downloaded</string>
+    <string name="lib_saved_title">Saved searches</string>
+    <string name="lib_saved_desc">Save the current query and filters, then bring them back with one tap.</string>
+    <string name="lib_saved_chip">Saved</string>
+    <string name="lib_saved_save">Save current</string>
+    <string name="lib_saved_empty">No saved searches yet.</string>
+    <string name="lib_saved_delete">Delete saved search</string>
+    <string name="lib_saved_default">All books</string>
+    <string name="lib_action_continue">Continue reading</string>
     <string name="lib_cd_filters">Library filters</string>
     <string name="lib_cd_import">Import a book file</string>
     <string name="lib_cd_scroll_top">Scroll to top</string>

@@ -8,6 +8,7 @@ import dev.eireader.core.log.EiLog
 import dev.eireader.app.features.library.domain.ContentType
 import dev.eireader.app.features.library.domain.LibraryBook
 import dev.eireader.app.features.library.domain.LibrarySort
+import dev.eireader.app.features.library.domain.SmartShelf
 import dev.eireader.app.features.library.domain.Shelf
 import dev.eireader.app.features.library.domain.SortDirection
 import dev.eireader.app.features.translation.data.MetadataTranslationStore
@@ -233,7 +234,21 @@ class RoomLibraryDataProvider(
                 break
             }
             offset += rows.size
-            collected += mapPageRows(rows).filter { it.matches(filters) }
+            val textRows = if (filters.smartShelf == SmartShelf.Downloaded) {
+                val downloaded = library.downloadedBookIdsFor(rows.map { it.bookId })
+                rows.filter { it.bookId in downloaded }
+            } else {
+                rows
+            }
+            collected += mapPageRows(textRows).filter {
+                it.matches(
+                    if (filters.smartShelf == SmartShelf.Downloaded) {
+                        filters.copy(smartShelf = null)
+                    } else {
+                        filters
+                    },
+                )
+            }
             hasMore = rows.size == need
             if (!hasMore) break
         }
@@ -538,7 +553,15 @@ private fun LibraryBook.matches(filters: LibraryPageFilters): Boolean {
     if (filters.sources.isNotEmpty() && source !in filters.sources) return false
     if (filters.contentType != null && contentType != filters.contentType) return false
     if (filters.genres.isNotEmpty() && filterGenres.none { it in filters.genres }) return false
-    return true
+    return when (filters.smartShelf) {
+        null -> true
+        // Updates/Unread/Finished ride the SQL page; keep the predicate for
+        // the search path where filters apply in memory.
+        SmartShelf.Updates -> hasUpdate
+        SmartShelf.Unread -> unreadChapters > 0
+        SmartShelf.Finished -> isFinished
+        SmartShelf.Downloaded -> hasDownloaded
+    }
 }
 
 private const val SelectAllSearchChunk = 500

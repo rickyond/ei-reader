@@ -866,6 +866,17 @@ class LibraryRepository(
     suspend fun readChapterIndexes(bookId: Long): List<Int> =
         dao.readChapterIndexes(bookId)
 
+    /** Book ids that hold at least one downloaded chapter; chunks bind limits. */
+    suspend fun downloadedBookIdsFor(bookIds: Collection<Long>): Set<Long> {
+        val ids = bookIds.asSequence().filter { it > 0 }.distinct().toList()
+        if (ids.isEmpty()) return emptySet()
+        return buildSet {
+            ids.chunked(SqliteIdChunk).forEach { chunk ->
+                addAll(dao.downloadedBookIdsFor(chunk))
+            }
+        }
+    }
+
     /** One GROUP BY query; the list/dashboard screens use this instead of N+1. */
     suspend fun readChapterStats(): Map<Long, BookReadStats> =
         dao.readChapterStats().associate { row ->

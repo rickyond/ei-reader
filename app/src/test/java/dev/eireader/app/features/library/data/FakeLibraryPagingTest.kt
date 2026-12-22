@@ -1,6 +1,7 @@
 package dev.eireader.app.features.library.data
 
 import dev.eireader.app.features.library.domain.LibrarySort
+import dev.eireader.app.features.library.domain.SmartShelf
 import dev.eireader.app.features.library.domain.SortDirection
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -72,6 +73,30 @@ class FakeLibraryPagingTest {
         )
         assertEquals(1, genre.books.size)
         assertEquals("fake://wuxia-archive/iron-lantern", genre.books.single().bookUrl)
+    }
+
+    @Test
+    fun `fake smart shelves filter updates unread finished downloaded`() = runTest {
+        suspend fun smart(shelf: dev.eireader.app.features.library.domain.SmartShelf) =
+            provider.libraryPage(
+                query = "",
+                cursor = null,
+                limit = 60,
+                filters = LibraryPageFilters(smartShelf = shelf),
+                sort = LibrarySort.LastRead,
+                direction = SortDirection.Desc,
+            ).books
+
+        assertEquals(
+            listOf("fake://toonsource/mage-ten-thousand-rebirths"),
+            smart(SmartShelf.Updates).map { it.bookUrl },
+        )
+        assertEquals(3, smart(SmartShelf.Unread).size)
+        assertTrue(smart(SmartShelf.Finished).isEmpty())
+        assertEquals(
+            listOf("fake://wuxia-archive/iron-lantern"),
+            smart(SmartShelf.Downloaded).map { it.bookUrl },
+        )
     }
 
     @Test

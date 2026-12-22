@@ -82,3 +82,10 @@ Ringkasan kronologis. Detail per rilis juga ada di GitHub Releases `rickyond/ei-
 - Sort "Most opened" (counter buka per sumber + `lastSourceId` tersimpan) dan kartu quick action "Continue in <source>" di atas daftar; reorder pin dengan panah naik/turun di sheet Pins; `FinderPinsTest` + `SettingsStoreTest`.
 - Sumber OPDS: ikon gembok untuk kredensial tersimpan (`OpdsController.hasCredentials`) dan meta `OPDS · N in library · type`.
 - String baru di 11 locale; tes Finder, settings, OPDS dan parity string hijau.
+
+## 2026-12-22 - Library: smart shelves & saved searches
+
+- Smart shelves `Updates`, `Unread`, `Finished`, `Downloaded` sebagai chip filter lintas rak; SQL `LibrarySmartShelf` (`newChapters > 0`, `UnreadExpr`, EXISTS chapter `downloaded = 1`), search path Room memfilter id terunduh via `downloadedBookIdsFor`, fake provider memakai `hasDownloaded`; `LibraryPagingTest` (data) + `FakeLibraryPagingTest`.
+- Saved searches: query + shelf/source/type/genre/smart/sort disimpan sebagai string view-state (`LibrarySavedSearches.kt`), dibuka lewat chip "Saved" (simpan saat ini, terapkan, hapus); `LibrarySavedSearchTest`.
+- Long-press sheet buku punya aksi "Continue reading" (langsung ke reader `restore=true` bila sudah ada progress), tombol lama tetap; `LibraryBookActionsContractTest` tetap hijau.
+- String baru di 11 locale; parity dan tes Library/data hijau.

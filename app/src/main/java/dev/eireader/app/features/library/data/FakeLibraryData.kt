@@ -4,6 +4,7 @@ import dev.eireader.app.features.library.domain.ContentType
 import dev.eireader.app.features.library.domain.LibraryBook
 import dev.eireader.data.library.libraryBookKey
 import dev.eireader.app.features.library.domain.LibrarySort
+import dev.eireader.app.features.library.domain.SmartShelf
 import dev.eireader.app.features.library.domain.Shelf
 import dev.eireader.app.features.library.domain.SortDirection
 import dev.eireader.data.library.GenreFacetRow
@@ -267,7 +268,13 @@ private fun LibraryBook.matches(filters: LibraryPageFilters): Boolean {
     if (filters.sources.isNotEmpty() && source !in filters.sources) return false
     if (filters.contentType != null && contentType != filters.contentType) return false
     if (filters.genres.isNotEmpty() && filterGenres.none { it in filters.genres }) return false
-    return true
+    return when (filters.smartShelf) {
+        null -> true
+        SmartShelf.Updates -> hasUpdate
+        SmartShelf.Unread -> unreadChapters > 0
+        SmartShelf.Finished -> isFinished
+        SmartShelf.Downloaded -> hasDownloaded
+    }
 }
 
 // Mirrors the SQL semantics: LastRead/LastUpdate/Added base is newest-first;
@@ -367,6 +374,7 @@ object LibraryFixtures {
             lastReadLabel = "3 days ago",
             continueLabel = "Chapter 42",
             coverUrl = "https://picsum.photos/seed/wuxia-archive-iron-lantern/300/450",
+            hasDownloaded = true,
         ),
     )
 }

@@ -293,6 +293,18 @@
 
     <!-- Library -->
     <string name="lib_search_hint">Buscar título, autor, fuente…</string>
+    <string name="lib_smart_updates">Actualizaciones</string>
+    <string name="lib_smart_unread">Sin leer</string>
+    <string name="lib_smart_finished">Terminados</string>
+    <string name="lib_smart_downloaded">Descargados</string>
+    <string name="lib_saved_title">Búsquedas guardadas</string>
+    <string name="lib_saved_desc">Guarda la consulta y los filtros actuales y recupéralos con un toque.</string>
+    <string name="lib_saved_chip">Guardadas</string>
+    <string name="lib_saved_save">Guardar actual</string>
+    <string name="lib_saved_empty">Aún no hay búsquedas guardadas.</string>
+    <string name="lib_saved_delete">Eliminar búsqueda guardada</string>
+    <string name="lib_saved_default">Todos los libros</string>
+    <string name="lib_action_continue">Seguir leyendo</string>
     <string name="lib_cd_filters">Filtros de la biblioteca</string>
     <string name="lib_cd_import">Importar un archivo de libro</string>
     <string name="lib_cd_scroll_top">Ir arriba</string>

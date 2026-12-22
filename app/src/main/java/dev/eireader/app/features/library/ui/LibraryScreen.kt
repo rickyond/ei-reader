@@ -1,11 +1,13 @@
 package dev.eireader.app.features.library.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +28,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BookmarkAdded
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.UploadFile
@@ -117,11 +121,13 @@ import dev.eireader.app.features.library.data.pruneMissing
 import dev.eireader.app.features.library.data.sortAppliesToQuery
 import dev.eireader.app.design.rememberPersistedEnum
 import dev.eireader.app.design.rememberPersistedOptionalEnum
+import dev.eireader.app.design.rememberPersistedState
 import dev.eireader.app.design.rememberPersistedStringSet
 import dev.eireader.app.features.library.domain.CardStyle
 import dev.eireader.app.features.library.domain.ContentType
 import dev.eireader.app.features.library.domain.LibraryBook
 import dev.eireader.app.features.library.domain.LibrarySort
+import dev.eireader.app.features.library.domain.SmartShelf
 import dev.eireader.app.features.library.domain.defaultDirection
 import dev.eireader.app.features.settings.data.AppSettings
 import dev.eireader.app.features.translation.data.TitleSurface
@@ -168,6 +174,9 @@ fun LibraryScreen(
     provider: LibraryDataProvider,
     refreshKey: Int = 0,
     onBookOpen: (String) -> Unit = {},
+    // Quick resume straight to the reader at the saved chapter; falls back to
+    // the book page when the shell has no reader route wired.
+    onBookContinue: (String) -> Unit = onBookOpen,
     // A bulk delete drops the row, so cached catalogue/search snapshots keep a
     // stale inLibrary badge until the shell invalidates them.
     onLibraryChanged: () -> Unit = {},
@@ -208,6 +217,14 @@ fun LibraryScreen(
     var selSources by rememberPersistedStringSet("library.sources")
     var type by rememberPersistedOptionalEnum<ContentType>("library.type")
     var genres by rememberPersistedStringSet("library.genres")
+    var smartShelf by rememberPersistedOptionalEnum<SmartShelf>("library.smartShelf")
+    var savedSearches by rememberPersistedState(
+        key = "library.savedSearches",
+        default = emptyList<LibrarySavedSearch>(),
+        encode = ::encodeSavedSearches,
+        decode = ::decodeSavedSearches,
+    )
+    var savedSearchesOpen by rememberSaveable { mutableStateOf(false) }
     var sort by rememberPersistedEnum("library.sort", LibrarySort.LastRead)
     var sortDir by rememberPersistedEnum("library.sortDir", SortDirection.Desc)
     // Layout and columns are shared with the catalogue grid and Settings ->
@@ -295,8 +312,9 @@ fun LibraryScreen(
         // Chips select genre keys; SQL matches stored spellings, so a key
         // expands to its variants (the key itself until facets load).
         genres = expandGenreKeys(genres, facets.genres),
+        smartShelf = smartShelf,
     )
-    val filters = remember(selShelves, selSources, type, genres, facets) { currentFilters() }
+    val filters = remember(selShelves, selSources, type, genres, facets, smartShelf) { currentFilters() }
 
     // Older builds persisted raw genre names; the chips are keyed by genreKey
     // now. PersistedState rewrites the store on this assignment.
@@ -418,7 +436,8 @@ fun LibraryScreen(
         // for the newer facets or query.
         val now = currentFilters()
         if (now.sources == requested.sources && now.genres == requested.genres &&
-            now.contentType == requested.contentType && appliedQuery == requestedQuery
+            now.contentType == requested.contentType && now.smartShelf == requested.smartShelf &&
+            appliedQuery == requestedQuery
         ) {
             shelfCounts = counts
             // Only a real answer counts as loaded; on failure the All tab keeps
@@ -516,7 +535,7 @@ fun LibraryScreen(
     }
 
     // Filter state is user-visible config, not content: safe to log as counts.
-    LaunchedEffect(selShelves, selSources, type, genres, sort, sortDir) {
+    LaunchedEffect(selShelves, selSources, type, genres, smartShelf, sort, sortDir) {
         EiLog.event(
             "library",
             "filters",
@@ -524,6 +543,7 @@ fun LibraryScreen(
             "sources" to selSources.size,
             "type" to (type?.name ?: "all"),
             "genres" to genres.size,
+            "smart" to (smartShelf?.name ?: "none"),
             "sort" to sort.name,
             "dir" to sortDir.name,
         )
@@ -533,7 +553,7 @@ fun LibraryScreen(
     // restore (refreshKey) changes the rows behind them without a filter change;
     // the search term is a facet of its own, so it reloads the counts too.
     LaunchedEffect(
-        provider, selSources, type, genres, refreshKey, appliedQuery, metaLoaded, facets,
+        provider, selSources, type, genres, smartShelf, refreshKey, appliedQuery, metaLoaded, facets,
     ) {
         // Facets must be there before a genre key expands back to spellings:
         // a pass without them counts the raw key and reports "All 0" while the
@@ -570,6 +590,7 @@ fun LibraryScreen(
         selSources,
         type,
         genres,
+        smartShelf,
         sort,
         sortDir,
         appliedQuery,
@@ -920,6 +941,15 @@ fun LibraryScreen(
             }
 
             item {
+                SmartShelfChips(
+                    selected = smartShelf,
+                    onToggle = { shelf ->
+                        smartShelf = if (smartShelf == shelf) null else shelf
+                    },
+                )
+            }
+
+            item {
                 // A tight gap below the shelf plate: chip rows already carry
                 // their own touch-target padding around the visual chip faces.
                 // Import rides this line as an icon: the words cost a row and
@@ -936,6 +966,7 @@ fun LibraryScreen(
                         sort = sort,
                         sortDir = sortDir,
                         sortEnabled = sortEnabled,
+                        savedCount = savedSearches.size,
                         onSource = { sourceSheetOpen = true },
                         onGenres = { genresSheetOpen = true },
                         onLayout = {
@@ -943,6 +974,7 @@ fun LibraryScreen(
                                 if (layout == LayoutMode.Grid) "list" else "grid"
                         },
                         onSort = { sortSheetOpen = true },
+                        onSaved = { savedSearchesOpen = true },
                         modifier = Modifier.weight(1f),
                     )
                     EiIconButton(
@@ -1290,6 +1322,51 @@ fun LibraryScreen(
         }
     }
 
+    if (savedSearchesOpen) {
+        SavedSearchesSheet(
+            saved = savedSearches,
+            onClose = { savedSearchesOpen = false },
+            onApply = { saved ->
+                query = saved.query
+                appliedQuery = saved.query.trim()
+                selShelves = saved.shelves
+                selSources = saved.sources
+                type = saved.type
+                genres = saved.genres
+                smartShelf = saved.smartShelf
+                sort = saved.sort
+                sortDir = saved.sortDir
+                savedSearchesOpen = false
+            },
+            onSaveCurrent = {
+                val trimmedQuery = query.trim()
+                val label = when {
+                    trimmedQuery.isNotEmpty() -> trimmedQuery
+                    smartShelf != null -> resources.getString(smartShelf!!.labelRes())
+                    selShelves.isNotEmpty() -> shelves
+                        .filter { it.id in selShelves }
+                        .joinToString(", ") { it.label }
+                        .ifBlank { resources.getString(R.string.lib_saved_default) }
+                    else -> resources.getString(R.string.lib_saved_default)
+                }
+                val entry = LibrarySavedSearch.of(
+                    query = trimmedQuery,
+                    shelves = selShelves,
+                    sources = selSources,
+                    type = type,
+                    genres = genres,
+                    smartShelf = smartShelf,
+                    sort = sort,
+                    sortDir = sortDir,
+                    label = label,
+                )
+                savedSearches = savedSearches.filterNot { it.id == entry.id } + entry
+            },
+            onDelete = { saved ->
+                savedSearches = savedSearches.filterNot { it.id == saved.id }
+            },
+        )
+    }
     if (filterOpen) {
         FilterSheet(
             sort = sort,
@@ -1635,6 +1712,14 @@ fun LibraryScreen(
                 .joinToString(" · "),
             finished = finished,
             onClose = { actionBook = null },
+            onContinue = if (book.progressChapter > 0 || book.readChapters > 0) {
+                {
+                    actionBook = null
+                    onBookContinue(book.bookKey)
+                }
+            } else {
+                null
+            },
             onToggleRead = {
                 actionBook = null
                 runOnBook(book, if (finished) BulkAction.Unread else BulkAction.Read) {
@@ -1839,6 +1924,88 @@ private data class MiniChip(
     val onClick: () -> Unit,
 )
 
+@Composable
+private fun SmartShelfChips(
+    selected: SmartShelf?,
+    onToggle: (SmartShelf) -> Unit,
+) {
+    ChipRail {
+        items(SmartShelf.entries, key = { it.name }) { shelf ->
+            EiFilterChip(
+                selected = selected == shelf,
+                onClick = { onToggle(shelf) },
+                label = stringResource(shelf.labelRes()),
+            )
+        }
+    }
+}
+
+@StringRes
+private fun SmartShelf.labelRes(): Int = when (this) {
+    SmartShelf.Updates -> R.string.lib_smart_updates
+    SmartShelf.Unread -> R.string.lib_smart_unread
+    SmartShelf.Finished -> R.string.lib_smart_finished
+    SmartShelf.Downloaded -> R.string.lib_smart_downloaded
+}
+
+@Composable
+private fun SavedSearchesSheet(
+    saved: List<LibrarySavedSearch>,
+    onApply: (LibrarySavedSearch) -> Unit,
+    onSaveCurrent: () -> Unit,
+    onDelete: (LibrarySavedSearch) -> Unit,
+    onClose: () -> Unit,
+) {
+    AppBottomSheet(
+        title = stringResource(R.string.lib_saved_title),
+        description = stringResource(R.string.lib_saved_desc),
+        onClose = onClose,
+        closeLabel = stringResource(R.string.lib_cancel),
+    ) {
+        EiButton(
+            onClick = onSaveCurrent,
+            style = EiButtonStyle.Primary,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(text = stringResource(R.string.lib_saved_save))
+        }
+        Spacer(modifier = Modifier.height(EiSpace.M))
+        if (saved.isEmpty()) {
+            Text(
+                text = stringResource(R.string.lib_saved_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = LocalEiExtraColors.current.muted,
+            )
+        } else {
+            saved.forEach { item ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(EiSpace.S),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onApply(item) }
+                        .padding(vertical = EiSpace.S),
+                ) {
+                    Text(
+                        text = item.label,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    EiIconButton(
+                        icon = Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.lib_saved_delete),
+                        onClick = { onDelete(item) },
+                        style = EiIconButtonStyle.Bare,
+                    )
+                }
+            }
+        }
+    }
+}
+
 // One chip language with the shelf strip above (FilterChip everywhere).
 @Composable
 private fun MiniFilters(
@@ -1848,10 +2015,12 @@ private fun MiniFilters(
     sort: LibrarySort,
     sortDir: SortDirection,
     sortEnabled: Boolean,
+    savedCount: Int,
     onSource: () -> Unit,
     onGenres: () -> Unit,
     onLayout: () -> Unit,
     onSort: () -> Unit,
+    onSaved: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val allLabel = stringResource(R.string.lib_all)
@@ -1872,6 +2041,13 @@ private fun MiniFilters(
         stringResource(R.string.lib_layout_list)
     }
     val minis = listOfNotNull(
+        MiniChip(
+            id = "saved",
+            label = stringResource(R.string.lib_saved_chip) +
+                if (savedCount > 0) " · $savedCount" else "",
+            selected = false,
+            onClick = onSaved,
+        ),
         MiniChip(
             id = "source",
             label = stringResource(R.string.lib_chip_source_fmt, sourceLabel),

@@ -3,6 +3,7 @@ package dev.eireader.app.features.library.data
 import dev.eireader.app.features.library.domain.ContentType
 import dev.eireader.app.features.library.domain.LibraryBook
 import dev.eireader.app.features.library.domain.LibrarySort
+import dev.eireader.app.features.library.domain.SmartShelf
 import dev.eireader.app.features.library.domain.SortDirection
 import dev.eireader.data.library.LibraryContentType
 import dev.eireader.data.library.LibraryGenreFacet
@@ -27,6 +28,7 @@ data class LibraryPageFilters(
     val sources: Set<String> = emptySet(),
     val contentType: ContentType? = null,
     val genres: Set<String> = emptySet(),
+    val smartShelf: SmartShelf? = null,
 )
 
 data class LibraryShelfSummary(
@@ -52,7 +54,15 @@ internal fun LibraryPageFilters.toData(): dev.eireader.data.library.LibraryPageF
         sources = sources,
         contentType = contentType?.toData(),
         genres = genres,
+        smartShelf = smartShelf?.toData(),
     )
+
+internal fun SmartShelf.toData(): dev.eireader.data.library.LibrarySmartShelf = when (this) {
+    SmartShelf.Updates -> dev.eireader.data.library.LibrarySmartShelf.Updates
+    SmartShelf.Unread -> dev.eireader.data.library.LibrarySmartShelf.Unread
+    SmartShelf.Finished -> dev.eireader.data.library.LibrarySmartShelf.Finished
+    SmartShelf.Downloaded -> dev.eireader.data.library.LibrarySmartShelf.Downloaded
+}
 
 internal fun ContentType.toData(): LibraryContentType = when (this) {
     ContentType.Novel -> LibraryContentType.Novel

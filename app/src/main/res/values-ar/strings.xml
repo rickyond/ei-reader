@@ -297,6 +297,18 @@
 
     <!-- المكتبة -->
     <string name="lib_search_hint">ابحث في العنوان أو المؤلف أو المصدر…</string>
+    <string name="lib_smart_updates">التحديثات</string>
+    <string name="lib_smart_unread">غير المقروءة</string>
+    <string name="lib_smart_finished">المكتملة</string>
+    <string name="lib_smart_downloaded">التي تم تنزيلها</string>
+    <string name="lib_saved_title">عمليات البحث المحفوظة</string>
+    <string name="lib_saved_desc">احفظ الاستعلام والفلاتر الحالية واسترجعها بلمسة واحدة.</string>
+    <string name="lib_saved_chip">المحفوظة</string>
+    <string name="lib_saved_save">حفظ الحالي</string>
+    <string name="lib_saved_empty">لا توجد عمليات بحث محفوظة بعد.</string>
+    <string name="lib_saved_delete">حذف البحث المحفوظ</string>
+    <string name="lib_saved_default">كل الكتب</string>
+    <string name="lib_action_continue">متابعة القراءة</string>
     <string name="lib_cd_filters">مرشحات المكتبة</string>
     <string name="lib_cd_import">استيراد ملف كتاب</string>
     <string name="lib_cd_scroll_top">التمرير إلى الأعلى</string>

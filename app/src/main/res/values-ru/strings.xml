@@ -304,6 +304,18 @@
 
     <!-- Library -->
     <string name="lib_search_hint">Название, автор, источник…</string>
+    <string name="lib_smart_updates">Обновления</string>
+    <string name="lib_smart_unread">Непрочитанные</string>
+    <string name="lib_smart_finished">Завершённые</string>
+    <string name="lib_smart_downloaded">Загруженные</string>
+    <string name="lib_saved_title">Сохранённые поиски</string>
+    <string name="lib_saved_desc">Сохраните текущий запрос и фильтры и возвращайте их одним нажатием.</string>
+    <string name="lib_saved_chip">Сохранённые</string>
+    <string name="lib_saved_save">Сохранить текущий</string>
+    <string name="lib_saved_empty">Сохранённых поисков пока нет.</string>
+    <string name="lib_saved_delete">Удалить сохранённый поиск</string>
+    <string name="lib_saved_default">Все книги</string>
+    <string name="lib_action_continue">Продолжить чтение</string>
     <string name="lib_cd_filters">Фильтры библиотеки</string>
     <string name="lib_cd_import">Импорт файла книги</string>
     <string name="lib_cd_scroll_top">Наверх</string>

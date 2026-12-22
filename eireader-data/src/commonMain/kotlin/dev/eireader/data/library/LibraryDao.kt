@@ -924,6 +924,12 @@ interface LibraryDao {
     )
     suspend fun readChapterStatsFor(bookIds: List<Long>): List<BookReadStatsRow>
 
+    @Query(
+        "SELECT DISTINCT bookId FROM chapters WHERE downloaded = 1 AND removedAt IS NULL " +
+            "AND bookId IN (:bookIds)",
+    )
+    suspend fun downloadedBookIdsFor(bookIds: List<Long>): List<Long>
+
     @Query("DELETE FROM chapters WHERE chapterId = :chapterId")
     suspend fun deleteChapterRow(chapterId: Long)
 

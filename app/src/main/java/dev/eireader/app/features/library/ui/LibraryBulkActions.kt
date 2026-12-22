@@ -13,6 +13,7 @@ import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.filled.SelectAll
@@ -228,6 +229,7 @@ fun LibraryBookActionsSheet(
     onRefreshCover: () -> Unit,
     onSelect: () -> Unit,
     onDelete: () -> Unit,
+    onContinue: (() -> Unit)? = null,
 ) {
     AppBottomSheet(
         title = title,
@@ -235,6 +237,13 @@ fun LibraryBookActionsSheet(
         onClose = onClose,
         closeLabel = stringResource(R.string.lib_cancel),
     ) {
+        if (onContinue != null) {
+            BookActionRow(
+                icon = Icons.Filled.PlayArrow,
+                label = stringResource(R.string.lib_action_continue),
+                onClick = onContinue,
+            )
+        }
         BookActionRow(
             icon = if (finished) Icons.Filled.RemoveCircleOutline else Icons.Filled.CheckCircle,
             label = stringResource(

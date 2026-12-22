@@ -502,6 +502,7 @@ class LibraryPagingTest {
         contentType: String = "Novel",
         addedToLibraryAt: Long? = null,
         lastUpdateAt: Long? = null,
+        newChapters: Int = 0,
     ): BookEntity {
         val id = db.libraryDao().upsertBook(
             BookEntity(
@@ -524,9 +525,58 @@ class LibraryPagingTest {
                 lastUpdateAt = lastUpdateAt,
                 addedToLibraryAt = addedToLibraryAt,
                 genresJson = "[]",
+                newChapters = newChapters,
             ),
         )
         return repository.book(id)!!
+    }
+
+    @Test
+    fun `smart shelves filter updates unread finished and downloaded`() = runTest {
+        val plain = seedOne("Plain", totalChapters = 2)
+        val updated = seedOne("Updated", totalChapters = 2, newChapters = 3)
+        val finished = seedOne("Finished", totalChapters = 1)
+        val downloaded = seedOne("Downloaded", totalChapters = 1)
+        val dao = db.libraryDao()
+        dao.upsertChapter(
+            ChapterEntity(
+                bookId = finished.bookId,
+                idx = 1,
+                url = "https://site/finished/1",
+                title = "Chapter 1",
+                read = true,
+                updatedAt = 1L,
+            ),
+        )
+        dao.upsertChapter(
+            ChapterEntity(
+                bookId = downloaded.bookId,
+                idx = 1,
+                url = "https://site/downloaded/1",
+                title = "Chapter 1",
+                read = true,
+                downloaded = true,
+                updatedAt = 1L,
+            ),
+        )
+        val books = listOf(plain, updated, finished, downloaded)
+
+        assertFilter(books, LibraryPageFilters(smartShelf = LibrarySmartShelf.Updates), setOf(updated.bookId))
+        assertFilter(
+            books,
+            LibraryPageFilters(smartShelf = LibrarySmartShelf.Unread),
+            setOf(plain.bookId, updated.bookId),
+        )
+        assertFilter(
+            books,
+            LibraryPageFilters(smartShelf = LibrarySmartShelf.Finished),
+            setOf(finished.bookId, downloaded.bookId),
+        )
+        assertFilter(
+            books,
+            LibraryPageFilters(smartShelf = LibrarySmartShelf.Downloaded),
+            setOf(downloaded.bookId),
+        )
     }
 
     // FTS rows are not written by the seed helpers; index explicitly so the

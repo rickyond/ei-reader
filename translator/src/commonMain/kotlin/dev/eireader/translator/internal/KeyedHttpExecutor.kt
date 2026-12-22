@@ -117,21 +117,35 @@ internal class KeyedHttpExecutor(
 
                 401, 403 -> {
                     if (isQuotaBody(rawBody)) {
-                        throw TranslationFailure(TranslationError.Quota(provider, body))
+                        // Quota belongs to the key, not the provider: park it and
+                        // try the next healthy key; only the last key errors out.
+                        if (!parkQuotaKey(key)) {
+                            throw TranslationFailure(TranslationError.Quota(provider, body))
+                        }
+                        lastError = TranslationError.Quota(provider, body)
+                        retryImmediately = true
+                    } else {
+                        coolDownIfReplaceable(key)
+                        lastError = TranslationError.Auth(provider, body)
                     }
-                    coolDownIfReplaceable(key)
-                    lastError = TranslationError.Auth(provider, body)
                 }
 
                 429 -> {
-                    if (isQuotaBody(rawBody)) {
+                    val quota = isQuotaBody(rawBody)
+                    if (quota && !parkQuotaKey(key)) {
                         throw TranslationFailure(TranslationError.Quota(provider, body))
                     }
                     val retryAfter = response.headers[HttpHeaders.RetryAfter]
                         ?.toLongOrNull()
                         ?.seconds
-                    lastError = TranslationError.RateLimited(provider, retryAfter, body)
-                    if (keyCooldown) {
+                    lastError = if (quota) {
+                        TranslationError.Quota(provider, body)
+                    } else {
+                        TranslationError.RateLimited(provider, retryAfter, body)
+                    }
+                    if (quota) {
+                        retryImmediately = true
+                    } else if (keyCooldown) {
                         // Rotate to a healthy key immediately; only wait when this is the
                         // last usable key. Never keep it cooling longer than the capped wait.
                         val hasAnotherKey = keys.availableCount() > 1
@@ -196,6 +210,13 @@ internal class KeyedHttpExecutor(
      */
     private suspend fun coolDownIfReplaceable(key: String) {
         if (keyCooldown && keys.availableCount() > 1) keys.coolDown(key, AUTH_COOLDOWN)
+    }
+
+    /** Parks a quota-exhausted key for an hour; false when no other key is left. */
+    private suspend fun parkQuotaKey(key: String): Boolean {
+        if (!keyCooldown || keys.availableCount() <= 1) return false
+        keys.coolDown(key, AUTH_COOLDOWN)
+        return true
     }
 
     private fun isInvalidKey(body: String): Boolean =

@@ -146,22 +146,22 @@ class TranslationConfigResolverTest {
     }
 
     @Test
-    fun `saved profiles are ordered fallbacks behind the active one`() {
+    fun `saved profiles never act as fallbacks for each other`() {
         val snapshot = TranslationSettingsSnapshot(
             compatibleProfiles = listOf(
-                CompatibleProfile(id = "p1", baseUrl = "https://one/v1", model = "one", keys = "k1"),
-                CompatibleProfile(id = "p2", baseUrl = "https://two/v1", model = "two", keys = "k2"),
+                CompatibleProfile(id = "p1", name = "commandcode", baseUrl = "https://one/v1", model = "one", keys = "k1\nk1b"),
+                CompatibleProfile(id = "p2", name = "token router", baseUrl = "https://two/v1", model = "two", keys = "k2"),
                 CompatibleProfile(id = "p3", baseUrl = "https://three/v1", model = "three", keys = "k3"),
             ),
             compatibleProfileId = "p2",
         )
 
-        val compatible = configs(snapshot)
-            .filter { it.provider == ProviderId.OPENAI_COMPATIBLE }
-            .map { it.baseUrl }
+        val compatible = configs(snapshot).filter { it.provider == ProviderId.OPENAI_COMPATIBLE }
 
-        // Active first, then the rest in saved order; no legacy seed when profiles exist.
-        assertEquals(listOf("https://two/v1", "https://one/v1", "https://three/v1"), compatible)
+        // Only the active profile: keys rotate inside it, never onto p1/p3.
+        assertEquals(1, compatible.size)
+        assertEquals("https://two/v1", compatible.single().baseUrl)
+        assertEquals(listOf("k2"), compatible.single().apiKeys)
     }
 
     @Test

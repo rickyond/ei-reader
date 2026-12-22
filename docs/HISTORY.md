@@ -90,3 +90,9 @@ Ringkasan kronologis. Detail per rilis juga ada di GitHub Releases `rickyond/ei-
 - Long-press sheet buku punya aksi "Continue reading" (langsung ke reader di chapter progres tersimpan dengan `restore=true`, bukan selalu chapter 1), tombol lama tetap; `LibraryBookActionsContractTest` tetap hijau.
 - Tindak lanjut @reviewer: `movePinnedSource` melewati pin lokal (pin lokal selalu di atas, jadi panah tidak lagi jadi tekan mati) dengan `FinderPinsTest`; saved search meng-escape ketiga separator + id diturunkan dari record kanonik (`LibrarySavedSearchTest`); OPDS `hasCredentials` memakai cache id dari `refresh()` (bukan satu dekripsi per katalog), kredensial kosong menghapus baris sehingga ikon gembok hilang (`OpdsCredentialStoreTest`, `OpdsControllerTest`).
 - String baru di 11 locale; parity dan tes Library/data/OPDS hijau.
+
+## 2026-12-22 - Translation: rotasi kunci per provider
+
+- Kunci yang balas kuota habis (`isQuotaBody` pada 401/403/429) sekarang di-cooldown 1 jam dan request langsung lanjut ke kunci sehat berikutnya; `Quota` hanya dilempar saat kunci terakhir. Sebelumnya satu kunci habis kuota menggagalkan seluruh provider.
+- Profil OpenAI-compatible lain tidak lagi dipakai sebagai fallback lintas provider: `resolveProviderConfigs` hanya mengeluarkan profil aktif dan `TranslationManagerImpl` hanya memakai kandidat pertama. Round-robin/failover kunci hanya dalam satu profil/provider.
+- `TranslationManagerTest` diperluas (kuota multi-kunci rotasi, profil cadangan tidak dipanggil); `TranslationConfigResolverTest` disesuaikan.

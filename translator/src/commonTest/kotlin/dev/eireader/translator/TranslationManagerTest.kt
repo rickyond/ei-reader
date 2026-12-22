@@ -287,7 +287,7 @@ class TranslationManagerTest {
     }
 
     @Test
-    fun savedCompatibleProfilesFailOverOnAuth() = networkTest {
+    fun savedCompatibleProfilesNeverBorrowAnotherProvidersKeys() = networkTest {
         val seenHosts = mutableListOf<String>()
         val inner = """{"translations":[{"id":"1","text":"Hola"}]}"""
         val engine = MockEngine { request ->
@@ -322,10 +322,11 @@ class TranslationManagerTest {
             ),
         )
 
-        val result = manager.translateBatch(request(ProviderId.OPENAI_COMPATIBLE, "Hello")).requireOk()
+        // The active endpoint fails; the saved backup profile is never called.
+        val error = manager.translateBatch(request(ProviderId.OPENAI_COMPATIBLE, "Hello")).requireErr()
 
-        assertEquals("Hola", result.translations["1"])
-        assertEquals(listOf("primary.example", "backup.example"), seenHosts)
+        assertIs<TranslationError.Auth>(error)
+        assertEquals(listOf("primary.example"), seenHosts)
     }
 
     @Test
@@ -554,6 +555,44 @@ class TranslationManagerTest {
         val result = manager.translateBatch(request(ProviderId.GOOGLE_PA, "Hello")).requireOk()
 
         assertTrue(started.elapsedNow() < 10.seconds, "rotation must not sleep before the next key")
+        assertEquals(listOf("key-one", "key-two"), usedKeys)
+        assertEquals("Hola", result.translations["1"])
+    }
+
+    @Test
+    fun multiKeyQuotaRotatesToTheNextKeyInsteadOfBorrowingAnotherProvider() = networkTest {
+        val usedKeys = mutableListOf<String>()
+        val engine = MockEngine { request ->
+            usedKeys += request.headers["X-Goog-Api-Key"].orEmpty()
+            if (usedKeys.size == 1) {
+                respond(
+                    content = """{"error":{"type":"insufficient_quota"}}""",
+                    status = HttpStatusCode.TooManyRequests,
+                )
+            } else {
+                respond(
+                    content = """[["Hola"]]""",
+                    status = HttpStatusCode.OK,
+                    headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                )
+            }
+        }
+        val manager = TranslationManagerImpl(
+            client = HttpClient(engine),
+            configs = listOf(
+                TranslationProviderConfig(
+                    provider = ProviderId.GOOGLE_PA,
+                    apiKeys = listOf("key-one", "key-two"),
+                    baseUrl = "https://test/pa",
+                    maxAttempts = 2,
+                ),
+            ),
+        )
+
+        val started = TimeSource.Monotonic.markNow()
+        val result = manager.translateBatch(request(ProviderId.GOOGLE_PA, "Hello")).requireOk()
+
+        assertTrue(started.elapsedNow() < 10.seconds, "quota on one key must not sleep or abort")
         assertEquals(listOf("key-one", "key-two"), usedKeys)
         assertEquals("Hola", result.translations["1"])
     }

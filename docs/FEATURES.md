@@ -20,7 +20,7 @@ Status per v1.2.10. Jika menambah/mengubah fitur, update bagian ini di commit ya
 
 ## Terjemahan
 
-- Provider: Google PA/Free, Gemini, OpenAI, OpenAI-compatible (multi profil + failover/key rotation), Anthropic, DeepL, Yandex Cloud/Free/PA. Key per provider, export/import terenkripsi (`ProviderKeysVault`), test koneksi.
+- Provider: Google PA/Free, Gemini, OpenAI, OpenAI-compatible (multi profil; hanya profil aktif yang dipakai, rotasi/failover kunci hanya di dalam profil itu), Anthropic, DeepL, Yandex Cloud/Free/PA. Key per provider, export/import terenkripsi (`ProviderKeysVault`), test koneksi.
 - Engine `:translator`: chunking, bisect saat timeout/truncated, concurrency, output token, kualitas terjemahan (skrip sumber), `Outcome`.
 - Reader: mode terjemahan paralel/split, panel terjemahan, retranslate chapter, export EPUB terjemahan, regex rules, prompt novel/plugin per buku.
 - Glossary per buku: default + custom term, harvest otomatis, switch per buku, drift check pasca-terjemah, compliance check bab usang, export/import glossary.

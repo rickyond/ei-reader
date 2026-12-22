@@ -52,25 +52,26 @@ private fun parseApiKeys(raw: String): List<String> =
 fun resolveProviderConfigs(
     settings: TranslationSettingsSnapshot,
 ): List<TranslationProviderConfig> {
-    // Active saved endpoint first, then the other saved profiles as fallbacks:
-    // a dead key/quota on the active one is retried on the next. The pre-profile
-    // single config is only a seed/fallback for installs that never saved one.
+    // Only the active saved endpoint is used: keys rotate inside that one
+    // profile, never onto another saved profile/provider (e.g. a different
+    // gateway with its own keys). The pre-profile single config is only a
+    // seed/fallback for installs that never saved one.
     val activeCompatible = activeCompatibleProfile(
         profiles = settings.compatibleProfiles,
         activeId = settings.compatibleProfileId,
     )
     val compatible = if (activeCompatible != null) {
-        (listOf(activeCompatible) + settings.compatibleProfiles.filter { it.id != activeCompatible.id })
-            .map { profile ->
-                resolveProviderConfig(
-                    settings,
-                    ProviderId.OPENAI_COMPATIBLE,
-                    apiKeys = profile.keys,
-                    model = profile.model,
-                    baseUrl = profile.baseUrl,
-                    profile = profile,
-                )
-            }
+        val profile = activeCompatible
+        listOf(
+            resolveProviderConfig(
+                settings,
+                ProviderId.OPENAI_COMPATIBLE,
+                apiKeys = profile.keys,
+                model = profile.model,
+                baseUrl = profile.baseUrl,
+                profile = profile,
+            ),
+        )
     } else {
         listOf(
             resolveProviderConfig(

@@ -4,7 +4,6 @@ import dev.eireader.core.api.EiError
 import dev.eireader.core.api.Outcome
 import dev.eireader.translator.internal.KtorTranslationHttpClient
 import dev.eireader.translator.internal.ProviderRequest
-import dev.eireader.translator.internal.ProviderResult
 import dev.eireader.translator.internal.TranslationProvider
 import dev.eireader.translator.internal.renderPrompt
 import dev.eireader.translator.internal.stableHash
@@ -35,9 +34,9 @@ class TranslationManagerImpl(
         detectProvider: ProviderId = ProviderId.GOOGLE_FREE,
     ) : this(KtorTranslationHttpClient(client), configs, timeSource, detectProvider)
 
-    // One ProviderId can carry several configs: the active OpenAI-compatible
-    // endpoint plus the saved profiles as ordered fallbacks. Other providers
-    // have exactly one config. Order is preserved; the active one is first.
+    // One config per provider; key rotation happens inside the provider's own
+    // KeyRotator. Extra configs for one ProviderId are never used as silent
+    // cross-provider fallbacks.
     private val providers: Map<ProviderId, List<TranslationProvider>> =
         configs.groupBy { it.provider }.mapValues { (_, grouped) ->
             grouped.map(::providerFor)
@@ -168,46 +167,28 @@ class TranslationManagerImpl(
             ?: return Outcome.Err(
                 TranslationError.InvalidRequest(provider, "provider is not configured"),
             )
+        // The selected provider only: its own keys rotate/fail over inside its
+        // KeyRotator, but no other saved profile is borrowed on errors.
+        val candidate = candidates.first()
 
-        // Active endpoint first. A dead key, an exhausted quota or a network
-        // error on it falls through to the next saved profile instead of
-        // failing the whole chapter; a content/parse error stops immediately,
-        // because a different endpoint would only repeat it.
-        var active: TranslationProvider? = null
-        var result: ProviderResult? = null
-        var lastError: EiError? = null
-        for (candidate in candidates) {
-            try {
-                result = candidate.translate(
-                    ProviderRequest(
-                        units = toTranslate,
-                        source = resolvedSource,
-                        target = target,
-                        prompt = prompt,
-                    ),
-                )
-                active = candidate
-                break
-            } catch (e: TranslationFailure) {
-                lastError = e.error
-                if (!e.error.isProfileFailover()) return Outcome.Err(e.error)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) {
-                // Never swallow VM errors (OOM, stack overflow); everything
-                // else on this endpoint is treated as a transport failure and
-                // falls through to the next saved profile.
-                if (e is Error) throw e
-                lastError = TranslationError.Network(candidate.id, e.message)
-            }
-        }
-        val translator = active
-        val translated = result
-        if (translator == null || translated == null) {
-            return Outcome.Err(
-                lastError
-                    ?: TranslationError.InvalidRequest(provider, "provider is not configured"),
+        val translator = candidate
+        val translated = try {
+            candidate.translate(
+                ProviderRequest(
+                    units = toTranslate,
+                    source = resolvedSource,
+                    target = target,
+                    prompt = prompt,
+                ),
             )
+        } catch (e: TranslationFailure) {
+            return Outcome.Err(e.error)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            // Never swallow VM errors (OOM, stack overflow).
+            if (e is Error) throw e
+            return Outcome.Err(TranslationError.Network(candidate.id, e.message))
         }
 
         val expected = toTranslate.map { it.id }.toSet()
@@ -318,16 +299,6 @@ class TranslationManagerImpl(
     } else {
         ""
     }
-}
-
-/** Errors worth retrying on the next saved endpoint; others are content-level. */
-private fun EiError.isProfileFailover(): Boolean = when (this) {
-    is TranslationError.Auth,
-    is TranslationError.Quota,
-    is TranslationError.RateLimited,
-    is TranslationError.Network,
-    -> true
-    else -> false
 }
 
 private val LLM_PROVIDERS = setOf(

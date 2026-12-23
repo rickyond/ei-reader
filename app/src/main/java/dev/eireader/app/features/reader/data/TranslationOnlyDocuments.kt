@@ -79,7 +79,11 @@ internal class TranslationOnlyDocuments(
     private val bookById: suspend (Long) -> BookEntity?,
     private val bookIdByUrl: suspend (String) -> Long?,
     private val chapterByIndex: suspend (Long, Int) -> ChapterEntity?,
-    private val latest: suspend (Long, String, String, String) -> ChapterTranslationEntity?,
+    private val latest:
+        suspend (Long, String, String, String, String, String?, String) -> ChapterTranslationEntity?,
+    private val latestAnyProvider:
+        suspend (Long, String, String, String, String?, String) -> ChapterTranslationEntity? =
+        { _, _, _, _, _, _ -> null },
     private val blocks: suspend (Long) -> List<TranslationBlockEntity>,
     private val clean: (String, List<TranslationBlockEntity>) -> List<TranslationBlockEntity> =
         ::cleanTranslationOnlyBlocks,
@@ -89,7 +93,8 @@ internal class TranslationOnlyDocuments(
         bookById = { library.book(it) },
         bookIdByUrl = library::bookIdByUrlUnique,
         chapterByIndex = library::chapterByIndex,
-        latest = library::latestCompleteChapterTranslation,
+        latest = library::latestCompleteChapterTranslationForProvider,
+        latestAnyProvider = library::latestCompleteChapterTranslationAnyProvider,
         blocks = library::translationBlocks,
     )
 
@@ -99,6 +104,9 @@ internal class TranslationOnlyDocuments(
         source: String,
         target: String,
         provider: String,
+        promptHash: String,
+        sourceHash: String?,
+        pipelineVersion: String,
     ): ReaderDocument? {
         val (sourceCode, targetCode) = normalizedPair(source, target)
         val bookId = bookIdByUrl(bookUrl) ?: return null
@@ -109,9 +117,30 @@ internal class TranslationOnlyDocuments(
             return null
         }
         val chapter = chapterByIndex(bookId, chapterIndex) ?: return null
-        val row = latest(chapter.chapterId, sourceCode, targetCode, provider) ?: return null
-        val rawBlocks = blocks(row.translationId)
-        if (rawBlocks.isEmpty()) return null
+        // A blockless COMPLETE row of the active provider must not hide a
+        // usable row, including one cached by another provider.
+        val hit = latest(
+            chapter.chapterId,
+            sourceCode,
+            targetCode,
+            provider,
+            promptHash,
+            sourceHash,
+            pipelineVersion,
+        )?.takeIf { it.status.equals("COMPLETE", ignoreCase = true) }
+            ?.let { row -> row to blocks(row.translationId) }
+            ?.takeIf { (_, cached) -> cached.isNotEmpty() }
+            ?: latestAnyProvider(
+                chapter.chapterId,
+                sourceCode,
+                targetCode,
+                promptHash,
+                sourceHash,
+                pipelineVersion,
+            )?.let { row -> row to blocks(row.translationId) }
+                ?.takeIf { (_, cached) -> cached.isNotEmpty() }
+            ?: return null
+        val (row, rawBlocks) = hit
         return withContext(Dispatchers.Default) {
             val cleanedBlocks = clean(bookUrl, rawBlocks)
             val title = applyRulesFor(

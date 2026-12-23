@@ -202,6 +202,30 @@ class TranslationQueueRowsTest {
     }
 
     @Test
+    fun `conditional delete keeps a COMPLETE row and removes a pending one`() = runTest {
+        val url = "https://site/delete-conditional"
+        val bookId = repository.saveBook(book(url))
+        val chapters = repository.replaceChapters(
+            bookId,
+            (1..2).map { ChapterSeed(it, "$url/$it", "Chapter $it") },
+            at = 10,
+        )
+        val completeId = repository.saveChapterTranslation(
+            translation(chapters[0].chapterId, "COMPLETE"),
+        )
+        val pendingId = repository.saveChapterTranslation(
+            translation(chapters[1].chapterId, "PENDING"),
+        )
+
+        assertEquals(0, repository.deleteChapterTranslationIfNotComplete(completeId))
+        assertEquals(1, repository.deleteChapterTranslationIfNotComplete(pendingId))
+
+        val remaining = repository.chapterTranslationQueueRows(bookId)
+        assertEquals(listOf(completeId), remaining.map { it.translationId })
+        assertEquals("COMPLETE", remaining.single().status)
+    }
+
+    @Test
     fun `delete removes a queue row by id`() = runTest {
         val url = "https://site/delete"
         val bookId = repository.saveBook(book(url))

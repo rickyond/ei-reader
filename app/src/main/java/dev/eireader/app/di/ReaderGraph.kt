@@ -98,8 +98,20 @@ class ReaderGraph(
         translationOnlyDocument = { bookUrl, chapterIndex ->
             val mode = activeTranslationMode(bookUrl)?.takeIf { it.hasPair }
             val fallback = translationOnlyDocuments
-            if (mode != null && fallback != null) {
-                fallback.load(bookUrl, chapterIndex, mode.source, mode.target, mode.provider)
+            val config = mode?.let { ChapterTranslationPlanner.config(bookUrl, it) }
+            if (mode != null && fallback != null && config != null) {
+                fallback.load(
+                    bookUrl = bookUrl,
+                    chapterIndex = chapterIndex,
+                    source = mode.source,
+                    target = mode.target,
+                    provider = mode.provider,
+                    promptHash = ChapterTranslationPlanner.promptHash(config.prompt),
+                    // The original chapter failed to load, so its current source
+                    // revision cannot be recomputed; match prompt + pipeline only.
+                    sourceHash = null,
+                    pipelineVersion = ChapterTranslationPlanner.PIPELINE_VERSION,
+                )
             } else {
                 null
             }

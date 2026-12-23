@@ -1401,6 +1401,55 @@ class LibraryRepository(
         pipelineVersion = pipelineVersion,
     )
 
+    /** Complete translation of this chapter/revision/prompt from any provider. */
+    suspend fun chapterTranslationAnyProvider(
+        chapterId: Long,
+        source: String,
+        target: String,
+        promptHash: String,
+        sourceHash: String,
+        pipelineVersion: String,
+    ): ChapterTranslationEntity? = dao.chapterTranslationAnyProvider(
+        chapterId = chapterId,
+        source = source,
+        target = target,
+        promptHash = promptHash,
+        sourceHash = sourceHash,
+        pipelineVersion = pipelineVersion,
+    )
+
+    /** Complete same-prompt translation of this chapter from any provider/revision. */
+    suspend fun chapterTranslationAnyProviderAnySource(
+        chapterId: Long,
+        source: String,
+        target: String,
+        promptHash: String,
+        pipelineVersion: String,
+    ): ChapterTranslationEntity? = dao.chapterTranslationAnyProviderAnySource(
+        chapterId = chapterId,
+        source = source,
+        target = target,
+        promptHash = promptHash,
+        pipelineVersion = pipelineVersion,
+    )
+
+    /** Latest COMPLETE translation of this chapter/config from any provider. */
+    suspend fun latestCompleteChapterTranslationAnyProvider(
+        chapterId: Long,
+        source: String,
+        target: String,
+        promptHash: String,
+        sourceHash: String?,
+        pipelineVersion: String,
+    ): ChapterTranslationEntity? = dao.latestCompleteChapterTranslationAnyProvider(
+        chapterId = chapterId,
+        source = source,
+        target = target,
+        promptHash = promptHash,
+        sourceHash = sourceHash,
+        pipelineVersion = pipelineVersion,
+    )
+
     /** Batch read for overlays: one query, newest row per book/config. */
     suspend fun bookTranslations(
         bookIds: List<Long>,
@@ -1535,9 +1584,9 @@ class LibraryRepository(
     )
 
     /**
-     * Latest COMPLETE translation for a chapter/language pair/provider, even
-     * when the source text or prompt changed. The reader uses this as the
-     * fallback when the original cannot be loaded.
+     * Legacy COMPLETE lookup for a chapter/language pair/provider that ignores
+     * source text, prompt and pipeline identity (still requires blocks). Kept
+     * for compatibility; reader paths use [latestCompleteChapterTranslationForProvider].
      */
     suspend fun latestCompleteChapterTranslation(
         chapterId: Long,
@@ -1549,6 +1598,25 @@ class LibraryRepository(
         source = source,
         target = target,
         provider = provider,
+    )
+
+    /** Strict active-provider lookup with prompt/pipeline and optional source revision. */
+    suspend fun latestCompleteChapterTranslationForProvider(
+        chapterId: Long,
+        source: String,
+        target: String,
+        provider: String,
+        promptHash: String,
+        sourceHash: String?,
+        pipelineVersion: String,
+    ): ChapterTranslationEntity? = dao.latestCompleteChapterTranslationForProvider(
+        chapterId = chapterId,
+        source = source,
+        target = target,
+        provider = provider,
+        promptHash = promptHash,
+        sourceHash = sourceHash,
+        pipelineVersion = pipelineVersion,
     )
 
     suspend fun chapterTranslationQueueRows(bookId: Long): List<ChapterTranslationQueueRow> =
@@ -1567,6 +1635,10 @@ class LibraryRepository(
 
     suspend fun deleteChapterTranslation(translationId: Long) =
         dao.deleteChapterTranslation(translationId)
+
+    /** Deletes a queue row only while it is not COMPLETE; returns rows removed. */
+    suspend fun deleteChapterTranslationIfNotComplete(translationId: Long): Int =
+        dao.deleteChapterTranslationIfNotComplete(translationId)
 
     /** Books with durable PENDING translation intents; used on app start. */
     suspend fun bookIdsWithPendingTranslations(): List<Long> =

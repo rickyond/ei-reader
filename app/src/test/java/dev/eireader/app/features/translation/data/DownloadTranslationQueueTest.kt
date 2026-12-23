@@ -73,6 +73,30 @@ class DownloadTranslationQueueTest {
     @Test
     fun `complete translations are not duplicated`() = runTest {
         val store = FakeTranslationQueueStore()
+        val row = store.addRow(
+            chapterId = 1L,
+            status = DownloadTranslationQueue.STATUS_COMPLETE,
+            sourceHash = "real-hash",
+        )
+        store.blocks[row.translationId] = mutableListOf(
+            TranslationBlockEntity(
+                translationId = row.translationId,
+                blockIndex = 0,
+                sourceTextHash = "h",
+                translatedText = "t",
+            ),
+        )
+
+        val result = queue(store).enqueue(store.bookRow!!.url, listOf(store.chapterRows.first()))
+
+        assertEquals(1, result.alreadyTranslated)
+        assertEquals(1, store.rows.size)
+        assertEquals(DownloadTranslationQueue.STATUS_COMPLETE, store.rows.single().status)
+    }
+
+    @Test
+    fun `a complete row without blocks is queued again`() = runTest {
+        val store = FakeTranslationQueueStore()
         store.addRow(
             chapterId = 1L,
             status = DownloadTranslationQueue.STATUS_COMPLETE,
@@ -81,7 +105,33 @@ class DownloadTranslationQueueTest {
 
         val result = queue(store).enqueue(store.bookRow!!.url, listOf(store.chapterRows.first()))
 
+        assertEquals(0, result.alreadyTranslated)
+        assertEquals(1, result.queued)
+        assertEquals(DownloadTranslationQueue.STATUS_PENDING, store.rows.single().status)
+    }
+
+    @Test
+    fun `complete translation from another provider is not queued again`() = runTest {
+        val store = FakeTranslationQueueStore()
+        val row = store.addRow(
+            chapterId = 1L,
+            status = DownloadTranslationQueue.STATUS_COMPLETE,
+            provider = "OPENAI",
+            sourceHash = "real-hash",
+        )
+        store.blocks[row.translationId] = mutableListOf(
+            TranslationBlockEntity(
+                translationId = row.translationId,
+                blockIndex = 0,
+                sourceTextHash = "h",
+                translatedText = "t",
+            ),
+        )
+
+        val result = queue(store).enqueue(store.bookRow!!.url, listOf(store.chapterRows.first()))
+
         assertEquals(1, result.alreadyTranslated)
+        assertEquals(0, result.queued)
         assertEquals(1, store.rows.size)
         assertEquals(DownloadTranslationQueue.STATUS_COMPLETE, store.rows.single().status)
     }
@@ -309,6 +359,171 @@ class DownloadTranslationRunnerTest {
         assertEquals(0, engine.requests.size)
         assertEquals(0, store.rows.count { it.status == DownloadTranslationQueue.STATUS_PENDING })
     }
+
+    @Test
+    fun `a complete translation from another provider is reused without a provider call`() =
+        runTest {
+            val store = FakeTranslationQueueStore(
+                chapters = listOf(translationTestChapter(1L, 1)),
+            )
+            val dao = FakeLibraryDao(
+                books = listOf(translationTestBook(bookId = 1, url = store.bookRow!!.url)),
+                chapters = store.chapterRows,
+                rows = store.rows,
+                blocks = store.blocks,
+            )
+            val files = FakeFileStore()
+            val engine = FakeTranslationEngine()
+            val cache = RoomTranslationCache(LibraryRepository(dao.proxy))
+            val html = testDocumentHtml()
+            val seeded = ChapterTranslationPlanner.requestFromHtml(
+                bookUrl = libraryBookKey(store.bookRow!!.installId, store.bookRow!!.url),
+                chapterUrl = store.chapterRows.single().url,
+                html = html,
+                config = config,
+            )!!
+            cache.save(
+                seeded.copy(provider = ProviderId.GEMINI),
+                ChapterTranslationResult(
+                    translations = seeded.units.associate {
+                        it.id.toInt() to "reused:${it.text}"
+                    },
+                    provider = ProviderId.GEMINI,
+                    model = null,
+                ),
+            )
+            store.addRow(1L, DownloadTranslationQueue.STATUS_PENDING)
+            addDownloadedBody(store, files, 1L, html)
+            val runner = DownloadTranslationRunner(
+                store = store,
+                engine = engine,
+                cache = cache,
+                files = files,
+                configFor = { config },
+                now = { 20L },
+                chapterDelayMs = { 0L },
+                sleep = { },
+                chapterTimeout = kotlin.time.Duration.parse("5s"),
+            )
+
+            val outcome = runner.run(1, 1)
+
+            assertEquals(1, outcome.cached)
+            assertEquals(0, outcome.translated)
+            assertEquals(0, outcome.failed)
+            assertTrue(engine.requests.isEmpty())
+            assertEquals(1, store.rows.size)
+            assertEquals(ProviderId.GEMINI.name, store.rows.single().provider)
+            assertEquals(DownloadTranslationQueue.STATUS_COMPLETE, store.rows.single().status)
+        }
+
+    @Test
+    fun `a cross-provider cache hit does not delete a row the reader completed mid-pass`() =
+        runTest {
+            val store = FakeTranslationQueueStore(
+                chapters = listOf(translationTestChapter(1L, 1)),
+            )
+            val files = FakeFileStore()
+            val engine = FakeTranslationEngine()
+            val queued = store.addRow(1L, DownloadTranslationQueue.STATUS_PENDING)
+            addDownloadedBody(store, files, 1L)
+            val cache = FakeTranslationCache(store) {
+                val index = store.rows.indexOfFirst { it.translationId == queued.translationId }
+                store.rows[index] = store.rows[index].copy(status = DownloadTranslationQueue.STATUS_COMPLETE)
+                store.blocks[queued.translationId] = mutableListOf(
+                    TranslationBlockEntity(
+                        translationId = queued.translationId,
+                        blockIndex = 0,
+                        sourceTextHash = "reader",
+                        translatedText = "reader-text",
+                    ),
+                )
+                mapOf(1 to "reader-text")
+            }
+            val runner = DownloadTranslationRunner(
+                store = store,
+                engine = engine,
+                cache = cache,
+                files = files,
+                configFor = { config },
+                now = { 20L },
+                chapterDelayMs = { 0L },
+                sleep = { },
+                chapterTimeout = kotlin.time.Duration.parse("5s"),
+            )
+
+            val outcome = runner.run(1, 1)
+
+            assertEquals(1, outcome.cached)
+            assertEquals(0, engine.requests.size)
+            val row = store.rows.single { it.translationId == queued.translationId }
+            assertEquals(DownloadTranslationQueue.STATUS_COMPLETE, row.status)
+            assertEquals(
+                "reader-text",
+                store.blocks.getValue(queued.translationId).single().translatedText,
+            )
+        }
+
+    @Test
+    fun `a settings change reuses another provider instead of re-arming a pending row`() =
+        runTest {
+            val changed = config.copy(mode = config.mode.copy(provider = ProviderId.GEMINI.name))
+            val store = FakeTranslationQueueStore(
+                chapters = listOf(translationTestChapter(1L, 1)),
+            )
+            val dao = FakeLibraryDao(
+                books = listOf(store.bookRow!!),
+                chapters = store.chapterRows,
+                rows = store.rows,
+                blocks = store.blocks,
+            )
+            val cache = RoomTranslationCache(LibraryRepository(dao.proxy))
+            val html = testDocumentHtml()
+            val seeded = ChapterTranslationPlanner.requestFromHtml(
+                bookUrl = libraryBookKey(store.bookRow!!.installId, store.bookRow!!.url),
+                chapterUrl = store.chapterRows.single().url,
+                html = html,
+                config = changed,
+            )!!
+            cache.save(
+                seeded.copy(provider = ProviderId.OPENAI),
+                ChapterTranslationResult(
+                    translations = seeded.units.associate { it.id.toInt() to "reused" },
+                    provider = ProviderId.OPENAI,
+                    model = null,
+                ),
+            )
+            store.addRow(1L, DownloadTranslationQueue.STATUS_PENDING)
+            val files = FakeFileStore()
+            addDownloadedBody(store, files, 1L, html)
+            val engine = FakeTranslationEngine()
+            val runner = DownloadTranslationRunner(
+                store = store,
+                engine = engine,
+                cache = cache,
+                files = files,
+                configFor = { changed },
+                now = { 20L },
+                chapterDelayMs = { 0L },
+                sleep = { },
+                chapterTimeout = kotlin.time.Duration.parse("5s"),
+            )
+
+            val outcome = runner.run(1, 1)
+
+            assertEquals(0, outcome.translated)
+            assertEquals(0, engine.requests.size)
+            assertEquals(
+                DownloadTranslationQueue.STATUS_CANCELLED,
+                store.rows.first { it.provider == "GOOGLE_FREE" }.status,
+            )
+            assertTrue(
+                store.rows.none {
+                    it.provider == ProviderId.GEMINI.name &&
+                        it.status == DownloadTranslationQueue.STATUS_PENDING
+                },
+            )
+        }
 
     @Test
     fun `terminal failure marks FAILED`() = runTest {

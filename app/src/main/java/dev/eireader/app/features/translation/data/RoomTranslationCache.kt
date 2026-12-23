@@ -34,7 +34,7 @@ class RoomTranslationCache(
     override suspend fun load(request: TranslationRequest): Map<Int, String>? {
         val started = System.nanoTime()
         val chapterId = resolveChapterId(request) ?: return null
-        val row = library.chapterTranslation(
+        val exact = library.chapterTranslation(
             chapterId = chapterId,
             source = request.source?.value.orEmpty(),
             target = request.target.value,
@@ -42,8 +42,22 @@ class RoomTranslationCache(
             promptHash = promptHash(request),
             sourceHash = request.revision.sourceHash,
             pipelineVersion = request.revision.pipelineVersion,
+        )
+        // Reuse a finished chapter made by another provider before paying for a
+        // fresh translation; switching provider must not retranslate old chapters.
+        // A COMPLETE row without blocks (or a FAILED/PENDING row) is not a hit and
+        // must not hide a usable row from another provider.
+        val row = exact?.takeIf {
+            it.status.equals(StatusComplete, ignoreCase = true) &&
+                library.translationBlocks(it.translationId).isNotEmpty()
+        } ?: library.chapterTranslationAnyProvider(
+            chapterId = chapterId,
+            source = request.source?.value.orEmpty(),
+            target = request.target.value,
+            promptHash = promptHash(request),
+            sourceHash = request.revision.sourceHash,
+            pipelineVersion = request.revision.pipelineVersion,
         ) ?: return null
-        if (!row.status.equals(StatusComplete, ignoreCase = true)) return null
         val blocks = library.translationBlocks(row.translationId)
         if (blocks.isEmpty()) return null
         val result = blocks.associate { it.blockIndex to it.translatedText }
@@ -63,11 +77,25 @@ class RoomTranslationCache(
 
     override suspend fun loadLatest(request: TranslationRequest): Map<Int, String>? {
         val chapterId = resolveChapterId(request) ?: return null
-        val row = library.latestCompleteChapterTranslation(
+        val exact = library.latestCompleteChapterTranslationForProvider(
             chapterId = chapterId,
             source = request.source?.value.orEmpty(),
             target = request.target.value,
             provider = request.provider.name,
+            promptHash = promptHash(request),
+            sourceHash = request.revision.sourceHash,
+            pipelineVersion = request.revision.pipelineVersion,
+        )
+        val row = exact?.takeIf {
+            it.status.equals(StatusComplete, ignoreCase = true) &&
+                library.translationBlocks(it.translationId).isNotEmpty()
+        } ?: library.latestCompleteChapterTranslationAnyProvider(
+            chapterId = chapterId,
+            source = request.source?.value.orEmpty(),
+            target = request.target.value,
+            promptHash = promptHash(request),
+            sourceHash = request.revision.sourceHash,
+            pipelineVersion = request.revision.pipelineVersion,
         ) ?: return null
         if (!row.status.equals(StatusComplete, ignoreCase = true)) return null
         val blocks = library.translationBlocks(row.translationId)
@@ -77,11 +105,21 @@ class RoomTranslationCache(
 
     override suspend fun loadSameConfig(request: TranslationRequest): Map<Int, String>? {
         val chapterId = resolveChapterId(request) ?: return null
-        val row = library.latestChapterTranslation(
+        val exact = library.latestChapterTranslation(
             chapterId = chapterId,
             source = request.source?.value.orEmpty(),
             target = request.target.value,
             provider = request.provider.name,
+            promptHash = promptHash(request),
+            pipelineVersion = request.revision.pipelineVersion,
+        )
+        val row = exact?.takeIf {
+            it.status.equals(StatusComplete, ignoreCase = true) &&
+                library.translationBlocks(it.translationId).isNotEmpty()
+        } ?: library.chapterTranslationAnyProviderAnySource(
+            chapterId = chapterId,
+            source = request.source?.value.orEmpty(),
+            target = request.target.value,
             promptHash = promptHash(request),
             pipelineVersion = request.revision.pipelineVersion,
         ) ?: return null

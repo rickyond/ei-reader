@@ -181,6 +181,34 @@ internal class FakeTranslationQueueStore(
         blocks.remove(translationId)
     }
 
+    override suspend fun deleteIfNotComplete(translationId: Long): Boolean {
+        val row = rows.firstOrNull { it.translationId == translationId } ?: return false
+        if (row.status.equals(DownloadTranslationQueue.STATUS_COMPLETE, ignoreCase = true)) {
+            return false
+        }
+        rows.removeAll { it.translationId == translationId }
+        blocks.remove(translationId)
+        return true
+    }
+
+    override suspend fun latestCompleteAnyProvider(
+        chapterId: Long,
+        source: String,
+        target: String,
+        promptHash: String,
+        pipelineVersion: String,
+    ): ChapterTranslationEntity? = rows
+        .filter {
+            it.chapterId == chapterId &&
+                it.source == source &&
+                it.target == target &&
+                it.promptHash == promptHash &&
+                it.pipelineVersion == pipelineVersion &&
+                it.status.equals(DownloadTranslationQueue.STATUS_COMPLETE, ignoreCase = true) &&
+                blocks[it.translationId].orEmpty().isNotEmpty()
+        }
+        .maxByOrNull { it.updatedAt }
+
     override suspend fun exact(
         chapterId: Long,
         source: String,
@@ -203,11 +231,12 @@ internal class FakeTranslationQueueStore(
 /** Writes translations back through the same identity the production cache uses. */
 internal class FakeTranslationCache(
     private val store: FakeTranslationQueueStore,
+    private val loadResult: (TranslationRequest) -> Map<Int, String>? = { null },
 ) : ChapterTranslationCache {
     var saves = 0
     var failures = 0
 
-    override suspend fun load(request: TranslationRequest): Map<Int, String>? = null
+    override suspend fun load(request: TranslationRequest): Map<Int, String>? = loadResult(request)
 
     override suspend fun loadLatest(request: TranslationRequest): Map<Int, String>? = null
 
@@ -378,6 +407,41 @@ internal class FakeLibraryDao(
                     it.sourceHash == args[5] &&
                     it.pipelineVersion == args[6]
             }
+            "chapterTranslationAnyProvider" -> rows
+                .filter {
+                    it.chapterId == args[0] &&
+                        it.source == args[1] &&
+                        it.target == args[2] &&
+                        it.promptHash == args[3] &&
+                        it.sourceHash == args[4] &&
+                        it.pipelineVersion == args[5] &&
+                        it.status.equals("COMPLETE", ignoreCase = true) &&
+                        blocks[it.translationId].orEmpty().isNotEmpty()
+                }
+                .maxByOrNull { it.updatedAt }
+            "chapterTranslationAnyProviderAnySource" -> rows
+                .filter {
+                    it.chapterId == args[0] &&
+                        it.source == args[1] &&
+                        it.target == args[2] &&
+                        it.promptHash == args[3] &&
+                        it.pipelineVersion == args[4] &&
+                        it.status.equals("COMPLETE", ignoreCase = true) &&
+                        blocks[it.translationId].orEmpty().isNotEmpty()
+                }
+                .maxByOrNull { it.updatedAt }
+            "latestCompleteChapterTranslationAnyProvider" -> rows
+                .filter {
+                    it.chapterId == args[0] &&
+                        it.source == args[1] &&
+                        it.target == args[2] &&
+                        it.promptHash == args[3] &&
+                        (args[4] == null || it.sourceHash == args[4]) &&
+                        it.pipelineVersion == args[5] &&
+                        it.status.equals("COMPLETE", ignoreCase = true) &&
+                        blocks[it.translationId].orEmpty().isNotEmpty()
+                }
+                .maxByOrNull { it.updatedAt }
             "chapterTranslationAnySource" -> rows
                 .filter {
                     it.chapterId == args[0] &&
@@ -394,9 +458,36 @@ internal class FakeLibraryDao(
                         it.source == args[1] &&
                         it.target == args[2] &&
                         it.provider == args[3] &&
-                        it.status.equals("COMPLETE", ignoreCase = true)
+                        it.status.equals("COMPLETE", ignoreCase = true) &&
+                        blocks[it.translationId].orEmpty().isNotEmpty()
                 }
                 .maxByOrNull { it.updatedAt }
+            "latestCompleteChapterTranslationForProvider" -> rows
+                .filter {
+                    it.chapterId == args[0] &&
+                        it.source == args[1] &&
+                        it.target == args[2] &&
+                        it.provider == args[3] &&
+                        it.promptHash == args[4] &&
+                        (args[5] == null || it.sourceHash == args[5]) &&
+                        it.pipelineVersion == args[6] &&
+                        it.status.equals("COMPLETE", ignoreCase = true) &&
+                        blocks[it.translationId].orEmpty().isNotEmpty()
+                }
+                .maxByOrNull { it.updatedAt }
+            "deleteChapterTranslationIfNotComplete" -> {
+                val id = args[0] as Long
+                val row = rows.firstOrNull { it.translationId == id }
+                if (row != null &&
+                    !row.status.equals("COMPLETE", ignoreCase = true)
+                ) {
+                    rows.removeAll { it.translationId == id }
+                    blocks.remove(id)
+                    1
+                } else {
+                    0
+                }
+            }
             "translationBlocks" -> blocks[args[0] as Long].orEmpty()
             "saveTranslationWithBlocks" -> save(
                 args[0] as ChapterTranslationEntity,

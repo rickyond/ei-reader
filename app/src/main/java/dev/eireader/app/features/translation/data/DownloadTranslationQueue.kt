@@ -56,12 +56,19 @@ class DownloadTranslationQueue(
                 promptHash = promptHash,
                 pipelineVersion = ChapterTranslationPlanner.PIPELINE_VERSION,
             )
-            when (latest?.status?.uppercase()) {
-                STATUS_COMPLETE -> {
+            val otherProvider = store.latestCompleteAnyProvider(
+                chapterId = chapter.chapterId,
+                source = source,
+                target = target,
+                promptHash = promptHash,
+                pipelineVersion = ChapterTranslationPlanner.PIPELINE_VERSION,
+            )
+            when {
+                otherProvider != null -> {
                     alreadyTranslated++
                     continue
                 }
-                STATUS_PENDING -> {
+                latest?.status?.uppercase() == STATUS_PENDING -> {
                     cancellingOtherPending(
                         rows = existing[chapter.chapterId].orEmpty(),
                         source = source,

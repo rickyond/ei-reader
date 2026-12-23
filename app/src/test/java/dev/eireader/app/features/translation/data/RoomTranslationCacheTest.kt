@@ -119,6 +119,200 @@ class RoomTranslationCacheTest {
     }
 
     @Test
+    fun `load reuses a complete translation made by another provider`() = runTest {
+        val dao = singleBookDao()
+        val cache = RoomTranslationCache(LibraryRepository(dao.proxy))
+        cache.save(request(bookUrl = BOOK_URL, provider = ProviderId.GEMINI), result())
+
+        val reused = cache.load(request(bookUrl = BOOK_URL, provider = ProviderId.OPENAI))
+
+        assertEquals(mapOf(1 to "stored"), reused)
+        assertEquals(1, dao.rows.size)
+        assertEquals(ProviderId.GEMINI.name, dao.rows.single().provider)
+    }
+
+    @Test
+    fun `an exact provider hit wins over a newer row from another provider`() = runTest {
+        val dao = singleBookDao()
+        var clock = 10L
+        val cache = RoomTranslationCache(LibraryRepository(dao.proxy), now = { clock })
+        cache.save(request(bookUrl = BOOK_URL, provider = ProviderId.GEMINI), result(text = "gemini"))
+        clock = 20L
+        cache.save(request(bookUrl = BOOK_URL, provider = ProviderId.OPENAI), result(text = "openai"))
+
+        assertEquals(
+            mapOf(1 to "gemini"),
+            cache.load(request(bookUrl = BOOK_URL, provider = ProviderId.GEMINI)),
+        )
+        assertEquals(
+            mapOf(1 to "openai"),
+            cache.load(request(bookUrl = BOOK_URL, provider = ProviderId.OPENAI)),
+        )
+    }
+
+    @Test
+    fun `a failed row for the active provider still reuses another provider`() = runTest {
+        val dao = singleBookDao()
+        val cache = RoomTranslationCache(LibraryRepository(dao.proxy), now = { 10L })
+        cache.save(request(bookUrl = BOOK_URL, provider = ProviderId.GEMINI), result())
+        cache.markFailed(request(bookUrl = BOOK_URL, provider = ProviderId.OPENAI))
+
+        assertTrue(
+            dao.rows.any { it.provider == ProviderId.OPENAI.name && it.status == "FAILED" },
+        )
+        assertEquals(
+            mapOf(1 to "stored"),
+            cache.load(request(bookUrl = BOOK_URL, provider = ProviderId.OPENAI)),
+        )
+    }
+
+    @Test
+    fun `another provider is not reused when prompt content target or source differs`() = runTest {
+        val dao = singleBookDao()
+        val cache = RoomTranslationCache(LibraryRepository(dao.proxy))
+        cache.save(request(bookUrl = BOOK_URL, provider = ProviderId.GEMINI), result())
+        val other = request(bookUrl = BOOK_URL, provider = ProviderId.OPENAI)
+
+        assertNull(cache.load(other.copy(prompt = prompt().copy(text = "Another prompt"))))
+        assertNull(
+            cache.load(other.copy(revision = other.revision.copy(sourceHash = "other-content"))),
+        )
+        assertNull(
+            cache.load(other.copy(revision = other.revision.copy(pipelineVersion = "reader-2"))),
+        )
+        assertNull(cache.load(other.copy(target = LanguageCode.parse("de"))))
+        assertNull(cache.load(other.copy(source = LanguageCode.parse("ja"))))
+    }
+
+    @Test
+    fun `a complete row without blocks does not hide another provider`() = runTest {
+        val dao = singleBookDao()
+        val cache = RoomTranslationCache(LibraryRepository(dao.proxy), now = { 20L })
+        cache.save(request(bookUrl = BOOK_URL, provider = ProviderId.OPENAI), result(text = "openai"))
+        val request = request(bookUrl = BOOK_URL, provider = ProviderId.GEMINI)
+        dao.rows += ChapterTranslationEntity(
+            chapterId = 1L,
+            source = request.source!!.value,
+            target = request.target.value,
+            provider = ProviderId.GEMINI.name,
+            model = null,
+            promptHash = ChapterTranslationPlanner.promptHash(request.prompt),
+            sourceHash = request.revision.sourceHash,
+            pipelineVersion = request.revision.pipelineVersion,
+            status = "COMPLETE",
+            updatedAt = 99L,
+        )
+
+        assertEquals(mapOf(1 to "openai"), cache.load(request))
+        assertEquals(mapOf(1 to "openai"), cache.loadLatest(request))
+        assertEquals(mapOf(1 to "openai"), cache.loadSameConfig(request))
+    }
+
+    @Test
+    fun `a newer blockless row does not hide an older valid provider row`() = runTest {
+        val dao = singleBookDao()
+        val cache = RoomTranslationCache(LibraryRepository(dao.proxy), now = { 10L })
+        cache.save(request(bookUrl = BOOK_URL, provider = ProviderId.OPENAI), result(text = "openai"))
+        val base = request(bookUrl = BOOK_URL, provider = ProviderId.GEMINI)
+        dao.rows += ChapterTranslationEntity(
+            chapterId = 1L,
+            source = base.source!!.value,
+            target = base.target.value,
+            provider = ProviderId.GEMINI.name,
+            model = null,
+            promptHash = ChapterTranslationPlanner.promptHash(base.prompt),
+            sourceHash = base.revision.sourceHash,
+            pipelineVersion = base.revision.pipelineVersion,
+            status = "COMPLETE",
+            updatedAt = 99L,
+        )
+
+        assertEquals(
+            mapOf(1 to "openai"),
+            cache.load(request(bookUrl = BOOK_URL, provider = ProviderId.ANTHROPIC)),
+        )
+    }
+
+    @Test
+    fun `latest cross-provider reuse still requires the same prompt source and pipeline`() = runTest {
+        val dao = singleBookDao()
+        val cache = RoomTranslationCache(LibraryRepository(dao.proxy))
+        cache.save(request(bookUrl = BOOK_URL, provider = ProviderId.GEMINI), result())
+        val other = request(bookUrl = BOOK_URL, provider = ProviderId.OPENAI)
+
+        assertNull(cache.loadLatest(other.copy(prompt = prompt().copy(text = "Another prompt"))))
+        assertNull(
+            cache.loadLatest(other.copy(revision = other.revision.copy(sourceHash = "other-content"))),
+        )
+        assertNull(
+            cache.loadLatest(other.copy(revision = other.revision.copy(pipelineVersion = "reader-2"))),
+        )
+        assertNull(
+            cache.loadSameConfig(
+                other.copy(revision = other.revision.copy(pipelineVersion = "reader-2")),
+            ),
+        )
+    }
+
+    @Test
+    fun `latest cache rejects the active provider row with another prompt or content`() = runTest {
+        val dao = singleBookDao()
+        val cache = RoomTranslationCache(LibraryRepository(dao.proxy), now = { 10L })
+        cache.save(request(bookUrl = BOOK_URL, provider = ProviderId.GEMINI), result())
+        val same = request(bookUrl = BOOK_URL, provider = ProviderId.GEMINI)
+
+        assertNull(cache.loadLatest(same.copy(prompt = prompt().copy(text = "Another prompt"))))
+        assertNull(
+            cache.loadLatest(same.copy(revision = same.revision.copy(sourceHash = "other-content"))),
+        )
+        assertNull(
+            cache.loadLatest(same.copy(revision = same.revision.copy(pipelineVersion = "reader-2"))),
+        )
+        assertEquals(mapOf(1 to "stored"), cache.loadLatest(same))
+    }
+
+    @Test
+    fun `latest caches fall back to another provider`() = runTest {
+        val dao = singleBookDao()
+        val cache = RoomTranslationCache(LibraryRepository(dao.proxy))
+        cache.save(request(bookUrl = BOOK_URL, provider = ProviderId.GEMINI), result())
+        val other = request(bookUrl = BOOK_URL, provider = ProviderId.OPENAI)
+
+        assertEquals(mapOf(1 to "stored"), cache.loadLatest(other))
+        assertEquals(
+            mapOf(1 to "stored"),
+            cache.loadSameConfig(
+                other.copy(revision = other.revision.copy(sourceHash = "other-content")),
+            ),
+        )
+        assertNull(
+            cache.loadSameConfig(
+                other.copy(prompt = prompt().copy(text = "Another prompt")),
+            ),
+        )
+    }
+
+    @Test
+    fun `a complete row without blocks is a miss even across providers`() = runTest {
+        val dao = singleBookDao()
+        dao.rows += ChapterTranslationEntity(
+            chapterId = 1L,
+            source = "en",
+            target = "ru",
+            provider = ProviderId.GEMINI.name,
+            model = null,
+            promptHash = ChapterTranslationPlanner.promptHash(prompt()),
+            sourceHash = "hash",
+            pipelineVersion = "reader-1",
+            status = "COMPLETE",
+            updatedAt = 1L,
+        )
+        val cache = RoomTranslationCache(LibraryRepository(dao.proxy))
+
+        assertNull(cache.load(request(bookUrl = BOOK_URL, provider = ProviderId.OPENAI)))
+    }
+
+    @Test
     fun `an exact chapter url wins over the index inside it`() = runTest {
         // Fixture on purpose: the row matched by url has another order than the
         // fragment says, so only the url-first order can return chapter 5.
@@ -146,6 +340,13 @@ class RoomTranslationCacheTest {
         assertEquals(5L, dao.rows.single().chapterId)
     }
 
+    private fun singleBookDao(): FakeLibraryDao = FakeLibraryDao(
+        books = listOf(translationTestBook(bookId = 1, url = BOOK_URL)),
+        chapters = listOf(translationTestChapter(1L, 1, bookId = 1)),
+        rows = mutableListOf(),
+        blocks = HashMap(),
+    )
+
     private fun twoInstalls(): FakeLibraryDao = FakeLibraryDao(
         books = listOf(
             translationTestBook(bookId = 1, url = SHARED_URL).copy(installId = INSTALL_A),
@@ -172,13 +373,17 @@ class RoomTranslationCacheTest {
         revision = TranslationRevision(sourceHash = "hash", pipelineVersion = "reader-1"),
     )
 
-    private fun result(provider: ProviderId = ProviderId.GEMINI) = ChapterTranslationResult(
-        translations = mapOf(1 to "stored"),
+    private fun result(
+        provider: ProviderId = ProviderId.GEMINI,
+        text: String = "stored",
+    ) = ChapterTranslationResult(
+        translations = mapOf(1 to text),
         provider = provider,
         model = null,
     )
 
     private companion object {
+        const val BOOK_URL = "https://example.test/book/1"
         const val SHARED_URL = "https://example.test/book/shared"
         const val INSTALL_A = "install-a"
         const val INSTALL_B = "install-b"

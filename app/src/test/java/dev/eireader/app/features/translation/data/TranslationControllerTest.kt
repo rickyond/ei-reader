@@ -7,6 +7,7 @@ import dev.eireader.app.features.translation.domain.TranslationEngine
 import dev.eireader.app.features.translation.domain.TranslationRequest
 import dev.eireader.core.api.Outcome
 import dev.eireader.core.api.PluginError
+import dev.eireader.data.library.LibraryRepository
 import dev.eireader.translator.LanguageCode
 import dev.eireader.translator.PromptSpec
 import dev.eireader.translator.ProviderId
@@ -144,6 +145,50 @@ class TranslationControllerTest {
         assertEquals(ChapterTranslationStatus.Ready, controller.state.value[CHAPTER_URL]?.status)
         assertEquals(mapOf(1 to "from-disk"), controller.state.value[CHAPTER_URL]?.translations)
         assertEquals(0, engine.requests.size)
+    }
+
+    @Test
+    fun `submitting with another provider reuses the cached chapter without calling the engine`() =
+        runTest {
+            val engine = FakeEngine { request -> ok(request, "from-engine") }
+            val cache = roomCacheWithTranslation(from = ProviderId.OPENAI)
+            val controller = TranslationController(engine, this, cache)
+
+            assertTrue(controller.submit(request()))
+            advanceUntilIdle()
+
+            val entry = controller.state.value[CHAPTER_URL]
+            assertEquals(ChapterTranslationStatus.Ready, entry?.status)
+            assertEquals(mapOf(1 to "dari-provider-lama"), entry?.translations)
+            assertEquals(0, engine.requests.size)
+        }
+
+    @Test
+    fun `preload after a provider switch serves the previous provider chapter`() = runTest {
+        val engine = FakeEngine { request -> ok(request, "from-engine") }
+        val cache = roomCacheWithTranslation(from = ProviderId.OPENAI)
+        val controller = TranslationController(engine, this, cache)
+
+        assertTrue(controller.preload(request()))
+
+        val entry = controller.state.value[CHAPTER_URL]
+        assertEquals(ChapterTranslationStatus.Ready, entry?.status)
+        assertEquals(mapOf(1 to "dari-provider-lama"), entry?.translations)
+        assertEquals(0, engine.requests.size)
+    }
+
+    @Test
+    fun `forced retranslate after a provider switch still calls the engine`() = runTest {
+        val engine = FakeEngine { request -> ok(request, "from-engine") }
+        val cache = roomCacheWithTranslation(from = ProviderId.OPENAI)
+        val controller = TranslationController(engine, this, cache)
+
+        val result = async { controller.submitForced(request()) }
+        advanceUntilIdle()
+
+        assertTrue(result.await())
+        assertEquals(1, engine.requests.size)
+        assertEquals(mapOf(1 to "from-engine"), controller.state.value[CHAPTER_URL]?.translations)
     }
 
     @Test
@@ -939,6 +984,28 @@ class TranslationControllerTest {
         override suspend fun markFailed(request: TranslationRequest) {
             failures++
         }
+    }
+
+    private suspend fun roomCacheWithTranslation(
+        from: ProviderId = ProviderId.OPENAI,
+        text: String = "dari-provider-lama",
+    ): RoomTranslationCache {
+        val dao = FakeLibraryDao(
+            books = listOf(translationTestBook(bookId = 1, url = "https://example.com/book")),
+            chapters = listOf(translationTestChapter(7L, 1).copy(url = CHAPTER_URL)),
+            rows = mutableListOf(),
+            blocks = HashMap(),
+        )
+        val cache = RoomTranslationCache(LibraryRepository(dao.proxy))
+        cache.save(
+            request().copy(provider = from),
+            ChapterTranslationResult(
+                translations = mapOf(1 to text),
+                provider = from,
+                model = null,
+            ),
+        )
+        return cache
     }
 
     private fun request(

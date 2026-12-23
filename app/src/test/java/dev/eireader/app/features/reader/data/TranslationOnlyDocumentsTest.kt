@@ -73,8 +73,11 @@ class TranslationOnlyDocumentsTest {
                 bookById = { testBook() },
                 bookIdByUrl = { 1L },
                 chapterByIndex = { _, _ -> testChapter(7L, idx = 1, title = "TITLE title") },
-                latest = { chapterId, source, target, provider ->
+                latest = { chapterId, source, target, provider, promptHash, sourceHash, pipeline ->
                     assertEquals(7L, chapterId)
+                    assertEquals("p", promptHash)
+                    assertEquals("s", sourceHash)
+                    assertEquals("v", pipeline)
                     seenSource = source
                     seenTarget = target
                     ChapterTranslationEntity(
@@ -93,7 +96,7 @@ class TranslationOnlyDocumentsTest {
                 blocks = { listOf(block(0, "AD TITLE")) },
             )
 
-            val document = documents.load("book", 1, "EN", "ru-RU", "GEMINI")
+            val document = documents.load("book", 1, "EN", "ru-RU", "GEMINI", "p", "s", "v")
 
             assertEquals("en", seenSource)
             assertEquals("ru-RU", seenTarget)
@@ -108,21 +111,198 @@ class TranslationOnlyDocumentsTest {
     }
 
     @Test
+    fun `load falls back to a complete row from another provider`() = runTest {
+        var askedProvider: String? = null
+        val documents = TranslationOnlyDocuments(
+            bookById = { testBook() },
+            bookIdByUrl = { 1L },
+            chapterByIndex = { _, _ -> testChapter(7L, idx = 1, title = "One") },
+            latest = { _, _, _, provider, _, _, _ ->
+                askedProvider = provider
+                null
+            },
+            latestAnyProvider = { chapterId, source, target, promptHash, sourceHash, pipeline ->
+                assertEquals(7L, chapterId)
+                assertEquals("en", source)
+                assertEquals("ru", target)
+                assertEquals("p", promptHash)
+                assertEquals("s", sourceHash)
+                assertEquals("v", pipeline)
+                translationRow(provider = "OPENAI")
+            },
+            blocks = { id ->
+                if (id == 1L) listOf(block(0, "dari-provider-lama")) else emptyList()
+            },
+        )
+
+        val document = documents.load("book", 1, "en", "ru", "GEMINI", "p", "s", "v")
+
+        assertEquals("GEMINI", askedProvider)
+        assertEquals("dari-provider-lama", document?.blocks?.single()?.original)
+    }
+
+    @Test
+    fun `load forwards prompt and pipeline and rejects another prompt or pipeline`() = runTest {
+        var seenPrompt: String? = null
+        var seenPipeline: String? = null
+        val documents = TranslationOnlyDocuments(
+            bookById = { testBook() },
+            bookIdByUrl = { 1L },
+            chapterByIndex = { _, _ -> testChapter(7L, idx = 1, title = "One") },
+            latest = { _, _, _, _, _, _, _ -> null },
+            latestAnyProvider = { _, _, _, promptHash, _, pipeline ->
+                seenPrompt = promptHash
+                seenPipeline = pipeline
+                if (promptHash == "p" && pipeline == "v") {
+                    translationRow(provider = "OPENAI")
+                } else {
+                    null
+                }
+            },
+            blocks = { listOf(block(0, "dari-provider-lama")) },
+        )
+
+        assertNull(documents.load("book", 1, "en", "ru", "GEMINI", "p2", "s", "v"))
+        assertEquals("p2", seenPrompt)
+        assertNull(documents.load("book", 1, "en", "ru", "GEMINI", "p", "s", "v2"))
+        assertEquals("v2", seenPipeline)
+        assertEquals(
+            "dari-provider-lama",
+            documents.load("book", 1, "en", "ru", "GEMINI", "p", "s", "v")
+                ?.blocks?.single()?.original,
+        )
+    }
+
+    @Test
+    fun `load forwards an unknown source revision to the fallback`() = runTest {
+        var seenSourceHash: String? = "unset"
+        val documents = TranslationOnlyDocuments(
+            bookById = { testBook() },
+            bookIdByUrl = { 1L },
+            chapterByIndex = { _, _ -> testChapter(7L, idx = 1, title = "One") },
+            latest = { _, _, _, _, _, _, _ -> null },
+            latestAnyProvider = { _, _, _, _, sourceHash, _ ->
+                seenSourceHash = sourceHash
+                translationRow(provider = "OPENAI")
+            },
+            blocks = { listOf(block(0, "dari-provider-lama")) },
+        )
+
+        val document = documents.load("book", 1, "en", "ru", "GEMINI", "p", null, "v")
+
+        assertNull(seenSourceHash)
+        assertEquals("dari-provider-lama", document?.blocks?.single()?.original)
+    }
+
+    @Test
+    fun `load prefers the active provider row over another provider`() = runTest {
+        var fallbackCalls = 0
+        val documents = TranslationOnlyDocuments(
+            bookById = { testBook() },
+            bookIdByUrl = { 1L },
+            chapterByIndex = { _, _ -> testChapter(7L, idx = 1, title = "One") },
+            latest = { _, _, _, provider, promptHash, sourceHash, pipeline ->
+                assertEquals("GEMINI", provider)
+                assertEquals("p", promptHash)
+                assertEquals("s", sourceHash)
+                assertEquals("v", pipeline)
+                translationRow()
+            },
+            latestAnyProvider = { _, _, _, _, _, _ ->
+                fallbackCalls++
+                translationRow(translationId = 2L, provider = "OPENAI")
+            },
+            blocks = { listOf(block(0, "aktif")) },
+        )
+
+        val document = documents.load("book", 1, "en", "ru", "GEMINI", "p", "s", "v")
+
+        assertEquals(0, fallbackCalls)
+        assertEquals("aktif", document?.blocks?.single()?.original)
+    }
+
+    @Test
+    fun `load rejects an active provider row with another prompt, revision or pipeline`() =
+        runTest {
+            val documents = TranslationOnlyDocuments(
+                bookById = { testBook() },
+                bookIdByUrl = { 1L },
+                chapterByIndex = { _, _ -> testChapter(7L, idx = 1, title = "One") },
+                latest = { _, _, _, _, promptHash, sourceHash, pipeline ->
+                    if (promptHash == "p" && sourceHash == "s" && pipeline == "v") {
+                        translationRow()
+                    } else {
+                        null
+                    }
+                },
+                latestAnyProvider = { _, _, _, _, _, _ -> null },
+                blocks = { listOf(block(0, "aktif")) },
+            )
+
+            assertNull(documents.load("book", 1, "en", "ru", "GEMINI", "p2", "s", "v"))
+            assertNull(documents.load("book", 1, "en", "ru", "GEMINI", "p", "other", "v"))
+            assertNull(documents.load("book", 1, "en", "ru", "GEMINI", "p", "s", "v2"))
+            assertEquals(
+                "aktif",
+                documents.load("book", 1, "en", "ru", "GEMINI", "p", "s", "v")
+                    ?.blocks?.single()?.original,
+            )
+        }
+
+    @Test
+    fun `a blockless active provider row does not hide another provider`() = runTest {
+        val documents = TranslationOnlyDocuments(
+            bookById = { testBook() },
+            bookIdByUrl = { 1L },
+            chapterByIndex = { _, _ -> testChapter(7L, idx = 1, title = "One") },
+            latest = { _, _, _, _, _, _, _ -> translationRow(translationId = 1L) },
+            latestAnyProvider = { _, _, _, _, _, _ ->
+                translationRow(translationId = 2L, provider = "OPENAI")
+            },
+            blocks = { id ->
+                if (id == 2L) listOf(block(0, "dari-provider-lama")) else emptyList()
+            },
+        )
+
+        val document = documents.load("book", 1, "en", "ru", "GEMINI", "p", "s", "v")
+
+        assertEquals("dari-provider-lama", document?.blocks?.single()?.original)
+    }
+
+    @Test
+    fun `a blockless fallback row is still a miss`() = runTest {
+        val documents = TranslationOnlyDocuments(
+            bookById = { testBook() },
+            bookIdByUrl = { 1L },
+            chapterByIndex = { _, _ -> testChapter(7L, idx = 1, title = "One") },
+            latest = { _, _, _, _, _, _, _ -> null },
+            latestAnyProvider = { _, _, _, _, _, _ ->
+                translationRow(translationId = 2L, provider = "OPENAI")
+            },
+            blocks = { emptyList() },
+        )
+
+        assertNull(documents.load("book", 1, "en", "ru", "GEMINI", "p", "s", "v"))
+    }
+
+    @Test
     fun `load returns null for a manga book`() = runTest {
         assertNull(
-            documents(book = testBook(contentType = "Manga")).load("book", 1, "en", "ru", "GEMINI"),
+            documents(book = testBook(contentType = "Manga"))
+                .load("book", 1, "en", "ru", "GEMINI", "p", "s", "v"),
         )
     }
 
     @Test
     fun `load returns null without a cached row`() = runTest {
-        assertNull(documents(row = null).load("book", 1, "en", "ru", "GEMINI"))
+        assertNull(documents(row = null).load("book", 1, "en", "ru", "GEMINI", "p", "s", "v"))
     }
 
     @Test
     fun `load returns null for blank blocks`() = runTest {
         assertNull(
-            documents(blocks = listOf(block(0, " "))).load("book", 1, "en", "ru", "GEMINI"),
+            documents(blocks = listOf(block(0, " ")))
+                .load("book", 1, "en", "ru", "GEMINI", "p", "s", "v"),
         )
     }
 
@@ -135,19 +315,26 @@ class TranslationOnlyDocumentsTest {
         bookById = { book },
         bookIdByUrl = { 1L },
         chapterByIndex = { _, _ -> chapter },
-        latest = { _, _, _, _ -> row },
+        latest = { _, _, _, _, _, _, _ -> row },
         blocks = { blocks },
     )
 
-    private fun translationRow() = ChapterTranslationEntity(
+    private fun translationRow(
+        translationId: Long = 1L,
+        provider: String = "GEMINI",
+        promptHash: String = "p",
+        sourceHash: String = "s",
+        pipelineVersion: String = "v",
+    ) = ChapterTranslationEntity(
+        translationId = translationId,
         chapterId = 7L,
         source = "en",
         target = "ru",
-        provider = "GEMINI",
+        provider = provider,
         model = null,
-        promptHash = "p",
-        sourceHash = "s",
-        pipelineVersion = "v",
+        promptHash = promptHash,
+        sourceHash = sourceHash,
+        pipelineVersion = pipelineVersion,
         status = "COMPLETE",
         updatedAt = 42L,
     )

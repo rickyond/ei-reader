@@ -805,6 +805,14 @@ interface LibraryDao {
     @Query("DELETE FROM chapter_translations WHERE translationId = :translationId")
     suspend fun deleteChapterTranslation(translationId: Long)
 
+    // Queue cleanup must never erase a row a reader finished (and its blocks)
+    // while a background pass held a stale snapshot.
+    @Query(
+        "DELETE FROM chapter_translations WHERE translationId = :translationId " +
+            "AND UPPER(status) != 'COMPLETE'",
+    )
+    suspend fun deleteChapterTranslationIfNotComplete(translationId: Long): Int
+
     @Query("SELECT * FROM chapter_translations WHERE chapterId IN (:chapterIds)")
     suspend fun chapterTranslationsFor(chapterIds: List<Long>): List<ChapterTranslationEntity>
 
@@ -844,6 +852,8 @@ interface LibraryDao {
         "SELECT * FROM chapter_translations WHERE chapterId = :chapterId " +
             "AND source = :source AND target = :target AND provider = :provider " +
             "AND UPPER(status) = 'COMPLETE' " +
+            "AND EXISTS (SELECT 1 FROM translation_blocks b " +
+            "WHERE b.translationId = chapter_translations.translationId) " +
             "ORDER BY updatedAt DESC, translationId DESC LIMIT 1",
     )
     suspend fun latestCompleteChapterTranslation(
@@ -851,6 +861,29 @@ interface LibraryDao {
         source: String,
         target: String,
         provider: String,
+    ): ChapterTranslationEntity?
+
+    // Strict active-provider lookup for reader fallback paths: unlike the
+    // legacy query above, it pins prompt/pipeline and optionally the source
+    // revision (null only when the chapter body failed to load).
+    @Query(
+        "SELECT * FROM chapter_translations WHERE chapterId = :chapterId " +
+            "AND source = :source AND target = :target AND provider = :provider " +
+            "AND promptHash = :promptHash AND pipelineVersion = :pipelineVersion " +
+            "AND (:sourceHash IS NULL OR sourceHash = :sourceHash) " +
+            "AND UPPER(status) = 'COMPLETE' " +
+            "AND EXISTS (SELECT 1 FROM translation_blocks b " +
+            "WHERE b.translationId = chapter_translations.translationId) " +
+            "ORDER BY updatedAt DESC, translationId DESC LIMIT 1",
+    )
+    suspend fun latestCompleteChapterTranslationForProvider(
+        chapterId: Long,
+        source: String,
+        target: String,
+        provider: String,
+        promptHash: String,
+        sourceHash: String?,
+        pipelineVersion: String,
     ): ChapterTranslationEntity?
 
     // Progress wins over the book row's denormalized lastChapterId; both are
@@ -1627,6 +1660,63 @@ interface LibraryDao {
         provider: String,
         promptHash: String,
         sourceHash: String,
+        pipelineVersion: String,
+    ): ChapterTranslationEntity?
+
+    // Cross-provider fallback: a finished chapter stays readable after the user
+    // switches provider instead of calling the new provider again.
+    @Query(
+        "SELECT * FROM chapter_translations WHERE chapterId = :chapterId " +
+            "AND source = :source AND target = :target " +
+            "AND promptHash = :promptHash AND sourceHash = :sourceHash " +
+            "AND pipelineVersion = :pipelineVersion " +
+            "AND UPPER(status) = 'COMPLETE' " +
+            "AND EXISTS (SELECT 1 FROM translation_blocks b " +
+            "WHERE b.translationId = chapter_translations.translationId) " +
+            "ORDER BY updatedAt DESC, translationId DESC LIMIT 1",
+    )
+    suspend fun chapterTranslationAnyProvider(
+        chapterId: Long,
+        source: String,
+        target: String,
+        promptHash: String,
+        sourceHash: String,
+        pipelineVersion: String,
+    ): ChapterTranslationEntity?
+
+    @Query(
+        "SELECT * FROM chapter_translations WHERE chapterId = :chapterId " +
+            "AND source = :source AND target = :target " +
+            "AND promptHash = :promptHash AND pipelineVersion = :pipelineVersion " +
+            "AND UPPER(status) = 'COMPLETE' " +
+            "AND EXISTS (SELECT 1 FROM translation_blocks b " +
+            "WHERE b.translationId = chapter_translations.translationId) " +
+            "ORDER BY updatedAt DESC, translationId DESC LIMIT 1",
+    )
+    suspend fun chapterTranslationAnyProviderAnySource(
+        chapterId: Long,
+        source: String,
+        target: String,
+        promptHash: String,
+        pipelineVersion: String,
+    ): ChapterTranslationEntity?
+
+    @Query(
+        "SELECT * FROM chapter_translations WHERE chapterId = :chapterId " +
+            "AND source = :source AND target = :target " +
+            "AND promptHash = :promptHash AND pipelineVersion = :pipelineVersion " +
+            "AND (:sourceHash IS NULL OR sourceHash = :sourceHash) " +
+            "AND UPPER(status) = 'COMPLETE' " +
+            "AND EXISTS (SELECT 1 FROM translation_blocks b " +
+            "WHERE b.translationId = chapter_translations.translationId) " +
+            "ORDER BY updatedAt DESC, translationId DESC LIMIT 1",
+    )
+    suspend fun latestCompleteChapterTranslationAnyProvider(
+        chapterId: Long,
+        source: String,
+        target: String,
+        promptHash: String,
+        sourceHash: String?,
         pipelineVersion: String,
     ): ChapterTranslationEntity?
 

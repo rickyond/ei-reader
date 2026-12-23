@@ -21,6 +21,7 @@ Status per v1.2.10. Jika menambah/mengubah fitur, update bagian ini di commit ya
 ## Terjemahan
 
 - Provider: Google PA/Free, Gemini, OpenAI, OpenAI-compatible (multi profil; hanya profil aktif yang dipakai, rotasi/failover kunci hanya di dalam profil itu), Anthropic, DeepL, Yandex Cloud/Free/PA. Key per provider, export/import terenkripsi (`ProviderKeysVault`), test koneksi.
+- Cache chapter Room persisten lintas restart dan lintas provider: baris `COMPLETE` berblok dengan source/target/prompt/isi chapter (`sourceHash`)/pipeline yang sama dipakai ulang saat user mengganti provider (reader, preload, antrean unduh, dokumen translation-only) tanpa memanggil provider baru; lookup provider aktif tetap didahulukan dan baris tetap disimpan per provider sehingga kembali ke provider lama tetap hit. Jalur antrean unduh mencocokkan source/target/prompt/pipeline (revisi isi belum diketahui saat intent dibuat); dokumen translation-only (chapter asli gagal dimuat) mencocokkan prompt/pipeline dengan `sourceHash` tak diketahui. Baris `FAILED`/tanpa blok tidak menutupi fallback.
 - Engine `:translator`: chunking, bisect saat timeout/truncated, concurrency, output token, kualitas terjemahan (skrip sumber), `Outcome`.
 - Reader: mode terjemahan paralel/split, panel terjemahan, retranslate chapter, export EPUB terjemahan, regex rules, prompt novel/plugin per buku.
 - Glossary per buku: default + custom term, harvest otomatis, switch per buku, drift check pasca-terjemah, compliance check bab usang, export/import glossary.

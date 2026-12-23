@@ -27,6 +27,7 @@ Sejak v1.2.12 Finder menambah aksi long-press sumber, rescan folder, sort "Most 
 meta OPDS; Library menambah smart shelves, saved searches, dan "Continue reading"; terjemahan merotasi
 kunci yang kuota habis di dalam satu provider tanpa meminjam kunci profil lain.
 Sejak v1.2.14 translation memory dihapus (reuse lintas chapter jarang terpakai); cache Room per chapter, cari terjemahan, dan meter token tetap.
+Sejak v1.2.15 mengganti provider memakai ulang cache chapter `COMPLETE` berblok yang identitasnya sama (prompt, revisi isi, pipeline) tanpa memanggil provider baru.
 
 ## Fitur (dari upstream)
 

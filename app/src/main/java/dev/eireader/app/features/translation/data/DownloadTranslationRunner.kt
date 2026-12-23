@@ -100,14 +100,13 @@ class DownloadTranslationRunner(
                 // dropping the chapter until the user downloads it again.
                 if (!finished) {
                     val pages = store.hasPages(row.chapterId)
-                    val cached = !pages && store.latest(
+                    val cached = !pages && store.latestCompleteAnyProvider(
                         chapterId = row.chapterId,
                         source = source,
                         target = target,
-                        provider = provider,
                         promptHash = promptHash,
                         pipelineVersion = ChapterTranslationPlanner.PIPELINE_VERSION,
-                    )?.status.equals(DownloadTranslationQueue.STATUS_COMPLETE, true)
+                    ) != null
                     if (!pages && !cached) {
                         store.save(
                             entity(row).copy(
@@ -131,7 +130,7 @@ class DownloadTranslationRunner(
             if (store.book(bookId) == null) {
                 // The book was deleted while this pass was running; its
                 // chapter_translations rows are already gone with the cascade.
-                store.delete(row.translationId)
+                store.deleteIfNotComplete(row.translationId)
                 continue
             }
             val chapter = store.chapter(row.chapterId)
@@ -192,8 +191,16 @@ class DownloadTranslationRunner(
                     mark(row, DownloadTranslationQueue.STATUS_COMPLETE)
                 } else {
                     // A reader run already produced this exact cache entry.
-                    store.delete(row.translationId)
+                    store.deleteIfNotComplete(row.translationId)
                 }
+                cached++
+                continue
+            }
+            // A complete translation from another provider is reused instead of
+            // paying to translate the downloaded chapter again after a switch.
+            // Conditional delete: the reader may have just completed this row.
+            if (cache.load(request)?.isNotEmpty() == true) {
+                store.deleteIfNotComplete(row.translationId)
                 cached++
                 continue
             }
@@ -220,7 +227,7 @@ class DownloadTranslationRunner(
             ) {
                 is Outcome.Ok -> {
                     if (store.book(bookId) == null || store.chapter(row.chapterId) == null) {
-                        store.delete(row.translationId)
+                        store.deleteIfNotComplete(row.translationId)
                         continue
                     }
                     try {
@@ -240,7 +247,7 @@ class DownloadTranslationRunner(
                         continue
                     }
                     if (exact != null && exact.translationId != row.translationId) {
-                        store.delete(row.translationId)
+                        store.deleteIfNotComplete(row.translationId)
                     }
                     translated++
                     if (position < rows.lastIndex) waitBetweenChapters()
@@ -251,7 +258,7 @@ class DownloadTranslationRunner(
                     } else {
                         if (!finished) cache.markFailed(request)
                         if (exact != null && exact.translationId != row.translationId) {
-                            store.delete(row.translationId)
+                            store.deleteIfNotComplete(row.translationId)
                         }
                         failed++
                     }
@@ -259,7 +266,7 @@ class DownloadTranslationRunner(
                 null -> {
                     if (!finished) cache.markFailed(request)
                     if (exact != null && exact.translationId != row.translationId) {
-                        store.delete(row.translationId)
+                        store.deleteIfNotComplete(row.translationId)
                     }
                     failed++
                 }

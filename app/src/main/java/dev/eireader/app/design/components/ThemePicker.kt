@@ -22,6 +22,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -31,7 +33,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,11 +60,15 @@ import dev.eireader.uikit.AppBottomSheet
 import dev.eireader.uikit.EiRadius
 import dev.eireader.uikit.EiSize
 import dev.eireader.uikit.EiSpace
+import dev.eireader.uikit.ChipOption
+import dev.eireader.uikit.ChipRow
 import dev.eireader.app.design.PresetBackground
 import dev.eireader.app.design.PresetRefreshResult
 import dev.eireader.app.design.dedupeBackgroundPaths
 import dev.eireader.app.design.dedupePresets
 import dev.eireader.app.design.applyPreset
+import dev.eireader.app.design.bgLabelRevision
+import dev.eireader.app.design.loadBgNames
 import dev.eireader.app.design.loadCachedPresetBackgrounds
 import dev.eireader.app.design.presetFile
 import dev.eireader.app.design.BackgroundImportFailure
@@ -72,8 +81,13 @@ import dev.eireader.uikit.ThemeMode
 import dev.eireader.app.design.importBackground
 import dev.eireader.app.design.invalidatePresetCaches
 import dev.eireader.app.design.rememberBackgroundBitmap
+import dev.eireader.uikit.hint
 import dev.eireader.uikit.title
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import dev.eireader.uikit.EiTextField
 import dev.eireader.uikit.EiButton
 import dev.eireader.uikit.EiButtonStyle
@@ -85,16 +99,137 @@ import dev.eireader.uikit.EiSpinner
 // background. Rail 3 holds the user's own backgrounds: a "+" tile to add one (file or link) followed by
 // every saved picture, each with a small cross to delete it. Pictures are
 // stored in app storage and de-duplicated (see ThemeStorage.kt).
-private val ClassicThemes = ThemeMode.entries.filter { it != ThemeMode.Custom }
+// System first: it is the common default, so it must not sit at the far end
+// of a 24-tile rail. Atelier leads the palette themes; Custom lives in the
+// background rails.
+private val ClassicThemes = listOf(ThemeMode.System) +
+    ThemeMode.entries.filter { it != ThemeMode.Custom && it != ThemeMode.System }
 
-// Two horizontal rails: same vertical space as ~4 rows, every theme
-// reachable by sideways scroll, each with a live mini-library preview in
-// its own palette.
+// Theme filters split the 24-tile rail into short, purposeful rows.
+private enum class ThemeFilter(val labelRes: Int) {
+    All(UiKitR.string.theme_filter_all),
+    System(UiKitR.string.theme_filter_system),
+    Light(UiKitR.string.theme_filter_light),
+    Dark(UiKitR.string.theme_filter_dark),
+    Colorful(UiKitR.string.theme_filter_colorful),
+}
+
+private val LightThemes = setOf(ThemeMode.Paper, ThemeMode.Sepia)
+private val NeutralDarkThemes = setOf(
+    ThemeMode.Night,
+    ThemeMode.Nord,
+    ThemeMode.Tachiyomi,
+    ThemeMode.Monochrome,
+    ThemeMode.YinYang,
+)
+private val SystemThemes = setOf(ThemeMode.System, ThemeMode.Atelier)
+
+private fun ThemeMode.matches(filter: ThemeFilter): Boolean = when (filter) {
+    ThemeFilter.All -> true
+    ThemeFilter.System -> this in SystemThemes
+    ThemeFilter.Light -> this in LightThemes
+    ThemeFilter.Dark -> this in NeutralDarkThemes
+    ThemeFilter.Colorful -> this != ThemeMode.Custom &&
+        this !in SystemThemes && this !in LightThemes && this !in NeutralDarkThemes
+}
+
+// Shared between the theme card and the background card so picking a theme
+// still cancels a preset download that would otherwise flip the selection.
+@Stable
+class ThemePickerController {
+    internal var presetJob: Job? = null
+    internal var onPresetCancelled: (() -> Unit)? = null
+
+    fun cancelPendingPreset() {
+        presetJob?.cancel()
+        presetJob = null
+        onPresetCancelled?.invoke()
+    }
+}
+
 @Composable
-fun ThemePickerRails(
+fun rememberThemePickerController(): ThemePickerController = remember { ThemePickerController() }
+
+// Theme card: a filterable rail of palette themes, each with a live
+// mini-library preview in its own palette, plus the active theme hint.
+@Composable
+fun ThemePickerRail(
+    selected: ThemeMode,
+    controller: ThemePickerController,
+    onSelect: (ThemeMode) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var filter by remember { mutableStateOf(ThemeFilter.All) }
+    val visibleThemes = remember(filter) {
+        ClassicThemes.filter { it.matches(filter) }
+    }
+    val filters = ThemeFilter.entries.map { ChipOption(it.name, stringResource(it.labelRes)) }
+
+    // The rail opens on the active tile: first placement jumps, later
+    // selection or filter changes animate.
+    val themeState = rememberLazyListState()
+    var themeScrolled by remember { mutableStateOf(false) }
+    val activeThemeIndex = visibleThemes.indexOf(selected)
+    LaunchedEffect(filter, activeThemeIndex) {
+        if (activeThemeIndex < 0) return@LaunchedEffect
+        if (themeScrolled) themeState.animateScrollToItem(activeThemeIndex) else {
+            themeState.scrollToItem(activeThemeIndex)
+            themeScrolled = true
+        }
+    }
+
+    // A theme tap wins over a preset still downloading: cancel it so its late
+    // completion cannot flip the selection to Custom.
+    fun selectTheme(mode: ThemeMode) {
+        controller.cancelPendingPreset()
+        onSelect(mode)
+    }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(UiKitR.string.theme_rail_classic),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(modifier = Modifier.height(EiSpace.S))
+        ChipRow(
+            options = filters,
+            selectedIds = setOf(filter.name),
+            onToggle = { id -> filter = ThemeFilter.valueOf(id) },
+            contentPadding = PaddingValues(0.dp),
+        )
+        Spacer(modifier = Modifier.height(EiSpace.S))
+        LazyRow(
+            state = themeState,
+            modifier = Modifier.selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(EiSpace.M),
+        ) {
+            items(visibleThemes, key = { it.name }) { mode ->
+                ThemeTile(
+                    mode = mode,
+                    selected = mode == selected,
+                    onClick = { selectTheme(mode) },
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(EiSpace.Xs))
+        Text(
+            text = selected.hint(),
+            style = MaterialTheme.typography.bodySmall,
+            color = LocalEiExtraColors.current.muted,
+        )
+    }
+}
+
+// Background card: ready-made pictures from GitHub plus the user's own saved
+// backgrounds. Presets are applied in place; user pictures live in app
+// storage and are de-duplicated (see ThemeStorage.kt).
+@Composable
+fun BackgroundPickerRails(
     selected: ThemeMode,
     customBg: String?,
     bgLibrary: List<String>,
+    controller: ThemePickerController,
     onSelect: (ThemeMode) -> Unit,
     onCustomBg: (String?) -> Unit,
     onRemoveBg: (String) -> Unit,
@@ -105,29 +240,43 @@ fun ThemePickerRails(
 
     // Ready-made backgrounds from GitHub: null = cached list still reading,
     // empty = nothing cached and the last refresh failed. Opening reads the
-    // cache only; Refresh downloads the listing and every picture, a tile tap
-    // downloads just that one missing picture.
+    // cache only; "Refresh all" fetches the listing and every picture (with
+    // progress and Cancel), a tile tap downloads just that one missing picture.
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var presets by remember { mutableStateOf<List<PresetBackground>?>(null) }
     var refreshing by remember { mutableStateOf(false) }
+    var refreshProgress by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var refreshResult by remember { mutableStateOf<PresetRefreshResult?>(null) }
     var importingUrl by remember { mutableStateOf<String?>(null) }
+    var refreshJob by remember { mutableStateOf<Job?>(null) }
+    var refreshToken by remember { mutableIntStateOf(0) }
     var importFailed by remember { mutableStateOf(false) }
     var previewRevision by remember { mutableIntStateOf(0) }
 
-    // Each rail opens on its active tile: the selected theme, the active
-    // preset, or the active library background (behind the leading Add tile).
-    // First placement jumps; later selection changes animate.
-    val themeState = rememberLazyListState()
+    DisposableEffect(controller) {
+        controller.onPresetCancelled = {
+            importingUrl = null
+            importFailed = false
+        }
+        onDispose {
+            controller.presetJob?.cancel()
+            controller.presetJob = null
+            controller.onPresetCancelled = null
+        }
+    }
+
     val presetState = rememberLazyListState()
     val bgState = rememberLazyListState()
-    var themeScrolled by remember { mutableStateOf(false) }
     var presetScrolled by remember { mutableStateOf(false) }
     var bgScrolled by remember { mutableStateOf(false) }
     val presetList = presets?.let(::dedupePresets)
     val backgrounds = remember(bgLibrary) { dedupeBackgroundPaths(bgLibrary) }
-    val activeThemeIndex = ClassicThemes.indexOf(selected)
+    val labelRevision by bgLabelRevision.collectAsState()
+    var bgNames by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    LaunchedEffect(bgLibrary, labelRevision) {
+        bgNames = withContext(Dispatchers.IO) { loadBgNames(context) }
+    }
     val activePresetIndex = remember(presets, customBg, selected) {
         if (selected != ThemeMode.Custom || customBg == null) {
             -1
@@ -142,13 +291,6 @@ fun ThemePickerRails(
             -1
         } else {
             backgrounds.indexOf(customBg).takeIf { it >= 0 }?.plus(1) ?: -1
-        }
-    }
-    LaunchedEffect(activeThemeIndex) {
-        if (activeThemeIndex < 0) return@LaunchedEffect
-        if (themeScrolled) themeState.animateScrollToItem(activeThemeIndex) else {
-            themeState.scrollToItem(activeThemeIndex)
-            themeScrolled = true
         }
     }
     LaunchedEffect(activePresetIndex) {
@@ -170,40 +312,49 @@ fun ThemePickerRails(
         presets = loadCachedPresetBackgrounds(context)
     }
 
-    fun refreshPresets() {
+    fun startRefresh() {
         if (refreshing) return
+        val token = refreshToken + 1
+        refreshToken = token
         refreshing = true
         importFailed = false
         refreshResult = null
-        scope.launch {
-            val result = refreshPresetBackgrounds(context)
-            presets = result.presets
-            refreshResult = result
-            previewRevision++
-            refreshing = false
+        refreshProgress = null
+        refreshJob = scope.launch {
+            try {
+                val result = refreshPresetBackgrounds(context) { done, total ->
+                    scope.launch {
+                        if (refreshToken == token && refreshing) {
+                            refreshProgress = done to total
+                        }
+                    }
+                }
+                if (refreshToken == token) {
+                    presets = result.presets
+                    refreshResult = result
+                    previewRevision++
+                }
+            } catch (_: CancellationException) {
+                // Cancelled by the user: keep the cached list and status clean.
+            } finally {
+                if (refreshToken == token) {
+                    refreshing = false
+                    refreshProgress = null
+                    refreshJob = null
+                }
+            }
         }
     }
 
+    fun cancelRefresh() {
+        refreshToken++
+        refreshJob?.cancel()
+        refreshJob = null
+        refreshing = false
+        refreshProgress = null
+    }
+
     Column(modifier = modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(UiKitR.string.theme_rail_classic),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Spacer(modifier = Modifier.height(EiSpace.S))
-        LazyRow(
-            state = themeState,
-            horizontalArrangement = Arrangement.spacedBy(EiSpace.M),
-        ) {
-            items(ClassicThemes, key = { it.name }) { mode ->
-                ThemeTile(
-                    mode = mode,
-                    selected = mode == selected,
-                    onClick = { onSelect(mode) },
-                )
-            }
-        }
-        Spacer(modifier = Modifier.height(EiSpace.L))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = stringResource(UiKitR.string.theme_rail_presets),
@@ -211,17 +362,32 @@ fun ThemePickerRails(
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
-            EiButton(style = EiButtonStyle.Text, onClick = { refreshPresets() }, enabled = !refreshing) {
-                if (refreshing) {
-                    EiSpinner(
-                        strokeWidth = EiSize.Stroke * 2,
-                        color = LocalEiExtraColors.current.accent,
-                        modifier = Modifier.size(EiSize.Indicator),
-                    )
-                } else {
+            if (refreshing) {
+                EiSpinner(
+                    strokeWidth = EiSize.Stroke * 2,
+                    color = LocalEiExtraColors.current.accent,
+                    modifier = Modifier.size(EiSize.Indicator),
+                )
+                EiButton(style = EiButtonStyle.Text, onClick = { cancelRefresh() }) {
+                    Text(text = stringResource(UiKitR.string.theme_presets_cancel))
+                }
+            } else {
+                EiButton(style = EiButtonStyle.Text, onClick = { startRefresh() }) {
                     Text(text = stringResource(UiKitR.string.theme_presets_refresh))
                 }
             }
+        }
+        if (refreshing) {
+            val progress = refreshProgress
+            Text(
+                text = if (progress != null) {
+                    stringResource(UiKitR.string.theme_presets_progress_fmt, progress.first, progress.second)
+                } else {
+                    stringResource(UiKitR.string.theme_presets_updating)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = LocalEiExtraColors.current.muted,
+            )
         }
         Spacer(modifier = Modifier.height(EiSpace.Xs))
         when {
@@ -235,12 +401,13 @@ fun ThemePickerRails(
                     color = LocalEiExtraColors.current.muted,
                     modifier = Modifier.weight(1f),
                 )
-                EiButton(style = EiButtonStyle.Text, onClick = { refreshPresets() }, enabled = !refreshing) {
+                EiButton(style = EiButtonStyle.Text, onClick = { startRefresh() }, enabled = !refreshing) {
                     Text(text = stringResource(UiKitR.string.theme_presets_retry))
                 }
             }
             else -> LazyRow(
                 state = presetState,
+                modifier = Modifier.selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(EiSpace.M),
             ) {
                 itemsIndexed(presetList, key = { _, preset -> preset.url }) { index, preset ->
@@ -252,9 +419,10 @@ fun ThemePickerRails(
                         busy = importingUrl == preset.url,
                         onClick = {
                             if (importingUrl != null) return@PresetTile
+                            controller.presetJob?.cancel()
                             importingUrl = preset.url
                             importFailed = false
-                            scope.launch {
+                            controller.presetJob = scope.launch {
                                 // Applied in place; never copied into bgLibrary.
                                 val local = applyPreset(context, preset)
                                 importingUrl = null
@@ -312,6 +480,7 @@ fun ThemePickerRails(
         Spacer(modifier = Modifier.height(EiSpace.S))
         LazyRow(
             state = bgState,
+            modifier = Modifier.selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(EiSpace.M),
         ) {
             item(key = "add-bg") {
@@ -320,10 +489,12 @@ fun ThemePickerRails(
             itemsIndexed(backgrounds, key = { _, source -> source }) { index, source ->
                 BackgroundTile(
                     source = source,
-                    label = stringResource(UiKitR.string.theme_custom_item_fmt, index + 1),
+                    label = bgNames[source]?.takeIf { it.isNotBlank() }
+                        ?: stringResource(UiKitR.string.theme_custom_item_fmt, index + 1),
                     selected = selected == ThemeMode.Custom && source == customBg,
                     onClick = {
                         onCustomBg(source)
+                        controller.cancelPendingPreset()
                         onSelect(ThemeMode.Custom)
                     },
                     onRemove = { pendingDelete = source },
@@ -336,6 +507,7 @@ fun ThemePickerRails(
             onClose = { addOpen = false },
             onPick = {
                 onCustomBg(it)
+                controller.cancelPendingPreset()
                 onSelect(ThemeMode.Custom)
                 addOpen = false
             },
@@ -379,7 +551,7 @@ private fun ThemeTile(
                 },
                 shape = RoundedCornerShape(EiRadius.Control),
             )
-            .clickable(onClick = onClick)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -533,7 +705,7 @@ private fun BackgroundTile(
                 color = if (selected) ring else MaterialTheme.colorScheme.outlineVariant,
                 shape = RoundedCornerShape(EiRadius.Control),
             )
-            .clickable(role = Role.Button, onClick = onClick)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -555,7 +727,7 @@ private fun BackgroundTile(
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .size(40.dp)
+                    .size(EiSize.Touch)
                     .clip(CircleShape)
                     .clickable(role = Role.Button, onClick = onRemove),
                 contentAlignment = Alignment.Center,
@@ -612,7 +784,7 @@ private fun PresetTile(
                 color = if (selected) ring else MaterialTheme.colorScheme.outlineVariant,
                 shape = RoundedCornerShape(EiRadius.Control),
             )
-            .clickable(role = Role.Button, onClick = onClick)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(EiSpace.S),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

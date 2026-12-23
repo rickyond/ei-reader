@@ -130,9 +130,8 @@
 
     <!-- Settings -->
     <string name="settings_appearance">Внешний вид</string>
-    <string name="settings_appearance_desc">Как приложение выглядит во время чтения</string>
+    <string name="settings_appearance_desc">Тема, цвета и фоны для всего приложения</string>
     <string name="settings_data">Чтение и данные</string>
-    <string name="settings_data_desc">Настройки читалки, перевода, загрузок и бэкапа появятся здесь</string>
     <string name="settings_nothing">Пока пусто.</string>
 
     <!-- Book screen -->
@@ -1000,20 +999,36 @@
     <string name="st_scale_value_fmt">%1$d%%</string>
     <string name="st_scale_a11y_fmt">Масштаб текста %1$d%%</string>
     <string name="st_ui_scale_a11y_fmt">Масштаб интерфейса %1$d%%</string>
-    <string name="st_library_grid">Обложки</string>
-    <string name="st_library_grid_desc">Общие для библиотеки и каталогов</string>
+    <string name="st_library_grid">Макет и карточки</string>
+    <string name="st_library_grid_desc">Сетка, колонки и карточки, общие для библиотеки, каталогов и дашборда</string>
     <string name="st_library_layout">Вид списка</string>
     <string name="st_library_layout_desc">Книги сеткой обложек или списком.</string>
     <string name="st_library_columns">Колонок в сетке</string>
     <string name="st_library_columns_desc">От 2 до 6</string>
-    <string name="st_library_strip">Стиль карточки</string>
-    <string name="st_library_strip_desc">Как карточка показывает название, источник и статистику</string>
     <string name="st_library_chapters">Главы</string>
     <string name="st_library_chapters_desc">Порядок списка глав по умолчанию</string>
+    <string name="st_library_sort_direction">Направление сортировки</string>
+    <string name="st_library_sort_direction_desc">Возрастающий или убывающий порядок для выбранной сортировки.</string>
+    <string name="st_sort_ascending">По возрастанию</string>
+    <string name="st_sort_descending">По убыванию</string>
     <string name="st_library_chapter_order">Порядок глав</string>
     <string name="st_library_chapter_order_desc">Какие главы идут первыми в списке.</string>
     <string name="st_order_newest">Сначала новые</string>
     <string name="st_order_oldest">Сначала старые</string>
+    <string name="st_library_preset">Пресет</string>
+    <string name="st_library_preset_desc">Задаёт столбцы и стиль карточки одновременно.</string>
+    <string name="st_library_preset_compact">Компактный</string>
+    <string name="st_library_preset_comfortable">Комфортный</string>
+    <string name="st_library_preset_large">Крупные обложки</string>
+    <string name="st_library_preset_custom">Пользовательский</string>
+    <string name="st_library_badges">Детали карточки</string>
+    <string name="st_library_badges_desc">Показывать или скрывать значки на карточках без смены их стиля.</string>
+    <string name="st_library_show_progress">Прогресс чтения</string>
+    <string name="st_library_show_source">Значок источника</string>
+    <string name="st_library_show_downloaded">Метка «загружено»</string>
+    <string name="st_library_default_shelf">Полка по умолчанию</string>
+    <string name="st_library_default_shelf_desc">Полка, которая открывается первой, пока в библиотеке нет сохранённого выбора.</string>
+    <string name="st_library_open_shelf">Открывать с</string>
     <string name="st_updates_app">Обновления приложения</string>
     <string name="st_updates_app_desc">Новые версии самого EI Reader</string>
     <string name="st_updates_app_auto">Автоматически проверять обновления приложения</string>
@@ -2026,4 +2041,15 @@
     <string name="import_folder_in_library">В библиотеке</string>
     <string name="import_folder_no_match">Нет файлов, соответствующих запросу</string>
     <string name="import_folder_add_fmt">Добавить %1$d</string>
+    <string name="st_search">Поиск настроек</string>
+    <string name="st_search_clear">Очистить поиск</string>
+    <string name="st_search_empty_title">Настройки не найдены</string>
+    <string name="st_search_empty_desc">Попробуйте другое слово или очистите поиск.</string>
+    <string name="st_reset">Сброс</string>
+    <string name="st_reset_defaults">Сбросить настройки</string>
+    <string name="st_reset_confirm_title">Сбросить этот раздел?</string>
+    <string name="st_reset_confirm_desc">Изменятся только настройки этой страницы, остальное останется как было.</string>
+    <string name="st_reset_library_title">Сбросить настройки Библиотеки?</string>
+    <string name="st_reset_library_desc">Макет, столбцы, стиль карточек, карточка «Продолжить», детали карточки, сортировка, порядок глав и полка по умолчанию возвращаются к значениям по умолчанию. Остальные настройки не меняются.</string>
+    <string name="st_scale_reset" formatted="false">Сбросить до 100%</string>
 </resources>

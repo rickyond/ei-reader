@@ -6,6 +6,9 @@ import dev.eireader.app.features.finder.domain.CatalogSort
 import dev.eireader.app.features.finder.domain.FilterPreset
 import dev.eireader.app.features.finder.domain.LocalSources
 import dev.eireader.app.features.library.domain.CardStyle
+import dev.eireader.app.features.library.domain.LibraryDefaultShelf
+import dev.eireader.app.features.library.domain.LibrarySort
+import dev.eireader.app.features.library.domain.SortDirection
 import dev.eireader.core.text.RegexRule
 import dev.eireader.core.text.RegexRuleScope
 import kotlinx.serialization.Serializable
@@ -29,8 +32,6 @@ val defaultPinnedSources: List<String> = listOf(LocalSources.Books, LocalSources
 @Serializable
 data class PersistedSettings(
     val appLanguage: String = "system",
-    val downloadKeepMangaCache: Boolean = true,
-    val downloadPagesAfterView: Boolean = false,
     val videoVariantByBook: Map<String, String> = emptyMap(),
     val videoAutoNext: Boolean = true,
     val videoSeekStepMs: Int = 10_000,
@@ -43,11 +44,17 @@ data class PersistedSettings(
     val gridColumns: Int = 3,
     val listLayout: String = "grid",
     val libraryShowContinue: Boolean = false,
+    val libraryCardProgress: Boolean = true,
+    val libraryCardSource: Boolean = true,
+    val libraryCardDownloaded: Boolean = true,
+    val libraryDefaultShelf: LibraryDefaultShelf = LibraryDefaultShelf.All,
+    val bookChapterOrder: Map<String, Boolean> = emptyMap(),
     val cardStyle: CardStyle = CardStyle.Mat,
-    val sourceStrip: String = "below",
     val textScale: Int = 100,
     val uiScale: Int = 100,
     val newestFirst: Boolean = true,
+    val librarySort: LibrarySort = LibrarySort.LastRead,
+    val librarySortDir: SortDirection = SortDirection.Desc,
     val dailyGoalMinutes: Int = 20,
     val pinnedSources: List<String> = defaultPinnedSources,
     val filterPresets: Map<String, List<FilterPreset>> = emptyMap(),
@@ -122,7 +129,6 @@ data class PersistedSettings(
     val nextRuleId: Long = 100L,
     val userAgent: String = "",
     val cloudflareBypass: Boolean = true,
-    val massAddDelayMs: Int = 2000,
     val downloadDelayMs: Int = 2000,
     val autoBackup: Boolean = false,
     val backupDirectory: String = "",
@@ -163,6 +169,8 @@ data class PersistedSettings(
             "timeoutSeconds=$timeoutSeconds, maxAttempts=$maxAttempts, " +
             "chunkConcurrency=$chunkConcurrency, keyRoundRobin=$keyRoundRobin, appLanguage=$appLanguage, " +
             "gridColumns=$gridColumns, listLayout=$listLayout, cardStyle=$cardStyle, " +
+            "librarySort=$librarySort, librarySortDir=$librarySortDir, " +
+            "bookChapterOrder=${bookChapterOrder.size}, " +
             "pinnedSources=${pinnedSources.size}, filterPresets=${filterPresets.size}, " +
             "novelPrompts=${novelPrompts.size}, pluginTranslation=${pluginTranslation.size}, " +
             "novelTranslation=${novelTranslation.size}, favorites=${translationFavorites.size}, " +
@@ -251,10 +259,6 @@ class SettingsStore(private val values: KeyValueStore) {
         val defaults = PersistedSettings()
         val loaded = PersistedSettings(
             appLanguage = values.getString(KEY_APP_LANGUAGE) ?: defaults.appLanguage,
-            downloadKeepMangaCache = values.getBoolean(KEY_DOWNLOAD_KEEP_MANGA_CACHE)
-                ?: defaults.downloadKeepMangaCache,
-            downloadPagesAfterView = values.getBoolean(KEY_DOWNLOAD_PAGES_AFTER_VIEW)
-                ?: defaults.downloadPagesAfterView,
             videoVariantByBook = values.getString(KEY_VIDEO_VARIANT_BY_BOOK)
                 ?.let(::decodeVideoVariants)
                 ?: defaults.videoVariantByBook,
@@ -279,10 +283,21 @@ class SettingsStore(private val values: KeyValueStore) {
             listLayout = values.getString(KEY_LIST_LAYOUT) ?: defaults.listLayout,
             libraryShowContinue = values.getBoolean(KEY_LIBRARY_SHOW_CONTINUE)
                 ?: defaults.libraryShowContinue,
+            libraryCardProgress = values.getBoolean(KEY_LIBRARY_CARD_PROGRESS)
+                ?: defaults.libraryCardProgress,
+            libraryCardSource = values.getBoolean(KEY_LIBRARY_CARD_SOURCE)
+                ?: defaults.libraryCardSource,
+            libraryCardDownloaded = values.getBoolean(KEY_LIBRARY_CARD_DOWNLOADED)
+                ?: defaults.libraryCardDownloaded,
+            libraryDefaultShelf = runCatching {
+                LibraryDefaultShelf.valueOf(values.getString(KEY_LIBRARY_DEFAULT_SHELF) ?: "")
+            }.getOrDefault(defaults.libraryDefaultShelf),
+            bookChapterOrder = values.getString(KEY_BOOK_CHAPTER_ORDER)
+                ?.let(::decodeBookChapterOrder)
+                ?: defaults.bookChapterOrder,
             cardStyle = migrateCardStyle(
                 values.getString(KEY_CARD_STYLE) ?: values.getString(KEY_CARD_STYLE_LEGACY),
             ),
-            sourceStrip = values.getString(KEY_SOURCE_STRIP) ?: defaults.sourceStrip,
             // Legacy stores used UI_SCALE for the text scale. On the first
             // load after this change it becomes textScale; uiScale starts at
             // 100 and both keys are written on the next save.
@@ -301,6 +316,12 @@ class SettingsStore(private val values: KeyValueStore) {
                 }
                 ).coerceIn(50, 150),
             newestFirst = values.getBoolean(KEY_NEWEST_FIRST) ?: defaults.newestFirst,
+            librarySort = runCatching {
+                LibrarySort.valueOf(values.getString(KEY_LIBRARY_SORT) ?: "")
+            }.getOrDefault(defaults.librarySort),
+            librarySortDir = runCatching {
+                SortDirection.valueOf(values.getString(KEY_LIBRARY_SORT_DIR) ?: "")
+            }.getOrDefault(defaults.librarySortDir),
             dailyGoalMinutes = (values.getInt(KEY_DAILY_GOAL_MINUTES)
                 ?: defaults.dailyGoalMinutes).coerceIn(5, 120),
             pinnedSources = values.getString(KEY_PINNED_SOURCES)
@@ -432,7 +453,6 @@ class SettingsStore(private val values: KeyValueStore) {
                 ?: defaults.cloudflareBypass,
             catalogCoverBackfill = values.getBoolean(KEY_CATALOG_COVER_BACKFILL)
                 ?: defaults.catalogCoverBackfill,
-            massAddDelayMs = values.getInt(KEY_MASS_ADD_DELAY_MS) ?: defaults.massAddDelayMs,
             downloadDelayMs = values.getInt(KEY_DOWNLOAD_DELAY_MS) ?: defaults.downloadDelayMs,
             autoBackup = values.getBoolean(KEY_AUTO_BACKUP) ?: defaults.autoBackup,
             backupDirectory = values.getString(KEY_BACKUP_DIRECTORY) ?: defaults.backupDirectory,
@@ -466,8 +486,6 @@ class SettingsStore(private val values: KeyValueStore) {
         val written = values.put(
             mapOf(
                 KEY_APP_LANGUAGE to settings.appLanguage,
-                KEY_DOWNLOAD_KEEP_MANGA_CACHE to settings.downloadKeepMangaCache,
-                KEY_DOWNLOAD_PAGES_AFTER_VIEW to settings.downloadPagesAfterView,
                 KEY_VIDEO_VARIANT_BY_BOOK to encodeVideoVariants(settings.videoVariantByBook),
                 KEY_VIDEO_AUTO_NEXT to settings.videoAutoNext,
                 KEY_VIDEO_SEEK_STEP_MS to settings.videoSeekStepMs,
@@ -481,11 +499,17 @@ class SettingsStore(private val values: KeyValueStore) {
                 KEY_GRID_COLUMNS to settings.gridColumns,
                 KEY_LIST_LAYOUT to settings.listLayout,
                 KEY_LIBRARY_SHOW_CONTINUE to settings.libraryShowContinue,
+                KEY_LIBRARY_CARD_PROGRESS to settings.libraryCardProgress,
+                KEY_LIBRARY_CARD_SOURCE to settings.libraryCardSource,
+                KEY_LIBRARY_CARD_DOWNLOADED to settings.libraryCardDownloaded,
+                KEY_LIBRARY_DEFAULT_SHELF to settings.libraryDefaultShelf.name,
+                KEY_BOOK_CHAPTER_ORDER to encodeBookChapterOrder(settings.bookChapterOrder),
                 KEY_CARD_STYLE to settings.cardStyle.name,
-                KEY_SOURCE_STRIP to settings.sourceStrip,
                 KEY_TEXT_SCALE to settings.textScale,
                 KEY_UI_SCALE to settings.uiScale,
                 KEY_NEWEST_FIRST to settings.newestFirst,
+                KEY_LIBRARY_SORT to settings.librarySort.name,
+                KEY_LIBRARY_SORT_DIR to settings.librarySortDir.name,
                 KEY_DAILY_GOAL_MINUTES to settings.dailyGoalMinutes.coerceIn(5, 120),
                 KEY_PINNED_SOURCES to encodeStringList(settings.pinnedSources),
                 KEY_FILTER_PRESETS to encodeFilterPresets(settings.filterPresets),
@@ -552,7 +576,6 @@ class SettingsStore(private val values: KeyValueStore) {
                 KEY_USER_AGENT to settings.userAgent,
                 KEY_CLOUDFLARE_BYPASS to settings.cloudflareBypass,
                 KEY_CATALOG_COVER_BACKFILL to settings.catalogCoverBackfill,
-                KEY_MASS_ADD_DELAY_MS to settings.massAddDelayMs,
                 KEY_DOWNLOAD_DELAY_MS to settings.downloadDelayMs,
                 KEY_AUTO_BACKUP to settings.autoBackup,
                 KEY_BACKUP_DIRECTORY to settings.backupDirectory,
@@ -577,8 +600,6 @@ class SettingsStore(private val values: KeyValueStore) {
         const val PREFS_NAME = "eireader_settings"
 
         private const val KEY_APP_LANGUAGE = "APP_LANGUAGE_CODE"
-        private const val KEY_DOWNLOAD_KEEP_MANGA_CACHE = "DOWNLOAD_KEEP_MANGA_CACHE"
-        private const val KEY_DOWNLOAD_PAGES_AFTER_VIEW = "DOWNLOAD_PAGES_AFTER_VIEW"
         private const val KEY_VIDEO_VARIANT_BY_BOOK = "VIDEO_VARIANT_BOOK_QUALITY_MAP"
         private const val KEY_VIDEO_AUTO_NEXT = "VIDEO_AUTO_NEXT_ENABLED"
         private const val KEY_VIDEO_SEEK_STEP_MS = "VIDEO_SEEK_STEP_MS"
@@ -592,15 +613,21 @@ class SettingsStore(private val values: KeyValueStore) {
         private const val KEY_DAILY_GOAL_MINUTES = "DASHBOARD_DAILY_GOAL_MINUTES"
         private const val KEY_LIST_LAYOUT = "BOOKS_LIST_LAYOUT_MODE"
         private const val KEY_LIBRARY_SHOW_CONTINUE = "LIBRARY_SHOW_CONTINUE"
+        private const val KEY_LIBRARY_CARD_PROGRESS = "LIBRARY_CARD_PROGRESS"
+        private const val KEY_LIBRARY_CARD_SOURCE = "LIBRARY_CARD_SOURCE"
+        private const val KEY_LIBRARY_CARD_DOWNLOADED = "LIBRARY_CARD_DOWNLOADED"
+        private const val KEY_LIBRARY_DEFAULT_SHELF = "LIBRARY_DEFAULT_SHELF"
+        private const val KEY_BOOK_CHAPTER_ORDER = "BOOK_CHAPTER_ORDER"
         private const val KEY_CARD_STYLE = "LIBRARY_CARD_STYLE"
         // Builds before this key existed stored the card style under the retired
         // source-strip key, so it is still read once and rewritten under the new
         // key on the next save.
         private const val KEY_CARD_STYLE_LEGACY = "LIBRARY_SOURCE_STRIP_POSITION"
-        private const val KEY_SOURCE_STRIP = "LIBRARY_SOURCE_STRIP"
         private const val KEY_UI_SCALE = "UI_SCALE"
         private const val KEY_TEXT_SCALE = "TEXT_SCALE"
         private const val KEY_NEWEST_FIRST = "CHAPTERS_SORT_ASCENDING"
+        private const val KEY_LIBRARY_SORT = "LIBRARY_DEFAULT_SORT"
+        private const val KEY_LIBRARY_SORT_DIR = "LIBRARY_DEFAULT_SORT_DIR"
         private const val KEY_PINNED_SOURCES = "FINDER_PINNED_SOURCES"
         private const val KEY_FILTER_PRESETS = "FINDER_FILTER_PRESETS"
         private const val KEY_SEARCH_HISTORY = "FINDER_SEARCH_HISTORY"
@@ -666,7 +693,6 @@ private const val KEY_GLOSSARY_EDIT_AT = "TRANSLATION_GLOSSARY_EDIT_AT"
         private const val KEY_USER_AGENT = "SCRAPER_USER_AGENT"
         private const val KEY_CLOUDFLARE_BYPASS = "CLOUDFLARE_BYPASS_ENABLED"
         private const val KEY_CATALOG_COVER_BACKFILL = "CATALOG_COVER_BACKFILL"
-        private const val KEY_MASS_ADD_DELAY_MS = "MASS_ADD_DELAY_MS"
         private const val KEY_DOWNLOAD_DELAY_MS = "DOWNLOAD_DELAY_MS"
         private const val KEY_AUTO_BACKUP = "BACKUP_AUTO_ENABLED"
         private const val KEY_BACKUP_DIRECTORY = "BACKUP_DIRECTORY_URI"
@@ -721,6 +747,18 @@ private const val KEY_GLOSSARY_EDIT_AT = "TRANSLATION_GLOSSARY_EDIT_AT"
 
         internal fun decodeStringList(raw: String): List<String> =
             decodeRecords(raw).mapNotNull { it.firstOrNull() }
+
+        internal fun encodeBookChapterOrder(map: Map<String, Boolean>): String =
+            encodeRecords(map.map { (bookUrl, newestFirst) -> listOf(bookUrl, newestFirst.toString()) })
+
+        internal fun decodeBookChapterOrder(raw: String): Map<String, Boolean> {
+            val result = linkedMapOf<String, Boolean>()
+            decodeRecords(raw).forEach { fields ->
+                if (fields.size < 2 || fields[0].isBlank()) return@forEach
+                fields[1].toBooleanStrictOrNull()?.let { result[fields[0]] = it }
+            }
+            return result
+        }
 
         internal fun encodeVideoVariants(map: Map<String, String>): String =
             encodeRecords(map.map { (bookUrl, quality) -> listOf(bookUrl, quality) })

@@ -56,7 +56,7 @@
     <string name="theme_rail_presets">Nền có sẵn</string>
     <string name="theme_presets_failed">Không tải được nền từ GitHub. Kiểm tra kết nối.</string>
     <string name="theme_presets_retry">Thử lại</string>
-    <string name="theme_presets_refresh">Làm mới</string>
+    <string name="theme_presets_refresh">Làm mới tất cả</string>
     <string name="theme_presets_downloaded_fmt">Đã tải %1$d trên %2$d</string>
     <string name="theme_preset_download_failed">Không tải được nền này</string>
     <string name="theme_rail_background">Nền của tôi</string>
@@ -89,4 +89,14 @@
     <string name="finder_options_search_hint">Tùy chọn tìm kiếm</string>
     <string name="finder_options_nothing_found">Không có tùy chọn phù hợp tìm kiếm.</string>
     <string name="finder_options_type_to_narrow">Đang hiện 100 mục đầu. Nhập để thu hẹp danh sách.</string>
+    <string name="theme_section_backgrounds">Nền</string>
+    <string name="theme_section_backgrounds_desc">Ảnh dựng sẵn từ GitHub, hoặc tệp và liên kết của bạn.</string>
+    <string name="theme_filter_all">Tất cả</string>
+    <string name="theme_filter_system">Hệ thống</string>
+    <string name="theme_filter_light">Sáng</string>
+    <string name="theme_filter_dark">Tối</string>
+    <string name="theme_filter_colorful">Nhiều màu</string>
+    <string name="theme_presets_cancel">Hủy</string>
+    <string name="theme_presets_updating">Đang cập nhật nền…</string>
+    <string name="theme_presets_progress_fmt">Đang tải %1$d trên %2$d</string>
 </resources>

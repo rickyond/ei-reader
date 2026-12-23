@@ -129,9 +129,8 @@
 
     <!-- Settings -->
     <string name="settings_appearance">Appearance</string>
-    <string name="settings_appearance_desc">How the app looks while you read</string>
+    <string name="settings_appearance_desc">Theme, colors and backgrounds for the app</string>
     <string name="settings_data">Reading and data</string>
-    <string name="settings_data_desc">Reader, translation, downloads and backup settings arrive here</string>
     <string name="settings_nothing">Nothing here yet.</string>
 
     <!-- Book screen -->
@@ -985,20 +984,36 @@
     <string name="st_scale_value_fmt">%1$d%%</string>
     <string name="st_scale_a11y_fmt">Text scale %1$d%%</string>
     <string name="st_ui_scale_a11y_fmt">UI scale %1$d%%</string>
-    <string name="st_library_grid">Covers</string>
-    <string name="st_library_grid_desc">Shared by the library and the catalogues</string>
+    <string name="st_library_grid">Layout &amp; cards</string>
+    <string name="st_library_grid_desc">Grid, columns and cards shared by the library, catalogues and dashboard</string>
     <string name="st_library_layout">Layout</string>
     <string name="st_library_layout_desc">Books as a grid of covers or as a list.</string>
     <string name="st_library_columns">Columns</string>
     <string name="st_library_columns_desc">From 2 to 6</string>
-    <string name="st_library_strip">Card style</string>
-    <string name="st_library_strip_desc">How a book card shows its title, source and stats</string>
     <string name="st_library_chapters">Chapters</string>
     <string name="st_library_chapters_desc">Default order of the chapter list</string>
+    <string name="st_library_sort_direction">Sort direction</string>
+    <string name="st_library_sort_direction_desc">Ascending or descending order for the chosen sort.</string>
+    <string name="st_sort_ascending">Ascending</string>
+    <string name="st_sort_descending">Descending</string>
     <string name="st_library_chapter_order">Chapter order</string>
     <string name="st_library_chapter_order_desc">Which chapters come first in the list.</string>
     <string name="st_order_newest">Newest first</string>
     <string name="st_order_oldest">Oldest first</string>
+    <string name="st_library_preset">Preset</string>
+    <string name="st_library_preset_desc">Sets columns and card style together.</string>
+    <string name="st_library_preset_compact">Compact</string>
+    <string name="st_library_preset_comfortable">Comfortable</string>
+    <string name="st_library_preset_large">Large covers</string>
+    <string name="st_library_preset_custom">Custom</string>
+    <string name="st_library_badges">Card details</string>
+    <string name="st_library_badges_desc">Show or hide badges on cards without changing the card style.</string>
+    <string name="st_library_show_progress">Reading progress</string>
+    <string name="st_library_show_source">Source badge</string>
+    <string name="st_library_show_downloaded">Downloaded label</string>
+    <string name="st_library_default_shelf">Default shelf</string>
+    <string name="st_library_default_shelf_desc">Shelf opened first while no Library choice is saved.</string>
+    <string name="st_library_open_shelf">Open with</string>
     <string name="st_updates_app">App updates</string>
     <string name="st_updates_app_desc">New versions of EI Reader itself</string>
     <string name="st_updates_app_auto">Automatically check for app updates</string>
@@ -1096,6 +1111,14 @@
     <string name="st_tr_key_count_fmt">%1$d keys</string>
     <string name="st_tr_key_add">Add key</string>
     <string name="st_tr_key_add_hint">Paste one key per line. Blank lines and duplicates are skipped.</string>
+    <string name="st_tr_key_hint_google" translatable="false">AIzaSy…\nAIzaSy…</string>
+    <string name="st_tr_key_hint_openai" translatable="false">sk-…\nsk-…</string>
+    <string name="st_tr_key_hint_anthropic" translatable="false">sk-ant-…\nsk-ant-…</string>
+    <string name="st_tr_key_hint_deepl" translatable="false">…:fx\n…:fx</string>
+    <string name="st_tr_key_hint_yandex" translatable="false">AQVN…\nAQVN…</string>
+    <string name="st_cp_url_hint" translatable="false">https://host/v1</string>
+    <string name="st_cp_model_hint" translatable="false">model-id</string>
+    <string name="st_cp_key_hint" translatable="false">sk-…</string>
     <string name="st_tr_key_rotation">Round-robin keys</string>
     <string name="st_tr_key_rotation_on">Spread requests across every key in turn. Keys that hit a limit are skipped for a while.</string>
     <string name="st_tr_key_rotation_off">Use the first key until it fails, then move to the next one.</string>
@@ -2003,4 +2026,16 @@
     <string name="import_folder_in_library">In library</string>
     <string name="import_folder_no_match">No files match your search</string>
     <string name="import_folder_add_fmt">Add %1$d</string>
+    <string name="st_search">Search settings</string>
+    <string name="st_search_clear">Clear search</string>
+    <string name="st_search_empty_title">No matching settings</string>
+    <string name="st_search_empty_desc">Try a different word or clear the search.</string>
+    <string name="st_reset">Reset</string>
+    <string name="st_reset_defaults">Reset to defaults</string>
+    <string name="st_reset_confirm_title">Reset this section?</string>
+    <string name="st_reset_confirm_desc">Only the settings on this page change; everything else stays as it is.</string>
+    <string name="st_reset_library_title">Reset Library settings?</string>
+    <string name="st_reset_library_desc">Layout, columns, card style, continue card, card details, sort order, chapter order and default shelf return to defaults. Other settings stay as they are.</string>
+    <string name="st_scale_reset" formatted="false">Reset to 100%</string>
+    <string name="st_appearance_search_keywords" translatable="false">background wallpaper dark light system theme color colors latar tema gelap terang sistem bahasa skala tampilan</string>
 </resources>

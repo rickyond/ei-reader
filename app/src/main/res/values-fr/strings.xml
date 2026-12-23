@@ -125,9 +125,8 @@
 
     <!-- Settings -->
     <string name="settings_appearance">Apparence</string>
-    <string name="settings_appearance_desc">L\'aspect de l\'application pendant la lecture</string>
+    <string name="settings_appearance_desc">Thème, couleurs et fonds pour toute l\'application</string>
     <string name="settings_data">Lecture et données</string>
-    <string name="settings_data_desc">Les réglages du lecteur, de la traduction, des téléchargements et de la sauvegarde arriveront ici</string>
     <string name="settings_nothing">Rien ici pour l\'instant.</string>
 
     <!-- Book screen -->
@@ -981,20 +980,36 @@
     <string name="st_scale_value_fmt">%1$d%%</string>
     <string name="st_scale_a11y_fmt">Échelle du texte %1$d%%</string>
     <string name="st_ui_scale_a11y_fmt">Échelle de l\'interface %1$d%%</string>
-    <string name="st_library_grid">Couvertures</string>
-    <string name="st_library_grid_desc">Partagée par la bibliothèque et les catalogues</string>
+    <string name="st_library_grid">Disposition et cartes</string>
+    <string name="st_library_grid_desc">Grille, colonnes et cartes partagées par la bibliothèque, les catalogues et le tableau de bord</string>
     <string name="st_library_layout">Mise en page</string>
     <string name="st_library_layout_desc">Les livres en grille de couvertures ou en liste.</string>
     <string name="st_library_columns">Colonnes</string>
     <string name="st_library_columns_desc">De 2 à 6</string>
-    <string name="st_library_strip">Style des cartes</string>
-    <string name="st_library_strip_desc">Comment la carte d\'un livre affiche son titre, sa source et ses statistiques</string>
     <string name="st_library_chapters">Chapitres</string>
     <string name="st_library_chapters_desc">Ordre par défaut de la liste des chapitres</string>
+    <string name="st_library_sort_direction">Sens du tri</string>
+    <string name="st_library_sort_direction_desc">Tri croissant ou décroissant pour le tri choisi.</string>
+    <string name="st_sort_ascending">Croissant</string>
+    <string name="st_sort_descending">Décroissant</string>
     <string name="st_library_chapter_order">Ordre des chapitres</string>
     <string name="st_library_chapter_order_desc">Quels chapitres apparaissent en premier dans la liste.</string>
     <string name="st_order_newest">Plus récents d\'abord</string>
     <string name="st_order_oldest">Plus anciens d\'abord</string>
+    <string name="st_library_preset">Préréglage</string>
+    <string name="st_library_preset_desc">Définit les colonnes et le style de carte ensemble.</string>
+    <string name="st_library_preset_compact">Compact</string>
+    <string name="st_library_preset_comfortable">Confortable</string>
+    <string name="st_library_preset_large">Grandes couvertures</string>
+    <string name="st_library_preset_custom">Personnalisé</string>
+    <string name="st_library_badges">Détails de la carte</string>
+    <string name="st_library_badges_desc">Affiche ou masque les badges sur les cartes sans changer leur style.</string>
+    <string name="st_library_show_progress">Progression de lecture</string>
+    <string name="st_library_show_source">Badge de source</string>
+    <string name="st_library_show_downloaded">Libellé téléchargé</string>
+    <string name="st_library_default_shelf">Étagère par défaut</string>
+    <string name="st_library_default_shelf_desc">Étagère ouverte en premier tant qu\'aucun choix n\'est enregistré dans la Bibliothèque.</string>
+    <string name="st_library_open_shelf">Ouvrir avec</string>
     <string name="st_updates_app">Mises à jour de l\'application</string>
     <string name="st_updates_app_desc">Nouvelles versions de EI Reader</string>
     <string name="st_updates_app_auto">Vérifier automatiquement les mises à jour de l\'application</string>
@@ -2010,4 +2025,15 @@
     <string name="import_folder_in_library">Dans la bibliothèque</string>
     <string name="import_folder_no_match">Aucun fichier ne correspond à votre recherche</string>
     <string name="import_folder_add_fmt">Ajouter %1$d</string>
+    <string name="st_search">Rechercher des réglages</string>
+    <string name="st_search_clear">Effacer la recherche</string>
+    <string name="st_search_empty_title">Aucun réglage correspondant</string>
+    <string name="st_search_empty_desc">Essayez un autre mot ou effacez la recherche.</string>
+    <string name="st_reset">Rétablir</string>
+    <string name="st_reset_defaults">Rétablir les valeurs par défaut</string>
+    <string name="st_reset_confirm_title">Rétablir cette section ?</string>
+    <string name="st_reset_confirm_desc">Seuls les réglages de cette page changent ; le reste ne bouge pas.</string>
+    <string name="st_reset_library_title">Réinitialiser les paramètres de Bibliothèque ?</string>
+    <string name="st_reset_library_desc">La mise en page, les colonnes, le style de carte, la carte Continuer, les détails de carte, le tri, le classement des chapitres et l\'étagère par défaut reviennent aux valeurs par défaut. Les autres paramètres restent inchangés.</string>
+    <string name="st_scale_reset" formatted="false">Rétablir à 100 %</string>
 </resources>

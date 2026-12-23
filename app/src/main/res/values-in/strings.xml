@@ -125,9 +125,8 @@
 
     <!-- Settings -->
     <string name="settings_appearance">Tampilan</string>
-    <string name="settings_appearance_desc">Tampilan aplikasi saat Anda membaca</string>
+    <string name="settings_appearance_desc">Tema, warna, dan latar untuk seluruh aplikasi</string>
     <string name="settings_data">Membaca dan data</string>
-    <string name="settings_data_desc">Pengaturan pembaca, terjemahan, unduhan, dan cadangan akan hadir di sini</string>
     <string name="settings_nothing">Belum ada apa pun di sini.</string>
 
     <!-- Book screen -->
@@ -962,20 +961,36 @@
     <string name="st_scale_value_fmt">%1$d%%</string>
     <string name="st_scale_a11y_fmt">Skala teks %1$d%%</string>
     <string name="st_ui_scale_a11y_fmt">Skala UI %1$d%%</string>
-    <string name="st_library_grid">Sampul</string>
-    <string name="st_library_grid_desc">Dipakai bersama oleh perpustakaan dan katalog</string>
+    <string name="st_library_grid">Tata letak &amp; kartu</string>
+    <string name="st_library_grid_desc">Kisi, kolom, dan kartu yang dipakai bersama oleh perpustakaan, katalog, dan dasbor</string>
     <string name="st_library_layout">Tata letak</string>
     <string name="st_library_layout_desc">Buku sebagai kisi sampul atau sebagai daftar.</string>
     <string name="st_library_columns">Kolom</string>
     <string name="st_library_columns_desc">Dari 2 hingga 6</string>
-    <string name="st_library_strip">Gaya kartu</string>
-    <string name="st_library_strip_desc">Cara kartu buku menampilkan judul, sumber, dan statistiknya</string>
     <string name="st_library_chapters">Bab</string>
     <string name="st_library_chapters_desc">Urutan bawaan daftar bab</string>
+    <string name="st_library_sort_direction">Arah urutan</string>
+    <string name="st_library_sort_direction_desc">Urutan naik atau turun untuk pilihan urutan.</string>
+    <string name="st_sort_ascending">Naik</string>
+    <string name="st_sort_descending">Turun</string>
     <string name="st_library_chapter_order">Urutan bab</string>
     <string name="st_library_chapter_order_desc">Bab mana yang tampil lebih dulu dalam daftar.</string>
     <string name="st_order_newest">Terbaru dulu</string>
     <string name="st_order_oldest">Terlama dulu</string>
+    <string name="st_library_preset">Preset</string>
+    <string name="st_library_preset_desc">Mengatur kolom dan gaya kartu sekaligus.</string>
+    <string name="st_library_preset_compact">Ringkas</string>
+    <string name="st_library_preset_comfortable">Nyaman</string>
+    <string name="st_library_preset_large">Sampul besar</string>
+    <string name="st_library_preset_custom">Kustom</string>
+    <string name="st_library_badges">Detail kartu</string>
+    <string name="st_library_badges_desc">Tampilkan atau sembunyikan lencana pada kartu tanpa mengubah gaya kartu.</string>
+    <string name="st_library_show_progress">Progres bacaan</string>
+    <string name="st_library_show_source">Lencana sumber</string>
+    <string name="st_library_show_downloaded">Label terunduh</string>
+    <string name="st_library_default_shelf">Rak bawaan</string>
+    <string name="st_library_default_shelf_desc">Rak yang dibuka pertama selama pilihan Perpustakaan belum tersimpan.</string>
+    <string name="st_library_open_shelf">Buka dengan</string>
     <string name="st_updates_app">Pembaruan aplikasi</string>
     <string name="st_updates_app_desc">Versi baru EI Reader sendiri</string>
     <string name="st_updates_app_auto">Periksa pembaruan aplikasi secara otomatis</string>
@@ -1983,4 +1998,15 @@
     <string name="import_folder_in_library">Sudah ada di library</string>
     <string name="import_folder_no_match">Tidak ada file yang cocok dengan pencarian</string>
     <string name="import_folder_add_fmt">Tambahkan %1$d</string>
+    <string name="st_search">Cari pengaturan</string>
+    <string name="st_search_clear">Hapus pencarian</string>
+    <string name="st_search_empty_title">Tidak ada pengaturan yang cocok</string>
+    <string name="st_search_empty_desc">Coba kata lain atau hapus pencarian.</string>
+    <string name="st_reset">Kembalikan</string>
+    <string name="st_reset_defaults">Kembalikan ke bawaan</string>
+    <string name="st_reset_confirm_title">Kembalikan bagian ini?</string>
+    <string name="st_reset_confirm_desc">Hanya pengaturan di halaman ini yang berubah; lainnya tetap.</string>
+    <string name="st_reset_library_title">Kembalikan pengaturan Perpustakaan?</string>
+    <string name="st_reset_library_desc">Tata letak, kolom, gaya kartu, kartu lanjutkan, detail kartu, urutan, urutan bab, dan rak bawaan kembali ke bawaan. Pengaturan lain tetap.</string>
+    <string name="st_scale_reset" formatted="false">Kembalikan ke 100%</string>
 </resources>

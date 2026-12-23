@@ -4,6 +4,9 @@ import dev.eireader.app.features.finder.domain.CatalogFilters
 import dev.eireader.app.features.finder.domain.CatalogSort
 import dev.eireader.app.features.finder.domain.FilterPreset
 import dev.eireader.app.features.library.domain.CardStyle
+import dev.eireader.app.features.library.domain.LibraryDefaultShelf
+import dev.eireader.app.features.library.domain.LibrarySort
+import dev.eireader.app.features.library.domain.SortDirection
 import dev.eireader.core.text.RegexRule
 import dev.eireader.core.text.RegexRuleScope
 import java.io.ByteArrayOutputStream
@@ -125,6 +128,169 @@ class SettingsStoreTest {
     }
 
     @Test
+    fun retiredKeysInOldStoresAreIgnored() {
+        val values = InMemoryKeyValueStore()
+        values.put(
+            mapOf(
+                "DOWNLOAD_KEEP_MANGA_CACHE" to false,
+                "DOWNLOAD_PAGES_AFTER_VIEW" to true,
+                "LIBRARY_SOURCE_STRIP" to "top",
+                "MASS_ADD_DELAY_MS" to 1500,
+            ),
+        )
+
+        val loaded = SettingsStore(values).load()
+
+        assertEquals(PersistedSettings(), loaded)
+        val fresh = InMemoryKeyValueStore()
+        SettingsStore(fresh).save(PersistedSettings())
+        listOf(
+            "DOWNLOAD_KEEP_MANGA_CACHE",
+            "DOWNLOAD_PAGES_AFTER_VIEW",
+            "LIBRARY_SOURCE_STRIP",
+            "MASS_ADD_DELAY_MS",
+        ).forEach { key -> assertFalse(fresh.contains(key)) }
+    }
+
+    @Test
+    fun retiredBackupFieldsAreIgnoredWhenDecoding() {
+        val json = """
+            {
+              "appLanguage": "ru",
+              "downloadKeepMangaCache": false,
+              "downloadPagesAfterView": true,
+              "sourceStrip": "top",
+              "massAddDelayMs": 1500,
+              "gridColumns": 5
+            }
+        """.trimIndent()
+
+        val decoded = BackupJson.decodeFromString(PersistedSettings.serializer(), json)
+
+        assertEquals("ru", decoded.appLanguage)
+        assertEquals(5, decoded.gridColumns)
+    }
+
+    @Test
+    fun sectionResetsRestoreOnlyTheirOwnDefaults() {
+        val previous = AppSettings.persistedSnapshot()
+        try {
+            AppSettings.gridColumns = 6
+            AppSettings.listLayout = "list"
+            AppSettings.cardStyle = CardStyle.ProgressAbove
+            AppSettings.newestFirst = false
+            AppSettings.libraryShowContinue = true
+            AppSettings.libraryCardProgress = false
+            AppSettings.libraryCardSource = false
+            AppSettings.libraryCardDownloaded = false
+            AppSettings.libraryDefaultShelf = LibraryDefaultShelf.Unread
+            AppSettings.setBookChapterOrder("book://a", false)
+            AppSettings.librarySort = LibrarySort.Title
+            AppSettings.librarySortDir = SortDirection.Asc
+            AppSettings.appUpdateCheck = false
+            AppSettings.libraryAutoUpdate = false
+            AppSettings.libraryIntervalHours = 72
+            AppSettings.updateWifiOnly = true
+            AppSettings.updateWhileCharging = false
+            AppSettings.cloudflareBypass = false
+            AppSettings.catalogCoverBackfill = false
+            AppSettings.userAgent = "EiTest/1.0"
+            AppSettings.downloadDelayMs = 5000
+
+            AppSettings.resetLibraryDefaults()
+            assertEquals(3, AppSettings.gridColumns)
+            assertEquals("grid", AppSettings.listLayout)
+            assertEquals(CardStyle.Mat, AppSettings.cardStyle)
+            assertTrue(AppSettings.newestFirst)
+            assertFalse(AppSettings.libraryShowContinue)
+            assertTrue(AppSettings.libraryCardProgress)
+            assertTrue(AppSettings.libraryCardSource)
+            assertTrue(AppSettings.libraryCardDownloaded)
+            assertEquals(LibraryDefaultShelf.All, AppSettings.libraryDefaultShelf)
+            assertTrue(AppSettings.bookChapterOrder.isEmpty())
+            assertEquals(LibrarySort.LastRead, AppSettings.librarySort)
+            assertEquals(SortDirection.Desc, AppSettings.librarySortDir)
+            assertFalse(AppSettings.libraryAutoUpdate)
+
+            AppSettings.resetUpdatesDefaults()
+            assertTrue(AppSettings.appUpdateCheck)
+            assertTrue(AppSettings.libraryAutoUpdate)
+            assertEquals(24, AppSettings.libraryIntervalHours)
+            assertFalse(AppSettings.updateWifiOnly)
+            assertTrue(AppSettings.updateWhileCharging)
+            assertEquals("EiTest/1.0", AppSettings.userAgent)
+
+            AppSettings.resetNetworkDefaults()
+            assertTrue(AppSettings.cloudflareBypass)
+            assertTrue(AppSettings.catalogCoverBackfill)
+            assertEquals("", AppSettings.userAgent)
+            assertEquals(2000, AppSettings.downloadDelayMs)
+        } finally {
+            AppSettings.applyPersisted(previous)
+        }
+    }
+
+    @Test
+    fun unknownLibrarySortFallsBackToDefault() {
+        val values = InMemoryKeyValueStore()
+        values.put(mapOf("LIBRARY_DEFAULT_SORT" to "Nope", "LIBRARY_DEFAULT_SORT_DIR" to "Sideways"))
+
+        val loaded = SettingsStore(values).load()
+
+        assertEquals(LibrarySort.LastRead, loaded.librarySort)
+        assertEquals(SortDirection.Desc, loaded.librarySortDir)
+    }
+
+    @Test
+    fun unknownLibraryDefaultShelfFallsBackToAll() {
+        val values = InMemoryKeyValueStore()
+        values.put(mapOf("LIBRARY_DEFAULT_SHELF" to "Nope"))
+
+        assertEquals(LibraryDefaultShelf.All, SettingsStore(values).load().libraryDefaultShelf)
+    }
+
+    @Test
+    fun cardTogglesDefaultShelfAndPerBookChapterOrderRoundTrip() {
+        val values = InMemoryKeyValueStore()
+        val settings = PersistedSettings(
+            libraryCardProgress = false,
+            libraryCardSource = false,
+            libraryCardDownloaded = false,
+            libraryDefaultShelf = LibraryDefaultShelf.Unread,
+            bookChapterOrder = mapOf("https://example.com/a;b:c" to false, "x" to true),
+        )
+
+        SettingsStore(values).save(settings)
+        val loaded = SettingsStore(values).load()
+
+        assertEquals(settings, loaded)
+        assertEquals(
+            mapOf("https://example.com/a;b:c" to false, "x" to true),
+            loaded.bookChapterOrder,
+        )
+        assertTrue(values.contains("BOOK_CHAPTER_ORDER"))
+    }
+
+    @Test
+    fun perBookChapterOrderOnlyStoresOverrides() {
+        val previous = AppSettings.persistedSnapshot()
+        try {
+            AppSettings.newestFirst = true
+            AppSettings.bookChapterOrder.clear()
+
+            AppSettings.setBookChapterOrder("book://a", false)
+            AppSettings.setBookChapterOrder("book://b", true)
+
+            assertEquals(mapOf("book://a" to false), AppSettings.bookChapterOrder)
+            AppSettings.newestFirst = false
+            AppSettings.setBookChapterOrder("book://a", false)
+            assertTrue(AppSettings.bookChapterOrder.isEmpty())
+        } finally {
+            AppSettings.applyPersisted(previous)
+        }
+    }
+
+    @Test
     fun legacyUiScaleBecomesTextScaleOnFirstLoad() {
         val values = InMemoryKeyValueStore()
         values.put(mapOf("UI_SCALE" to 150))
@@ -140,13 +306,12 @@ class SettingsStoreTest {
         val values = InMemoryKeyValueStore()
         val settings = PersistedSettings(
             appLanguage = "ru",
-            downloadKeepMangaCache = false,
-            downloadPagesAfterView = true,
             gridColumns = 5,
             listLayout = "list",
             cardStyle = CardStyle.ProgressAbove,
-            sourceStrip = "top",
             libraryShowContinue = true,
+            librarySort = LibrarySort.Title,
+            librarySortDir = SortDirection.Asc,
             newestFirst = false,
             pinnedSources = listOf("local-books", "wtr-lab"),
             filterPresets = mapOf(
@@ -280,7 +445,6 @@ class SettingsStoreTest {
             userAgent = "EiTest/1.0",
             cloudflareBypass = false,
             catalogCoverBackfill = false,
-            massAddDelayMs = 1500,
             downloadDelayMs = 2500,
             autoBackup = true,
             backupDirectory = "content://tree/backups",
@@ -302,6 +466,8 @@ class SettingsStoreTest {
 
         assertEquals(settings, loaded)
         assertEquals(CardStyle.ProgressAbove, loaded.cardStyle)
+        assertEquals(LibrarySort.Title, loaded.librarySort)
+        assertEquals(SortDirection.Asc, loaded.librarySortDir)
         assertEquals("https://example.com/book;with:punctuation", loaded.novelPrompts.single().bookUrl)
         assertEquals("Keep \"Archive\"\nand: punctuation; intact", loaded.novelPrompts.single().prompt)
         assertEquals("a;b:c", loaded.pluginTranslation.getValue("plugin:one").prompt)

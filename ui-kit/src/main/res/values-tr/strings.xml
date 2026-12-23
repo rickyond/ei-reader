@@ -56,7 +56,7 @@
     <string name="theme_rail_presets">Hazır arka planlar</string>
     <string name="theme_presets_failed">GitHub\'dan arka planlar yüklenemedi. Bağlantıyı kontrol edin.</string>
     <string name="theme_presets_retry">Yeniden dene</string>
-    <string name="theme_presets_refresh">Yenile</string>
+    <string name="theme_presets_refresh">Tümünü yenile</string>
     <string name="theme_presets_downloaded_fmt">İndirildi: %1$d / %2$d</string>
     <string name="theme_preset_download_failed">Bu arka plan indirilemedi</string>
     <string name="theme_rail_background">Arka planlarım</string>
@@ -89,4 +89,14 @@
     <string name="finder_options_search_hint">Seçeneklerde ara</string>
     <string name="finder_options_nothing_found">Aramanızla eşleşen seçenek yok.</string>
     <string name="finder_options_type_to_narrow">İlk 100 gösteriliyor. Listeyi daraltmak için yazın.</string>
+    <string name="theme_section_backgrounds">Arka planlar</string>
+    <string name="theme_section_backgrounds_desc">GitHub\'dan hazır görseller veya kendi dosya ve bağlantılarınız.</string>
+    <string name="theme_filter_all">Tümü</string>
+    <string name="theme_filter_system">Sistem</string>
+    <string name="theme_filter_light">Açık</string>
+    <string name="theme_filter_dark">Koyu</string>
+    <string name="theme_filter_colorful">Renkli</string>
+    <string name="theme_presets_cancel">İptal</string>
+    <string name="theme_presets_updating">Arka planlar güncelleniyor…</string>
+    <string name="theme_presets_progress_fmt">%1$d / %2$d indiriliyor</string>
 </resources>

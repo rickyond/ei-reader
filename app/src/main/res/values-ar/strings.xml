@@ -125,9 +125,8 @@
 
     <!-- الإعدادات -->
     <string name="settings_appearance">المظهر</string>
-    <string name="settings_appearance_desc">كيف يبدو التطبيق أثناء القراءة</string>
+    <string name="settings_appearance_desc">السمة والألوان والخلفيات للتطبيق</string>
     <string name="settings_data">القراءة والبيانات</string>
-    <string name="settings_data_desc">ستصل هنا إعدادات القارئ والترجمة والتنزيلات والنسخ الاحتياطي</string>
     <string name="settings_nothing">لا شيء هنا بعد.</string>
 
     <!-- شاشة الكتاب -->
@@ -1018,20 +1017,36 @@
     <string name="st_scale_value_fmt">%1$d%%</string>
     <string name="st_scale_a11y_fmt">مقياس النص %1$d%%</string>
     <string name="st_ui_scale_a11y_fmt">مقياس الواجهة %1$d%%</string>
-    <string name="st_library_grid">الأغلفة</string>
-    <string name="st_library_grid_desc">مشتركة بين المكتبة والكتالوجات</string>
+    <string name="st_library_grid">التخطيط والبطاقات</string>
+    <string name="st_library_grid_desc">الشبكة والأعمدة والبطاقات المشتركة بين المكتبة والكتالوجات ولوحة التحكم</string>
     <string name="st_library_layout">التخطيط</string>
     <string name="st_library_layout_desc">الكتب كشبكة أغلفة أو كقائمة.</string>
     <string name="st_library_columns">الأعمدة</string>
     <string name="st_library_columns_desc">من 2 إلى 6</string>
-    <string name="st_library_strip">نمط البطاقة</string>
-    <string name="st_library_strip_desc">كيف تُظهر بطاقة الكتاب عنوانها ومصدرها وإحصاءاتها</string>
     <string name="st_library_chapters">الفصول</string>
     <string name="st_library_chapters_desc">الترتيب الافتراضي لقائمة الفصول</string>
+    <string name="st_library_sort_direction">اتجاه الترتيب</string>
+    <string name="st_library_sort_direction_desc">ترتيب تصاعدي أو تنازلي حسب خيار الترتيب المحدد.</string>
+    <string name="st_sort_ascending">تصاعدي</string>
+    <string name="st_sort_descending">تنازلي</string>
     <string name="st_library_chapter_order">ترتيب الفصول</string>
     <string name="st_library_chapter_order_desc">أي الفصول يأتي أولاً في القائمة.</string>
     <string name="st_order_newest">الأحدث أولاً</string>
     <string name="st_order_oldest">الأقدم أولاً</string>
+    <string name="st_library_preset">إعداد مسبق</string>
+    <string name="st_library_preset_desc">يضبط الأعمدة ونمط البطاقة معاً.</string>
+    <string name="st_library_preset_compact">مدمج</string>
+    <string name="st_library_preset_comfortable">مريح</string>
+    <string name="st_library_preset_large">أغلفة كبيرة</string>
+    <string name="st_library_preset_custom">مخصص</string>
+    <string name="st_library_badges">تفاصيل البطاقة</string>
+    <string name="st_library_badges_desc">إظهار أو إخفاء الشارات على البطاقات دون تغيير نمط البطاقة.</string>
+    <string name="st_library_show_progress">تقدم القراءة</string>
+    <string name="st_library_show_source">شارة المصدر</string>
+    <string name="st_library_show_downloaded">تسمية التنزيل</string>
+    <string name="st_library_default_shelf">الرف الافتراضي</string>
+    <string name="st_library_default_shelf_desc">الرف الذي يُفتح أولاً ما لم يكن هناك اختيار محفوظ في المكتبة.</string>
+    <string name="st_library_open_shelf">الفتح باستخدام</string>
     <string name="st_updates_app">تحديثات التطبيق</string>
     <string name="st_updates_app_desc">إصدارات جديدة من EI Reader نفسه</string>
     <string name="st_updates_app_auto">التحقق التلقائي من تحديثات التطبيق</string>
@@ -2056,4 +2071,15 @@
     <string name="import_folder_in_library">في المكتبة</string>
     <string name="import_folder_no_match">لا توجد ملفات مطابقة لبحثك</string>
     <string name="import_folder_add_fmt">إضافة %1$d</string>
+    <string name="st_search">بحث في الإعدادات</string>
+    <string name="st_search_clear">مسح البحث</string>
+    <string name="st_search_empty_title">لا توجد إعدادات مطابقة</string>
+    <string name="st_search_empty_desc">جرّب كلمة أخرى أو امسح البحث.</string>
+    <string name="st_reset">إعادة تعيين</string>
+    <string name="st_reset_defaults">إعادة التعيين إلى الافتراضي</string>
+    <string name="st_reset_confirm_title">إعادة تعيين هذا القسم؟</string>
+    <string name="st_reset_confirm_desc">تتغير إعدادات هذه الصفحة فقط، وتبقى البقية كما هي.</string>
+    <string name="st_reset_library_title">إعادة تعيين إعدادات المكتبة؟</string>
+    <string name="st_reset_library_desc">يعود التخطيط والأعمدة ونمط البطاقة وبطاقة المتابعة وتفاصيل البطاقة وترتيب الفرز وترتيب الفصول والرف الافتراضي إلى الافتراضي. تبقى الإعدادات الأخرى كما هي.</string>
+    <string name="st_scale_reset" formatted="false">إعادة التعيين إلى 100%</string>
 </resources>

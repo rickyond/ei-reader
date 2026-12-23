@@ -39,11 +39,13 @@ class LibraryBatchMappingTest {
                 tags = tags,
                 covers = emptyMap(),
                 coverStore = null,
+                downloadedBookIds = setOf(2L, 3L),
             )
         }
 
         assertEquals(120, mapped.size)
         assertEquals((1L % 6).toInt(), mapped.first().readChapters)
+        assertEquals(listOf(false, true, true), mapped.take(3).map { it.hasDownloaded })
         // The saved last-read chapter still drives Continue...
         assertEquals(7, mapped[2].progressChapter)
         assertEquals(4, mapped[3].progressChapter)

@@ -89,6 +89,7 @@ fun NetworkSettingsScreen(contentPadding: PaddingValues) {
     val localNetwork = rememberLocalNetworkGrant()
     val showLocalNetwork =
         Build.VERSION.SDK_INT >= LocalNetworkAccess.RequiredApi && !localNetwork.granted
+    var resetConfirm by remember { mutableStateOf(false) }
 
     SettingsPage(contentPadding) {
         item(key = "requests") {
@@ -197,6 +198,34 @@ fun NetworkSettingsScreen(contentPadding: PaddingValues) {
                 )
             }
         }
+        item(key = "reset") {
+            EiSectionCard(
+                title = stringResource(R.string.st_reset),
+                contentPadding = PaddingValues(0.dp),
+            ) {
+                SettingsValueRow(
+                    title = stringResource(R.string.st_reset_defaults),
+                    value = "",
+                    onClick = { resetConfirm = true },
+                )
+            }
+        }
+    }
+
+    if (resetConfirm) {
+        AppBottomSheet(
+            title = stringResource(R.string.st_reset_confirm_title),
+            description = stringResource(R.string.st_reset_confirm_desc),
+            onClose = { resetConfirm = false },
+            doneLabel = stringResource(R.string.st_reset_defaults),
+            doneDanger = true,
+            closeLabel = stringResource(R.string.st_cancel),
+            onDone = {
+                resetConfirm = false
+                AppSettings.resetNetworkDefaults()
+            },
+            content = {},
+        )
     }
 }
 

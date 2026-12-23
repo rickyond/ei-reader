@@ -470,9 +470,11 @@ internal fun BookScreen(
     // until the enqueue/translate call returns.
     var bulkBusy by remember { mutableStateOf<BulkAction?>(null) }
     var downloadAllBusy by remember { mutableStateOf(false) }
-    // READING ORDER: follows the global CHAPTERS_SORT_ASCENDING setting and
-    // writes a toggle back to it, so the next book opens with the same choice.
-    var newestFirst by remember { mutableStateOf(AppSettings.newestFirst) }
+    // READING ORDER: follows the global CHAPTERS_SORT_ASCENDING default, but a
+    // bookmark that toggles in this book stores its own override (BOOK_CHAPTER_ORDER).
+    var newestFirst by remember(bookUrl) {
+        mutableStateOf(AppSettings.bookChapterOrder[bookUrl] ?: AppSettings.newestFirst)
+    }
     var downloadTasks by remember(bookUrl) { mutableStateOf<List<DownloadTaskEntity>>(emptyList()) }
     var lastDownloadTaskSignature by remember(bookUrl) { mutableStateOf<String?>(null) }
     val isVideoBook = book?.contentType == ContentType.Video
@@ -2060,7 +2062,7 @@ internal fun BookScreen(
                         onForceRefresh = { refreshChapters(forceFull = true) },
                         onToggleOrder = {
                             newestFirst = !newestFirst
-                            AppSettings.newestFirst = newestFirst
+                            AppSettings.setBookChapterOrder(bookUrl, newestFirst)
                         },
                         content = {
                         chapterDeleteFailure?.let { failure ->

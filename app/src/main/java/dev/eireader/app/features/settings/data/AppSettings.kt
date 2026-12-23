@@ -11,6 +11,9 @@ import androidx.compose.runtime.setValue
 import dev.eireader.app.features.finder.domain.FilterPreset
 import dev.eireader.app.features.finder.domain.LocalSources
 import dev.eireader.app.features.library.domain.CardStyle
+import dev.eireader.app.features.library.domain.LibraryDefaultShelf
+import dev.eireader.app.features.library.domain.LibrarySort
+import dev.eireader.app.features.library.domain.SortDirection
 import dev.eireader.core.text.RegexRule
 import dev.eireader.core.text.RegexRuleScope
 import dev.eireader.core.text.RegexRuleTarget
@@ -93,12 +96,6 @@ object AppSettings {
     // APP_LANGUAGE_CODE / IS_FOLLOW_SYSTEM_LANGUAGE ("system" = follow).
     var appLanguage by mutableStateOf("system")
 
-    // --- Downloads ---
-    // DOWNLOAD_KEEP_MANGA_CACHE (keep the chapter and prefetch cache after
-    // reading) / DOWNLOAD_PAGES_AFTER_VIEW
-    var downloadKeepMangaCache by mutableStateOf(true)
-    var downloadPagesAfterView by mutableStateOf(false)
-
     // --- Video player ---
     // VIDEO_VARIANT_BOOK_QUALITY_MAP: per-book stream quality label. Empty =
     // no choice yet, so the player asks when there is more than one source.
@@ -135,17 +132,37 @@ object AppSettings {
     var gridColumns by mutableIntStateOf(3)
     var listLayout by mutableStateOf("grid")
     // LIBRARY_SHOW_CONTINUE: the "Continue" card in the library list. Off by
-    // default — the dashboard already carries that block.
+    // default - the dashboard already carries that block.
     var libraryShowContinue by mutableStateOf(false)
+    // LIBRARY_CARD_*: cover/badge toggles shared by every library card.
+    var libraryCardProgress by mutableStateOf(true)
+    var libraryCardSource by mutableStateOf(true)
+    var libraryCardDownloaded by mutableStateOf(true)
+    // LIBRARY_DEFAULT_SHELF: initial shelf when no shelf pick is saved yet.
+    var libraryDefaultShelf by mutableStateOf(LibraryDefaultShelf.All)
+    // BOOK_CHAPTER_ORDER: per-book chapter order overrides; newestFirst is the
+    // fallback default for books without an override.
+    val bookChapterOrder = mutableStateMapOf<String, Boolean>()
+
+    fun setBookChapterOrder(bookUrl: String, newestFirst: Boolean) {
+        if (newestFirst == this.newestFirst) {
+            bookChapterOrder.remove(bookUrl)
+        } else {
+            bookChapterOrder[bookUrl] = newestFirst
+        }
+    }
     // LIBRARY_SOURCE_STRIP_POSITION: the card style shared by the library,
     // the dashboard rails and the catalog grid (OnCover / BelowCover / InfoPanel).
     var cardStyle by mutableStateOf(CardStyle.Mat)
-    var sourceStrip by mutableStateOf("below")
-    // In-app text scale override, 50..200 step 5. 100 = system size.
+    // In-app text scale override, 50..150 step 5. 100 = system size.
     var textScale by mutableStateOf(100)
-    // Whole-UI scale override, 50..200 step 5. 100 = system size.
+    // Whole-UI scale override, 50..150 step 5. 100 = system size.
     var uiScale by mutableStateOf(100)
     var newestFirst by mutableStateOf(true)
+    // LIBRARY_DEFAULT_SORT / LIBRARY_DEFAULT_SORT_DIR: default order of the
+    // library shelf, shared with the library sort and filter sheets.
+    var librarySort by mutableStateOf(LibrarySort.LastRead)
+    var librarySortDir by mutableStateOf(SortDirection.Desc)
     // Daily reading + listening target on the dashboard, in minutes (5..120
     // step 5). Counts both reading and TTS time toward the goal.
     var dailyGoalMinutes by mutableIntStateOf(20)
@@ -340,12 +357,11 @@ object AppSettings {
 
     // --- Network ---
     // SCRAPER_USER_AGENT ("" = default), CLOUDFLARE_BYPASS_ENABLED,
-    // MASS_ADD_DELAY_MS, DOWNLOAD_DELAY_MS. WTR-Lab's options
+    // DOWNLOAD_DELAY_MS. WTR-Lab's options
     // (wtrlab_mode / wtrlab_chapter_delay) are the plugin's own schema and live
     // in lua_preferences, never in app prefs.
     var userAgent by mutableStateOf("")
     var cloudflareBypass by mutableStateOf(true)
-    var massAddDelayMs by mutableIntStateOf(2000)
     var downloadDelayMs by mutableIntStateOf(2000)
 
     // --- Backup (BACKUP_AUTO_*, EXPORT_DIRECTORY_URI) ---
@@ -476,12 +492,42 @@ object AppSettings {
         return scopes.singleOrNull() ?: RegexRuleScope.Both
     }
 
+    // Per-section resets on the settings pages; each touches only the fields
+    // that page owns and mirrors the PersistedSettings defaults.
+    fun resetLibraryDefaults() {
+        gridColumns = 3
+        listLayout = "grid"
+        cardStyle = CardStyle.Mat
+        newestFirst = true
+        libraryShowContinue = false
+        libraryCardProgress = true
+        libraryCardSource = true
+        libraryCardDownloaded = true
+        libraryDefaultShelf = LibraryDefaultShelf.All
+        bookChapterOrder.clear()
+        librarySort = LibrarySort.LastRead
+        librarySortDir = SortDirection.Desc
+    }
+
+    fun resetUpdatesDefaults() {
+        appUpdateCheck = true
+        libraryAutoUpdate = true
+        libraryIntervalHours = 24
+        updateWifiOnly = false
+        updateWhileCharging = true
+    }
+
+    fun resetNetworkDefaults() {
+        cloudflareBypass = true
+        catalogCoverBackfill = true
+        userAgent = ""
+        downloadDelayMs = 2000
+    }
+
     // Persisted fields only. Used by EiApp's snapshotFlow writer and by tests;
     // Compose-only state (selection sheets, scroll, ...) never enters the store.
     fun persistedSnapshot(): PersistedSettings = PersistedSettings(
         appLanguage = appLanguage,
-        downloadKeepMangaCache = downloadKeepMangaCache,
-        downloadPagesAfterView = downloadPagesAfterView,
         videoVariantByBook = videoVariantByBook.toMap(),
         videoAutoNext = videoAutoNext,
         videoSeekStepMs = videoSeekStepMs,
@@ -494,11 +540,17 @@ object AppSettings {
         gridColumns = gridColumns,
         listLayout = listLayout,
         libraryShowContinue = libraryShowContinue,
+        libraryCardProgress = libraryCardProgress,
+        libraryCardSource = libraryCardSource,
+        libraryCardDownloaded = libraryCardDownloaded,
+        libraryDefaultShelf = libraryDefaultShelf,
+        bookChapterOrder = bookChapterOrder.toMap(),
         cardStyle = cardStyle,
-        sourceStrip = sourceStrip,
         textScale = textScale,
         uiScale = uiScale,
         newestFirst = newestFirst,
+        librarySort = librarySort,
+        librarySortDir = librarySortDir,
         dailyGoalMinutes = dailyGoalMinutes,
         pinnedSources = pinnedSources,
         filterPresets = filterPresets.toMap(),
@@ -563,7 +615,6 @@ object AppSettings {
         nextRuleId = nextRuleId,
         userAgent = userAgent,
         cloudflareBypass = cloudflareBypass,
-        massAddDelayMs = massAddDelayMs,
         downloadDelayMs = downloadDelayMs,
         autoBackup = autoBackup,
         backupDirectory = backupDirectory,
@@ -586,8 +637,6 @@ object AppSettings {
     // from the store keep the current defaults.
     fun applyPersisted(settings: PersistedSettings) {
         appLanguage = settings.appLanguage
-        downloadKeepMangaCache = settings.downloadKeepMangaCache
-        downloadPagesAfterView = settings.downloadPagesAfterView
         videoVariantByBook.clear()
         videoVariantByBook.putAll(settings.videoVariantByBook)
         videoAutoNext = settings.videoAutoNext
@@ -601,11 +650,18 @@ object AppSettings {
         gridColumns = settings.gridColumns
         listLayout = settings.listLayout
         libraryShowContinue = settings.libraryShowContinue
+        libraryCardProgress = settings.libraryCardProgress
+        libraryCardSource = settings.libraryCardSource
+        libraryCardDownloaded = settings.libraryCardDownloaded
+        libraryDefaultShelf = settings.libraryDefaultShelf
+        bookChapterOrder.clear()
+        bookChapterOrder.putAll(settings.bookChapterOrder)
         cardStyle = settings.cardStyle
-        sourceStrip = settings.sourceStrip
         textScale = settings.textScale.coerceIn(50, 150)
         uiScale = settings.uiScale.coerceIn(50, 150)
         newestFirst = settings.newestFirst
+        librarySort = settings.librarySort
+        librarySortDir = settings.librarySortDir
         dailyGoalMinutes = settings.dailyGoalMinutes.coerceIn(5, 120)
         pinnedSources = settings.pinnedSources
         filterPresets.clear()
@@ -703,7 +759,6 @@ object AppSettings {
         nextRuleId = settings.nextRuleId
         userAgent = settings.userAgent
         cloudflareBypass = settings.cloudflareBypass
-        massAddDelayMs = settings.massAddDelayMs
         downloadDelayMs = settings.downloadDelayMs
         autoBackup = settings.autoBackup
         backupDirectory = settings.backupDirectory

@@ -5,7 +5,8 @@ Sumber kebenaran visual ada di `:ui-kit` + contract test di `app/src/test/java/d
 ## Tema
 
 - Tema rumah: **Atelier** (`ThemeMode.Atelier`) — light/dark parchment, ink, aksen emas, judul serif Alegreya, body Noto. Default aplikasi.
-- Tema klasik tersedia di Settings > Appearance: Paper, Night, Sepia, Nord, Catppuccin, Mocha, Tachiyomi, GreenApple, Lavender, MidnightDusk, StrawberryDaiquiri, Tako, TealTurquoise, TidalWave, Yotsuba, Monochrome, YinYang, Cloudflare, CottonCandy, Doom.
+- Tema klasik tersedia di Settings > Appearance (rail diawali System, diikuti Atelier): Atelier, Paper, Night, Sepia, Nord, Catppuccin, Mocha, Tachiyomi, GreenApple, Lavender, MidnightDusk, StrawberryDaiquiri, Tako, TealTurquoise, TidalWave, Yotsuba, Monochrome, YinYang, Cloudflare, CottonCandy, Doom, Matrix, Sapphire. `System` mengikuti mode gelap perangkat dan dynamic color Android 12+; hint tema aktif tampil di bawah rail (`ThemeMode.hint()`, string hint 11 locale).
+- Appearance memisahkan kartu Tema dan kartu Latar. Kartu Tema punya filter chip `ChipRow` (Semua/System/Light/Dark/Colorful) dan rail `ThemePickerRail`; kartu Latar memakai `BackgroundPickerRails` untuk preset GitHub (Refresh all dengan progress + Cancel) dan "Latar saya" (nilai dari nama file/tautan asli, fallback `Background N`).
 - Jangan hardcode warna. Ambil dari `MaterialTheme.colorScheme`, `LocalEiExtraColors` (`dev.eireader.uikit.EiTheme.kt`), atau `EiMedia` untuk overlay media (Backdrop, Ink, MutedInk, Scrim, Veil). Scrim teks di atas gambar minimal alpha `0.66f` (dijaga `UiTokenContractTest`).
 - Asset/tema disimpan di prefs `ei_theme` (`ThemeStorage`, `BackgroundPresets`).
 

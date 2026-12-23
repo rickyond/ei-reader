@@ -24,6 +24,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
@@ -190,6 +192,7 @@ private fun HeaderRow(
             Column(Modifier.weight(1f)) {
                 Text(
                     text = title,
+                    modifier = Modifier.semantics { heading() },
                     style = if (compact) {
                         // 11sp read as fine print above the continue card;
                         // titleSmall keeps the dense strip legible.

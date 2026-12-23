@@ -125,9 +125,8 @@
 
     <!-- Settings -->
     <string name="settings_appearance">Giao diện</string>
-    <string name="settings_appearance_desc">Cách ứng dụng hiển thị khi bạn đọc</string>
+    <string name="settings_appearance_desc">Chủ đề, màu sắc và nền cho toàn bộ ứng dụng</string>
     <string name="settings_data">Đọc và dữ liệu</string>
-    <string name="settings_data_desc">Cài đặt trình đọc, dịch, tải xuống và sao lưu sẽ ở đây</string>
     <string name="settings_nothing">Chưa có gì ở đây.</string>
 
     <!-- Book screen -->
@@ -959,20 +958,36 @@
     <string name="st_scale_value_fmt">%1$d%%</string>
     <string name="st_scale_a11y_fmt">Tỉ lệ chữ %1$d%%</string>
     <string name="st_ui_scale_a11y_fmt">Tỉ lệ giao diện %1$d%%</string>
-    <string name="st_library_grid">Bìa</string>
-    <string name="st_library_grid_desc">Dùng chung cho thư viện và danh mục</string>
+    <string name="st_library_grid">Bố cục và thẻ</string>
+    <string name="st_library_grid_desc">Lưới, cột và thẻ dùng chung cho thư viện, danh mục và bảng điều khiển</string>
     <string name="st_library_layout">Bố cục</string>
     <string name="st_library_layout_desc">Sách dạng lưới bìa hoặc dạng danh sách.</string>
     <string name="st_library_columns">Cột</string>
     <string name="st_library_columns_desc">Từ 2 đến 6</string>
-    <string name="st_library_strip">Kiểu thẻ</string>
-    <string name="st_library_strip_desc">Cách thẻ sách hiển thị tiêu đề, nguồn và số liệu</string>
     <string name="st_library_chapters">Chương</string>
     <string name="st_library_chapters_desc">Thứ tự mặc định của danh sách chương</string>
+    <string name="st_library_sort_direction">Hướng sắp xếp</string>
+    <string name="st_library_sort_direction_desc">Thứ tự tăng dần hoặc giảm dần cho kiểu sắp xếp đã chọn.</string>
+    <string name="st_sort_ascending">Tăng dần</string>
+    <string name="st_sort_descending">Giảm dần</string>
     <string name="st_library_chapter_order">Thứ tự chương</string>
     <string name="st_library_chapter_order_desc">Chương nào đứng trước trong danh sách.</string>
     <string name="st_order_newest">Mới nhất trước</string>
     <string name="st_order_oldest">Cũ nhất trước</string>
+    <string name="st_library_preset">Mẫu sẵn</string>
+    <string name="st_library_preset_desc">Đặt số cột và kiểu thẻ cùng lúc.</string>
+    <string name="st_library_preset_compact">Gọn</string>
+    <string name="st_library_preset_comfortable">Thoải mái</string>
+    <string name="st_library_preset_large">Bìa lớn</string>
+    <string name="st_library_preset_custom">Tùy chỉnh</string>
+    <string name="st_library_badges">Chi tiết thẻ</string>
+    <string name="st_library_badges_desc">Hiện hoặc ẩn huy hiệu trên thẻ mà không đổi kiểu thẻ.</string>
+    <string name="st_library_show_progress">Tiến độ đọc</string>
+    <string name="st_library_show_source">Huy hiệu nguồn</string>
+    <string name="st_library_show_downloaded">Nhãn đã tải xuống</string>
+    <string name="st_library_default_shelf">Kệ mặc định</string>
+    <string name="st_library_default_shelf_desc">Kệ mở đầu tiên khi Thư viện chưa có lựa chọn được lưu.</string>
+    <string name="st_library_open_shelf">Mở bằng</string>
     <string name="st_updates_app">Cập nhật ứng dụng</string>
     <string name="st_updates_app_desc">Phiên bản mới của chính EI Reader</string>
     <string name="st_updates_app_auto">Tự động kiểm tra cập nhật ứng dụng</string>
@@ -1982,4 +1997,15 @@
     <string name="import_folder_in_library">Đã có trong thư viện</string>
     <string name="import_folder_no_match">Không có tệp nào khớp với tìm kiếm</string>
     <string name="import_folder_add_fmt">Thêm %1$d</string>
+    <string name="st_search">Tìm cài đặt</string>
+    <string name="st_search_clear">Xóa tìm kiếm</string>
+    <string name="st_search_empty_title">Không có cài đặt phù hợp</string>
+    <string name="st_search_empty_desc">Thử từ khác hoặc xóa tìm kiếm.</string>
+    <string name="st_reset">Khôi phục</string>
+    <string name="st_reset_defaults">Khôi phục mặc định</string>
+    <string name="st_reset_confirm_title">Khôi phục mục này?</string>
+    <string name="st_reset_confirm_desc">Chỉ cài đặt trên trang này thay đổi; phần còn lại giữ nguyên.</string>
+    <string name="st_reset_library_title">Đặt lại cài đặt Thư viện?</string>
+    <string name="st_reset_library_desc">Bố cục, số cột, kiểu thẻ, thẻ tiếp tục đọc, chi tiết thẻ, thứ tự sắp xếp, thứ tự chương và kệ mặc định trở về mặc định. Các cài đặt khác giữ nguyên.</string>
+    <string name="st_scale_reset" formatted="false">Đặt lại về 100%</string>
 </resources>

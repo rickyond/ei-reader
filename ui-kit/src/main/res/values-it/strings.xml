@@ -56,7 +56,7 @@
     <string name="theme_rail_presets">Sfondi pronti</string>
     <string name="theme_presets_failed">Impossibile caricare gli sfondi da GitHub. Controlla la connessione.</string>
     <string name="theme_presets_retry">Riprova</string>
-    <string name="theme_presets_refresh">Aggiorna</string>
+    <string name="theme_presets_refresh">Aggiorna tutto</string>
     <string name="theme_presets_downloaded_fmt">Scaricati %1$d di %2$d</string>
     <string name="theme_preset_download_failed">Impossibile scaricare questo sfondo</string>
     <string name="theme_rail_background">I miei sfondi</string>
@@ -89,4 +89,14 @@
     <string name="finder_options_search_hint">Cerca opzioni</string>
     <string name="finder_options_nothing_found">Nessuna opzione corrisponde alla ricerca.</string>
     <string name="finder_options_type_to_narrow">Mostrati i primi 100. Scrivi per restringere l\'elenco.</string>
+    <string name="theme_section_backgrounds">Sfondi</string>
+    <string name="theme_section_backgrounds_desc">Immagini pronte da GitHub, o i tuoi file e link.</string>
+    <string name="theme_filter_all">Tutti</string>
+    <string name="theme_filter_system">Sistema</string>
+    <string name="theme_filter_light">Chiaro</string>
+    <string name="theme_filter_dark">Scuro</string>
+    <string name="theme_filter_colorful">Colorato</string>
+    <string name="theme_presets_cancel">Annulla</string>
+    <string name="theme_presets_updating">Aggiornamento sfondi…</string>
+    <string name="theme_presets_progress_fmt">Download di %1$d su %2$d</string>
 </resources>

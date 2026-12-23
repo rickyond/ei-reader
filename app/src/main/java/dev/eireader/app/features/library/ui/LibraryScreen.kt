@@ -119,13 +119,14 @@ import dev.eireader.app.features.library.data.LibraryShelfSummary
 import dev.eireader.app.features.library.data.expandGenreKeys
 import dev.eireader.app.features.library.data.pruneMissing
 import dev.eireader.app.features.library.data.sortAppliesToQuery
-import dev.eireader.app.design.rememberPersistedEnum
+import dev.eireader.app.design.ViewStateStore
 import dev.eireader.app.design.rememberPersistedOptionalEnum
 import dev.eireader.app.design.rememberPersistedState
 import dev.eireader.app.design.rememberPersistedStringSet
 import dev.eireader.app.features.library.domain.CardStyle
 import dev.eireader.app.features.library.domain.ContentType
 import dev.eireader.app.features.library.domain.LibraryBook
+import dev.eireader.app.features.library.domain.LibraryDefaultShelf
 import dev.eireader.app.features.library.domain.LibrarySort
 import dev.eireader.app.features.library.domain.SmartShelf
 import dev.eireader.app.features.library.domain.defaultDirection
@@ -210,14 +211,40 @@ fun LibraryScreen(
     // unfiltered page and reload again after the debounce, which also resets
     // the restored scroll.
     var appliedQuery by remember { mutableStateOf(query.trim()) }
-    // What the user picked stays picked: shelves, filters and sort live in
-    // PersistedState, so opening a book or restarting the app keeps them.
+    // What the user picked stays picked: shelves and filters live in
+    // PersistedState; sort defaults live in Settings so the library and
+    // Settings > Library share one value.
     // Empty shelf set = the All tab; empty sets = no source/genre filter.
-    var selShelves by rememberPersistedStringSet("library.shelves")
+    // LIBRARY_DEFAULT_SHELF: used when no shelf pick is stored yet; the user's
+    // own pick (including All) on either shelf key still wins once persisted.
+    val context = LocalContext.current
+    val prefs = remember(context) { ViewStateStore.get(context) }
+    val hasSavedShelves = remember { prefs.contains("library.shelves") }
+    val hasSavedSmartShelf = remember { prefs.contains("library.smartShelf") }
+    val defaultShelf = AppSettings.libraryDefaultShelf
+    var selShelves by rememberPersistedStringSet(
+        "library.shelves",
+        default = if (!hasSavedSmartShelf && defaultShelf == LibraryDefaultShelf.Reading) {
+            setOf("reading")
+        } else {
+            emptySet()
+        },
+    )
     var selSources by rememberPersistedStringSet("library.sources")
     var type by rememberPersistedOptionalEnum<ContentType>("library.type")
     var genres by rememberPersistedStringSet("library.genres")
-    var smartShelf by rememberPersistedOptionalEnum<SmartShelf>("library.smartShelf")
+    var smartShelf by rememberPersistedOptionalEnum<SmartShelf>(
+        "library.smartShelf",
+        default = if (hasSavedShelves) {
+            null
+        } else {
+            when (defaultShelf) {
+                LibraryDefaultShelf.Unread -> SmartShelf.Unread
+                LibraryDefaultShelf.Updates -> SmartShelf.Updates
+                else -> null
+            }
+        },
+    )
     var savedSearches by rememberPersistedState(
         key = "library.savedSearches",
         default = emptyList<LibrarySavedSearch>(),
@@ -225,8 +252,8 @@ fun LibraryScreen(
         decode = ::decodeSavedSearches,
     )
     var savedSearchesOpen by rememberSaveable { mutableStateOf(false) }
-    var sort by rememberPersistedEnum("library.sort", LibrarySort.LastRead)
-    var sortDir by rememberPersistedEnum("library.sortDir", SortDirection.Desc)
+    val sort = AppSettings.librarySort
+    val sortDir = AppSettings.librarySortDir
     // Layout and columns are shared with the catalogue grid and Settings ->
     // Library (BOOKS_LIST_LAYOUT_MODE / BOOKS_GRID_COLUMNS in AppSettings).
     val layout = if (AppSettings.listLayout == "list") LayoutMode.List else LayoutMode.Grid
@@ -268,7 +295,6 @@ fun LibraryScreen(
     var actionBook by remember { mutableStateOf<LibraryBook?>(null) }
     var actionMoveBook by remember { mutableStateOf<LibraryBook?>(null) }
     var actionDeleteBook by remember { mutableStateOf<LibraryBook?>(null) }
-    val context = LocalContext.current
     val resources = LocalResources.current
     val ioScope = rememberCoroutineScope()
 
@@ -1334,8 +1360,8 @@ fun LibraryScreen(
                 type = saved.type
                 genres = saved.genres
                 smartShelf = saved.smartShelf
-                sort = saved.sort
-                sortDir = saved.sortDir
+                AppSettings.librarySort = saved.sort
+                AppSettings.librarySortDir = saved.sortDir
                 savedSearchesOpen = false
             },
             onSaveCurrent = {
@@ -1383,8 +1409,8 @@ fun LibraryScreen(
             sourceLabel = provider::sourceLabel,
             onClose = { filterOpen = false },
             onSort = { newSort, newDir ->
-                sort = newSort
-                sortDir = newDir
+                AppSettings.librarySort = newSort
+                AppSettings.librarySortDir = newDir
             },
             onSources = { selSources = it },
             onGenres = { genres = it },
@@ -1458,8 +1484,8 @@ fun LibraryScreen(
                     label = stringResource(R.string.lib_filter_reset),
                     enabled = sort != LibrarySort.LastRead || sortDir != SortDirection.Desc,
                     onClick = {
-                        sort = LibrarySort.LastRead
-                        sortDir = SortDirection.Desc
+                        AppSettings.librarySort = LibrarySort.LastRead
+                        AppSettings.librarySortDir = SortDirection.Desc
                     },
                 )
             },
@@ -1467,10 +1493,10 @@ fun LibraryScreen(
             SheetSection(title = stringResource(R.string.lib_section_sort), collapsible = false) {
                 SortOptions(sort = sort, sortDir = sortDir) { option ->
                     if (option == sort) {
-                        sortDir = sortDir.flip()
+                        AppSettings.librarySortDir = sortDir.flip()
                     } else {
-                        sort = option
-                        sortDir = option.defaultDirection()
+                        AppSettings.librarySort = option
+                        AppSettings.librarySortDir = option.defaultDirection()
                     }
                 }
             }

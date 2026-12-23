@@ -56,7 +56,7 @@
     <string name="theme_rail_presets">Ready-made backgrounds</string>
     <string name="theme_presets_failed">Could not load backgrounds from GitHub. Check the connection.</string>
     <string name="theme_presets_retry">Retry</string>
-    <string name="theme_presets_refresh">Refresh</string>
+    <string name="theme_presets_refresh">Refresh all</string>
     <string name="theme_presets_downloaded_fmt">Downloaded %1$d of %2$d</string>
     <string name="theme_preset_download_failed">Could not download this background</string>
     <string name="theme_rail_background">My backgrounds</string>
@@ -89,4 +89,14 @@
     <string name="finder_options_search_hint">Search options</string>
     <string name="finder_options_nothing_found">No options match your search.</string>
     <string name="finder_options_type_to_narrow">Showing the first 100. Type to narrow the list.</string>
+    <string name="theme_section_backgrounds">Backgrounds</string>
+    <string name="theme_section_backgrounds_desc">Ready-made pictures from GitHub, or your own files and links.</string>
+    <string name="theme_filter_all">All</string>
+    <string name="theme_filter_system">System</string>
+    <string name="theme_filter_light">Light</string>
+    <string name="theme_filter_dark">Dark</string>
+    <string name="theme_filter_colorful">Colorful</string>
+    <string name="theme_presets_cancel">Cancel</string>
+    <string name="theme_presets_updating">Updating backgrounds…</string>
+    <string name="theme_presets_progress_fmt">Downloading %1$d of %2$d</string>
 </resources>

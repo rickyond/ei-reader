@@ -23,12 +23,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.eireader.app.R
+import dev.eireader.app.design.components.cardStyleLabel
 import dev.eireader.uikit.LocalEiLocale
+import dev.eireader.uikit.R as UiKitR
 import dev.eireader.uikit.EiActionRow
+import dev.eireader.uikit.EiEmptyState
 import dev.eireader.uikit.EiRowDivider
+import dev.eireader.uikit.EiSearchField
 import dev.eireader.uikit.EiSectionCard
 import dev.eireader.uikit.SettingsPage
 import dev.eireader.uikit.SettingsSwitchRow
@@ -37,6 +42,7 @@ import dev.eireader.feature.reader.ReaderStyle
 import dev.eireader.app.features.migration.ui.MigrationRoutes
 import dev.eireader.app.features.settings.data.AppSettings
 import dev.eireader.app.features.settings.data.StorageBucket
+import java.util.Locale
 
 // Settings home: NOT a wall of switches. Every section is its own screen;
 // this page lists them in three groups, each row showing a live one-line
@@ -54,6 +60,7 @@ fun SettingsScreen(
     val readingTone = MaterialTheme.colorScheme.secondary
     val locale = LocalEiLocale.current
     val context = LocalContext.current
+    val resources = LocalResources.current
     val versionName = remember(context) {
         runCatching {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
@@ -75,151 +82,344 @@ fun SettingsScreen(
         stringResource(R.string.loading_value)
     }
 
+    var query by remember { mutableStateOf("") }
+    // Every query word must match the row's title, the page's header
+    // description, its live summary and a few child keywords, so "theme"
+    // finds Appearance and "api key" finds Translation.
+    fun hit(q: String, vararg parts: String): Boolean = settingsSearchMatches(q, locale, *parts)
+    fun str(id: Int): String = resources.getString(id)
+    val q = query.trim()
+    val appearanceSummary = listOfNotNull(
+        appLanguageLabel(settings.appLanguage),
+        settings.textScale.takeIf { it != 100 }?.let {
+            stringResource(R.string.st_scale_a11y_fmt, it)
+        },
+        settings.uiScale.takeIf { it != 100 }?.let {
+            stringResource(R.string.st_ui_scale_a11y_fmt, it)
+        },
+        themeMode?.let { stringResource(it.titleRes) },
+    ).joinToString(" · ")
+    val librarySortLabel = stringResource(librarySortLabelRes(settings.librarySort))
+    val librarySummary = (if (settings.listLayout == "grid") {
+        stringResource(R.string.st_library_summary_fmt, settings.gridColumns) +
+            " · " + stringResource(R.string.st_layout_grid) +
+            " · " + cardStyleLabel(settings.cardStyle)
+    } else {
+        stringResource(R.string.st_layout_list)
+    }) + " · " + librarySortLabel
+    val updatesSummary = if (settings.libraryAutoUpdate) {
+        stringResource(R.string.st_updates_summary_fmt, intervalLabel(settings.libraryIntervalHours))
+    } else {
+        stringResource(R.string.st_updates_summary_off)
+    }
+    val readerSummary = stringResource(
+        R.string.st_reader_summary_fmt,
+        readerStyle.fontSizeSp,
+        (readerStyle.lineHeight * 100).toInt(),
+    )
+    val regexSummary = stringResource(
+        R.string.st_regex_summary_fmt,
+        settings.globalRegexRules.count { it.enabled },
+        settings.globalRegexRules.size,
+    )
+    val translationSummary = providerLabel(settings.provider) + " · " + stringResource(
+        if (perNovel) R.string.st_mode_per_novel else R.string.st_mode_global,
+    )
+    val glossarySummary = stringResource(
+        if (settings.glossaryEnabled) R.string.st_glossary_summary_on else R.string.st_glossary_summary_off,
+    )
+    val networkSummary = stringResource(
+        if (settings.cloudflareBypass) R.string.st_network_summary_on else R.string.st_network_summary_off,
+    )
+    val backupSummary = stringResource(
+        if (settings.autoBackup) R.string.st_backup_summary_on else R.string.st_backup_summary_off,
+    )
+
+    val showAppearance = hit(
+        q,
+        str(R.string.st_appearance),
+        str(R.string.st_appearance_header_desc),
+        str(R.string.st_language_app),
+        str(R.string.st_scale),
+        str(R.string.st_theme),
+        str(R.string.st_appearance_search_keywords),
+        stringResource(UiKitR.string.theme_system),
+        stringResource(UiKitR.string.theme_night),
+        stringResource(UiKitR.string.theme_custom_bg),
+        stringResource(UiKitR.string.theme_rail_presets),
+        stringResource(UiKitR.string.theme_rail_background),
+        appearanceSummary,
+    )
+    val showLibrary = hit(
+        q,
+        str(R.string.st_library),
+        str(R.string.st_library_header_desc),
+        str(R.string.st_library_layout),
+        str(R.string.st_layout_grid),
+        str(R.string.st_layout_list),
+        str(R.string.st_library_columns),
+        str(R.string.st_library_chapters),
+        str(R.string.st_library_chapter_order),
+        str(R.string.st_order_newest),
+        str(R.string.st_order_oldest),
+        str(R.string.lib_sort_title),
+        str(R.string.lib_sort_desc),
+        str(R.string.st_library_sort_direction),
+        str(R.string.st_sort_ascending),
+        str(R.string.st_sort_descending),
+        librarySortLabel,
+        str(R.string.card_style_title),
+        str(R.string.st_library_preset),
+        str(R.string.st_library_badges),
+        str(R.string.st_library_default_shelf),
+        str(R.string.lib_section_continue),
+        str(R.string.lib_continue_card_show),
+        librarySummary,
+    )
+    val showMigration = hit(q, str(R.string.extra_migration), str(R.string.extra_migration_desc))
+    val showUpdates = hit(
+        q,
+        str(R.string.st_updates),
+        str(R.string.st_updates_header_desc),
+        str(R.string.st_updates_interval),
+        str(R.string.st_updates_wifi_only),
+        str(R.string.st_updates_charging),
+        updatesSummary,
+    )
+    val showDownloads = hit(
+        q,
+        str(R.string.st_downloads),
+        str(R.string.st_downloads_header_desc),
+        str(R.string.st_downloads_summary),
+    )
+    val showReader = hit(
+        q,
+        str(R.string.st_reader),
+        str(R.string.st_reader_header_desc),
+        str(R.string.st_reader_font),
+        str(R.string.st_reader_font_size),
+        readerSummary,
+    )
+    val showTranslation = hit(
+        q,
+        str(R.string.st_translation),
+        str(R.string.st_translation_header_desc),
+        str(R.string.st_tr_provider),
+        str(R.string.st_tr_prompts),
+        str(R.string.st_tr_novels),
+        str(R.string.st_tr_plugins),
+        str(R.string.st_ts_title),
+        str(R.string.st_keys_title),
+        translationSummary,
+    )
+    val showRegex = hit(q, str(R.string.st_regex), str(R.string.st_regex_header_desc), regexSummary)
+    val showGlossary = hit(q, str(R.string.st_glossary), glossarySummary)
+    val showNetwork = hit(
+        q,
+        str(R.string.st_network),
+        str(R.string.st_network_header_desc),
+        str(R.string.st_network_ua),
+        str(R.string.st_network_download_delay),
+        str(R.string.st_network_battery),
+        networkSummary,
+    )
+    val showData = hit(q, str(R.string.st_data), str(R.string.st_data_header_desc), storageSummary)
+    val showBackup = hit(
+        q,
+        str(R.string.st_backup),
+        str(R.string.st_backup_header_desc),
+        str(R.string.st_backup_notifications),
+        backupSummary,
+    )
+    val showAbout = hit(q, str(R.string.st_about), str(R.string.st_about_header_desc), versionName)
+    val showAppGroup = showAppearance || showLibrary || showMigration || showUpdates || showDownloads
+    val showReadingGroup = showReader || showTranslation || showRegex || showGlossary
+    val showSystemGroup = showNetwork || showData || showBackup || showAbout
+    val nothingShown = !showAppGroup && !showReadingGroup && !showSystemGroup
+
     SettingsPage(contentPadding) {
-        item(key = "app") {
-            EiSectionCard(
-                title = stringResource(R.string.st_group_app),
-                contentPadding = PaddingValues(0.dp),
-            ) {
-                EiActionRow(
-                    icon = Icons.Filled.Palette,
-                    title = stringResource(R.string.st_appearance),
-                    subtitle = listOfNotNull(
-                        appLanguageLabel(settings.appLanguage),
-                        themeMode?.let { stringResource(it.titleRes) },
-                    ).joinToString(" · "),
-                    onClick = { onOpen(SettingsRoutes.Appearance) },
-                )
-                EiRowDivider()
-                EiActionRow(
-                    icon = Icons.Filled.LibraryBooks,
-                    title = stringResource(R.string.st_library),
-                    subtitle = stringResource(R.string.st_library_summary_fmt, settings.gridColumns) +
-                        " · " + stringResource(
-                        if (settings.listLayout == "grid") R.string.st_layout_grid else R.string.st_layout_list,
-                    ),
-                    onClick = { onOpen(SettingsRoutes.Library) },
-                )
-                EiRowDivider()
-                EiActionRow(
-                    icon = Icons.Filled.SwapHoriz,
-                    title = stringResource(R.string.extra_migration),
-                    subtitle = stringResource(R.string.extra_migration_desc),
-                    onClick = { onOpen(MigrationRoutes.Screen) },
-                )
-                EiRowDivider()
-                EiActionRow(
-                    icon = Icons.Filled.SystemUpdate,
-                    title = stringResource(R.string.st_updates),
-                    subtitle = if (settings.libraryAutoUpdate) {
-                        stringResource(R.string.st_updates_summary_fmt, intervalLabel(settings.libraryIntervalHours))
-                    } else {
-                        stringResource(R.string.st_updates_summary_off)
-                    },
-                    onClick = { onOpen(SettingsRoutes.Updates) },
-                )
-                EiRowDivider()
-                EiActionRow(
-                    icon = Icons.Filled.Download,
-                    title = stringResource(R.string.st_downloads),
-                    subtitle = stringResource(R.string.st_downloads_summary),
-                    onClick = { onOpen(SettingsRoutes.Downloads) },
+        item(key = "search") {
+            EiSearchField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = stringResource(R.string.st_search),
+                onClear = { query = "" },
+                clearContentDescription = stringResource(R.string.st_search_clear),
+            )
+        }
+        if (nothingShown) {
+            item(key = "empty") {
+                EiEmptyState(
+                    title = stringResource(R.string.st_search_empty_title),
+                    description = stringResource(R.string.st_search_empty_desc),
                 )
             }
         }
-        item(key = "reading") {
-            EiSectionCard(
-                title = stringResource(R.string.st_group_reading),
-                contentPadding = PaddingValues(0.dp),
-            ) {
-                EiActionRow(
-                    icon = Icons.Filled.MenuBook,
-                    tone = readingTone,
-                    title = stringResource(R.string.st_reader),
-                    subtitle = stringResource(
-                        R.string.st_reader_summary_fmt,
-                        readerStyle.fontSizeSp,
-                        (readerStyle.lineHeight * 100).toInt(),
-                    ),
-                    onClick = { onOpen(SettingsRoutes.Reader) },
-                )
-                EiRowDivider()
-                EiActionRow(
-                    icon = Icons.Filled.Translate,
-                    tone = readingTone,
-                    title = stringResource(R.string.st_translation),
-                    subtitle = providerLabel(settings.provider) + " · " + stringResource(
-                        if (perNovel) R.string.st_mode_per_novel else R.string.st_mode_global,
-                    ),
-                    onClick = { onOpen(SettingsRoutes.Translation) },
-                )
-                EiRowDivider()
-                EiActionRow(
-                    icon = Icons.Filled.FindReplace,
-                    tone = readingTone,
-                    title = stringResource(R.string.st_regex),
-                    subtitle = stringResource(
-                        R.string.st_regex_summary_fmt,
-                        settings.globalRegexRules.count { it.enabled },
-                        settings.globalRegexRules.size,
-                    ),
-                    onClick = { onOpen(SettingsRoutes.Regex) },
-                )
-                EiRowDivider()
-                // Master glossary switch. Off also stops auto-detection and
-                // auto-activation, so the reader translates without term hints.
-                SettingsSwitchRow(
-                    title = stringResource(R.string.st_glossary),
-                    subtitle = stringResource(
-                        if (settings.glossaryEnabled) {
-                            R.string.st_glossary_summary_on
-                        } else {
-                            R.string.st_glossary_summary_off
-                        },
-                    ),
-                    checked = settings.glossaryEnabled,
-                    onChange = { AppSettings.glossaryEnabled = it },
-                    icon = Icons.Filled.Bookmarks,
-                    tone = readingTone,
-                )
+        if (showAppGroup) {
+            item(key = "app") {
+                EiSectionCard(
+                    title = stringResource(R.string.st_group_app),
+                    contentPadding = PaddingValues(0.dp),
+                ) {
+                    var first = true
+                    if (showAppearance) {
+                        if (!first) EiRowDivider()
+                        first = false
+                        EiActionRow(
+                            icon = Icons.Filled.Palette,
+                            title = stringResource(R.string.st_appearance),
+                            subtitle = appearanceSummary,
+                            onClick = { onOpen(SettingsRoutes.Appearance) },
+                        )
+                    }
+                    if (showLibrary) {
+                        if (!first) EiRowDivider()
+                        first = false
+                        EiActionRow(
+                            icon = Icons.Filled.LibraryBooks,
+                            title = stringResource(R.string.st_library),
+                            subtitle = librarySummary,
+                            onClick = { onOpen(SettingsRoutes.Library) },
+                        )
+                    }
+                    if (showMigration) {
+                        if (!first) EiRowDivider()
+                        first = false
+                        EiActionRow(
+                            icon = Icons.Filled.SwapHoriz,
+                            title = stringResource(R.string.extra_migration),
+                            subtitle = stringResource(R.string.extra_migration_desc),
+                            onClick = { onOpen(MigrationRoutes.Screen) },
+                        )
+                    }
+                    if (showUpdates) {
+                        if (!first) EiRowDivider()
+                        first = false
+                        EiActionRow(
+                            icon = Icons.Filled.SystemUpdate,
+                            title = stringResource(R.string.st_updates),
+                            subtitle = updatesSummary,
+                            onClick = { onOpen(SettingsRoutes.Updates) },
+                        )
+                    }
+                    if (showDownloads) {
+                        if (!first) EiRowDivider()
+                        first = false
+                        EiActionRow(
+                            icon = Icons.Filled.Download,
+                            title = stringResource(R.string.st_downloads),
+                            subtitle = stringResource(R.string.st_downloads_summary),
+                            onClick = { onOpen(SettingsRoutes.Downloads) },
+                        )
+                    }
+                }
             }
         }
-        item(key = "system") {
-            EiSectionCard(
-                title = stringResource(R.string.st_group_system),
-                contentPadding = PaddingValues(0.dp),
-            ) {
-                EiActionRow(
-                    icon = Icons.Filled.Public,
-                    title = stringResource(R.string.st_network),
-                    subtitle = stringResource(
-                        if (settings.cloudflareBypass) R.string.st_network_summary_on else R.string.st_network_summary_off,
-                    ),
-                    onClick = { onOpen(SettingsRoutes.Network) },
-                )
-                EiRowDivider()
-                EiActionRow(
-                    icon = Icons.Filled.Storage,
-                    title = stringResource(R.string.st_data),
-                    subtitle = stringResource(R.string.st_data_summary_fmt, storageSummary),
-                    onClick = { onOpen(SettingsRoutes.Data) },
-                )
-                EiRowDivider()
-                EiActionRow(
-                    icon = Icons.Filled.Backup,
-                    title = stringResource(R.string.st_backup),
-                    subtitle = stringResource(
-                        if (settings.autoBackup) R.string.st_backup_summary_on else R.string.st_backup_summary_off,
-                    ),
-                    onClick = { onOpen(SettingsRoutes.Backup) },
-                )
-                EiRowDivider()
-                EiActionRow(
-                    icon = Icons.Filled.Info,
-                    title = stringResource(R.string.st_about),
-                    subtitle = versionName,
-                    onClick = { onOpen(SettingsRoutes.About) },
-                )
+        if (showReadingGroup) {
+            item(key = "reading") {
+                EiSectionCard(
+                    title = stringResource(R.string.st_group_reading),
+                    contentPadding = PaddingValues(0.dp),
+                ) {
+                    var first = true
+                    if (showReader) {
+                        if (!first) EiRowDivider()
+                        first = false
+                        EiActionRow(
+                            icon = Icons.Filled.MenuBook,
+                            tone = readingTone,
+                            title = stringResource(R.string.st_reader),
+                            subtitle = readerSummary,
+                            onClick = { onOpen(SettingsRoutes.Reader) },
+                        )
+                    }
+                    if (showTranslation) {
+                        if (!first) EiRowDivider()
+                        first = false
+                        EiActionRow(
+                            icon = Icons.Filled.Translate,
+                            tone = readingTone,
+                            title = stringResource(R.string.st_translation),
+                            subtitle = translationSummary,
+                            onClick = { onOpen(SettingsRoutes.Translation) },
+                        )
+                    }
+                    if (showRegex) {
+                        if (!first) EiRowDivider()
+                        first = false
+                        EiActionRow(
+                            icon = Icons.Filled.FindReplace,
+                            tone = readingTone,
+                            title = stringResource(R.string.st_regex),
+                            subtitle = regexSummary,
+                            onClick = { onOpen(SettingsRoutes.Regex) },
+                        )
+                    }
+                    if (showGlossary) {
+                        if (!first) EiRowDivider()
+                        first = false
+                        // Master glossary switch. Off also stops auto-detection and
+                        // auto-activation, so the reader translates without term hints.
+                        SettingsSwitchRow(
+                            title = stringResource(R.string.st_glossary),
+                            subtitle = glossarySummary,
+                            checked = settings.glossaryEnabled,
+                            onChange = { AppSettings.glossaryEnabled = it },
+                            icon = Icons.Filled.Bookmarks,
+                            tone = readingTone,
+                        )
+                    }
+                }
+            }
+        }
+        if (showSystemGroup) {
+            item(key = "system") {
+                EiSectionCard(
+                    title = stringResource(R.string.st_group_system),
+                    contentPadding = PaddingValues(0.dp),
+                ) {
+                    var first = true
+                    if (showNetwork) {
+                        if (!first) EiRowDivider()
+                        first = false
+                        EiActionRow(
+                            icon = Icons.Filled.Public,
+                            title = stringResource(R.string.st_network),
+                            subtitle = networkSummary,
+                            onClick = { onOpen(SettingsRoutes.Network) },
+                        )
+                    }
+                    if (showData) {
+                        if (!first) EiRowDivider()
+                        first = false
+                        EiActionRow(
+                            icon = Icons.Filled.Storage,
+                            title = stringResource(R.string.st_data),
+                            subtitle = stringResource(R.string.st_data_summary_fmt, storageSummary),
+                            onClick = { onOpen(SettingsRoutes.Data) },
+                        )
+                    }
+                    if (showBackup) {
+                        if (!first) EiRowDivider()
+                        first = false
+                        EiActionRow(
+                            icon = Icons.Filled.Backup,
+                            title = stringResource(R.string.st_backup),
+                            subtitle = backupSummary,
+                            onClick = { onOpen(SettingsRoutes.Backup) },
+                        )
+                    }
+                    if (showAbout) {
+                        if (!first) EiRowDivider()
+                        first = false
+                        EiActionRow(
+                            icon = Icons.Filled.Info,
+                            title = stringResource(R.string.st_about),
+                            subtitle = versionName,
+                            onClick = { onOpen(SettingsRoutes.About) },
+                        )
+                    }
+                }
             }
         }
     }

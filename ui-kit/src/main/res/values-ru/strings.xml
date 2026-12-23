@@ -56,7 +56,7 @@
     <string name="theme_rail_presets">Готовые фоны</string>
     <string name="theme_presets_failed">Не удалось загрузить фоны с GitHub. Проверьте соединение.</string>
     <string name="theme_presets_retry">Повторить</string>
-    <string name="theme_presets_refresh">Обновить</string>
+    <string name="theme_presets_refresh">Обновить все</string>
     <string name="theme_presets_downloaded_fmt">Загружено %1$d из %2$d</string>
     <string name="theme_preset_download_failed">Не удалось скачать этот фон</string>
     <string name="theme_rail_background">Мои фоны</string>
@@ -89,4 +89,14 @@
     <string name="finder_options_search_hint">Поиск по вариантам</string>
     <string name="finder_options_nothing_found">Ничего не подошло под запрос.</string>
     <string name="finder_options_type_to_narrow">Показаны первые 100. Введите текст, чтобы сузить список.</string>
+    <string name="theme_section_backgrounds">Фоны</string>
+    <string name="theme_section_backgrounds_desc">Готовые изображения с GitHub или ваши файлы и ссылки.</string>
+    <string name="theme_filter_all">Все</string>
+    <string name="theme_filter_system">Система</string>
+    <string name="theme_filter_light">Светлая</string>
+    <string name="theme_filter_dark">Тёмная</string>
+    <string name="theme_filter_colorful">Цветная</string>
+    <string name="theme_presets_cancel">Отмена</string>
+    <string name="theme_presets_updating">Обновление фонов…</string>
+    <string name="theme_presets_progress_fmt">Загрузка %1$d из %2$d</string>
 </resources>

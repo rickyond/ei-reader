@@ -17,8 +17,10 @@ import androidx.compose.ui.platform.LocalContext
 import dev.eireader.app.di.host.AndroidSystemInfo
 import dev.eireader.core.log.EiLog
 import java.io.File
+import java.net.URLDecoder
 import org.json.JSONArray
 import org.json.JSONException
+import org.json.JSONObject
 import java.net.URL
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -36,7 +38,9 @@ internal const val THEME_PREFS = "ei_theme"
 internal const val THEME_KEY_MODE = "mode"
 internal const val THEME_KEY_BG = "custom_bg"
 internal const val THEME_KEY_BG_LIBRARY = "bg_library"
-internal val THEME_BACKUP_KEYS = setOf(THEME_KEY_MODE, THEME_KEY_BG, THEME_KEY_BG_LIBRARY)
+internal const val THEME_KEY_BG_NAMES = "bg_names"
+internal val THEME_BACKUP_KEYS =
+    setOf(THEME_KEY_MODE, THEME_KEY_BG, THEME_KEY_BG_LIBRARY, THEME_KEY_BG_NAMES)
 
 // Restore writes the theme prefs outside the Compose tree; the activity
 // observes this revision and reloads its hoisted state.
@@ -200,11 +204,100 @@ private fun importFailure(source: String, reason: BackgroundImportFailure): Back
 // Copies a picked file / link into app storage. The stored name is the SHA-256
 // of the ORIGINAL bytes (same picture -> same file); a raw-bytes prefix would
 // collide for every JPEG/PNG. Failures carry a reason for the sheet.
+private const val KEY_BG_NAMES = THEME_KEY_BG_NAMES
+private val bgNamesLock = Any()
+private val bgLabelRevisionState = MutableStateFlow(0L)
+val bgLabelRevision: StateFlow<Long> = bgLabelRevisionState.asStateFlow()
+private fun notifyBgLabelsChanged() = bgLabelRevisionState.update { it + 1 }
+
+// A readable label from the original source (link or file name), so the
+// library tile shows "mountain lake" instead of the stored hash.
+internal fun backgroundLabelFromSource(source: String): String? {
+    if (source.startsWith("content:", ignoreCase = true)) return null
+    val path = if (source.startsWith("http", ignoreCase = true)) {
+        source.substringAfter("://", "").substringAfter('/', "").substringBefore('?').substringBefore('#')
+    } else {
+        source.substringBefore('?').substringBefore('#')
+    }
+    val segment = path.trimEnd('/').substringAfterLast('/').takeIf { it.isNotEmpty() } ?: return null
+    val decoded = runCatching {
+        URLDecoder.decode(segment.replace("+", "%2B"), "UTF-8")
+    }.getOrDefault(segment)
+    val base = decoded.substringBeforeLast('.').ifEmpty { decoded }
+    return base.replace(Regex("[_\\-]+"), " ").trim().takeIf { it.isNotEmpty() }
+}
+
+private fun backgroundLabelFromContent(context: Context, source: String): String? =
+    if (!source.startsWith("content:", ignoreCase = true)) {
+        backgroundLabelFromSource(source)
+    } else {
+        runCatching {
+            context.contentResolver.query(
+                android.net.Uri.parse(source),
+                arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),
+                null,
+                null,
+                null,
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            }
+        }.getOrNull()?.substringBeforeLast('.')?.trim()?.takeIf { it.isNotEmpty() }
+    }
+
+private fun storeBgName(context: Context, path: String, label: String?) {
+    if (label.isNullOrBlank()) return
+    synchronized(bgNamesLock) {
+        val prefs = context.getSharedPreferences(THEME_PREFS, Context.MODE_PRIVATE)
+        val names = try {
+            JSONObject(prefs.getString(KEY_BG_NAMES, "{}") ?: "{}")
+        } catch (_: Exception) {
+            JSONObject()
+        }
+        if (names.optString(path) == label) return
+        names.put(path, label)
+        prefs.edit().putString(KEY_BG_NAMES, names.toString()).apply()
+    }
+    notifyBgLabelsChanged()
+}
+
+fun loadBgNames(context: Context): Map<String, String> = synchronized(bgNamesLock) {
+    val raw = context.getSharedPreferences(THEME_PREFS, Context.MODE_PRIVATE)
+        .getString(KEY_BG_NAMES, "{}") ?: "{}"
+    val names = try {
+        JSONObject(raw)
+    } catch (_: Exception) {
+        null
+    }
+    if (names == null) {
+        emptyMap()
+    } else {
+        names.keys().asSequence().associateWith { names.optString(it) }
+    }
+}
+
+private fun forgetBgName(context: Context, path: String) {
+    var changed = false
+    synchronized(bgNamesLock) {
+        val prefs = context.getSharedPreferences(THEME_PREFS, Context.MODE_PRIVATE)
+        val names = try {
+            JSONObject(prefs.getString(KEY_BG_NAMES, "{}") ?: "{}")
+        } catch (_: Exception) {
+            return
+        }
+        if (!names.has(path)) return
+        names.remove(path)
+        prefs.edit().putString(KEY_BG_NAMES, names.toString()).apply()
+        changed = true
+    }
+    if (changed) notifyBgLabelsChanged()
+}
+
 suspend fun importBackground(context: Context, source: String): BackgroundImportResult =
     withContext(Dispatchers.IO) {
         try {
             val normalized = normalizeBackgroundUrl(source)
                 ?: return@withContext importFailure(source, BackgroundImportFailure.InvalidScheme)
+            val label = backgroundLabelFromContent(context, normalized)
             val bytes = openBgStream(context.contentResolver, normalized)?.use { input ->
                 val out = java.io.ByteArrayOutputStream()
                 val buf = ByteArray(64 * 1024)
@@ -222,7 +315,10 @@ suspend fun importBackground(context: Context, source: String): BackgroundImport
             val name = bgFileName(bytesDigest(bytes))
             val dir = bgDir(context).apply { mkdirs() }
             val target = File(dir, name)
-            if (target.exists()) return@withContext BackgroundImportResult.Success(target.absolutePath)
+            if (target.exists()) {
+                storeBgName(context, target.absolutePath, label)
+                return@withContext BackgroundImportResult.Success(target.absolutePath)
+            }
 
             val probe = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size, probe)
@@ -238,6 +334,7 @@ suspend fun importBackground(context: Context, source: String): BackgroundImport
                     tmp.delete()
                     return@withContext importFailure(source, BackgroundImportFailure.StoreFailed)
                 }
+                storeBgName(context, target.absolutePath, label)
                 EiLog.event("theme", "bg_import", "ok" to true, "lossless" to true, "host" to backgroundHost(source))
                 return@withContext BackgroundImportResult.Success(target.absolutePath)
             }
@@ -258,6 +355,7 @@ suspend fun importBackground(context: Context, source: String): BackgroundImport
                 tmp.delete()
                 return@withContext importFailure(source, BackgroundImportFailure.StoreFailed)
             }
+            storeBgName(context, target.absolutePath, label)
             EiLog.event("theme", "bg_import", "ok" to true, "host" to backgroundHost(source))
             BackgroundImportResult.Success(target.absolutePath)
         } catch (cancelled: CancellationException) {
@@ -271,6 +369,7 @@ suspend fun importBackground(context: Context, source: String): BackgroundImport
 // decoded bitmap from memory.
 fun deleteBackgroundFile(context: Context, source: String) {
     dropCachedBitmaps(source)
+    forgetBgName(context, source)
     val file = File(source)
     if (isLocalBg(source) && file.parentFile == bgDir(context)) file.delete()
 }

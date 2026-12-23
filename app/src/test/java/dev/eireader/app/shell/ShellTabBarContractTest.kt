@@ -59,13 +59,15 @@ class ShellTabBarContractTest {
         assertFalse(header.contains("onExtras"))
         assertFalse(shell.contains("themeSheetOpen"))
         assertFalse(shell.contains("extrasSheetOpen"))
-        assertFalse(shell.contains("ThemePickerRails("))
+        assertFalse(shell.contains("ThemePickerRail("))
+        assertFalse(shell.contains("BackgroundPickerRails("))
     }
 
     @Test
     fun `theme picker lives only in settings appearance`() {
         val appearance = source("src/main/java/dev/eireader/app/features/settings/ui/AppearanceSettingsScreen.kt")
-        assertTrue(appearance.contains("ThemePickerRails("))
+        assertTrue(appearance.contains("ThemePickerRail("))
+        assertTrue(appearance.contains("BackgroundPickerRails("))
     }
 
     @Test

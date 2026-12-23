@@ -75,10 +75,13 @@ fun <T> rememberPersistedState(
 }
 
 @Composable
-fun rememberPersistedStringSet(key: String): MutableState<Set<String>> =
+fun rememberPersistedStringSet(
+    key: String,
+    default: Set<String> = emptySet(),
+): MutableState<Set<String>> =
     rememberPersistedState(
         key = key,
-        default = emptySet(),
+        default = default,
         encode = { it.sorted().joinToString(SetSeparator.toString()) },
         decode = { raw ->
             if (raw.isEmpty()) emptySet() else raw.split(SetSeparator).toSet()
@@ -109,10 +112,13 @@ inline fun <reified E : Enum<E>> rememberPersistedEnum(key: String, default: E):
     )
 
 @Composable
-inline fun <reified E : Enum<E>> rememberPersistedOptionalEnum(key: String): MutableState<E?> =
+inline fun <reified E : Enum<E>> rememberPersistedOptionalEnum(
+    key: String,
+    default: E? = null,
+): MutableState<E?> =
     rememberPersistedState<E?>(
         key = key,
-        default = null,
+        default = default,
         encode = { it?.name.orEmpty() },
         decode = { raw -> if (raw.isEmpty()) null else enumValues<E>().firstOrNull { it.name == raw } },
     )

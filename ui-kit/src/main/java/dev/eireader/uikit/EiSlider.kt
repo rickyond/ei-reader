@@ -89,6 +89,7 @@ fun EiSlider(
                 progressBarRangeInfo = ProgressBarRangeInfo(
                     current = value.coerceIn(valueRange.start, valueRange.endInclusive),
                     range = valueRange,
+                    steps = steps,
                 )
                 setProgress { target ->
                     currentOnValueChange(

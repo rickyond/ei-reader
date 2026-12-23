@@ -17,6 +17,9 @@ enum class SortDirection { Asc, Desc }
 /** Auto-generated shelves that cut across user shelves. */
 enum class SmartShelf { Updates, Unread, Finished, Downloaded }
 
+/** Initial shelf Library picks when the user has not saved a shelf choice yet. */
+enum class LibraryDefaultShelf { All, Reading, Unread, Updates }
+
 /** Direction a sort starts in when picked: A→Z for titles, newest/most first otherwise. */
 fun LibrarySort.defaultDirection(): SortDirection =
     if (this == LibrarySort.Title) SortDirection.Asc else SortDirection.Desc

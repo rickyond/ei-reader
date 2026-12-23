@@ -125,9 +125,8 @@
 
     <!-- Settings -->
     <string name="settings_appearance">Görünüm</string>
-    <string name="settings_appearance_desc">Uygulamanın okurken görünümü</string>
+    <string name="settings_appearance_desc">Tüm uygulama için tema, renkler ve arka planlar</string>
     <string name="settings_data">Okuma ve veriler</string>
-    <string name="settings_data_desc">Okuyucu, çeviri, indirme ve yedekleme ayarları buraya gelecek</string>
     <string name="settings_nothing">Burada henüz bir şey yok.</string>
 
     <!-- Book screen -->
@@ -970,20 +969,36 @@
     <string name="st_scale_value_fmt">%1$d%%</string>
     <string name="st_scale_a11y_fmt">Metin ölçeği %1$d%%</string>
     <string name="st_ui_scale_a11y_fmt">Arayüz ölçeği %1$d%%</string>
-    <string name="st_library_grid">Kapaklar</string>
-    <string name="st_library_grid_desc">Kitaplık ve kataloglar tarafından paylaşılır</string>
+    <string name="st_library_grid">Düzen ve kartlar</string>
+    <string name="st_library_grid_desc">Kitaplık, kataloglar ve panelle paylaşılan ızgara, sütunlar ve kartlar</string>
     <string name="st_library_layout">Düzen</string>
     <string name="st_library_layout_desc">Kitaplar kapak ızgarası veya liste olarak.</string>
     <string name="st_library_columns">Sütunlar</string>
     <string name="st_library_columns_desc">2 ile 6 arası</string>
-    <string name="st_library_strip">Kart stili</string>
-    <string name="st_library_strip_desc">Kitap kartının başlığını, kaynağını ve istatistiklerini nasıl gösterdiği</string>
     <string name="st_library_chapters">Bölümler</string>
     <string name="st_library_chapters_desc">Bölüm listesinin varsayılan sırası</string>
+    <string name="st_library_sort_direction">Sıralama yönü</string>
+    <string name="st_library_sort_direction_desc">Seçilen sıralama için artan veya azalan düzen.</string>
+    <string name="st_sort_ascending">Artan</string>
+    <string name="st_sort_descending">Azalan</string>
     <string name="st_library_chapter_order">Bölüm sırası</string>
     <string name="st_library_chapter_order_desc">Listede hangi bölümlerin önce geleceği.</string>
     <string name="st_order_newest">Önce en yeni</string>
     <string name="st_order_oldest">Önce en eski</string>
+    <string name="st_library_preset">Ön ayar</string>
+    <string name="st_library_preset_desc">Sütunları ve kart stilini birlikte ayarlar.</string>
+    <string name="st_library_preset_compact">Sıkı</string>
+    <string name="st_library_preset_comfortable">Rahat</string>
+    <string name="st_library_preset_large">Büyük kapaklar</string>
+    <string name="st_library_preset_custom">Özel</string>
+    <string name="st_library_badges">Kart ayrıntıları</string>
+    <string name="st_library_badges_desc">Kart stilini değiştirmeden kartlardaki rozetleri göster veya gizle.</string>
+    <string name="st_library_show_progress">Okuma ilerlemesi</string>
+    <string name="st_library_show_source">Kaynak rozeti</string>
+    <string name="st_library_show_downloaded">İndirildi etiketi</string>
+    <string name="st_library_default_shelf">Varsayılan raf</string>
+    <string name="st_library_default_shelf_desc">Kitaplıkta kayıtlı seçim yokken ilk açılan raf.</string>
+    <string name="st_library_open_shelf">Şununla aç</string>
     <string name="st_updates_app">Uygulama güncellemeleri</string>
     <string name="st_updates_app_desc">EI Reader\'ın yeni sürümleri</string>
     <string name="st_updates_app_auto">Uygulama güncellemelerini otomatik kontrol et</string>
@@ -1996,4 +2011,15 @@
     <string name="import_folder_in_library">Kitaplıkta</string>
     <string name="import_folder_no_match">Aramanızla eşleşen dosya yok</string>
     <string name="import_folder_add_fmt">%1$d ekle</string>
+    <string name="st_search">Ayarları ara</string>
+    <string name="st_search_clear">Aramayı temizle</string>
+    <string name="st_search_empty_title">Eşleşen ayar yok</string>
+    <string name="st_search_empty_desc">Farklı bir kelime dene veya aramayı temizle.</string>
+    <string name="st_reset">Sıfırla</string>
+    <string name="st_reset_defaults">Varsayılanlara sıfırla</string>
+    <string name="st_reset_confirm_title">Bu bölüm sıfırlansın mı?</string>
+    <string name="st_reset_confirm_desc">Yalnızca bu sayfadaki ayarlar değişir; diğerleri aynı kalır.</string>
+    <string name="st_reset_library_title">Kitaplık ayarları sıfırlansın mı?</string>
+    <string name="st_reset_library_desc">Düzen, sütunlar, kart stili, devam kartı, kart ayrıntıları, sıralama, bölüm sırası ve varsayılan raf varsayılana döner. Diğer ayarlar olduğu gibi kalır.</string>
+    <string name="st_scale_reset" formatted="false">100% değerine sıfırla</string>
 </resources>

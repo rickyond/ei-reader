@@ -73,6 +73,40 @@ class PresetBackgroundsTest {
     }
 
     @Test
+    fun `refresh reports progress after each chunk`() = runTest {
+        val fresh = (1..5).map { PresetBackground("$it.jpeg", "https://cdn/$it.jpeg") }
+        val progress = mutableListOf<Pair<Int, Int>>()
+
+        val result = loadPresetListing(
+            cached = emptyList(),
+            refresh = true,
+            fetch = { fresh },
+            save = {},
+            download = { PresetFileOutcome.Downloaded },
+            onProgress = { done, total -> progress += done to total },
+        )
+
+        assertEquals(5, result.downloaded)
+        assertEquals(listOf(4 to 5, 5 to 5), progress)
+    }
+
+    @Test
+    fun `download cancellation propagates instead of counting as failed`() = runTest {
+        val fresh = (1..5).map { PresetBackground("$it.jpeg", "https://cdn/$it.jpeg") }
+        var calls = 0
+
+        val error = runCatching {
+            downloadPresetFiles(fresh) {
+                calls++
+                throw kotlinx.coroutines.CancellationException("cancelled")
+            }
+        }.exceptionOrNull()
+
+        assertTrue(error is kotlinx.coroutines.CancellationException)
+        assertTrue(calls <= 4)
+    }
+
+    @Test
     fun `a failed picture keeps the rest and the listing cache`() = runTest {
         val fresh = listOf(
             PresetBackground("3_Backgrounds.jpeg", "https://cdn/3.jpeg"),

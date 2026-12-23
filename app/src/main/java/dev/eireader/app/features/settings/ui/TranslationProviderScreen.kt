@@ -136,7 +136,7 @@ internal fun TranslationProviderSettings(providerKey: String? = null) {
                             label = stringResource(R.string.st_tr_keys_label),
                             value = s.googlePaKeys,
                             onChange = { s.googlePaKeys = it },
-                            placeholder = "AIzaSy…\nAIzaSy…",
+                            placeholder = stringResource(R.string.st_tr_key_hint_google),
                             tip = stringResource(R.string.st_tr_pa_keys_tip),
                         )
                         TranslationProviderOption.Gemini -> {
@@ -144,7 +144,7 @@ internal fun TranslationProviderSettings(providerKey: String? = null) {
                                 label = stringResource(R.string.st_tr_gemini_key),
                                 value = s.geminiKeys,
                                 onChange = { s.geminiKeys = it },
-                                placeholder = "AIzaSy…\nAIzaSy…",
+                                placeholder = stringResource(R.string.st_tr_key_hint_google),
                                 tip = stringResource(R.string.st_tr_gemini_key_tip),
                             )
                             EiRowDivider()
@@ -172,7 +172,7 @@ internal fun TranslationProviderSettings(providerKey: String? = null) {
                                 label = stringResource(R.string.st_tr_openai_keys),
                                 value = s.openAiKeys,
                                 onChange = { s.openAiKeys = it },
-                                placeholder = "sk-…\nsk-…",
+                                placeholder = stringResource(R.string.st_tr_key_hint_openai),
                                 tip = stringResource(R.string.st_tr_openai_keys_tip),
                             )
                             EiRowDivider()
@@ -188,7 +188,7 @@ internal fun TranslationProviderSettings(providerKey: String? = null) {
                                 label = stringResource(R.string.st_tr_anthropic_keys),
                                 value = s.anthropicKeys,
                                 onChange = { s.anthropicKeys = it },
-                                placeholder = "sk-ant-…\nsk-ant-…",
+                                placeholder = stringResource(R.string.st_tr_key_hint_anthropic),
                                 tip = stringResource(R.string.st_tr_anthropic_keys_tip),
                             )
                             EiRowDivider()
@@ -203,7 +203,7 @@ internal fun TranslationProviderSettings(providerKey: String? = null) {
                             label = stringResource(R.string.st_tr_deepl_keys),
                             value = s.deeplKeys,
                             onChange = { s.deeplKeys = it },
-                            placeholder = "…:fx\n…:fx",
+                            placeholder = stringResource(R.string.st_tr_key_hint_deepl),
                             tip = stringResource(R.string.st_tr_deepl_keys_tip),
                         )
                         TranslationProviderOption.YandexCloud -> {
@@ -211,7 +211,7 @@ internal fun TranslationProviderSettings(providerKey: String? = null) {
                                 label = stringResource(R.string.st_tr_yandex_cloud_keys),
                                 value = s.yandexCloudKeys,
                                 onChange = { s.yandexCloudKeys = it },
-                                placeholder = "AQVN…\nAQVN…",
+                                placeholder = stringResource(R.string.st_tr_key_hint_yandex),
                                 tip = stringResource(R.string.st_tr_yandex_cloud_keys_tip),
                             )
                             EiRowDivider()

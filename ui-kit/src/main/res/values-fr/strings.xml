@@ -56,7 +56,7 @@
     <string name="theme_rail_presets">Fonds prêts à l\'emploi</string>
     <string name="theme_presets_failed">Impossible de charger les fonds depuis GitHub. Vérifiez la connexion.</string>
     <string name="theme_presets_retry">Réessayer</string>
-    <string name="theme_presets_refresh">Actualiser</string>
+    <string name="theme_presets_refresh">Tout actualiser</string>
     <string name="theme_presets_downloaded_fmt">Téléchargés : %1$d sur %2$d</string>
     <string name="theme_preset_download_failed">Impossible de télécharger ce fond</string>
     <string name="theme_rail_background">Mes fonds</string>
@@ -89,4 +89,14 @@
     <string name="finder_options_search_hint">Options de recherche</string>
     <string name="finder_options_nothing_found">Aucune option ne correspond à votre recherche.</string>
     <string name="finder_options_type_to_narrow">Affichage des 100 premiers. Tapez pour affiner la liste.</string>
+    <string name="theme_section_backgrounds">Arrière-plans</string>
+    <string name="theme_section_backgrounds_desc">Images prêtes à l\'emploi depuis GitHub, ou vos propres fichiers et liens.</string>
+    <string name="theme_filter_all">Tous</string>
+    <string name="theme_filter_system">Système</string>
+    <string name="theme_filter_light">Clair</string>
+    <string name="theme_filter_dark">Sombre</string>
+    <string name="theme_filter_colorful">Coloré</string>
+    <string name="theme_presets_cancel">Annuler</string>
+    <string name="theme_presets_updating">Mise à jour des arrière-plans…</string>
+    <string name="theme_presets_progress_fmt">Téléchargement de %1$d sur %2$d</string>
 </resources>

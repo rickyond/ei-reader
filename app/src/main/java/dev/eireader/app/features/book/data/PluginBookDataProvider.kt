@@ -32,6 +32,7 @@ import dev.eireader.app.features.library.data.isLocalManga
 import dev.eireader.app.features.library.data.resolveStoredCover
 import dev.eireader.app.features.library.domain.ContentType
 import dev.eireader.app.features.reader.document.chapterKey
+import dev.eireader.app.features.settings.data.AppSettings
 import dev.eireader.core.opds.OpdsFormat
 import dev.eireader.core.reader.ChapterContent
 import dev.eireader.core.reader.ChapterSource
@@ -2502,6 +2503,7 @@ class PluginBookDataProvider(
             // Per-book filter keys are removed with the book; a delete through a
             // path that does not come through here may leave one stale key.
             removePersistedState("book.chapter_filter.$bookUrl")
+            AppSettings.bookChapterOrder.remove(bookUrl)
             var cleanupFailed = false
             if (deleted.files.isNotEmpty()) {
                 // DB commit already happened. File I/O is IO-only and a

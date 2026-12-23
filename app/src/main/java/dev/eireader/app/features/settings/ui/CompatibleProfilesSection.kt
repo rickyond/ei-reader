@@ -259,13 +259,13 @@ private fun CompatibleProfileEditor(
                     value = baseUrl,
                     onValueChange = { baseUrl = it },
                     label = stringResource(R.string.st_tr_openai_url),
-                    placeholder = "https://host/v1",
+                    placeholder = stringResource(R.string.st_cp_url_hint),
                 )
                 EiTextField(
                     value = model,
                     onValueChange = { model = it },
                     label = stringResource(R.string.st_tr_model),
-                    placeholder = "model-id",
+                    placeholder = stringResource(R.string.st_cp_model_hint),
                 )
             }
             EiRowDivider()
@@ -273,7 +273,7 @@ private fun CompatibleProfileEditor(
                 label = stringResource(R.string.st_tr_openai_keys),
                 value = keys,
                 onChange = { keys = it },
-                placeholder = "sk-…",
+                placeholder = stringResource(R.string.st_cp_key_hint),
             )
             EiRowDivider()
             Column(

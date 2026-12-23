@@ -24,6 +24,7 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.json.JSONArray
@@ -32,10 +33,12 @@ import org.json.JSONObject
 // === Ready-made backgrounds (GitHub) ===
 // The stock pictures live in the app's repository, folder `testBackgrounds`.
 // They are NOT bundled in the APK: the settings picker shows the cached
-// listing immediately, fetches only when the user taps Refresh, and downloads
-// a picture only when its tile is tapped. Presets are applied IN PLACE from
-// filesDir/preset_backgrounds — they are never copied into the user's saved
-// backgrounds library, so the same picture cannot appear twice.
+// listing immediately. "Refresh all" fetches the listing and updates every
+// listed picture (missing/invalid ones are downloaded; cached ones are
+// revalidated by ETag); tapping a tile only downloads that picture when it is
+// missing. Presets are applied IN PLACE from filesDir/preset_backgrounds -
+// they are never copied into the user's saved backgrounds library, so the
+// same picture cannot appear twice.
 //
 // Listing, in order of preference:
 //   1. GitHub contents API (any file added to the folder shows up with no app
@@ -204,31 +207,50 @@ suspend fun loadCachedPresetBackgrounds(context: Context): List<PresetBackground
 
 // One explicit refresh: a fresh listing replaces the cache, then every listed
 // picture is checked with a conditional request (bounded concurrency). An
-// unchanged picture costs a 304, not its bytes.
-suspend fun refreshPresetBackgrounds(context: Context): PresetRefreshResult =
+// unchanged picture costs a 304, not its bytes. onProgress reports processed
+// and total pictures after each chunk so the picker can offer Cancel.
+suspend fun refreshPresetBackgrounds(
+    context: Context,
+    onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
+): PresetRefreshResult =
     withContext(Dispatchers.IO) {
         migrateLegacyPresetDir(context)
         val (cached, _) = readCachedPresets(context)
-        loadPresetListing(
-            cached = cached,
-            refresh = true,
-            fetch = ::fetchPresetListing,
-            save = { writeCachedPresets(context, it) },
-            download = { preset -> refreshPresetFile(context, preset) },
-        ).also { result ->
-            // A replaced picture invalidates its decoded thumb.
-            synchronized(cachedPreviewCache) { cachedPreviewCache.clear() }
-            cleanPresetCopies(context, result.presets)
-            if (result.listingFetched) prunePresetFiles(context, result.presets, cached.size)
-            EiLog.event(
-                "theme",
-                "preset_refresh",
-                "total" to result.presets.size,
-                "downloaded" to result.downloaded,
-                "skipped" to result.skipped,
-                "failed" to result.failed,
+        var fetchedListing: List<PresetBackground>? = null
+        val result = try {
+            loadPresetListing(
+                cached = cached,
+                refresh = true,
+                fetch = ::fetchPresetListing,
+                save = {
+                    fetchedListing = it
+                    writeCachedPresets(context, it)
+                },
+                download = { preset -> refreshPresetFile(context, preset) },
+                onProgress = onProgress,
             )
+        } finally {
+            // A cancelled or failed refresh still clears decoded thumbnails and
+            // prunes using the listing already fetched; synchronous file work
+            // runs even when the coroutine is cancelling.
+            synchronized(cachedPreviewCache) { cachedPreviewCache.clear() }
+            val listing = fetchedListing
+            if (listing != null) {
+                cleanPresetCopies(context, listing)
+                prunePresetFiles(context, listing, cached.size)
+            } else {
+                cleanPresetCopies(context, cached)
+            }
         }
+        EiLog.event(
+            "theme",
+            "preset_refresh",
+            "total" to result.presets.size,
+            "downloaded" to result.downloaded,
+            "skipped" to result.skipped,
+            "failed" to result.failed,
+        )
+        result
     }
 
 private suspend fun fetchPresetListing(): List<PresetBackground>? {
@@ -252,6 +274,7 @@ internal suspend fun loadPresetListing(
     fetch: suspend () -> List<PresetBackground>?,
     save: (List<PresetBackground>) -> Unit = {},
     download: suspend (PresetBackground) -> PresetFileOutcome = { PresetFileOutcome.Downloaded },
+    onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
 ): PresetRefreshResult {
     if (!refresh) {
         return PresetRefreshResult(
@@ -271,7 +294,7 @@ internal suspend fun loadPresetListing(
             listingFetched = false,
         )
     save(loaded)
-    val totals = downloadPresetFiles(loaded, download)
+    val totals = downloadPresetFiles(loaded, onProgress, download)
     return PresetRefreshResult(
         presets = loaded,
         downloaded = totals.downloaded,
@@ -285,12 +308,14 @@ internal suspend fun loadPresetListing(
 // whole refresh beyond its own timeout.
 internal suspend fun downloadPresetFiles(
     presets: List<PresetBackground>,
+    onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
     process: suspend (PresetBackground) -> PresetFileOutcome,
 ): PresetDownloadTotals = coroutineScope {
     var downloaded = 0
     var skipped = 0
     var failed = 0
     presets.chunked(PRESET_DOWNLOAD_CONCURRENCY).forEach { chunk ->
+        ensureActive()
         val results = chunk.map { preset ->
             async {
                 try {
@@ -311,6 +336,7 @@ internal suspend fun downloadPresetFiles(
                 PresetFileOutcome.Failed -> failed++
             }
         }
+        onProgress(downloaded + skipped + failed, presets.size)
     }
     PresetDownloadTotals(downloaded, skipped, failed)
 }

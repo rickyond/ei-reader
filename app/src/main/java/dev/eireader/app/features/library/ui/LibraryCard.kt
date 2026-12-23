@@ -1,17 +1,24 @@
 package dev.eireader.app.features.library.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import dev.eireader.app.R
 import dev.eireader.app.design.components.BookCover
 import dev.eireader.app.design.components.toPreset
 import dev.eireader.app.features.library.domain.CardStyle
 import dev.eireader.app.features.library.domain.ContentType
 import dev.eireader.app.features.library.domain.LibraryBook
+import dev.eireader.app.features.settings.data.AppSettings
 import dev.eireader.uikit.EiBookCard
+import dev.eireader.uikit.EiCardType
+import dev.eireader.uikit.LocalEiExtraColors
 import dev.eireader.uikit.LocalEiLocale
 import dev.eireader.uikit.EiContentKind
 import dev.eireader.uikit.EiMembershipBadge
@@ -44,8 +51,35 @@ fun LibraryCard(
     val locale = LocalEiLocale.current
     val kind = if (showTypeChip && !catalog) book.contentType.toEiKind() else null
     // Card progress is the finished-chapter count, never the saved position.
-    val read = if (catalog) null else book.readChapters
-    val total = if (catalog) null else book.totalChapters
+    val showProgress = !catalog && AppSettings.libraryCardProgress
+    val read = if (showProgress) book.readChapters else null
+    val total = if (showProgress) book.totalChapters else null
+    val downloadedLabel: (@Composable () -> Unit)? =
+        if (AppSettings.libraryCardDownloaded && book.hasDownloaded) {
+            {
+                Text(
+                    text = stringResource(R.string.lib_smart_downloaded),
+                    maxLines = 1,
+                    style = EiCardType.Meta,
+                    color = LocalEiExtraColors.current.muted,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                )
+            }
+        } else {
+            null
+        }
+    val cardFooter: (@Composable () -> Unit)? = when {
+        footer == null -> downloadedLabel
+        downloadedLabel == null -> footer
+        else -> {
+            {
+                Column {
+                    footer()
+                    downloadedLabel()
+                }
+            }
+        }
+    }
     val effectiveMembership = membership
         ?: if (!badge.isNullOrBlank()) EiMembershipBadge(sameSource = true, sourceCount = 1) else null
     val membershipDescription = effectiveMembership?.let {
@@ -62,7 +96,7 @@ fun LibraryCard(
         preset = style.toPreset(),
         title = book.displayTitle(),
         modifier = modifier,
-        source = if (catalog) null else book.sourceLabel,
+        source = if (catalog || !AppSettings.libraryCardSource) null else book.sourceLabel,
         rating = ratingText(book.rating, locale),
         readChapters = read,
         totalChapters = total,
@@ -87,7 +121,7 @@ fun LibraryCard(
         },
         updateDescription = stringResource(R.string.lib_cd_updated),
         selectionDescription = stringResource(R.string.lib_cd_selected),
-        footer = footer,
+        footer = cardFooter,
         cover = {
             BookCover(
                 title = book.displayTitle(),

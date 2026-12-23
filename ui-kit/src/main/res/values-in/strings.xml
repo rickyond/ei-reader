@@ -56,7 +56,7 @@
     <string name="theme_rail_presets">Latar siap pakai</string>
     <string name="theme_presets_failed">Tidak dapat memuat latar dari GitHub. Periksa koneksi.</string>
     <string name="theme_presets_retry">Coba lagi</string>
-    <string name="theme_presets_refresh">Segarkan</string>
+    <string name="theme_presets_refresh">Segarkan semua</string>
     <string name="theme_presets_downloaded_fmt">Terunduh %1$d dari %2$d</string>
     <string name="theme_preset_download_failed">Tidak dapat mengunduh latar ini</string>
     <string name="theme_rail_background">Latar saya</string>
@@ -89,4 +89,14 @@
     <string name="finder_options_search_hint">Cari opsi</string>
     <string name="finder_options_nothing_found">Tidak ada opsi yang cocok dengan pencarian Anda.</string>
     <string name="finder_options_type_to_narrow">Menampilkan 100 pertama. Ketik untuk mempersempit daftar.</string>
+    <string name="theme_section_backgrounds">Latar</string>
+    <string name="theme_section_backgrounds_desc">Gambar siap pakai dari GitHub, atau file dan tautan milikmu.</string>
+    <string name="theme_filter_all">Semua</string>
+    <string name="theme_filter_system">Sistem</string>
+    <string name="theme_filter_light">Terang</string>
+    <string name="theme_filter_dark">Gelap</string>
+    <string name="theme_filter_colorful">Berwarna</string>
+    <string name="theme_presets_cancel">Batal</string>
+    <string name="theme_presets_updating">Memperbarui latar…</string>
+    <string name="theme_presets_progress_fmt">Mengunduh %1$d dari %2$d</string>
 </resources>

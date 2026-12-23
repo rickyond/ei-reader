@@ -56,7 +56,7 @@
     <string name="theme_rail_presets">Fundos prontos</string>
     <string name="theme_presets_failed">Não foi possível carregar os fundos do GitHub. Verifique a conexão.</string>
     <string name="theme_presets_retry">Tentar de novo</string>
-    <string name="theme_presets_refresh">Atualizar</string>
+    <string name="theme_presets_refresh">Atualizar tudo</string>
     <string name="theme_presets_downloaded_fmt">Baixados %1$d de %2$d</string>
     <string name="theme_preset_download_failed">Não foi possível baixar este fundo</string>
     <string name="theme_rail_background">Meus fundos</string>
@@ -89,4 +89,14 @@
     <string name="finder_options_search_hint">Opções de busca</string>
     <string name="finder_options_nothing_found">Nenhuma opção corresponde à sua busca.</string>
     <string name="finder_options_type_to_narrow">Mostrando os primeiros 100. Digite para reduzir a lista.</string>
+    <string name="theme_section_backgrounds">Fundos</string>
+    <string name="theme_section_backgrounds_desc">Imagens prontas do GitHub, ou seus próprios arquivos e links.</string>
+    <string name="theme_filter_all">Todos</string>
+    <string name="theme_filter_system">Sistema</string>
+    <string name="theme_filter_light">Claro</string>
+    <string name="theme_filter_dark">Escuro</string>
+    <string name="theme_filter_colorful">Colorido</string>
+    <string name="theme_presets_cancel">Cancelar</string>
+    <string name="theme_presets_updating">Atualizando fundos…</string>
+    <string name="theme_presets_progress_fmt">Baixando %1$d de %2$d</string>
 </resources>

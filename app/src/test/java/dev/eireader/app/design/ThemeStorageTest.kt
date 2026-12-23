@@ -38,6 +38,15 @@ class ThemeStorageTest {
     }
 
     @Test
+    fun `saved background label comes from the original file or link name`() {
+        assertEquals("mountain lake", backgroundLabelFromSource("https://cdn.site/path/mountain%20lake.jpg?x=1"))
+        assertEquals("my photo", backgroundLabelFromSource("file:///storage/my_photo.png"))
+        assertEquals("cover art", backgroundLabelFromSource("https://site/cover-art.jpeg"))
+        assertNull(backgroundLabelFromSource("content://media/1"))
+        assertNull(backgroundLabelFromSource("https://site/"))
+    }
+
+    @Test
     fun `rejects unreadable links`() {
         assertNull(normalizeBackgroundUrl(""))
         assertNull(normalizeBackgroundUrl("   "))

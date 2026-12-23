@@ -58,6 +58,18 @@ object SettingsRoutes {
     }
 }
 
+// Settings home search: every whitespace-separated word of the query must
+// appear in the row's searchable text (title, header description, live
+// summary and child keywords). An empty query matches everything.
+fun settingsSearchMatches(query: String, locale: Locale, vararg parts: String): Boolean {
+    val tokens = query.trim().lowercase(locale)
+        .split(Regex("\\s+"))
+        .filter { it.isNotEmpty() }
+    if (tokens.isEmpty()) return true
+    val hay = parts.joinToString(" ").lowercase(locale)
+    return tokens.all { it in hay }
+}
+
 // Localized language name written in that language ("Русский", "Deutsch").
 fun nativeLanguageName(code: String): String {
     val tag = if (code == "in") "id" else code

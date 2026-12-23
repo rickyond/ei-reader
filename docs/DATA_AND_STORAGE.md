@@ -15,7 +15,7 @@ Sumber kebenaran skema/format ada di kode: `:eireader-data` (Room), `app/.../fea
 | Nama | Isi | Pemilik |
 |---|---|---|
 | `eireader_settings` | Semua settings aplikasi (JSON value per key via `SettingsStore`) | `SettingsPersistence.kt` |
-| `ei_theme` | Tema (`ThemeMode`) + preset background | `ThemeStorage.kt`, `BackgroundPresets.kt` |
+| `ei_theme` | Tema (`ThemeMode`), background kustom + `bg_library`, label `bg_names` (path → nama asli), preset background | `ThemeStorage.kt`, `BackgroundPresets.kt` |
 | `eireader_view_state` | State UI ringan (mis. first-launch, exit reason log) | `PersistedState.kt` (`ViewStateStore`) |
 | `reader_config` | Konfigurasi reader per buku/global (JSON) | `PrefsReaderConfigStore.kt` |
 | `reader_positions` | Posisi baca terakhir | `ReadingPositionRepository.kt` |
@@ -34,6 +34,8 @@ Catatan: `SettingsStore` menulis lewat `SharedPreferencesKeyValueStore`; `applyP
 ## Settings
 
 - Field `AppSettings` + key `KEY_*` + mapping `PersistedSettings` ada di `app/.../features/settings/data/AppSettings.kt` dan `SettingsPersistence.kt`.
+- Key settings Library terbaru: `LIBRARY_CARD_PROGRESS`, `LIBRARY_CARD_SOURCE`, `LIBRARY_CARD_DOWNLOADED` (toggle badge kartu, default true), `LIBRARY_DEFAULT_SHELF` (`LibraryDefaultShelf`, fallback `All`), `BOOK_CHAPTER_ORDER` (map `bookUrl -> newestFirst` per buku, disimpan sebagai records encoding, fallback ke `newestFirst` global). View state `library.shelves`/`library.smartShelf` memakai default shelf hanya saat key belum tersimpan; pilihan user (termasuk All) tetap menang.
+- Key lama `DOWNLOAD_KEEP_MANGA_CACHE`, `DOWNLOAD_PAGES_AFTER_VIEW`, `LIBRARY_SOURCE_STRIP`, `MASS_ADD_DELAY_MS` tidak lagi dibaca/ditulis; store lama dan `settings.json` backup lama yang memuatnya tetap aman (diabaikan).
 - Settings ikut backup (`settings.json`), termasuk pilihan user; kunci API hanya ikut bila `backupIncludeApiKeys = true` (default `false`).
 - `CompatibleProfile` menyimpan endpoint OpenAI-compatible (nama, baseUrl, model, key, override timeout/attempts/chars/concurrency/output).
 - String JSON untuk backup/ekspor memakai `BackupJson`; jangan ganti nama field tanpa migrasi/kompatibilitas baca lama.

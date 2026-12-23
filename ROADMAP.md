@@ -6,7 +6,6 @@ Hanya berisi pekerjaan terbuka. Riwayat perubahan dan keputusan ada di `docs/HIS
 
 - [ ] **Push tag `v*` belum memicu `release.yml`.** Sejak v0.1.18 rilis dibangun lewat `gh workflow run release.yml --repo rickyond/ei-reader --ref vX.Y.Z` (`workflow_dispatch`, guard tag vs `appVersionName`). Cek setelan Actions repo agar trigger tag bekerja otomatis.
 - [ ] **Build manga belum diuji runtime di device.** APK flavor `manga` (ONNX/NCNN) belum pernah dijalankan di device/emulator fork ini; jadwalkan QA setelah build stabil.
-- [ ] **`sourceStrip` masih field mati** di `PersistedSettings`/`AppSettings` (ditulis, tidak dipakai renderer). Hapus saat menyentuh layar library berikutnya.
 - [ ] **Tes layar Provider API keys** baru sebatas unit test vault/editor; tambahkan instrumented/UI test alur buka layar, import/export, dan hapus semua kunci.
 - [ ] **Audit dokumen berkala** setiap rilis: pastikan `AGENTS.md` + `docs/*` masih cocok dengan kode; update di commit yang sama bila ada aturan/komponen/route/key baru.
 

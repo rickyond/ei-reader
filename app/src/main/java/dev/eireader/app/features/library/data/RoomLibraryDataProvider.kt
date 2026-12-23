@@ -11,6 +11,7 @@ import dev.eireader.app.features.library.domain.LibrarySort
 import dev.eireader.app.features.library.domain.SmartShelf
 import dev.eireader.app.features.library.domain.Shelf
 import dev.eireader.app.features.library.domain.SortDirection
+import dev.eireader.app.features.settings.data.AppSettings
 import dev.eireader.app.features.translation.data.MetadataTranslationStore
 import dev.eireader.app.features.translation.data.RoomMetadataTranslationStore
 import dev.eireader.data.library.BookCoverEntity
@@ -87,6 +88,7 @@ class RoomLibraryDataProvider(
                 sourceName = sourceName,
                 originNames = batch.originNames,
                 locale = locale(),
+                downloadedBookIds = batch.downloadedBookIds,
             )
         }.distinctBy { it.bookKey }
     }
@@ -107,6 +109,7 @@ class RoomLibraryDataProvider(
             sourceName = sourceName,
             originNames = batch.originNames,
             locale = locale(),
+            downloadedBookIds = batch.downloadedBookIds,
         )
     }
 
@@ -277,6 +280,7 @@ class RoomLibraryDataProvider(
                 sourceName = sourceName,
                 originNames = batch.originNames,
                 locale = locale(),
+                downloadedBookIds = batch.downloadedBookIds,
             )
         }
     }
@@ -303,6 +307,7 @@ class RoomLibraryDataProvider(
                 sourceName = sourceName,
                 originNames = batch.originNames,
                 locale = locale(),
+                downloadedBookIds = batch.downloadedBookIds,
             )
         }.distinctBy { it.bookKey }
     }
@@ -358,6 +363,7 @@ class RoomLibraryDataProvider(
             val result = library.deleteBooks(urls.toList(), decodedSources) { files ->
                 removeFilesSafely(files)
             }
+            result.deleted.forEach { AppSettings.bookChapterOrder.remove(it) }
             val deletedKeys = bookUrls.filterTo(LinkedHashSet()) { key ->
                 identities[key]?.url?.let { it in result.deleted } ?: (key in result.deleted)
             }
@@ -460,6 +466,7 @@ class RoomLibraryDataProvider(
         val translatedTitles: Map<Long, String>,
         // Imported-from-catalog books carry the catalog name in their file row.
         val originNames: Map<Long, String>,
+        val downloadedBookIds: Set<Long>,
     )
 
     // One batch query per table for the requested rows only: a single-row
@@ -475,6 +482,8 @@ class RoomLibraryDataProvider(
             translatedTitles = loadTranslatedTitles(rows, translations),
             originNames = runCatching { library.localBookOriginNames(bookIds) }
                 .getOrDefault(emptyMap()),
+            downloadedBookIds = runCatching { library.downloadedBookIdsFor(bookIds) }
+                .getOrDefault(emptySet()),
         )
     }
 
@@ -496,6 +505,7 @@ internal fun mapLibraryBookRow(
     sourceName: (String) -> String = { it },
     originNames: Map<Long, String> = emptyMap(),
     locale: Locale = Locale.getDefault(),
+    downloadedBookIds: Set<Long> = emptySet(),
 ): LibraryBook {
     val rawSource = entity.installId.ifBlank { hostOf(entity.bookUrl) }
     val read = stats[entity.bookId]
@@ -530,6 +540,7 @@ internal fun mapLibraryBookRow(
         progressChapter = lastIndex,
         hasUpdate = entity.newChapters > 0,
         newChapters = entity.newChapters,
+        hasDownloaded = entity.bookId in downloadedBookIds,
         shelfId = entity.shelfId,
         genres = names.ifEmpty { fallbackGenres },
         filterGenres = (names + fallbackGenres).distinct(),

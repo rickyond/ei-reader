@@ -107,6 +107,7 @@ fun EiBookCard(
     cover: @Composable BoxScope.() -> Unit,
 ) {
     val spec = layoutSpec(preset)
+    val hasProgress = readChapters != null || totalChapters != null
     val density = LocalDensity.current
     val fontScale = density.fontScale.coerceIn(1f, 2f)
     val splitWidth = SplitProgressWidth * fontScale
@@ -131,6 +132,7 @@ fun EiBookCard(
             contentTypeDescription = contentTypeDescription,
             updateDescription = updateDescription,
             selectionDescription = selectionDescription,
+            footer = footer,
             splitWidth = splitWidth,
             titleSlot = titleSlot,
             cover = cover,
@@ -180,7 +182,7 @@ fun EiBookCard(
                     .padding(start = CoverInset, end = CoverInset, top = CoverInset),
             )
         }
-        if (spec.statusAbove && !source.isNullOrBlank()) {
+        if (spec.statusAbove && (!source.isNullOrBlank() || hasProgress || newChapters > 0)) {
             StatusRow(
                 source = source,
                 read = readChapters,
@@ -216,7 +218,7 @@ fun EiBookCard(
             CardProgressStrip(
                 read = readChapters,
                 total = totalChapters,
-                description = if (source.isNullOrBlank()) progressDescription else null,
+                description = if (source.isNullOrBlank() && !spec.statusAbove) progressDescription else null,
                 modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 4.dp),
             )
         }
@@ -289,6 +291,7 @@ private fun ListCard(
     titleSlot: Dp,
     cover: @Composable BoxScope.() -> Unit,
     modifier: Modifier,
+    footer: (@Composable () -> Unit)? = null,
 ) {
     val selectedModifier = if (selected) {
         Modifier.border(2.dp, LocalEiExtraColors.current.accent, CardShape)
@@ -377,7 +380,7 @@ private fun ListCard(
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-            if (!source.isNullOrBlank()) {
+            if (!source.isNullOrBlank() || readChapters != null || totalChapters != null || kind != null) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -391,11 +394,13 @@ private fun ListCard(
                             modifier = Modifier.padding(end = 6.dp),
                         )
                     }
-                    EiSourceLabel(
-                        text = source,
-                        newChapters = newChapters,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
+                    if (!source.isNullOrBlank()) {
+                        EiSourceLabel(
+                            text = source,
+                            newChapters = newChapters,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                    }
                     if (readChapters != null || totalChapters != null) {
                         EiSplitProgress(
                             read = readChapters,
@@ -414,6 +419,7 @@ private fun ListCard(
                     modifier = Modifier.padding(top = 4.dp),
                 )
             }
+            footer?.invoke()
         }
     }
 }
@@ -572,7 +578,7 @@ private val NarrowStatusRowWidth = 150.dp
 
 @Composable
 private fun StatusRow(
-    source: String,
+    source: String?,
     read: Int?,
     total: Int?,
     newChapters: Int,
@@ -583,10 +589,12 @@ private fun StatusRow(
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         if (maxWidth < NarrowStatusRowWidth) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                EiSourceLabel(
-                    text = source,
-                    newChapters = newChapters,
-                )
+                if (!source.isNullOrBlank()) {
+                    EiSourceLabel(
+                        text = source,
+                        newChapters = newChapters,
+                    )
+                }
                 if (read != null || total != null) {
                     EiSplitProgress(
                         read = read,
@@ -602,11 +610,13 @@ private fun StatusRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                EiSourceLabel(
-                    text = source,
-                    newChapters = newChapters,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
+                if (!source.isNullOrBlank()) {
+                    EiSourceLabel(
+                        text = source,
+                        newChapters = newChapters,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                }
                 if (read != null || total != null) {
                     EiSplitProgress(
                         read = read,

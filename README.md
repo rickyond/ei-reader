@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" width="96" height="96" alt="EI Reader"/>
+
 # EI Reader
 
 [![Release](https://img.shields.io/github/v/release/rickyond/ei-reader?label=release)](https://github.com/rickyond/ei-reader/releases)
@@ -15,25 +17,18 @@ Fork dari [MiruTime](https://github.com/HnDK0/MiruTime).
 
 ## Status
 
-Fork aktif dari MiruTime v1.0.9; paket, modul, simbol, dan berkas data sudah memakai nama EI Reader
-(`dev.eireader.*`, `:eireader-core`, `:eireader-data`). Update upstream diambil manual lewat
-`tools/upstream-sync.ps1` (lihat `CONTRIBUTING.md`). Rilis bertanda tangan ada di
-[halaman Releases](https://github.com/rickyond/ei-reader/releases) (catatan rilis per versi
-berfungsi sebagai changelog); build debug di
-[ei-reader-builds](https://github.com/rickyond/ei-reader-builds/releases). Prosedur rilis: `RELEASE.md`.
-Sejak v1.1.0 dan disempurnakan di v1.2.0, tampilan memakai Material 3 dengan tema rumah "EI Atelier"
-(parchment, ink, aksen emas, judul serif Alegreya), kontrol bersama, header datar, tab bar docked,
-overlay media, dan bottom sheet 24dp; tema lama tetap tersedia di Settings > Appearance.
+Fork aktif dari MiruTime v1.0.9. Paket, modul, simbol, dan berkas data memakai nama EI Reader
+(`dev.eireader.*`, `:eireader-core`, `:eireader-data`). Rilis bertanda tangan ada di
+[halaman Releases](https://github.com/rickyond/ei-reader/releases); build debug di
+[ei-reader-builds](https://github.com/rickyond/ei-reader-builds/releases).
+Update upstream diambil manual lewat `tools/upstream-sync.ps1` (lihat `CONTRIBUTING.md`);
+prosedur rilis ada di `RELEASE.md`.
 
-Fokus fork ini: konsistensi terjemahan per-buku (glossary) yang belum ada di upstream,
-ditambah backup yang sadar kunci API dan kredensial OPDS terenkripsi.
-Sejak v1.2.11 Finder punya pencarian sumber, Paste link, filter "Not in library", hint lintas sumber,
-dan badge plugin gagal dimuat; Library memakai grid adaptif, strip progres kartu, serta cover generated.
-Sejak v1.2.12 Finder menambah aksi long-press sumber, rescan folder, sort "Most opened", reorder pin, dan
-meta OPDS; Library menambah smart shelves, saved searches, dan "Continue reading"; terjemahan merotasi
-kunci yang kuota habis di dalam satu provider tanpa meminjam kunci profil lain.
-Sejak v1.2.14 translation memory dihapus (reuse lintas chapter jarang terpakai); cache Room per chapter, cari terjemahan, dan meter token tetap.
-Sejak v1.2.15 mengganti provider memakai ulang cache chapter `COMPLETE` berblok yang identitasnya sama (prompt, revisi isi, pipeline) tanpa memanggil provider baru.
+Rilis terbaru adalah `v1.2.15`, rilis gabungan yang memuat seluruh perubahan sejak `v1.0.0`
+(termasuk redesign "EI Atelier", Finder/Library baru, dan reuse cache terjemahan lintas provider).
+Fokus fork: konsistensi terjemahan per-buku (glossary), backup yang sadar kunci API, dan
+kredensial OPDS terenkripsi. Tema Material 3 "EI Atelier" (parchment, ink, aksen emas,
+Alegreya/Noto) bisa diganti ke tema lama di Settings > Appearance.
 
 ## Fitur (dari upstream)
 
@@ -95,12 +90,35 @@ Lint per modul: `./gradlew :<module>:lintDebug`. Detail gate, QA emulator, dan p
 - Build pertama lama karena Gradle 9.6, NDK, CMake dan cache kosong. Setelah itu pakai daemon dan configuration cache.
 - `:app:assembleDebug` tanpa device hanya menghasilkan APK; `installDebug` butuh `adb devices` tidak kosong.
 
-## Struktur
+## Struktur repo
 
-- `app/` — aplikasi, DI graph, fitur (library, reader, translation, settings, updates)
-- `feature-reader/`, `feature-tts/`, `ui-kit/`, `translator/` — modul
-- `eireader-core/`, `eireader-data/` - core dan persistensi
-- `docs/` - dokumentasi kanonik (arsitektur, design system, data/storage, fitur, testing, keputusan, riwayat) + panduan provider; `AGENTS.md` aturan kerja agent; `.opencode/skills/` skill proyek. `docs/DEVLOG.md` dan `docs/RESEARCH.md` tetap catatan lokal.
+| Path | Isi |
+|---|---|
+| `app/` | Aplikasi Android: `MainActivity`, graph DI (`EiApp.kt`, `di/`), shell (`shell/EiShell.kt`), fitur (`features/*`), resource 11 locale, flavor `plain` dan `manga` |
+| `ui-kit/` | Token desain EI Atelier + komponen bersama `Ei*` (satu-satunya tempat literal warna/bentuk/font) |
+| `feature-reader/` | UI, paging, dan state reader (`ReaderText.kt`) |
+| `feature-tts/` | Pemutaran TTS dan overlay player |
+| `core-reader-model/` | Model dokumen reader murni |
+| `eireader-core/` | Kontrak domain, runtime plugin Lua, kontrak storage, `Outcome`, keamanan jaringan |
+| `eireader-data/` | Room KMP (`eireader.db`), DAO, skema, migrasi |
+| `translator/` | Provider LLM/MT, prompt, antrean/chunking, cache terjemahan |
+| `core-log/` | Fasad log `EiLog` |
+| `image-loader/` | Fetch/cache gambar (Coil) |
+| `manga-vision/`, `manga-engine/`, `manga-translate/` | Fitur manga flavor `manga`: inferensi on-device (JNI C++ + ncnn), OCR/engine, dan pipeline terjemahan; tidak ikut build `plain` |
+| `MangaModels/` | Model ONNX (`manga_*`, `en_rec`, `ko_rec`, `aot_folded`) + kamus OCR untuk flavor manga |
+| `docs/` | Dokumentasi kanonik: `ARCHITECTURE`, `DATA_AND_STORAGE`, `DESIGN_SYSTEM`, `FEATURES`, `PROVIDERS`, `TESTING`, `DECISIONS`, `HISTORY`; `DEVLOG.md` dan `RESEARCH.md` catatan lokal |
+| `.opencode/skills/` | 6 skill proyek `ei-reader-*` untuk agent |
+| `.github/` | Workflow `ci.yml`, `manual-build.yml`, `release.yml`; template issue dan PR |
+| `tools/upstream-sync.ps1` | Skrip PowerShell sinkronisasi manual dari upstream MiruTime |
+| `screenshots/`, `testBackgrounds/` | Aset screenshot dan background uji reader |
+| `gradle/`, `gradlew`, `gradlew.bat`, `settings.gradle.kts`, `build.gradle.kts`, `gradle.properties` | Build Gradle 9.6 / AGP 9.4 |
+| `AGENTS.md`, `CONTRIBUTING.md`, `RELEASE.md`, `ROADMAP.md`, `SECURITY.md`, `LICENSE` | Aturan agent, panduan kontribusi, checklist rilis, backlog, kebijakan keamanan, lisensi GPL-3.0 |
+
+### Bahasa di GitHub
+
+- **Kotlin (96%)** — seluruh aplikasi dan modul.
+- **C, C++ & CMake (~3.7%)** — `manga-vision/src/main/cpp/` (`ncnn_jni.cpp`, `CMakeLists.txt`, header ncnn, dan `libncnn.a` statis untuk flavor manga).
+- **HTML & PowerShell (~0.1%)** — `app/src/debug/assets/translator_debug.html` (alat debug terjemahan) dan `tools/upstream-sync.ps1` (sinkronisasi upstream).
 
 ## Lisensi
 

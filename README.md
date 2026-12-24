@@ -2,6 +2,12 @@
 
 # EI Reader
 
+[![Release](https://img.shields.io/github/v/release/rickyond/ei-reader?label=release)](https://github.com/rickyond/ei-reader/releases)
+[![Downloads](https://img.shields.io/github/downloads/rickyond/ei-reader/total?label=downloads)](https://github.com/rickyond/ei-reader/releases)
+[![CI](https://img.shields.io/github/actions/workflow/status/rickyond/ei-reader/ci.yml?label=CI)](https://github.com/rickyond/ei-reader/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/rickyond/ei-reader?label=license)](LICENSE)
+[![Issues](https://img.shields.io/github/issues/rickyond/ei-reader?label=issues)](https://github.com/rickyond/ei-reader/issues)
+
 Reader EPUB/FB2 Android dengan terjemahan LLM di dalam reader dan TTS offline.
 Fork dari [MiruTime](https://github.com/HnDK0/MiruTime).
 
@@ -100,6 +106,12 @@ Lint per modul: `./gradlew :<module>:lintDebug`. Detail gate, QA emulator, dan p
 
 GPL-3.0, sama seperti upstream. Kode asli © HnDK0 dan kontributor MiruTime.
 Modifikasi fork ini juga GPL-3.0. Sumber lengkap tersedia di repo ini.
+
+## Laporan & usulan
+
+Bug dan usulan fitur lewat [Issues](https://github.com/rickyond/ei-reader/issues/new/choose)
+(template bug report / feature request tersedia). Masalah keamanan: buka
+[security advisory](https://github.com/rickyond/ei-reader/security/advisories/new) privat, jangan di issue publik.
 
 ## Dukungan
 

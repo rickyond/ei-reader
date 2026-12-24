@@ -51,6 +51,7 @@ import dev.eireader.app.features.migration.domain.MigrationSearchHit
 import dev.eireader.app.features.migration.domain.MigrationLibrarySource
 import dev.eireader.app.features.migration.domain.filterMigrationBooks
 import dev.eireader.app.features.migration.domain.groupMigrationHits
+import dev.eireader.app.features.migration.domain.migrationErrorMessage
 import dev.eireader.uikit.LocalEiExtraColors
 import dev.eireader.app.design.components.PluginAvatar
 import dev.eireader.uikit.ChipRail
@@ -207,7 +208,6 @@ fun MigrationBooksStep(
     onClearAll: () -> Unit,
 ) {
     val filtered = filterMigrationBooks(books, query)
-    val shown = filtered.take(50)
     val displayName = if (source.unknown) {
         stringResource(R.string.migration_unknown_source_bucket)
     } else {
@@ -253,7 +253,7 @@ fun MigrationBooksStep(
                 item(key = "select-all") {
                     EiFilterChip(
                         selected = false,
-                        onClick = { onSelectAll(shown.map { it.bookUrl }.toSet()) },
+                        onClick = { onSelectAll(filtered.map { it.bookUrl }.toSet()) },
                         label = stringResource(R.string.migration_select_all),
                         leadingIcon = Icons.Filled.Check,
                     )
@@ -309,11 +309,11 @@ fun MigrationBooksStep(
                 // the books; a second titled card here only added a band of
                 // empty space on top of the list.
                 MigrationLibraryCards(
-                    books = shown,
+                    books = filtered,
                     selectedUrls = selectedUrls,
                     selectionMode = true,
                     onBook = onBook,
-                    onBookLongPress = onBookLongPress?.let { handler -> { book -> handler(book, shown) } },
+                    onBookLongPress = onBookLongPress?.let { handler -> { book -> handler(book, filtered) } },
                 )
             }
         }
@@ -382,21 +382,27 @@ fun MigrationSingleResultsStep(
                 onOptions = onOpenOptions,
                 onChangeTarget = state::clearTarget,
             )
+            if (state.options.deleteOldBook) {
+                MigrationDeleteOldWarning(modifier = Modifier.padding(bottom = EiSpace.S))
+            }
             when (val run = state.runUi) {
                 MigrationRunUi.Idle -> Unit
+                MigrationRunUi.Cancelled -> MigrationStateCard(
+                    title = stringResource(R.string.migration_status_cancelled),
+                    description = stringResource(R.string.migration_cancelled_desc),
+                )
                 is MigrationRunUi.Running -> MigrationRunCard(
                     current = run.current,
                     total = run.total,
                     title = run.title,
+                    onCancel = state::cancelRun,
                 )
                 is MigrationRunUi.Success -> MigrationSuccessCard(
                     result = run.result,
                     onOpenTarget = { onOpenBook(target.bookUrl) },
                 )
                 is MigrationRunUi.Failure -> MigrationErrorCard(
-                    message = run.message.ifBlank {
-                        stringResource(R.string.migration_unknown_error)
-                    },
+                    message = migrationErrorMessage(run.message),
                     onRetry = state::retryMigrate,
                 )
             }
@@ -424,9 +430,7 @@ fun MigrationSingleResultsStep(
             }
             state.planError?.let { error ->
                 MigrationErrorCard(
-                    message = error.ifBlank {
-                        stringResource(R.string.migration_unknown_error)
-                    },
+                    message = migrationErrorMessage(error),
                     onRetry = state::retryPlan,
                 )
             }
@@ -603,10 +607,19 @@ fun MigrationMassResultsStep(
                 )
             }
         }
+        if (state.options.deleteOldBook) {
+            MigrationDeleteOldWarning()
+        }
         when (val run = state.runUi) {
             MassRunUi.Idle -> Unit
-            is MassRunUi.Running -> MigrationRunCard(run.done, run.total, run.title)
+            is MassRunUi.Running -> MigrationRunCard(
+                current = run.done,
+                total = run.total,
+                title = run.title,
+                onCancel = state::cancelRun,
+            )
             is MassRunUi.Finished -> MassFinishedCard(run)
+            is MassRunUi.Cancelled -> MassCancelledCard(run)
         }
         when (val current = state.searchUi) {
             MassSearchUi.Idle -> MigrationStateCard(
@@ -631,9 +644,7 @@ fun MigrationMassResultsStep(
                 }
             }
             is MassSearchUi.Failed -> MigrationErrorCard(
-                message = current.message.ifBlank {
-                    stringResource(R.string.migration_unknown_error)
-                },
+                message = migrationErrorMessage(current.message),
                 onRetry = { state.search(books, sources) },
             )
             is MassSearchUi.Ready -> {
@@ -726,14 +737,12 @@ private fun MassSearchProgressRow(
         outcome is MassBookOutcome.NotFound -> stringResource(R.string.migration_mass_not_found)
         outcome is MassBookOutcome.NoChapters ->
             stringResource(R.string.migration_target_no_chapters)
-        outcome is MassBookOutcome.Failed -> outcome.message.ifBlank {
-            stringResource(
-                if (outcome.sourceFailure) {
-                    R.string.migration_target_failed
-                } else {
-                    R.string.migration_unknown_error
-                },
-            )
+        outcome is MassBookOutcome.Failed -> if (outcome.sourceFailure) {
+            outcome.message.ifBlank {
+                stringResource(R.string.migration_target_failed)
+            }
+        } else {
+            migrationErrorMessage(outcome.message)
         }
         else -> stringResource(R.string.migration_search_waiting)
     }
@@ -828,14 +837,12 @@ private fun MassOutcomeRow(result: MassBookResult) {
     val detail = when (val outcome = result.outcome) {
         MassBookOutcome.NotFound -> stringResource(R.string.migration_mass_not_found)
         MassBookOutcome.NoChapters -> stringResource(R.string.migration_target_no_chapters)
-        is MassBookOutcome.Failed -> outcome.message.ifBlank {
-            stringResource(
-                if (outcome.sourceFailure) {
-                    R.string.migration_target_failed
-                } else {
-                    R.string.migration_unknown_error
-                },
-            )
+        is MassBookOutcome.Failed -> if (outcome.sourceFailure) {
+            outcome.message.ifBlank {
+                stringResource(R.string.migration_target_failed)
+            }
+        } else {
+            migrationErrorMessage(outcome.message)
         }
         is MassBookOutcome.Matched -> return
     }

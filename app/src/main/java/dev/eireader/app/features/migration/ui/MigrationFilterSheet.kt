@@ -34,7 +34,6 @@ import dev.eireader.uikit.EiChipFlow
 import dev.eireader.uikit.EiFilterChip
 import dev.eireader.uikit.EiRowDivider
 import dev.eireader.uikit.EiSpace
-import dev.eireader.uikit.SettingsSwitchRow
 import dev.eireader.uikit.SheetHeaderAction
 import dev.eireader.uikit.SheetSection
 import dev.eireader.uikit.EiButton
@@ -217,41 +216,9 @@ fun MigrationFilterSheet(
         SheetSection(
             title = stringResource(R.string.migration_options_title),
         ) {
-            SettingsSwitchRow(
-                title = stringResource(R.string.migration_option_progress),
-                subtitle = stringResource(R.string.migration_option_progress_desc),
-                checked = draftOptions.transferProgress,
-                onChange = { draftOptions = draftOptions.copy(transferProgress = it) },
-                horizontalPadding = EiSpace.Xs,
-            )
-            EiRowDivider()
-            SettingsSwitchRow(
-                title = stringResource(R.string.migration_option_body),
-                subtitle = stringResource(R.string.migration_option_body_desc),
-                checked = draftOptions.transferBodies,
-                onChange = { draftOptions = draftOptions.copy(transferBodies = it) },
-                horizontalPadding = EiSpace.Xs,
-            )
-            EiRowDivider()
-            SettingsSwitchRow(
-                title = stringResource(R.string.migration_option_translations),
-                subtitle = stringResource(R.string.migration_option_translations_desc),
-                checked = draftOptions.transferTranslations,
-                onChange = { draftOptions = draftOptions.copy(transferTranslations = it) },
-                horizontalPadding = EiSpace.Xs,
-            )
-            EiRowDivider()
-            SettingsSwitchRow(
-                title = stringResource(R.string.migration_option_delete_old),
-                subtitle = stringResource(
-                    if (draftOptions.deleteOldBook) {
-                        R.string.migration_delete_old_hint
-                    } else {
-                        R.string.migration_keep_old_hint
-                    },
-                ),
-                checked = draftOptions.deleteOldBook,
-                onChange = { draftOptions = draftOptions.copy(deleteOldBook = it) },
+            MigrationOptionsEditor(
+                options = draftOptions,
+                onChange = { draftOptions = it },
                 horizontalPadding = EiSpace.Xs,
             )
         }

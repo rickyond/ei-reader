@@ -2036,4 +2036,17 @@
     <string name="st_reset_library_title">¿Restablecer ajustes de Biblioteca?</string>
     <string name="st_reset_library_desc">El diseño, las columnas, el estilo de tarjeta, la tarjeta de continuar, los detalles de tarjeta, el orden, el orden de capítulos y el estante predeterminado vuelven a los valores predeterminados. Los demás ajustes no cambian.</string>
     <string name="st_scale_reset" formatted="false">Restablecer al 100 %</string>
+    <string name="migration_cancel">Cancelar</string>
+    <string name="migration_cancelled_desc">No quedó nada a medias. Puedes volver a ejecutar la transferencia.</string>
+    <string name="migration_history_load_more">Cargar más</string>
+    <string name="migration_history_route_fmt">%1$s → %2$s</string>
+    <string name="migration_history_removed_book">Libro eliminado de la biblioteca</string>
+    <string name="migration_delete_confirm_title">¿Eliminar el libro antiguo después de migrar?</string>
+    <string name="migration_delete_confirm_action">Migrar y eliminar</string>
+    <string name="migration_error_old_missing">El libro antiguo ya no está en la biblioteca.</string>
+    <string name="migration_error_target_chapters">La lista de capítulos de destino está vacía o duplicada.</string>
+    <string name="migration_error_target_missing">El libro de destino ya no está en la biblioteca.</string>
+    <string name="migration_error_same_book">El libro antiguo y el de destino son el mismo libro.</string>
+    <string name="migration_error_target_create">No se pudo crear el libro de destino.</string>
+    <string name="migration_error_delete_old">La transferencia terminó, pero no se pudo eliminar el libro antiguo.</string>
 </resources>

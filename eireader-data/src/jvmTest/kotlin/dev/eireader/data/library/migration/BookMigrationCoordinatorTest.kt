@@ -3,10 +3,13 @@ package dev.eireader.data.library.migration
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import dev.eireader.data.library.BookEntity
+import dev.eireader.data.library.BookTagEntity
 import dev.eireader.data.library.ChapterBodyEntity
 import dev.eireader.data.library.ChapterPageEntity
 import dev.eireader.data.library.ChapterTranslationEntity
 import dev.eireader.data.library.DownloadTaskEntity
+import dev.eireader.data.library.HighlightEntity
+import dev.eireader.data.library.TagEntity
 import dev.eireader.data.library.LibraryDatabase
 import dev.eireader.data.library.LibraryDatabaseConstructor
 import dev.eireader.data.library.LibraryRepository
@@ -22,6 +25,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 
@@ -385,6 +390,130 @@ class BookMigrationCoordinatorTest {
     }
 
     @Test
+    fun `cancelling mid-run rolls back the target and marks the record cancelled`() = runTest {
+        val old = oldBook("https://old.test/book")
+        val oldId = repository.saveBook(old)
+        val oldChapter = repository.replaceChapters(
+            oldId,
+            listOf(seed(1, "https://old.test/book/1", "Chapter 1")),
+            at = 1L,
+        ).single()
+        files.putText(oldId, oldChapter.chapterId, "<p>hello</p>")
+        db.libraryDao().upsertChapterBodies(
+            listOf(
+                ChapterBodyEntity(
+                    chapterId = oldChapter.chapterId,
+                    format = "html",
+                    path = files.textPath(oldId, oldChapter.chapterId),
+                    bytes = 4,
+                    sha256 = "sha",
+                    fetchedAt = 1L,
+                ),
+            ),
+        )
+        val started = CompletableDeferred<Unit>()
+        files.pauseOnWrite = {
+            started.complete(Unit)
+            awaitCancellation()
+        }
+
+        val job = launch { coordinator.migrate(oldId, target("Chapter 1")) }
+        started.await()
+        job.cancelAndJoin()
+
+        assertNotNull(repository.book(oldId))
+        assertNull(repository.book("other", "https://new.test/book"))
+        assertTrue(settings.copied.isEmpty())
+        assertEquals("cancelled", db.libraryDao().bookMigrations().single().status)
+    }
+
+    @Test
+    fun `migration copies highlights and tags and delete old drops old copies`() = runTest {
+        val old = oldBook("https://old.test/book")
+        val oldId = repository.saveBook(old)
+        val chapter = repository.replaceChapters(
+            oldId,
+            listOf(seed(1, "https://old.test/book/1", "Chapter 1")),
+            at = 1L,
+        ).single()
+        val tagId = db.libraryDao().upsertTag(
+            TagEntity(name = "Fantasy", normalizedName = "fantasy", kind = "GENERAL", createdAt = 1L),
+        )
+        db.libraryDao().upsertBookTag(
+            BookTagEntity(bookId = oldId, tagId = tagId, source = "PLUGIN", position = 0),
+        )
+        db.libraryDao().upsertHighlight(
+            HighlightEntity(
+                bookId = oldId,
+                chapterId = chapter.chapterId,
+                blockIndex = 0,
+                startOffset = 0,
+                endOffset = 4,
+                textKind = "text",
+                colorArgb = 1L,
+                note = "keep note",
+                sourceHash = "hash",
+                parserVersion = 1,
+                createdAt = 1L,
+                updatedAt = 1L,
+            ),
+        )
+
+        val outcome = coordinator.migrate(
+            oldId,
+            target("Chapter 1"),
+            BookMigrationOptions(deleteOldBook = true),
+        )
+        assertTrue(outcome is BookMigrationOutcome.Success)
+
+        val newBook = assertNotNull(repository.book("other", "https://new.test/book"))
+        val newChapter = repository.chapters(newBook.bookId).single()
+        val copied = db.libraryDao().highlights(newBook.bookId)
+        assertEquals(1, copied.size)
+        assertEquals(newChapter.chapterId, copied.single().chapterId)
+        assertEquals("keep note", copied.single().note)
+        assertEquals(listOf("Fantasy"), db.libraryDao().tagsForBook(newBook.bookId).map { it.name })
+
+        assertNull(repository.book(oldId))
+        assertTrue(db.libraryDao().highlights(oldId).isEmpty())
+        assertTrue(db.libraryDao().tagsForBook(oldId).isEmpty())
+    }
+
+    @Test
+    fun `merge prefers target metadata and falls back to old only when blank`() = runTest {
+        val old = oldBook("https://old.test/book").copy(
+            description = "Old description",
+            coverUrl = "https://old.test/cover.jpg",
+            genresJson = "[\"Grimdark\"]",
+        )
+        val oldId = repository.saveBook(old)
+        repository.replaceChapters(
+            oldId,
+            listOf(seed(1, "https://old.test/book/1", "Chapter 1")),
+            at = 1L,
+        )
+        val newTarget = target("Chapter 1").let { base ->
+            base.copy(
+                book = base.book.copy(
+                    author = "New Author",
+                    description = "New description",
+                    coverUrl = "https://new.test/cover.jpg",
+                    genresJson = "[]",
+                ),
+            )
+        }
+
+        val outcome = coordinator.migrate(oldId, newTarget)
+        assertTrue(outcome is BookMigrationOutcome.Success)
+
+        val newBook = assertNotNull(repository.book("other", "https://new.test/book"))
+        assertEquals("New Author", newBook.author)
+        assertEquals("New description", newBook.description)
+        assertEquals("https://new.test/cover.jpg", newBook.coverUrl)
+        assertEquals("[\"Grimdark\"]", newBook.genresJson)
+    }
+
+    @Test
     fun `large chapter lists cross write chunks and stay idempotent`() = runTest {
         val old = oldBook("https://old.test/book")
         val oldId = repository.saveBook(old)
@@ -556,3 +685,4 @@ class BookMigrationCoordinatorTest {
         }
     }
 }
+

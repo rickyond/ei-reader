@@ -2036,4 +2036,17 @@
     <string name="st_reset_library_title">Réinitialiser les paramètres de Bibliothèque ?</string>
     <string name="st_reset_library_desc">La mise en page, les colonnes, le style de carte, la carte Continuer, les détails de carte, le tri, le classement des chapitres et l\'étagère par défaut reviennent aux valeurs par défaut. Les autres paramètres restent inchangés.</string>
     <string name="st_scale_reset" formatted="false">Rétablir à 100 %</string>
+    <string name="migration_cancel">Annuler</string>
+    <string name="migration_cancelled_desc">Rien n\'a été laissé à moitié fait. Vous pouvez relancer le transfert.</string>
+    <string name="migration_history_load_more">Afficher plus</string>
+    <string name="migration_history_route_fmt">%1$s → %2$s</string>
+    <string name="migration_history_removed_book">Livre retiré de la bibliothèque</string>
+    <string name="migration_delete_confirm_title">Supprimer l\'ancien livre après la migration ?</string>
+    <string name="migration_delete_confirm_action">Migrer et supprimer</string>
+    <string name="migration_error_old_missing">L\'ancien livre n\'est plus dans la bibliothèque.</string>
+    <string name="migration_error_target_chapters">La liste des chapitres cibles est vide ou en double.</string>
+    <string name="migration_error_target_missing">Le livre cible n\'est plus dans la bibliothèque.</string>
+    <string name="migration_error_same_book">L\'ancien livre et la cible sont le même livre.</string>
+    <string name="migration_error_target_create">Impossible de créer le livre cible.</string>
+    <string name="migration_error_delete_old">Le transfert est terminé, mais l\'ancien livre n\'a pas pu être supprimé.</string>
 </resources>

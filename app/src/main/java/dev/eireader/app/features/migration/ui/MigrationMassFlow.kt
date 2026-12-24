@@ -30,6 +30,7 @@ import dev.eireader.app.features.migration.domain.availableMigrationTargets
 import dev.eireader.app.features.migration.domain.migrationContentType
 import dev.eireader.app.features.migration.domain.migrationTargetSources
 import dev.eireader.app.features.migration.domain.bestMigrationHit
+import dev.eireader.app.features.migration.domain.migrationErrorMessage
 import dev.eireader.data.library.migration.BookMigrationOptions
 import dev.eireader.data.library.migration.BookMigrationOutcome
 import dev.eireader.data.library.migration.BookMigrationPlan
@@ -62,6 +63,8 @@ data class MassBookResult(
     val outcome: MassBookOutcome,
 )
 
+data class MassFailure(val title: String, val message: String)
+
 sealed interface MassSearchUi {
     data object Idle : MassSearchUi
     data object Searching : MassSearchUi
@@ -75,7 +78,12 @@ sealed interface MassRunUi {
     data class Finished(
         val succeeded: Int,
         val failed: Int,
-        val failures: List<String>,
+        val failures: List<MassFailure>,
+    ) : MassRunUi
+    data class Cancelled(
+        val succeeded: Int,
+        val failed: Int,
+        val failures: List<MassFailure>,
     ) : MassRunUi
 }
 
@@ -102,6 +110,7 @@ class MassMigrationState(
     // The UI is the only reader; one generation per search keeps a cancelled
     // run from overwriting the answers of the run that replaced it.
     private var searchJob: Job? = null
+    private var runJob: Job? = null
     private var searchGeneration = 0
 
     fun syncSources(sources: List<CatalogSource>) {
@@ -230,44 +239,57 @@ class MassMigrationState(
         }
     }
 
+    fun cancelRun() {
+        if (runUi is MassRunUi.Running) runJob?.cancel()
+    }
+
     fun migrate(onMigrated: () -> Unit) {
         val ready = (searchUi as? MassSearchUi.Ready)?.results
             ?.filter { it.outcome is MassBookOutcome.Matched }
             .orEmpty()
         if (ready.isEmpty() || runUi is MassRunUi.Running) return
         runUi = MassRunUi.Running(0, ready.size, "")
-        scope.launch {
+        runJob = scope.launch {
             var succeeded = 0
             var failed = 0
-            val failures = mutableListOf<String>()
-            for ((index, result) in ready.withIndex()) {
-                val outcome = result.outcome as? MassBookOutcome.Matched ?: continue
-                runUi = MassRunUi.Running(index, ready.size, result.candidate.title)
-                try {
-                    when (
-                        val migrated = graph.coordinator.migrate(
-                            result.candidate.bookId,
-                            outcome.target.target,
-                            options,
-                        )
-                    ) {
-                        is BookMigrationOutcome.Success -> {
-                            succeeded++
-                            onMigrated()
+            val failures = mutableListOf<MassFailure>()
+            try {
+                for ((index, result) in ready.withIndex()) {
+                    val outcome = result.outcome as? MassBookOutcome.Matched ?: continue
+                    runUi = MassRunUi.Running(index, ready.size, result.candidate.title)
+                    try {
+                        when (
+                            val migrated = graph.coordinator.migrate(
+                                result.candidate.bookId,
+                                outcome.target.target,
+                                options,
+                            )
+                        ) {
+                            is BookMigrationOutcome.Success -> {
+                                succeeded++
+                                onMigrated()
+                            }
+                            is BookMigrationOutcome.Failure -> {
+                                failed++
+                                failures += MassFailure(result.candidate.title, migrated.error)
+                            }
                         }
-                        is BookMigrationOutcome.Failure -> {
-                            failed++
-                            failures += "${result.candidate.title}: ${migrated.error}"
-                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        failed++
+                        failures += MassFailure(result.candidate.title, e.message.orEmpty())
                     }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    failed++
-                    failures += "${result.candidate.title}: ${e.message.orEmpty()}"
                 }
+                runUi = MassRunUi.Finished(succeeded, failed, failures.toList())
+            } catch (e: CancellationException) {
+                // Already-migrated books stay committed; the in-flight one is
+                // rolled back by the coordinator before it rethrows.
+                if (runUi is MassRunUi.Running) {
+                    runUi = MassRunUi.Cancelled(succeeded, failed, failures.toList())
+                }
+                throw e
             }
-            runUi = MassRunUi.Finished(succeeded, failed, failures)
         }
     }
 
@@ -330,21 +352,46 @@ class MassMigrationState(
 
 @Composable
 fun MassFinishedCard(run: MassRunUi.Finished) {
+    MassSummaryCard(
+        title = stringResource(R.string.migration_result_title),
+        succeeded = run.succeeded,
+        failed = run.failed,
+        failures = run.failures,
+    )
+}
+
+@Composable
+fun MassCancelledCard(run: MassRunUi.Cancelled) {
+    MassSummaryCard(
+        title = stringResource(R.string.migration_status_cancelled),
+        succeeded = run.succeeded,
+        failed = run.failed,
+        failures = run.failures,
+    )
+}
+
+@Composable
+private fun MassSummaryCard(
+    title: String,
+    succeeded: Int,
+    failed: Int,
+    failures: List<MassFailure>,
+) {
     EiCard(modifier = Modifier.fillMaxWidth()) {
         Text(
-            text = stringResource(R.string.migration_result_title),
+            text = title,
             style = MaterialTheme.typography.titleMedium,
         )
         Text(
             text = stringResource(
                 R.string.migration_bulk_summary_fmt,
-                run.succeeded,
-                run.failed,
+                succeeded,
+                failed,
             ),
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(top = EiSpace.Xs),
         )
-        run.failures.take(10).forEach { failure ->
+        failures.take(10).forEach { failure ->
             Row(
                 modifier = Modifier.padding(top = EiSpace.Xs),
                 verticalAlignment = Alignment.Top,
@@ -357,7 +404,10 @@ fun MassFinishedCard(run: MassRunUi.Finished) {
                     modifier = Modifier.size(EiSize.Touch / 3),
                 )
                 Text(
-                    text = stringResource(R.string.migration_error_fmt, failure),
+                    text = stringResource(
+                        R.string.migration_error_fmt,
+                        "${failure.title}: ${migrationErrorMessage(failure.message)}",
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                 )

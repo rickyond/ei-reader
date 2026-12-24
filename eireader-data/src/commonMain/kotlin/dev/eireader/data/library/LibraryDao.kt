@@ -1366,11 +1366,20 @@ interface LibraryDao {
     )
     suspend fun tagsByBookFor(bookIds: List<Long>): List<BookTagNameRow>
 
+    @Query("SELECT * FROM book_tags WHERE bookId = :bookId ORDER BY position, tagId")
+    suspend fun bookTagsFor(bookId: Long): List<BookTagEntity>
+
+    @Query("DELETE FROM tags WHERE tagId = :tagId")
+    suspend fun deleteTagById(tagId: Long)
+
     @Query("SELECT bookId FROM book_tags WHERE tagId = :tagId")
     suspend fun bookIdsForTag(tagId: Long): List<Long>
 
     @Query("DELETE FROM book_tags WHERE bookId = :bookId")
     suspend fun deleteBookTags(bookId: Long)
+
+    @Query("DELETE FROM book_tags WHERE bookId = :bookId AND tagId = :tagId")
+    suspend fun deleteBookTag(bookId: Long, tagId: Long)
 
     @Query("SELECT * FROM highlights WHERE bookId = :bookId ORDER BY chapterId, blockIndex, startOffset")
     suspend fun highlights(bookId: Long): List<HighlightEntity>
@@ -1380,6 +1389,9 @@ interface LibraryDao {
 
     @Query("DELETE FROM highlights WHERE id = :id")
     suspend fun deleteHighlight(id: Long)
+
+    @Query("DELETE FROM highlights WHERE id IN (:ids)")
+    suspend fun deleteHighlightsByIds(ids: List<Long>)
 
     @Upsert
     suspend fun upsertChapterPage(page: ChapterPageEntity)
@@ -1926,6 +1938,9 @@ interface LibraryDao {
             "AND status != '$RestoreJournalStatus'",
     )
     suspend fun deleteBookMigrationsForBatch(batchId: String): Int
+
+    @Query("DELETE FROM book_migrations WHERE id = :id AND status != '$RestoreJournalStatus'")
+    suspend fun deleteBookMigrationRow(id: Long): Int
 
     @Query(
         "SELECT COUNT(*) FROM book_migrations WHERE id = :id AND batchId = :batchId " +

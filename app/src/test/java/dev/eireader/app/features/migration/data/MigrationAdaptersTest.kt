@@ -69,6 +69,7 @@ class MigrationAdaptersTest {
         AppSettings.novelGlossaries[old] = listOf(GlossaryTerm("mage", "mage"))
         AppSettings.novelRegexRules[old] = listOf(rule("a"))
         AppSettings.novelPrompts += NovelPrompt(old, "Old", "prompt", append = true)
+        AppSettings.bookChapterOrder[old] = true
 
         var saves = 0
         val adapter = AppSettingsMigrationSettings(save = { saves++ })
@@ -78,6 +79,7 @@ class MigrationAdaptersTest {
         assertEquals("mage", AppSettings.novelGlossaries[target]?.single()?.target)
         assertEquals("a", AppSettings.novelRegexRules[target]?.single()?.pattern)
         assertEquals("prompt", AppSettings.novelPrompts.single { it.bookUrl == target }.prompt)
+        assertEquals(true, AppSettings.bookChapterOrder[target])
         assertEquals("old stays until delete", "ru", AppSettings.novelTranslation[old]?.target)
         assertEquals(1, saves)
 
@@ -92,6 +94,7 @@ class MigrationAdaptersTest {
         assertNull(AppSettings.novelGlossaries[old])
         assertNull(AppSettings.novelRegexRules[old])
         assertTrue(AppSettings.novelPrompts.none { it.bookUrl == old })
+        assertNull(AppSettings.bookChapterOrder[old])
         assertNotNull(AppSettings.novelTranslation[target])
         clear(old, target)
     }
@@ -103,6 +106,7 @@ class MigrationAdaptersTest {
             AppSettings.novelGlossaries.remove(dev.eireader.data.library.bookKeyUrl(url))
             AppSettings.novelRegexRules.remove(url)
             AppSettings.novelPrompts.removeAll { it.bookUrl == url }
+            AppSettings.bookChapterOrder.remove(url)
         }
     }
 

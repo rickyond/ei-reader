@@ -2082,4 +2082,17 @@
     <string name="st_reset_library_title">إعادة تعيين إعدادات المكتبة؟</string>
     <string name="st_reset_library_desc">يعود التخطيط والأعمدة ونمط البطاقة وبطاقة المتابعة وتفاصيل البطاقة وترتيب الفرز وترتيب الفصول والرف الافتراضي إلى الافتراضي. تبقى الإعدادات الأخرى كما هي.</string>
     <string name="st_scale_reset" formatted="false">إعادة التعيين إلى 100%</string>
+    <string name="migration_cancel">إلغاء</string>
+    <string name="migration_cancelled_desc">لم يُترك أي جزء في منتصف الطريق. يمكنك إعادة النقل.</string>
+    <string name="migration_history_load_more">تحميل المزيد</string>
+    <string name="migration_history_route_fmt">%1$s → %2$s</string>
+    <string name="migration_history_removed_book">كتاب أُزيل من المكتبة</string>
+    <string name="migration_delete_confirm_title">حذف الكتاب القديم بعد النقل؟</string>
+    <string name="migration_delete_confirm_action">نقل وحذف</string>
+    <string name="migration_error_old_missing">الكتاب القديم لم يعد في المكتبة.</string>
+    <string name="migration_error_target_chapters">قائمة فصول الهدف فارغة أو مكررة.</string>
+    <string name="migration_error_target_missing">الكتاب الهدف لم يعد في المكتبة.</string>
+    <string name="migration_error_same_book">الكتاب القديم والهدف هما الكتاب نفسه.</string>
+    <string name="migration_error_target_create">تعذّر إنشاء الكتاب الهدف.</string>
+    <string name="migration_error_delete_old">اكتمل النقل، لكن تعذّر حذف الكتاب القديم.</string>
 </resources>

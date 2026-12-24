@@ -23,6 +23,7 @@ import dev.eireader.app.features.migration.domain.availableMigrationTargets
 import dev.eireader.app.features.migration.domain.migrationContentType
 import dev.eireader.app.features.migration.domain.migrationTargetSources
 import dev.eireader.uikit.AppBottomSheet
+import dev.eireader.uikit.EiConfirmDialog
 import dev.eireader.uikit.LocalEiExtraColors
 import dev.eireader.uikit.EiSpace
 import kotlin.coroutines.cancellation.CancellationException
@@ -55,6 +56,7 @@ fun MigrationBookSheet(
     // that outlived it would leave the sheet with no search at all.
     var autoSearchStarted by remember(bookUrl, candidate) { mutableStateOf(false) }
     var optionsOpen by remember(bookUrl) { mutableStateOf(false) }
+    var confirmDeleteOld by remember(bookUrl) { mutableStateOf(false) }
 
     LaunchedEffect(bookUrl, bookSource, graph, candidateTick) {
         loadError = null
@@ -143,6 +145,7 @@ fun MigrationBookSheet(
             when {
                 optionsOpen -> optionsOpen = false
                 success -> onClose()
+                state?.options?.deleteOldBook == true -> confirmDeleteOld = true
                 else -> state?.migrate {
                     onLibraryChanged()
                 }
@@ -222,4 +225,17 @@ fun MigrationBookSheet(
         }
     }
 
+    if (confirmDeleteOld) {
+        EiConfirmDialog(
+            title = stringResource(R.string.migration_delete_confirm_title),
+            message = stringResource(R.string.migration_delete_old_hint),
+            confirmLabel = stringResource(R.string.migration_delete_confirm_action),
+            cancelLabel = stringResource(R.string.migration_cancel),
+            onConfirm = {
+                confirmDeleteOld = false
+                state?.migrate { onLibraryChanged() }
+            },
+            onDismiss = { confirmDeleteOld = false },
+        )
+    }
 }

@@ -125,7 +125,8 @@ fun availableMigrationTargets(sources: List<CatalogSource>): List<CatalogSource>
 
 /**
  * Mass migration match: exact normalized title wins, then a title containing
- * the other, then the provider's first hit. No synthetic matches.
+ * the other. No synthetic matches: an unrelated first hit is a wrong book, so
+ * it stays NotFound instead of being migrated silently.
  */
 fun bestMigrationHit(
     hits: List<MigrationSearchHit>,
@@ -133,16 +134,32 @@ fun bestMigrationHit(
 ): MigrationSearchHit? {
     if (hits.isEmpty()) return null
     val wanted = normalizeMigrationTitle(title)
+    if (wanted.isBlank()) return null
     hits.firstOrNull { normalizeMigrationTitle(it.book.title) == wanted }?.let { return it }
     return hits.firstOrNull {
         val candidate = normalizeMigrationTitle(it.book.title)
-        wanted.isNotBlank() && candidate.isNotBlank() &&
+        candidate.isNotBlank() &&
             (candidate.contains(wanted) || wanted.contains(candidate))
-    } ?: hits.first()
+    }
 }
 
 internal fun normalizeMigrationTitle(value: String): String =
     value.lowercase().replace(Regex("\\s+"), " ").trim()
+
+/**
+ * A "running" row with no finish time that outlived the whole transfer window
+ * belongs to a process that died mid-run; the UI shows it as cancelled.
+ */
+const val MigrationStaleRunningMs = 10 * 60 * 1000L
+
+fun migrationDisplayStatus(row: BookMigrationEntity, now: Long): String =
+    if (row.status == "running" && row.finishedAt == null &&
+        now - row.createdAt > MigrationStaleRunningMs
+    ) {
+        "cancelled"
+    } else {
+        row.status
+    }
 
 /**
  * One row per batch (old book + target identity). A retry updates the same

@@ -1,5 +1,6 @@
 package dev.eireader.app.features.migration.data
 
+import dev.eireader.app.design.removePersistedState
 import dev.eireader.app.features.downloads.data.DownloadFileStore
 import dev.eireader.app.features.settings.data.AppSettings
 import dev.eireader.app.features.translation.data.glossaryStorageKey
@@ -123,6 +124,12 @@ class AppSettingsMigrationSettings(
                 changed = true
             }
         }
+        AppSettings.bookChapterOrder[oldBookUrl]?.let { order ->
+            if (newBookUrl !in AppSettings.bookChapterOrder) {
+                AppSettings.bookChapterOrder[newBookUrl] = order
+                changed = true
+            }
+        }
         // A repair sweeps many books; only a row that actually owned settings
         // pays for a durable write.
         if (changed) saveDurably()
@@ -132,8 +139,13 @@ class AppSettingsMigrationSettings(
         AppSettings.novelTranslation.remove(bookUrl)
         AppSettings.novelGlossaries.remove(bookUrl)
         AppSettings.novelGlossaries.remove(dev.eireader.data.library.bookKeyUrl(bookUrl))
+        AppSettings.novelGlossaries.remove(glossaryStorageKey(bookUrl))
         AppSettings.replaceNovelRules(bookUrl, null)
         AppSettings.novelPrompts.removeAll { it.bookUrl == bookUrl }
+        // Per-book UI state lives outside AppSettings; the old row is gone, so
+        // its chapter order and filter would otherwise linger forever.
+        AppSettings.bookChapterOrder.remove(bookUrl)
+        removePersistedState("book.chapter_filter.$bookUrl")
         saveDurably()
     }
 

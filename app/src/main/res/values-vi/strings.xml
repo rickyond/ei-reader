@@ -2008,4 +2008,17 @@
     <string name="st_reset_library_title">Đặt lại cài đặt Thư viện?</string>
     <string name="st_reset_library_desc">Bố cục, số cột, kiểu thẻ, thẻ tiếp tục đọc, chi tiết thẻ, thứ tự sắp xếp, thứ tự chương và kệ mặc định trở về mặc định. Các cài đặt khác giữ nguyên.</string>
     <string name="st_scale_reset" formatted="false">Đặt lại về 100%</string>
+    <string name="migration_cancel">Hủy</string>
+    <string name="migration_cancelled_desc">Không có gì bị bỏ dở. Bạn có thể chạy lại chuyển đổi.</string>
+    <string name="migration_history_load_more">Tải thêm</string>
+    <string name="migration_history_route_fmt">%1$s → %2$s</string>
+    <string name="migration_history_removed_book">Sách đã bị xóa khỏi thư viện</string>
+    <string name="migration_delete_confirm_title">Xóa sách cũ sau khi di chuyển?</string>
+    <string name="migration_delete_confirm_action">Di chuyển và xóa</string>
+    <string name="migration_error_old_missing">Sách cũ không còn trong thư viện.</string>
+    <string name="migration_error_target_chapters">Danh sách chương đích trống hoặc bị trùng.</string>
+    <string name="migration_error_target_missing">Sách đích không còn trong thư viện.</string>
+    <string name="migration_error_same_book">Sách cũ và sách đích là cùng một sách.</string>
+    <string name="migration_error_target_create">Không thể tạo sách đích.</string>
+    <string name="migration_error_delete_old">Di chuyển hoàn tất nhưng không thể xóa sách cũ.</string>
 </resources>

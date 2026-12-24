@@ -2022,4 +2022,17 @@
     <string name="st_reset_library_title">Bibliothekseinstellungen zurücksetzen?</string>
     <string name="st_reset_library_desc">Layout, Spalten, Kartenstil, Weiterlesen-Karte, Kartendetails, Sortierung, Kapitelreihenfolge und Standardregal werden auf die Standardwerte gesetzt. Andere Einstellungen bleiben unverändert.</string>
     <string name="st_scale_reset" formatted="false">Auf 100 % zurücksetzen</string>
+    <string name="migration_cancel">Abbrechen</string>
+    <string name="migration_cancelled_desc">Nichts wurde halbfertig zurückgelassen. Du kannst die Übertragung erneut starten.</string>
+    <string name="migration_history_load_more">Mehr laden</string>
+    <string name="migration_history_route_fmt">%1$s → %2$s</string>
+    <string name="migration_history_removed_book">Buch aus der Bibliothek entfernt</string>
+    <string name="migration_delete_confirm_title">Das alte Buch nach der Übertragung löschen?</string>
+    <string name="migration_delete_confirm_action">Übertragen und löschen</string>
+    <string name="migration_error_old_missing">Das alte Buch ist nicht mehr in der Bibliothek.</string>
+    <string name="migration_error_target_chapters">Die Zielliste der Kapitel ist leer oder doppelt.</string>
+    <string name="migration_error_target_missing">Das Zielbuch ist nicht mehr in der Bibliothek.</string>
+    <string name="migration_error_same_book">Altes und Zielbuch sind dasselbe Buch.</string>
+    <string name="migration_error_target_create">Das Zielbuch konnte nicht erstellt werden.</string>
+    <string name="migration_error_delete_old">Die Übertragung ist fertig, aber das alte Buch konnte nicht gelöscht werden.</string>
 </resources>

@@ -64,6 +64,8 @@ import dev.eireader.app.features.migration.domain.MigrationSearchHit
 import dev.eireader.app.features.migration.domain.MigrationSearchResult
 import dev.eireader.app.features.migration.domain.MigrationTargetDetails
 import dev.eireader.app.features.migration.domain.groupMigrationHits
+import dev.eireader.app.features.migration.domain.migrationDisplayStatus
+import dev.eireader.app.features.migration.domain.migrationErrorMessage
 import dev.eireader.app.features.migration.domain.migrationLibraryLayout
 import dev.eireader.data.library.BookMigrationEntity
 import dev.eireader.data.library.migration.BookMigrationOptions
@@ -109,6 +111,7 @@ sealed interface MigrationRunUi {
     data class Running(val current: Int, val total: Int, val title: String) : MigrationRunUi
     data class Success(val result: BookMigrationResult) : MigrationRunUi
     data class Failure(val message: String) : MigrationRunUi
+    data object Cancelled : MigrationRunUi
 }
 
 @Composable
@@ -306,9 +309,7 @@ fun MigrationGroupedResults(
             MigrationFlatPartialNotice(state.failedSources)
         }
         is MigrationSearchUi.Failed -> MigrationErrorNotice(
-            message = state.message.ifBlank {
-                stringResource(R.string.migration_unknown_error)
-            },
+            message = migrationErrorMessage(state.message),
             onRetry = onRetry,
         )
         is MigrationSearchUi.Ready -> {
@@ -688,6 +689,29 @@ fun MigrationOptionsEditor(
     }
 }
 
+@Composable
+fun MigrationDeleteOldWarning(modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(EiSpace.S),
+    ) {
+        Icon(
+            imageVector = Icons.Filled.Warning,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.error,
+            modifier = Modifier
+                .padding(top = EiSpace.Xxs)
+                .size(EiSize.Touch / 3),
+        )
+        Text(
+            text = stringResource(R.string.migration_delete_old_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
+}
+
 // === Actions and states ===
 @Composable
 fun MigrationActionButton(
@@ -889,7 +913,12 @@ fun MigrationLoadingRow(label: String) {
 }
 
 @Composable
-fun MigrationRunningRow(current: Int, total: Int, title: String) {
+fun MigrationRunningRow(
+    current: Int,
+    total: Int,
+    title: String,
+    onCancel: (() -> Unit)? = null,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -914,11 +943,21 @@ fun MigrationRunningRow(current: Int, total: Int, title: String) {
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        onCancel?.let { cancel ->
+            EiButton(style = EiButtonStyle.Text, onClick = cancel) {
+                Text(stringResource(R.string.migration_cancel))
+            }
+        }
     }
 }
 
 @Composable
-fun MigrationRunCard(current: Int, total: Int, title: String) {
+fun MigrationRunCard(
+    current: Int,
+    total: Int,
+    title: String,
+    onCancel: (() -> Unit)? = null,
+) {
     EiCard(modifier = Modifier.fillMaxWidth()) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -940,6 +979,11 @@ fun MigrationRunCard(current: Int, total: Int, title: String) {
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+            onCancel?.let { cancel ->
+                EiButton(style = EiButtonStyle.Text, onClick = cancel) {
+                    Text(stringResource(R.string.migration_cancel))
+                }
             }
         }
         CardProgressBar(
@@ -1073,6 +1117,10 @@ fun MigrationSuccessNotice(result: BookMigrationResult) {
 fun MigrationHistoryCard(
     group: MigrationHistoryGroup,
     onDelete: () -> Unit,
+    title: String? = null,
+    oldSource: String? = null,
+    newSource: String? = null,
+    onOpenBook: (() -> Unit)? = null,
 ) {
     val extra = LocalEiExtraColors.current
     val latest = group.latest
@@ -1098,6 +1146,26 @@ fun MigrationHistoryCard(
                         color = extra.muted,
                     )
                 }
+                Text(
+                    text = title ?: stringResource(R.string.migration_history_removed_book),
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = EiSpace.Xs),
+                )
+                if (oldSource != null || newSource != null) {
+                    Text(
+                        text = stringResource(
+                            R.string.migration_history_route_fmt,
+                            oldSource ?: stringResource(R.string.migration_unknown_source_bucket),
+                            newSource ?: stringResource(R.string.migration_unknown_source_bucket),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = extra.muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 if (latest.chaptersTotal > 0) {
                     Text(
                         text = stringResource(
@@ -1105,7 +1173,7 @@ fun MigrationHistoryCard(
                             latest.chaptersMatched,
                             latest.chaptersTotal,
                         ),
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(top = EiSpace.Xs),
                     )
                     CardProgressBar(
@@ -1124,11 +1192,20 @@ fun MigrationHistoryCard(
                 }
                 latest.error?.takeIf { it.isNotBlank() }?.let { error ->
                     Text(
-                        text = stringResource(R.string.migration_error_fmt, error),
+                        text = stringResource(R.string.migration_error_fmt, migrationErrorMessage(error)),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.padding(top = EiSpace.Xs),
                     )
+                }
+                onOpenBook?.let { open ->
+                    EiButton(
+                        style = EiButtonStyle.Text,
+                        onClick = open,
+                        modifier = Modifier.padding(top = EiSpace.Xs),
+                    ) {
+                        Text(stringResource(R.string.migration_open_target))
+                    }
                 }
             }
             EiIconButton(
@@ -1144,7 +1221,8 @@ fun MigrationHistoryCard(
 @Composable
 private fun MigrationStatusPill(row: BookMigrationEntity) {
     val extra = LocalEiExtraColors.current
-    val tint = when (row.status) {
+    val status = migrationDisplayStatus(row, System.currentTimeMillis())
+    val tint = when (status) {
         "completed" -> extra.accent
         "failed", "cancelled" -> MaterialTheme.colorScheme.error
         else -> extra.muted
@@ -1154,7 +1232,7 @@ private fun MigrationStatusPill(row: BookMigrationEntity) {
         color = tint.copy(alpha = 0.14f),
     ) {
         Text(
-            text = migrationStatusLabel(row),
+            text = migrationStatusLabel(status),
             style = MaterialTheme.typography.labelSmall,
             color = tint,
             modifier = Modifier.padding(horizontal = EiSpace.S, vertical = EiSpace.Xxs),
@@ -1163,9 +1241,13 @@ private fun MigrationStatusPill(row: BookMigrationEntity) {
 }
 
 @Composable
-fun migrationStatusLabel(row: BookMigrationEntity): String = stringResource(
+fun migrationStatusLabel(row: BookMigrationEntity): String =
+    migrationStatusLabel(migrationDisplayStatus(row, System.currentTimeMillis()))
+
+@Composable
+private fun migrationStatusLabel(status: String): String = stringResource(
     // Stored status values; the core constants are internal to :eireader-data.
-    when (row.status) {
+    when (status) {
         "running" -> R.string.migration_status_running
         "completed" -> R.string.migration_status_completed
         "partial" -> R.string.migration_status_partial

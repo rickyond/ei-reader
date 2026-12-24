@@ -2,12 +2,14 @@ package dev.eireader.data.library.migration
 
 import dev.eireader.data.library.BookEntity
 import dev.eireader.data.library.BookMigrationEntity
+import dev.eireader.data.library.BookTagEntity
 import dev.eireader.data.library.BookTranslationEntity
 import dev.eireader.data.library.ChapterBodyEntity
 import dev.eireader.data.library.ChapterEntity
 import dev.eireader.data.library.ChapterPageEntity
 import dev.eireader.data.library.ChapterTranslationEntity
 import dev.eireader.data.library.DownloadTaskEntity
+import dev.eireader.data.library.HighlightEntity
 import dev.eireader.data.library.LibraryDao
 import dev.eireader.data.library.LibraryRepository
 import dev.eireader.data.library.ProgressEntity
@@ -152,6 +154,8 @@ class BookMigrationCoordinator(
                 copyTranslations(plan, chapters.oldToNew, newBookId, state)
                 copyBookTranslations(oldBookId, newBookId, state)
             }
+            copyHighlights(oldBookId, newBookId, chapters.oldToNew, state)
+            copyBookTags(oldBookId, newBookId, state)
             // Index after the translations so the copied title/genres are
             // searchable too, and read the stored row: the merge may have kept
             // fields the incoming entity does not carry. A failure here must
@@ -163,6 +167,7 @@ class BookMigrationCoordinator(
             }
             copyDownloadTasks(oldBookId, newBookId, chapters.oldToNew, state)
             currentCoroutineContext().ensureActive()
+            state.copiedSettingsUrl = target.book.url
             settings.copyNovelSettings(oldBook.url, target.book.url)
 
             val status = if (plan.chaptersMatched == plan.chaptersTotal) {
@@ -492,6 +497,61 @@ class BookMigrationCoordinator(
         ids.filter { it > 0 }.forEach { state.insertedBookTranslationIds += it }
     }
 
+    private suspend fun copyHighlights(
+        oldBookId: Long,
+        newBookId: Long,
+        oldToNew: Map<Long, ChapterEntity>,
+        state: MigrationState,
+    ) {
+        val oldRows = dao.highlights(oldBookId)
+        if (oldRows.isEmpty()) return
+        val seen = if (state.bookCreated) {
+            mutableSetOf()
+        } else {
+            dao.highlights(newBookId).mapTo(mutableSetOf()) { it.copyKey() }
+        }
+        for (row in oldRows) {
+            currentCoroutineContext().ensureActive()
+            val chapter = oldToNew[row.chapterId] ?: continue
+            val copy = row.copy(id = 0, bookId = newBookId, chapterId = chapter.chapterId)
+            if (!seen.add(copy.copyKey())) continue
+            val id = dao.upsertHighlight(copy)
+            if (id > 0) state.insertedHighlightIds += id
+        }
+    }
+
+    private suspend fun copyBookTags(
+        oldBookId: Long,
+        newBookId: Long,
+        state: MigrationState,
+    ) {
+        val oldTags = dao.tagsForBook(oldBookId).associateBy { it.tagId }
+        val oldLinks = dao.bookTagsFor(oldBookId)
+        if (oldLinks.isEmpty()) return
+        val existing = if (state.bookCreated) {
+            mutableSetOf()
+        } else {
+            dao.tagsForBook(newBookId).mapTo(mutableSetOf()) { it.tagId }
+        }
+        oldLinks.forEachIndexed { index, link ->
+            currentCoroutineContext().ensureActive()
+            val tag = oldTags[link.tagId] ?: return@forEachIndexed
+            val existingTag = dao.tagByNormalized(tag.normalizedName)
+            val tagId = existingTag?.tagId ?: dao.upsertTag(tag.copy(tagId = 0))
+            if (existingTag == null && tagId > 0L) state.createdTagIds += tagId
+            if (tagId <= 0L || !existing.add(tagId)) return@forEachIndexed
+            dao.upsertBookTag(
+                BookTagEntity(
+                    bookId = newBookId,
+                    tagId = tagId,
+                    source = link.source,
+                    position = if (link.position > 0) link.position else index,
+                ),
+            )
+            state.insertedTagIds += tagId
+        }
+    }
+
     private suspend fun copyDownloadTasks(
         oldBookId: Long,
         newBookId: Long,
@@ -556,6 +616,12 @@ class BookMigrationCoordinator(
                 for (chunk in state.insertedTaskIds.toList().chunked(MigrationIdChunk)) {
                     runCatching { dao.deleteDownloadTasksByIds(chunk) }
                 }
+                for (chunk in state.insertedHighlightIds.toList().chunked(MigrationIdChunk)) {
+                    runCatching { dao.deleteHighlightsByIds(chunk) }
+                }
+                state.insertedTagIds.forEach { tagId ->
+                    runCatching { dao.deleteBookTag(state.newBookId, tagId) }
+                }
                 if (state.copiedProgress) runCatching { dao.deleteProgress(state.newBookId) }
                 state.copiedLastChapterId?.let { chapterId ->
                     runCatching {
@@ -565,6 +631,14 @@ class BookMigrationCoordinator(
                 for (chunk in state.createdChapterIds.toList().chunked(MigrationIdChunk)) {
                     runCatching { dao.deleteChapterRows(chunk) }
                 }
+            }
+            if (state.bookCreated) {
+                state.copiedSettingsUrl?.let { url ->
+                    runCatching { settings.deleteNovelSettings(url) }
+                }
+            }
+            state.createdTagIds.forEach { tagId ->
+                runCatching { dao.deleteTagById(tagId) }
             }
             runCatching {
                 val current = dao.bookMigrationByBatch(batchId) ?: record
@@ -621,10 +695,11 @@ class BookMigrationCoordinator(
         target.copy(
             bookId = 0,
             title = target.title.ifBlank { old.title },
-            author = old.author.ifBlank { target.author },
-            coverUrl = old.coverUrl ?: target.coverUrl,
-            contentType = old.contentType.ifBlank { target.contentType },
-            rating = if (old.rating != 0.0) old.rating else target.rating,
+            author = target.author.takeUnless { it.isBlank() || it.equals("Unknown", ignoreCase = true) }
+                ?: old.author.ifBlank { target.author },
+            coverUrl = target.coverUrl ?: old.coverUrl,
+            contentType = target.contentType.ifBlank { old.contentType },
+            rating = if (target.rating != 0.0) target.rating else old.rating,
             shelfId = old.shelfId.ifBlank { target.shelfId },
             totalChapters = totalChapters,
             inLibrary = true,
@@ -634,27 +709,28 @@ class BookMigrationCoordinator(
             lastChapterId = null,
             lastChapterIndex = null,
             chapterListHash = null,
-            lastUpdateAt = old.lastUpdateAt ?: target.lastUpdateAt ?: at,
-            genresJson = old.genresJson.ifBlank { target.genresJson },
+            lastUpdateAt = target.lastUpdateAt ?: old.lastUpdateAt ?: at,
+            genresJson = target.genresJson.takeUnless { it.isBlank() || it == "[]" }
+                ?: old.genresJson,
             firstSeenAt = old.firstSeenAt,
             addedToLibraryAt = old.addedToLibraryAt ?: target.addedToLibraryAt,
-            subtitle = old.subtitle ?: target.subtitle,
-            altTitlesJson = old.altTitlesJson.ifBlank { target.altTitlesJson },
-            authorRaw = old.authorRaw.ifBlank { target.authorRaw },
-            authorsJson = old.authorsJson.ifBlank { target.authorsJson },
-            description = old.description.ifBlank { target.description },
-            originLanguage = old.originLanguage ?: target.originLanguage,
-            ratingRaw = old.ratingRaw.ifBlank { target.ratingRaw },
-            statusRaw = old.statusRaw.ifBlank { target.statusRaw },
-            statusNormalized = old.statusNormalized.ifBlank { target.statusNormalized },
-            lastUpdatedRaw = old.lastUpdatedRaw.ifBlank { target.lastUpdatedRaw },
-            lastUpdatedAt = old.lastUpdatedAt ?: target.lastUpdatedAt,
+            subtitle = target.subtitle ?: old.subtitle,
+            altTitlesJson = target.altTitlesJson.ifBlank { old.altTitlesJson },
+            authorRaw = target.authorRaw.ifBlank { old.authorRaw },
+            authorsJson = target.authorsJson.ifBlank { old.authorsJson },
+            description = target.description.ifBlank { old.description },
+            originLanguage = target.originLanguage ?: old.originLanguage,
+            ratingRaw = target.ratingRaw.ifBlank { old.ratingRaw },
+            statusRaw = target.statusRaw.ifBlank { old.statusRaw },
+            statusNormalized = target.statusNormalized.ifBlank { old.statusNormalized },
+            lastUpdatedRaw = target.lastUpdatedRaw.ifBlank { old.lastUpdatedRaw },
+            lastUpdatedAt = target.lastUpdatedAt ?: old.lastUpdatedAt,
             newChapters = 0,
-            lastUpdateCheckAt = old.lastUpdateCheckAt ?: target.lastUpdateCheckAt,
-            extrasJson = old.extrasJson.ifBlank { target.extrasJson },
-            metadataSource = old.metadataSource.ifBlank { target.metadataSource },
-            metadataUpdatedAt = old.metadataUpdatedAt,
-            metadataHash = old.metadataHash,
+            lastUpdateCheckAt = target.lastUpdateCheckAt ?: old.lastUpdateCheckAt,
+            extrasJson = target.extrasJson.ifBlank { old.extrasJson },
+            metadataSource = target.metadataSource.ifBlank { old.metadataSource },
+            metadataUpdatedAt = target.metadataUpdatedAt.takeIf { it > 0L } ?: old.metadataUpdatedAt,
+            metadataHash = target.metadataHash.ifBlank { old.metadataHash },
         )
     } else {
         existing.copy(
@@ -664,7 +740,11 @@ class BookMigrationCoordinator(
             totalChapters = totalChapters,
             inLibrary = true,
             updatedAt = at,
-            genresJson = existing.genresJson.ifBlank { target.genresJson.ifBlank { old.genresJson } },
+            genresJson = existing.genresJson
+                .takeUnless { it.isBlank() || it == "[]" }
+                ?: target.genresJson
+                    .takeUnless { it.isBlank() || it == "[]" }
+                ?: old.genresJson,
             description = existing.description.ifBlank {
                 target.description.ifBlank { old.description }
             },
@@ -692,12 +772,16 @@ class BookMigrationCoordinator(
         var bookCreated: Boolean = false
         var copiedProgress: Boolean = false
         var copiedLastChapterId: Long? = null
+        var copiedSettingsUrl: String? = null
         val createdChapterIds = LinkedHashSet<Long>()
         val copiedBodyChapterIds = LinkedHashSet<Long>()
         val copiedPageChapterIds = LinkedHashSet<Long>()
         val insertedTranslationIds = LinkedHashSet<Long>()
         val insertedBookTranslationIds = LinkedHashSet<Long>()
         val insertedTaskIds = LinkedHashSet<Long>()
+        val insertedHighlightIds = LinkedHashSet<Long>()
+        val insertedTagIds = LinkedHashSet<Long>()
+        val createdTagIds = LinkedHashSet<Long>()
     }
 
     private data class ChapterWriteResult(
@@ -736,4 +820,19 @@ private fun ChapterTranslationEntity.identityKey(): String =
 
 private fun BookTranslationEntity.identityKey(): String =
     "$bookId|$source|$target|$provider|$promptHash|$pipelineVersion"
+
+// Stable identity for gap-filling an existing target: the same anchor and
+// styling is the same highlight, regardless of database id.
+private fun HighlightEntity.copyKey(): String = listOf(
+    chapterId,
+    blockIndex,
+    startOffset,
+    endOffset,
+    textKind,
+    translationKey.orEmpty(),
+    colorArgb,
+    note.orEmpty(),
+    sourceHash,
+    parserVersion,
+).joinToString("|")
 

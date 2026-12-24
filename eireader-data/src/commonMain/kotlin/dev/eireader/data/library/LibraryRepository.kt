@@ -1733,6 +1733,8 @@ class LibraryRepository(
     suspend fun deleteBookMigrationBatch(batchId: String): Int =
         dao.deleteBookMigrationsForBatch(batchId)
 
+    suspend fun deleteBookMigrationRow(id: Long): Int = dao.deleteBookMigrationRow(id)
+
     // --- storage accounting --------------------------------------------------
 
     suspend fun storageUsage(): LibraryStorageUsage {

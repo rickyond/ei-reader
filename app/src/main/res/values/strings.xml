@@ -2038,4 +2038,17 @@
     <string name="st_reset_library_desc">Layout, columns, card style, continue card, card details, sort order, chapter order and default shelf return to defaults. Other settings stay as they are.</string>
     <string name="st_scale_reset" formatted="false">Reset to 100%</string>
     <string name="st_appearance_search_keywords" translatable="false">background wallpaper dark light system theme color colors latar tema gelap terang sistem bahasa skala tampilan</string>
+    <string name="migration_cancel">Cancel</string>
+    <string name="migration_cancelled_desc">Nothing was left half-written. You can run the transfer again.</string>
+    <string name="migration_history_load_more">Load more</string>
+    <string name="migration_history_route_fmt">%1$s → %2$s</string>
+    <string name="migration_history_removed_book">Book removed from library</string>
+    <string name="migration_delete_confirm_title">Delete the old book after migrating?</string>
+    <string name="migration_delete_confirm_action">Migrate and delete</string>
+    <string name="migration_error_old_missing">The old book is no longer in the library.</string>
+    <string name="migration_error_target_chapters">The target chapter list is empty or duplicated.</string>
+    <string name="migration_error_target_missing">The target book is no longer in the library.</string>
+    <string name="migration_error_same_book">The old book and the target are the same book.</string>
+    <string name="migration_error_target_create">Could not create the target book.</string>
+    <string name="migration_error_delete_old">The transfer finished, but the old book could not be deleted.</string>
 </resources>

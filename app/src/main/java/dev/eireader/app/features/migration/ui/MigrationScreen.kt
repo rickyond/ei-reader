@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DriveFileMove
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.History
@@ -55,9 +56,13 @@ import dev.eireader.app.features.migration.domain.migrationHistoryGroups
 import dev.eireader.app.features.migration.domain.migrationContentType
 import dev.eireader.app.features.migration.domain.migrationLibrarySources
 import dev.eireader.app.features.migration.domain.migrationTargetSources
+import dev.eireader.data.library.BookEntity
 import dev.eireader.data.library.BookMigrationEntity
 import dev.eireader.data.library.migration.BookMigrationOptions
 import dev.eireader.uikit.AppBottomSheet
+import dev.eireader.uikit.EiButton
+import dev.eireader.uikit.EiButtonStyle
+import dev.eireader.uikit.EiConfirmDialog
 import dev.eireader.uikit.LocalEiCardSurface
 import dev.eireader.uikit.LocalEiExtraColors
 import dev.eireader.uikit.ChipRail
@@ -159,6 +164,9 @@ fun MigrationScreen(
     var historyLoading by remember { mutableStateOf(false) }
     var historyError by remember { mutableStateOf<String?>(null) }
     var historyTick by remember { mutableIntStateOf(0) }
+    var historyLimit by remember { mutableIntStateOf(50) }
+    var historyBooks by remember { mutableStateOf<Map<Long, BookEntity>>(emptyMap()) }
+    var confirmMigrate by remember { mutableStateOf<(() -> Unit)?>(null) }
     var deleting by remember { mutableStateOf<MigrationHistoryGroup?>(null) }
     val selectedTab = MigrationTab.from(tab)
 
@@ -199,6 +207,16 @@ fun MigrationScreen(
         } catch (e: Exception) {
             historyError = e.message.orEmpty()
             emptyList()
+        }
+        historyBooks = try {
+            val ids = historyRows
+                .flatMap { listOfNotNull(it.newBookId, it.oldBookId) }
+                .distinct()
+            ids.mapNotNull { id -> graph.targets.book(id) }.associateBy { it.bookId }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            emptyMap()
         }
         historyLoading = false
     }
@@ -367,6 +385,7 @@ fun MigrationScreen(
         ?.results
         ?.count { it.outcome is MassBookOutcome.Matched }
         ?: 0
+    val historyGroups = migrationHistoryGroups(historyRows)
 
     val cta: MigrationCta = when (selectedTab) {
         MigrationTab.Single -> when (singleStep) {
@@ -387,14 +406,28 @@ fun MigrationScreen(
                 when {
                     state == null -> MigrationCta()
                     state.runUi is MigrationRunUi.Success -> MigrationCta()
+                    state.runUi is MigrationRunUi.Running -> MigrationCta(
+                        visible = true,
+                        label = stringResource(R.string.migration_cancel),
+                        enabled = true,
+                        icon = Icons.Filled.Close,
+                        onClick = state::cancelRun,
+                    )
                     state.target != null && state.plan != null -> MigrationCta(
                         visible = true,
                         label = stringResource(R.string.migration_action),
                         // A run in the other tab owns the coordinator too.
                         enabled = !anyRunning && state.canMigrate,
-                        busy = state.runUi is MigrationRunUi.Running,
+                        busy = false,
                         icon = Icons.Filled.DriveFileMove,
-                        onClick = { state.migrate { onLibraryChanged() } },
+                        onClick = {
+                            val action = { state.migrate { onLibraryChanged() } }
+                            if (singleOptions.deleteOldBook) {
+                                confirmMigrate = action
+                            } else {
+                                action()
+                            }
+                        },
                     )
                     state.targetLoading || state.target != null -> MigrationCta()
                     else -> MigrationCta(
@@ -424,16 +457,26 @@ fun MigrationScreen(
             }
             MigrationStep.Results -> when {
                 massState.runUi is MassRunUi.Finished -> MigrationCta()
+                massState.runUi is MassRunUi.Cancelled -> MigrationCta(
+                    visible = true,
+                    label = stringResource(R.string.migration_retry),
+                    enabled = !anyRunning && massState.selectedSources.isNotEmpty(),
+                    icon = Icons.Filled.DriveFileMove,
+                    onClick = {
+                        val action = { massState.migrate { onLibraryChanged() } }
+                        if (massOptions.deleteOldBook) {
+                            confirmMigrate = action
+                        } else {
+                            action()
+                        }
+                    },
+                )
                 massState.runUi is MassRunUi.Running -> MigrationCta(
                     visible = true,
-                    label = pluralStringResource(
-                        R.plurals.migration_bulk_action,
-                        massMatched,
-                        massMatched,
-                    ),
-                    busy = true,
-                    icon = Icons.Filled.DriveFileMove,
-                    onClick = {},
+                    label = stringResource(R.string.migration_cancel),
+                    enabled = true,
+                    icon = Icons.Filled.Close,
+                    onClick = massState::cancelRun,
                 )
                 massState.searchUi is MassSearchUi.Searching -> MigrationCta(
                     visible = true,
@@ -451,7 +494,14 @@ fun MigrationScreen(
                     ),
                     enabled = !anyRunning && massState.selectedSources.isNotEmpty(),
                     icon = Icons.Filled.DriveFileMove,
-                    onClick = { massState.migrate { onLibraryChanged() } },
+                    onClick = {
+                        val action = { massState.migrate { onLibraryChanged() } }
+                        if (massOptions.deleteOldBook) {
+                            confirmMigrate = action
+                        } else {
+                            action()
+                        }
+                    },
                 )
                 else -> MigrationCta()
             }
@@ -674,7 +724,16 @@ fun MigrationScreen(
                             HistoryTabContent(
                                 loading = historyLoading,
                                 error = historyError,
-                                groups = migrationHistoryGroups(historyRows).take(100),
+                                groups = historyGroups.take(historyLimit),
+                                hasMore = historyGroups.size > historyLimit,
+                                onLoadMore = { historyLimit += 50 },
+                                books = historyBooks,
+                                sourceName = { id ->
+                                    id?.let { sourceId ->
+                                        sources.firstOrNull { it.id == sourceId }?.name
+                                    }
+                                },
+                                onOpenBook = onOpenBook,
                                 onRetry = { historyTick++ },
                                 onDelete = { deleting = it },
                                 modifier = Modifier.fillParentMaxHeight(),
@@ -746,7 +805,7 @@ fun MigrationScreen(
             doneDanger = true,
             onDone = {
                 deleting = null
-                val key = group.latest.batchId ?: return@AppBottomSheet
+                val key = group.latest.batchId ?: group.batchKey
                 scope.launch {
                     graph.targets.deleteHistoryGroup(key)
                     historyTick++
@@ -775,6 +834,20 @@ fun MigrationScreen(
                 color = LocalEiExtraColors.current.muted,
             )
         }
+    }
+
+    confirmMigrate?.let { action ->
+        EiConfirmDialog(
+            title = stringResource(R.string.migration_delete_confirm_title),
+            message = stringResource(R.string.migration_delete_old_hint),
+            confirmLabel = stringResource(R.string.migration_delete_confirm_action),
+            cancelLabel = stringResource(R.string.migration_cancel),
+            onConfirm = {
+                confirmMigrate = null
+                action()
+            },
+            onDismiss = { confirmMigrate = null },
+        )
     }
 }
 
@@ -822,6 +895,11 @@ private fun HistoryTabContent(
     loading: Boolean,
     error: String?,
     groups: List<MigrationHistoryGroup>,
+    hasMore: Boolean,
+    onLoadMore: () -> Unit,
+    books: Map<Long, BookEntity>,
+    sourceName: (String?) -> String?,
+    onOpenBook: (String) -> Unit,
     onRetry: () -> Unit,
     onDelete: (MigrationHistoryGroup) -> Unit,
     modifier: Modifier = Modifier,
@@ -849,7 +927,7 @@ private fun HistoryTabContent(
                 contentAlignment = Alignment.Center,
             ) {
                 MigrationErrorCard(
-                    message = error.ifBlank { stringResource(R.string.migration_unknown_error) },
+                    message = migrationErrorMessage(error),
                     onRetry = onRetry,
                 )
             }
@@ -863,8 +941,31 @@ private fun HistoryTabContent(
                     icon = Icons.Filled.History,
                 )
             }
-            else -> groups.forEach { group ->
-                MigrationHistoryCard(group = group, onDelete = { onDelete(group) })
+            else -> {
+                groups.forEach { group ->
+                    val latest = group.latest
+                    val newBook = latest.newBookId?.let { books[it] }
+                    val oldBook = latest.oldBookId?.let { books[it] }
+                    MigrationHistoryCard(
+                        group = group,
+                        onDelete = { onDelete(group) },
+                        title = newBook?.title ?: oldBook?.title,
+                        oldSource = sourceName(latest.oldInstallId),
+                        newSource = sourceName(latest.newInstallId),
+                        onOpenBook = newBook?.url?.takeIf { it.isNotBlank() }?.let { url ->
+                            { onOpenBook(url) }
+                        },
+                    )
+                }
+                if (hasMore) {
+                    EiButton(
+                        style = EiButtonStyle.Text,
+                        onClick = onLoadMore,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.migration_history_load_more))
+                    }
+                }
             }
         }
     }

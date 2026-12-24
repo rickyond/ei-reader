@@ -294,8 +294,14 @@ class BookMigrationTargets(
 
     suspend fun history() = repository.bookMigrations()
 
+    suspend fun book(bookId: Long): BookEntity? = repository.book(bookId)
+
     suspend fun deleteHistoryGroup(batchKey: String): Int =
-        repository.deleteBookMigrationBatch(batchKey)
+        if (batchKey.startsWith("id:")) {
+            batchKey.removePrefix("id:").toLongOrNull()?.let { repository.deleteBookMigrationRow(it) } ?: 0
+        } else {
+            repository.deleteBookMigrationBatch(batchKey)
+        }
 
     private suspend fun targetEntity(
         sourceId: String,

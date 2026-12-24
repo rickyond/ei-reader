@@ -23,6 +23,7 @@ import dev.eireader.app.features.migration.data.migrationHit
 import dev.eireader.app.features.migration.domain.MigrationTargetDetails
 import dev.eireader.app.features.migration.domain.MigrationTargetLoad
 import dev.eireader.app.features.migration.domain.autoMigrationSearchQuery
+import dev.eireader.app.features.migration.domain.migrationErrorMessage
 import dev.eireader.core.log.EiLog
 import dev.eireader.data.library.migration.BookMigrationOptions
 import dev.eireader.data.library.migration.BookMigrationOutcome
@@ -71,6 +72,7 @@ class MigrationSingleState(
     private var lastOnDone: ((BookMigrationResult) -> Unit)? = null
     private var searchJob: Job? = null
     private var selectJob: Job? = null
+    private var runJob: Job? = null
     // The tapped hit, shown as selected while its target loads: the card must
     // react on the tap, not after two source calls.
     private var pendingSelection by mutableStateOf<MigrationSearchHit?>(null)
@@ -327,12 +329,16 @@ class MigrationSingleState(
         }
     }
 
+    fun cancelRun() {
+        if (runUi is MigrationRunUi.Running) runJob?.cancel()
+    }
+
     fun migrate(onDone: (BookMigrationResult) -> Unit) {
         val current = target ?: return
         if (!canMigrate) return
         lastOnDone = onDone
         runUi = MigrationRunUi.Running(1, 1, candidate.title)
-        scope.launch {
+        runJob = scope.launch {
             try {
                 when (val outcome = graph.coordinator.migrate(candidate.bookId, current.target, options)) {
                     is BookMigrationOutcome.Success -> {
@@ -344,6 +350,9 @@ class MigrationSingleState(
                     }
                 }
             } catch (e: CancellationException) {
+                // The coordinator cleans up under NonCancellable before it
+                // rethrows, so the flow is safe to retry from Cancelled.
+                if (runUi is MigrationRunUi.Running) runUi = MigrationRunUi.Cancelled
                 throw e
             } catch (e: Exception) {
                 runUi = MigrationRunUi.Failure(e.message.orEmpty())
@@ -379,9 +388,7 @@ fun MigrationBookSheetBody(
     Column(modifier = Modifier.fillMaxWidth()) {
         when {
             sourcesError != null -> MigrationErrorNotice(
-                message = sourcesError.ifBlank {
-                    stringResource(R.string.migration_unknown_error)
-                },
+                message = migrationErrorMessage(sourcesError),
                 onRetry = onRetrySources,
             )
             sourcesLoading -> MigrationLoadingRow(
@@ -438,9 +445,7 @@ fun MigrationBookSheetStatus(
         }
         state.planError?.let { error ->
             MigrationErrorNotice(
-                message = error.ifBlank {
-                    stringResource(R.string.migration_unknown_error)
-                },
+                message = migrationErrorMessage(error),
                 onRetry = state::retryPlan,
             )
         }
@@ -450,6 +455,9 @@ fun MigrationBookSheetStatus(
                 plan = plan,
                 onOptions = onEditOptions,
             )
+            if (state.options.deleteOldBook) {
+                MigrationDeleteOldWarning(modifier = Modifier.padding(vertical = EiSpace.S))
+            }
         }
         when (val run = state.runUi) {
             MigrationRunUi.Idle -> Unit
@@ -457,12 +465,17 @@ fun MigrationBookSheetStatus(
                 run.current,
                 run.total,
                 run.title,
+                onCancel = state::cancelRun,
             )
             is MigrationRunUi.Success -> MigrationSuccessNotice(run.result)
+            MigrationRunUi.Cancelled -> Text(
+                text = stringResource(R.string.migration_status_cancelled),
+                style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                color = LocalEiExtraColors.current.muted,
+                modifier = Modifier.padding(vertical = EiSpace.S),
+            )
             is MigrationRunUi.Failure -> MigrationErrorNotice(
-                message = run.message.ifBlank {
-                    stringResource(R.string.migration_unknown_error)
-                },
+                message = migrationErrorMessage(run.message),
                 onRetry = state::retryMigrate,
             )
         }

@@ -2022,4 +2022,17 @@
     <string name="st_reset_library_title">Kitaplık ayarları sıfırlansın mı?</string>
     <string name="st_reset_library_desc">Düzen, sütunlar, kart stili, devam kartı, kart ayrıntıları, sıralama, bölüm sırası ve varsayılan raf varsayılana döner. Diğer ayarlar olduğu gibi kalır.</string>
     <string name="st_scale_reset" formatted="false">100% değerine sıfırla</string>
+    <string name="migration_cancel">İptal</string>
+    <string name="migration_cancelled_desc">Yarım kalan bir şey olmadı. Aktarımı yeniden çalıştırabilirsin.</string>
+    <string name="migration_history_load_more">Daha fazla yükle</string>
+    <string name="migration_history_route_fmt">%1$s → %2$s</string>
+    <string name="migration_history_removed_book">Kitap kütüphaneden kaldırıldı</string>
+    <string name="migration_delete_confirm_title">Taşıdıktan sonra eski kitap silinsin mi?</string>
+    <string name="migration_delete_confirm_action">Taşı ve sil</string>
+    <string name="migration_error_old_missing">Eski kitap artık kütüphanede değil.</string>
+    <string name="migration_error_target_chapters">Hedef bölüm listesi boş veya yinelenen içeriyor.</string>
+    <string name="migration_error_target_missing">Hedef kitap artık kütüphanede değil.</string>
+    <string name="migration_error_same_book">Eski kitap ve hedef aynı kitap.</string>
+    <string name="migration_error_target_create">Hedef kitap oluşturulamadı.</string>
+    <string name="migration_error_delete_old">Aktarım tamamlandı ancak eski kitap silinemedi.</string>
 </resources>

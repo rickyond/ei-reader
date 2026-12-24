@@ -36,15 +36,59 @@ class MigrationStateHelpersTest {
     }
 
     @Test
-    fun `best hit prefers exact title then containment then first`() {
+    fun `best hit prefers exact title then containment and rejects unrelated`() {
         val exact = hit("plugin", "Book Title")
         val partial = hit("plugin", "Book Title Extra")
         val unrelated = hit("plugin", "Other")
 
         assertEquals(exact, bestMigrationHit(listOf(partial, exact), "book title"))
         assertEquals(partial, bestMigrationHit(listOf(partial, unrelated), "Book Title"))
-        assertEquals(unrelated, bestMigrationHit(listOf(unrelated), "Book Title"))
+        assertNull(bestMigrationHit(listOf(unrelated), "Book Title"))
+        assertNull(bestMigrationHit(listOf(unrelated), "   "))
         assertNull(bestMigrationHit(emptyList(), "Book Title"))
+    }
+
+    @Test
+    fun `coordinator errors map to localized kinds and unknown text stays raw`() {
+        assertEquals(
+            MigrationErrorKind.OldBookMissing,
+            migrationErrorKind("Old book 7 is not in the library"),
+        )
+        assertEquals(
+            MigrationErrorKind.TargetChaptersInvalid,
+            migrationErrorKind("Target chapters are empty, blank or duplicated"),
+        )
+        assertEquals(
+            MigrationErrorKind.TargetBookMissing,
+            migrationErrorKind("Target book 9 is not in the library"),
+        )
+        assertEquals(
+            MigrationErrorKind.SameBook,
+            migrationErrorKind("Source and target book are the same row"),
+        )
+        assertEquals(
+            MigrationErrorKind.TargetCreateFailed,
+            migrationErrorKind("Cannot create or resolve the target book"),
+        )
+        assertEquals(
+            MigrationErrorKind.OldBookDeleteFailed,
+            migrationErrorKind("Cannot remove the old book"),
+        )
+        assertNull(migrationErrorKind("Plugin exploded"))
+    }
+
+    @Test
+    fun `stale running history row displays as cancelled`() {
+        val running = row(id = 9, batch = "c", createdAt = 1_000L, status = "running")
+        assertEquals("running", migrationDisplayStatus(running, 1_000L + MigrationStaleRunningMs))
+        assertEquals(
+            "cancelled",
+            migrationDisplayStatus(running, 1_000L + MigrationStaleRunningMs + 1L),
+        )
+        assertEquals(
+            "completed",
+            migrationDisplayStatus(running.copy(status = "completed"), Long.MAX_VALUE),
+        )
     }
 
     @Test

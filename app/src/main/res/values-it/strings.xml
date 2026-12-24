@@ -2036,4 +2036,17 @@
     <string name="st_reset_library_title">Reimpostare le impostazioni Libreria?</string>
     <string name="st_reset_library_desc">Layout, colonne, stile scheda, scheda Continua, dettagli scheda, ordinamento, ordine dei capitoli e scaffale predefinito tornano ai valori predefiniti. Le altre impostazioni restano invariate.</string>
     <string name="st_scale_reset" formatted="false">Ripristina al 100%</string>
+    <string name="migration_cancel">Annulla</string>
+    <string name="migration_cancelled_desc">Niente è rimasto a metà. Puoi eseguire di nuovo il trasferimento.</string>
+    <string name="migration_history_load_more">Carica altro</string>
+    <string name="migration_history_route_fmt">%1$s → %2$s</string>
+    <string name="migration_history_removed_book">Libro rimosso dalla libreria</string>
+    <string name="migration_delete_confirm_title">Eliminare il libro vecchio dopo la migrazione?</string>
+    <string name="migration_delete_confirm_action">Migra ed elimina</string>
+    <string name="migration_error_old_missing">Il libro vecchio non è più nella libreria.</string>
+    <string name="migration_error_target_chapters">L\'elenco dei capitoli di destinazione è vuoto o duplicato.</string>
+    <string name="migration_error_target_missing">Il libro di destinazione non è più nella libreria.</string>
+    <string name="migration_error_same_book">Il libro vecchio e quello di destinazione sono lo stesso libro.</string>
+    <string name="migration_error_target_create">Impossibile creare il libro di destinazione.</string>
+    <string name="migration_error_delete_old">Il trasferimento è terminato, ma non è stato possibile eliminare il libro vecchio.</string>
 </resources>

@@ -57,6 +57,7 @@ Status per v1.2.10. Jika menambah/mengubah fitur, update bagian ini di commit ya
 ## Migrasi & audit
 
 - `MigrationScreen` (impor data sumber lain/backup asing), `migrationGraph`, `MigrationSourceGate`.
+- Migration single/mass/history: auto-match hanya exact/contains; Cancel pada run aktif dengan rollback coordinator; salin highlights/tag/chapter order + merge metadata target; hapus buku lama membersihkan settings per-buku & filter bab; konfirmasi + peringatan untuk opsi hapus buku lama; error coordinator dipetakan ke string lokal; history berjudul (buka buku baru), rute asal-tujuan, load more, status `running` basi jadi cancelled; mass menampilkan semua hasil filter.
 - Audit/riwayat keputusan: `docs/HISTORY.md`, backlog terbuka: `ROADMAP.md`.
 
 ## Di luar fokus fork

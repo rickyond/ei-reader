@@ -2009,4 +2009,17 @@
     <string name="st_reset_library_title">Kembalikan pengaturan Perpustakaan?</string>
     <string name="st_reset_library_desc">Tata letak, kolom, gaya kartu, kartu lanjutkan, detail kartu, urutan, urutan bab, dan rak bawaan kembali ke bawaan. Pengaturan lain tetap.</string>
     <string name="st_scale_reset" formatted="false">Kembalikan ke 100%</string>
+    <string name="migration_cancel">Batal</string>
+    <string name="migration_cancelled_desc">Tidak ada yang tertinggal setengah jadi. Anda dapat menjalankan pemindahan lagi.</string>
+    <string name="migration_history_load_more">Muat lebih banyak</string>
+    <string name="migration_history_route_fmt">%1$s → %2$s</string>
+    <string name="migration_history_removed_book">Buku dihapus dari pustaka</string>
+    <string name="migration_delete_confirm_title">Hapus buku lama setelah migrasi?</string>
+    <string name="migration_delete_confirm_action">Migrasikan dan hapus</string>
+    <string name="migration_error_old_missing">Buku lama tidak lagi ada di pustaka.</string>
+    <string name="migration_error_target_chapters">Daftar bab tujuan kosong atau duplikat.</string>
+    <string name="migration_error_target_missing">Buku tujuan tidak lagi ada di pustaka.</string>
+    <string name="migration_error_same_book">Buku lama dan buku tujuan adalah buku yang sama.</string>
+    <string name="migration_error_target_create">Tidak dapat membuat buku tujuan.</string>
+    <string name="migration_error_delete_old">Pemindahan selesai, tetapi buku lama tidak dapat dihapus.</string>
 </resources>

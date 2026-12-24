@@ -2052,4 +2052,17 @@
     <string name="st_reset_library_title">Сбросить настройки Библиотеки?</string>
     <string name="st_reset_library_desc">Макет, столбцы, стиль карточек, карточка «Продолжить», детали карточки, сортировка, порядок глав и полка по умолчанию возвращаются к значениям по умолчанию. Остальные настройки не меняются.</string>
     <string name="st_scale_reset" formatted="false">Сбросить до 100%</string>
+    <string name="migration_cancel">Отмена</string>
+    <string name="migration_cancelled_desc">Ничего не осталось недоделанным. Можно запустить перенос снова.</string>
+    <string name="migration_history_load_more">Загрузить ещё</string>
+    <string name="migration_history_route_fmt">%1$s → %2$s</string>
+    <string name="migration_history_removed_book">Книга удалена из библиотеки</string>
+    <string name="migration_delete_confirm_title">Удалить старую книгу после переноса?</string>
+    <string name="migration_delete_confirm_action">Перенести и удалить</string>
+    <string name="migration_error_old_missing">Старой книги больше нет в библиотеке.</string>
+    <string name="migration_error_target_chapters">Список целевых глав пуст или содержит дубликаты.</string>
+    <string name="migration_error_target_missing">Целевой книги больше нет в библиотеке.</string>
+    <string name="migration_error_same_book">Старая и целевая книги — одна и та же книга.</string>
+    <string name="migration_error_target_create">Не удалось создать целевую книгу.</string>
+    <string name="migration_error_delete_old">Перенос завершён, но старую книгу не удалось удалить.</string>
 </resources>

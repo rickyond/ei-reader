@@ -229,7 +229,7 @@ jobs:
 
           {
             echo "<div align=\"center\">"
-            echo "<img src=\"https://github.com/${GITHUB_REPOSITORY}/raw/main/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png\" width=\"88\" height=\"88\" alt=\"EI Reader\"/>"
+            echo "<img src=\"https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png\" width=\"88\" height=\"88\" alt=\"EI Reader\"/>"
             echo
             echo "# EI Reader $TAG"
             echo

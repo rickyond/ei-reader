@@ -428,6 +428,31 @@ class BookMigrationCoordinatorTest {
     }
 
     @Test
+    fun `cancelling after settings copy removes the copied target settings`() = runTest {
+        val old = oldBook("https://old.test/book")
+        val oldId = repository.saveBook(old)
+        repository.replaceChapters(
+            oldId,
+            listOf(seed(1, "https://old.test/book/1", "Chapter 1")),
+            at = 1L,
+        )
+        val started = CompletableDeferred<Unit>()
+        settings.pauseAfterCopy = {
+            started.complete(Unit)
+            awaitCancellation()
+        }
+
+        val job = launch { coordinator.migrate(oldId, target("Chapter 1")) }
+        started.await()
+        job.cancelAndJoin()
+
+        assertNotNull(repository.book(oldId))
+        assertNull(repository.book("other", "https://new.test/book"))
+        assertEquals(listOf("https://new.test/book"), settings.deleted)
+        assertEquals("cancelled", db.libraryDao().bookMigrations().single().status)
+    }
+
+    @Test
     fun `migration copies highlights and tags and delete old drops old copies`() = runTest {
         val old = oldBook("https://old.test/book")
         val oldId = repository.saveBook(old)
@@ -440,7 +465,7 @@ class BookMigrationCoordinatorTest {
             TagEntity(name = "Fantasy", normalizedName = "fantasy", kind = "GENERAL", createdAt = 1L),
         )
         db.libraryDao().upsertBookTag(
-            BookTagEntity(bookId = oldId, tagId = tagId, source = "PLUGIN", position = 0),
+            BookTagEntity(bookId = oldId, tagId = tagId, source = "LOCAL", position = 0),
         )
         db.libraryDao().upsertHighlight(
             HighlightEntity(
@@ -473,6 +498,7 @@ class BookMigrationCoordinatorTest {
         assertEquals(newChapter.chapterId, copied.single().chapterId)
         assertEquals("keep note", copied.single().note)
         assertEquals(listOf("Fantasy"), db.libraryDao().tagsForBook(newBook.bookId).map { it.name })
+        assertEquals("LOCAL", db.libraryDao().bookTagsFor(newBook.bookId).single().source)
 
         assertNull(repository.book(oldId))
         assertTrue(db.libraryDao().highlights(oldId).isEmpty())
@@ -602,9 +628,11 @@ class BookMigrationCoordinatorTest {
     private class FakeMigrationSettings : BookMigrationSettingsStore {
         val copied = mutableListOf<Pair<String, String>>()
         val deleted = mutableListOf<String>()
+        var pauseAfterCopy: (suspend () -> Unit)? = null
 
         override suspend fun copyNovelSettings(oldBookUrl: String, newBookUrl: String) {
             copied += oldBookUrl to newBookUrl
+            pauseAfterCopy?.invoke()
         }
 
         override suspend fun deleteNovelSettings(bookUrl: String) {

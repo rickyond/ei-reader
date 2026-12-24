@@ -236,43 +236,9 @@ jobs:
             echo "Reader for novels, manga and video"
             echo "</div>"
             echo
-            # Each language block is self-contained: no mixed-language lines.
-            echo "<details>"
-            echo "<summary><b>🇷🇺 Русская версия</b></summary>"
-            echo
-            echo "> 🤖 Список изменений собран автоматически из сообщений коммитов, поэтому он может быть неполным или слишком техническим."
-            echo
-            echo "> ⚠️ Перед обновлением сделайте бэкап библиотеки: миграции Room необратимы."
-            echo
-            if [ -n "$PREV_TAG" ]; then
-              echo "Изменения с \`$PREV_TAG\`:"
-            else
-              echo "Первая сборка: последние изменения."
-            fi
-            echo
-            if [ -s "$RUNNER_TEMP/commits.txt" ]; then
-              groups "✨ Новое" "🐛 Исправления" "⚡ Производительность" "🧹 Прочее"
-            else
-              echo "_Нет изменений в коде._"
-              echo
-            fi
-            echo "## Артефакты"
-            echo
-            echo "- \`EIReader-${TAG}-arm64-v8a.apk\` — для современных 64-битных устройств (большинство телефонов); это обычная загрузка."
-            echo "- \`EIReader-${TAG}-universal.apk\` — для x86_64 (эмуляторы, Chromebooks, WSA) и 32-битных устройств; содержит все четыре ABI, поэтому больше по размеру."
-            echo "- \`EIReader-${TAG}-experimental-manga-universal.apk\` — **экспериментальная** сборка с переводом манги на устройстве; все четыре ABI (быстрый путь NCNN на arm64, ONNX Runtime на остальных)."
-            echo "- \`eireader-core-maven-${CORE_VERSION}.zip\` — Maven-репозиторий с core JVM JAR и Android AAR для plugin tester."
-            echo "- \`eireader-core-jvm-${CORE_VERSION}.jar\`, \`eireader-core-android-${CORE_VERSION}.aar\` — core без Maven-обёртки."
-            echo "- R8 mapping — для деобфускации стектрейсов."
-            echo
-            if [ -n "$PREV_TAG" ]; then
-              echo "[Полный список изменений](https://github.com/${GITHUB_REPOSITORY}/compare/${PREV_TAG}...${TAG})."
-              echo
-            fi
-            echo "</details>"
-            echo
+            # English notes: open by default.
             echo "<details open>"
-            echo "<summary><b>🇬🇧 English version</b></summary>"
+            echo "<summary><b>English</b></summary>"
             echo
             echo "> 🤖 The changelog is generated automatically from commit messages, so it may be incomplete or too technical."
             echo
@@ -305,7 +271,42 @@ jobs:
             fi
             echo "</details>"
             echo
-            echo "<!-- Draft: add release highlights, screenshots and known issues before publishing. -->"
+            # Indonesian notes: the only other language, collapsed.
+            echo "<details>"
+            echo "<summary><b>Bahasa Indonesia</b></summary>"
+            echo
+            echo "> 🤖 Changelog dibuat otomatis dari pesan commit, jadi bisa tidak lengkap atau terlalu teknis."
+            echo
+            echo "> ⚠️ Backup library sebelum update; migrasi Room tidak bisa dibalik."
+            echo
+            if [ -n "$PREV_TAG" ]; then
+              echo "Perubahan sejak \`$PREV_TAG\`:"
+            else
+              echo "Rilis pertama: perubahan terbaru."
+            fi
+            echo
+            if [ -s "$RUNNER_TEMP/commits.txt" ]; then
+              groups "✨ Baru" "🐛 Perbaikan" "⚡ Performa" "🧹 Lainnya"
+            else
+              echo "_Tidak ada perubahan kode._"
+              echo
+            fi
+            echo "## Artefak"
+            echo
+            echo "- \`EIReader-${TAG}-arm64-v8a.apk\` — untuk perangkat 64-bit modern (mayoritas ponsel); ini unduhan biasa."
+            echo "- \`EIReader-${TAG}-universal.apk\` — untuk target x86_64 (emulator, Chromebook, WSA) dan perangkat 32-bit; berisi keempat ABI, jadi lebih besar."
+            echo "- \`EIReader-${TAG}-experimental-manga-universal.apk\` — build **eksperimental** dengan terjemahan manga di perangkat; keempat ABI (jalur cepat NCNN di arm64, ONNX Runtime di lainnya)."
+            echo "- \`eireader-core-maven-${CORE_VERSION}.zip\` — repositori Maven berisi core JVM JAR dan Android AAR untuk plugin tester."
+            echo "- \`eireader-core-jvm-${CORE_VERSION}.jar\`, \`eireader-core-android-${CORE_VERSION}.aar\` — artefak core mentah."
+            echo "- R8 mapping — untuk deobfuscation stack trace crash."
+            echo
+            if [ -n "$PREV_TAG" ]; then
+              echo "[Changelog lengkap](https://github.com/${GITHUB_REPOSITORY}/compare/${PREV_TAG}...${TAG})."
+              echo
+            fi
+            echo "</details>"
+            echo
+            echo "<!-- Draft: add release highlights, screenshots, checksums and known issues before publishing. -->"
           } > "$RUNNER_TEMP/release-body.md"
 
           cat "$RUNNER_TEMP/release-body.md"

@@ -68,8 +68,9 @@ Artifacts: `app/build/outputs/apk/plain/release/app-plain-{arm64-v8a,universal}-
 - `apksigner verify --print-certs` on each APK shows SHA-256 `6ca0e1404859acdc1db82a82e8dd6f53cc961a41f4211bb86524551f948a9a99`.
 - ABIs: arm64 APK = `arm64-v8a`; universal and manga = four ABIs.
 - `sha256sum` every artifact and put the list in the release notes.
-- Release notes: the workflow generates commits per language; add highlights and
-  known issues, then publish the draft.
+- Release notes: the workflow generates the changelog in English and Indonesian
+  (no other languages); add highlights, checksums and known issues, then publish
+  the draft.
 
 ## 6. Publish
 

@@ -2,10 +2,12 @@ package dev.eireader.app.features.library.data
 
 import dev.eireader.core.api.PluginError
 import dev.eireader.data.library.BookEntity
+import dev.eireader.app.features.library.domain.LibraryUpdateScope
 import dev.eireader.data.library.LibraryDao
 import dev.eireader.data.library.LibraryRepository
 import dev.eireader.data.library.ShelfEntity
 import dev.eireader.data.library.bookKeyUrl
+import dev.eireader.data.library.libraryBookKey
 import java.lang.reflect.Proxy
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
@@ -163,6 +165,89 @@ class LibraryUpdateServiceShelfTest {
     }
 
     @Test
+    fun `reading scope limits checkAll and checkBook to the reading shelf`() = runTest {
+        val books = listOf(book(1, "reading"), book(2, "completed"))
+        val provider = StubProvider()
+        val service = LibraryUpdateService(
+            provider = provider,
+            library = LibraryRepository(libraryDao(books)),
+            now = { 1_000L },
+            updateScope = { LibraryUpdateScope.Reading },
+        )
+
+        val summary = service.checkAll()
+
+        assertEquals(1, summary.checked)
+        assertEquals(
+            listOf("https://site/book/1"),
+            provider.refreshed.map(::bookKeyUrl),
+        )
+        assertEquals(0, service.checkBook("https://site/book/2"))
+        assertEquals(
+            listOf("https://site/book/1"),
+            provider.refreshed.map(::bookKeyUrl),
+        )
+    }
+
+    @Test
+    fun `retrying one source ignores its cooldown and leaves other sources alone`() = runTest {
+        val books = listOf(
+            book(1, "reading").copy(installId = "a"),
+            book(2, "reading").copy(installId = "a"),
+            book(3, "reading").copy(installId = "a"),
+            book(4, "reading").copy(installId = "a"),
+            book(5, "reading").copy(installId = "b"),
+            book(6, "reading").copy(installId = "b"),
+            book(7, "reading").copy(installId = "b"),
+        )
+        val calls = mutableListOf<String>()
+        var failA = true
+        var aCalls = 0
+        val provider = object : LibraryBookRefreshPort {
+            override suspend fun refreshChapterCount(bookUrl: String): Int? = null
+
+            override suspend fun refreshChapterCountResult(
+                bookUrl: String,
+                lastPage: Int?,
+            ): RefreshResult {
+                calls += bookUrl
+                val isA = bookKeyUrl(bookUrl).substringAfterLast("/").toIntOrNull() in 1..4
+                if (!isA) return RefreshResult(count = 1, added = 0)
+                aCalls++
+                return if (failA) {
+                    RefreshResult(error = networkError)
+                } else {
+                    RefreshResult(count = 1, added = 0)
+                }
+            }
+        }
+        val service = LibraryUpdateService(
+            provider = provider,
+            library = LibraryRepository(libraryDao(books)),
+            now = { 1_000L },
+        )
+        try {
+            val first = service.checkAll()
+            assertEquals(3, first.failed)
+            assertEquals(1, first.skipped)
+            assertEquals(3, LibraryUpdateScheduler.sourceHealth.value["a"]?.failures)
+
+            calls.clear()
+            failA = false
+            val retry = service.checkSource("a")
+
+            assertEquals(4, retry.checked)
+            assertEquals(0, retry.failed)
+            assertTrue(calls.all { bookKeyUrl(it).contains("site/book/") })
+            assertTrue(calls.none { bookKeyUrl(it) in setOf("https://site/book/5", "https://site/book/6", "https://site/book/7") })
+            assertTrue(aCalls >= 3)
+            assertTrue("a" !in LibraryUpdateScheduler.sourceHealth.value)
+        } finally {
+            LibraryUpdateScheduler.clearSourceHealth()
+        }
+    }
+
+    @Test
     fun `new chapters are recorded and reported`() = runTest {
         val books = listOf(book(1, "reading"))
         val recorded = mutableListOf<Pair<Long, Int>>()
@@ -181,10 +266,64 @@ class LibraryUpdateServiceShelfTest {
                 failed = 0,
                 newChapters = 3,
                 lines = listOf("Book 1" to 3),
+                targets = listOf(
+                    UpdatedBook(
+                        bookKey = libraryBookKey("plugin", "https://site/book/1"),
+                        title = "Book 1",
+                        newChapters = 3,
+                    ),
+                ),
             ),
             summary,
         )
         assertEquals(listOf(1L to 3), recorded)
+    }
+
+    @Test
+    fun `muted book is skipped by checkAll and checkBook`() = runTest {
+        val books = listOf(book(1, "reading"), book(2, "reading"))
+        val mutedKey = libraryBookKey("plugin", "https://site/book/2")
+        val provider = StubProvider()
+        val service = LibraryUpdateService(
+            provider = provider,
+            library = LibraryRepository(libraryDao(books)),
+            now = { 1_000L },
+            mutedBooks = { setOf(mutedKey) },
+        )
+
+        val summary = service.checkAll()
+
+        assertEquals(1, summary.checked)
+        assertEquals(
+            listOf("https://site/book/1"),
+            provider.refreshed.map(::bookKeyUrl),
+        )
+        assertEquals(0, service.checkBook("https://site/book/2"))
+        assertEquals(
+            listOf("https://site/book/1"),
+            provider.refreshed.map(::bookKeyUrl),
+        )
+    }
+
+    @Test
+    fun `updated book hands only the new tail indexes to auto download`() = runTest {
+        val books = listOf(book(1, "reading", total = 5))
+        val calls = mutableListOf<Pair<String, IntRange>>()
+        val service = LibraryUpdateService(
+            provider = StubProvider(result = 8, added = 3),
+            library = LibraryRepository(libraryDao(books)),
+            now = { 1_000L },
+            autoDownload = { url, indexes -> calls += url to indexes },
+        )
+
+        service.checkAll()
+        val expectedKey = libraryBookKey("plugin", "https://site/book/1")
+        assertEquals(
+            listOf(expectedKey to 6..8),
+            calls,
+        )
+        assertEquals(3, service.checkBook("https://site/book/1"))
+        assertEquals(listOf(expectedKey to 6..8, expectedKey to 6..8), calls)
     }
 
     @Test

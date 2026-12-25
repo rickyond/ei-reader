@@ -170,6 +170,11 @@ fun MigrationBookSheet(
                         onOpenTarget = current.target?.let { target ->
                             { onOpenBook(target.bookUrl) }
                         },
+                        onUndoDelete = {
+                            current.undoDeleteOld {
+                                onLibraryChanged()
+                            }
+                        },
                     )
                 }
             }

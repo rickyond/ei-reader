@@ -409,9 +409,18 @@ fun DataSettingsScreen(contentPadding: PaddingValues) {
                 confirm = null
                 cleaning = bucket
                 scope.launch {
-                    runCatching { storage.clear(bucket) }
+                    // Never finish silently as success: surface the failure and
+                    // refresh whatever is actually left.
+                    val result = runCatching { storage.clear(bucket) }
                     usage = runCatching { storage.refresh() }.getOrDefault(usage)
                     cleaning = null
+                    if (result.isFailure) {
+                        Toast.makeText(
+                            context,
+                            R.string.st_data_clear_failed,
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
                 }
             },
         ) {

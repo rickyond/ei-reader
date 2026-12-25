@@ -52,9 +52,13 @@ import dev.eireader.app.features.migration.domain.MigrationLibrarySource
 import dev.eireader.app.features.migration.domain.filterMigrationBooks
 import dev.eireader.app.features.migration.domain.groupMigrationHits
 import dev.eireader.app.features.migration.domain.migrationErrorMessage
+import dev.eireader.app.features.migration.domain.migrationLanguageLabel
 import dev.eireader.uikit.LocalEiExtraColors
+import dev.eireader.uikit.LocalEiLocale
 import dev.eireader.app.design.components.PluginAvatar
 import dev.eireader.uikit.ChipRail
+import dev.eireader.uikit.EiButton
+import dev.eireader.uikit.EiButtonStyle
 import dev.eireader.uikit.EiFilterChip
 import dev.eireader.uikit.EiRadius
 import dev.eireader.uikit.EiRowDivider
@@ -90,23 +94,55 @@ fun MigrationOptionsChip(
 fun MigrationLibrarySourceStep(
     sources: List<MigrationLibrarySource>,
     onPick: (MigrationLibrarySource) -> Unit,
+    onOpenLibrary: () -> Unit = {},
 ) {
     if (sources.isEmpty()) {
         MigrationStateCard(
             title = stringResource(R.string.migration_empty_title),
             description = stringResource(R.string.migration_books_empty),
             icon = Icons.Filled.MenuBook,
+            actionLabel = stringResource(R.string.migration_open_library),
+            actionIcon = Icons.Filled.MenuBook,
+            onAction = onOpenLibrary,
         )
         return
     }
-    EiSectionCard(
-        title = stringResource(R.string.migration_choose_source),
-        description = stringResource(R.string.migration_choose_source_desc),
-        contentPadding = PaddingValues(),
-    ) {
-        sources.forEachIndexed { index, source ->
-            if (index > 0) EiRowDivider()
-            MigrationLibrarySourceRow(source = source, onClick = { onPick(source) })
+    Column(verticalArrangement = Arrangement.spacedBy(EiSize.Gap)) {
+        EiSectionCard(
+            title = stringResource(R.string.migration_choose_source),
+            description = stringResource(R.string.migration_choose_source_desc),
+            contentPadding = PaddingValues(),
+        ) {
+            sources.forEachIndexed { index, source ->
+                if (index > 0) EiRowDivider()
+                MigrationLibrarySourceRow(source = source, onClick = { onPick(source) })
+            }
+        }
+        MigrationGuideCard()
+    }
+}
+
+// The flow is three screens in one route; the guide fills the empty band under
+// the source card on both Single and Mass and keeps the keep-old default visible.
+@Composable
+private fun MigrationGuideCard() {
+    val extra = LocalEiExtraColors.current
+    EiCard {
+        Column(verticalArrangement = Arrangement.spacedBy(EiSpace.Xs)) {
+            Text(
+                text = stringResource(R.string.migration_guide_title),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Text(
+                text = stringResource(R.string.migration_guide_steps),
+                style = MaterialTheme.typography.bodySmall,
+                color = extra.muted,
+            )
+            Text(
+                text = stringResource(R.string.migration_keep_old_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = extra.muted,
+            )
         }
     }
 }
@@ -118,6 +154,7 @@ private fun MigrationLibrarySourceRow(
 ) {
     val extra = LocalEiExtraColors.current
     val unknownName = stringResource(R.string.migration_unknown_source_bucket)
+    val language = migrationLanguageLabel(source.language, LocalEiLocale.current)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -156,7 +193,7 @@ private fun MigrationLibrarySourceRow(
                 text = if (source.unknown) {
                     stringResource(R.string.migration_unknown_source_bucket_desc)
                 } else {
-                    listOf(source.language, source.type?.let { contentTypeLabel(it) })
+                    listOf(language, source.type?.let { contentTypeLabel(it) })
                         .filterNotNull()
                         .filter { it.isNotBlank() }
                         .joinToString(" · ")
@@ -179,7 +216,7 @@ private fun SourceCountPill(count: Int) {
         color = extra.accent.copy(alpha = 0.14f),
     ) {
         Text(
-            text = count.toString(),
+            text = pluralStringResource(R.plurals.migration_library_count, count, count),
             style = MaterialTheme.typography.labelLarge,
             color = extra.accent,
             modifier = Modifier.padding(horizontal = EiSpace.S, vertical = EiSpace.Xxs),
@@ -332,6 +369,7 @@ fun MigrationSingleResultsStep(
     onChangeBook: () -> Unit,
     onOpenBook: (String) -> Unit,
     onOpenCatalogue: (String, String) -> Unit,
+    onUndoDelete: (() -> Unit)? = null,
 ) {
     val sourceName = if (source.unknown) {
         stringResource(R.string.migration_unknown_source_bucket)
@@ -400,6 +438,9 @@ fun MigrationSingleResultsStep(
                 is MigrationRunUi.Success -> MigrationSuccessCard(
                     result = run.result,
                     onOpenTarget = { onOpenBook(target.bookUrl) },
+                    onUndoDelete = if (state.oldRestored) null else onUndoDelete,
+                    undoDone = state.oldRestored,
+                    undoError = state.undoError,
                 )
                 is MigrationRunUi.Failure -> MigrationErrorCard(
                     message = migrationErrorMessage(run.message),
@@ -567,10 +608,11 @@ fun MigrationMassResultsStep(
         it.outcome == MassBookOutcome.NotFound || it.outcome is MassBookOutcome.NoChapters
     }
     val failed = unmatched.filter { it.outcome is MassBookOutcome.Failed }
+    val similar = unmatched.filter { it.outcome is MassBookOutcome.Similar }
     val summary = stringResource(
         R.string.migration_results_summary_fmt,
         matched.size,
-        notFound.size,
+        notFound.size + similar.size,
         failed.size,
     )
     Column(verticalArrangement = Arrangement.spacedBy(EiSpace.M)) {
@@ -688,7 +730,36 @@ fun MigrationMassResultsStep(
                         ) {
                             notFound.forEachIndexed { index, result ->
                                 if (index > 0) EiRowDivider()
-                                MassOutcomeRow(result)
+                                MassOutcomeRow(
+                                    result = result,
+                                    retrying = result.candidate.bookUrl in state.searchingUrls,
+                                    onRetry = { state.retryBook(result.candidate, sources) },
+                                )
+                            }
+                        }
+                    }
+                    if (similar.isNotEmpty()) {
+                        val similarRows = similar.flatMap { result ->
+                            val outcome = result.outcome as MassBookOutcome.Similar
+                            outcome.candidates.map { hit -> result to hit }
+                        }
+                        EiSectionCard(
+                            title = stringResource(
+                                R.string.source_count_fmt,
+                                stringResource(R.string.migration_similar_title),
+                                similarRows.size,
+                            ),
+                            contentPadding = PaddingValues(),
+                            compact = true,
+                        ) {
+                            similarRows.forEachIndexed { index, (result, hit) ->
+                                if (index > 0) EiRowDivider()
+                                MassSimilarRow(
+                                    result = result,
+                                    hit = hit,
+                                    busy = result.candidate.bookUrl in state.searchingUrls,
+                                    onConfirm = { state.confirmSimilar(result.candidate, hit) },
+                                )
                             }
                         }
                     }
@@ -704,7 +775,11 @@ fun MigrationMassResultsStep(
                         ) {
                             failed.forEachIndexed { index, result ->
                                 if (index > 0) EiRowDivider()
-                                MassOutcomeRow(result)
+                                MassOutcomeRow(
+                                    result = result,
+                                    retrying = result.candidate.bookUrl in state.searchingUrls,
+                                    onRetry = { state.retryBook(result.candidate, sources) },
+                                )
                             }
                         }
                     }
@@ -735,6 +810,8 @@ private fun MassSearchProgressRow(
             outcome.target.sourceName,
         )
         outcome is MassBookOutcome.NotFound -> stringResource(R.string.migration_mass_not_found)
+        outcome is MassBookOutcome.Similar ->
+            stringResource(R.string.migration_similar_title)
         outcome is MassBookOutcome.NoChapters ->
             stringResource(R.string.migration_target_no_chapters)
         outcome is MassBookOutcome.Failed -> if (outcome.sourceFailure) {
@@ -831,7 +908,11 @@ private fun MassMatchedRow(
 }
 
 @Composable
-private fun MassOutcomeRow(result: MassBookResult) {
+private fun MassOutcomeRow(
+    result: MassBookResult,
+    retrying: Boolean,
+    onRetry: () -> Unit,
+) {
     val failed = result.outcome is MassBookOutcome.Failed
     val extra = LocalEiExtraColors.current
     val detail = when (val outcome = result.outcome) {
@@ -844,7 +925,7 @@ private fun MassOutcomeRow(result: MassBookResult) {
         } else {
             migrationErrorMessage(outcome.message)
         }
-        is MassBookOutcome.Matched -> return
+        is MassBookOutcome.Matched, is MassBookOutcome.Similar -> return
     }
     MassResultRow(
         title = result.candidate.title,
@@ -853,6 +934,41 @@ private fun MassOutcomeRow(result: MassBookResult) {
         detailColor = if (failed) MaterialTheme.colorScheme.error else extra.muted,
         icon = if (failed) Icons.Filled.Warning else Icons.Filled.Search,
         failed = failed,
+        action = {
+            EiButton(
+                style = EiButtonStyle.Text,
+                enabled = !retrying,
+                onClick = onRetry,
+            ) {
+                Text(stringResource(R.string.migration_retry))
+            }
+        },
+    )
+}
+
+@Composable
+private fun MassSimilarRow(
+    result: MassBookResult,
+    hit: MigrationSearchHit,
+    busy: Boolean,
+    onConfirm: () -> Unit,
+) {
+    val extra = LocalEiExtraColors.current
+    MassResultRow(
+        title = hit.book.title,
+        subtitle = stringResource(R.string.migration_from_book_fmt, result.candidate.title),
+        detail = hit.sourceName,
+        detailColor = extra.muted,
+        icon = Icons.Filled.Search,
+        action = {
+            EiButton(
+                style = EiButtonStyle.Text,
+                enabled = !busy,
+                onClick = onConfirm,
+            ) {
+                Text(stringResource(R.string.migration_use_candidate))
+            }
+        },
     )
 }
 
@@ -866,6 +982,7 @@ private fun MassResultRow(
     coverUrl: String? = null,
     icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
     failed: Boolean = false,
+    action: (@Composable () -> Unit)? = null,
 ) {
     val extra = LocalEiExtraColors.current
     Row(
@@ -934,6 +1051,7 @@ private fun MassResultRow(
                 )
             }
         }
+        action?.invoke()
     }
 }
 

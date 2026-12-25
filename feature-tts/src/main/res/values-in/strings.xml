@@ -160,4 +160,16 @@
     <string name="rd_tts_skip_symbols_custom">Simbol yang dilewati</string>
     <string name="rd_tts_skip_symbols_placeholder">mis. *_`~</string>
     <string name="rd_tts_skip_symbols_hint">Diganti spasi sebelum dibacakan. Huruf, angka, dan spasi selalu dipertahankan.</string>
+    <string name="tts_hl_gold">Emas</string>
+    <string name="tts_hl_plum">Prem</string>
+    <string name="tts_hl_orchid">Anggrek</string>
+    <string name="tts_hl_sage">Sage</string>
+    <string name="tts_hl_teal">Hijau kebiruan</string>
+    <string name="tts_hl_sky">Biru langit</string>
+    <string name="tts_hl_coral">Koral</string>
+    <string name="tts_hl_salmon">Salmon</string>
+    <string name="tts_hl_honey">Madu</string>
+    <string name="tts_hl_taupe">Abu kecoklatan</string>
+    <string name="tts_hl_violet">Ungu</string>
+    <string name="tts_hl_sand">Pasir</string>
 </resources>

@@ -6,23 +6,29 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DriveFileMove
+import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -54,6 +60,7 @@ import dev.eireader.app.features.migration.domain.availableMigrationTargets
 import dev.eireader.app.features.migration.domain.migrationBooksForSource
 import dev.eireader.app.features.migration.domain.migrationHistoryGroups
 import dev.eireader.app.features.migration.domain.migrationContentType
+import dev.eireader.app.features.migration.domain.migrationErrorMessage
 import dev.eireader.app.features.migration.domain.migrationLibrarySources
 import dev.eireader.app.features.migration.domain.migrationTargetSources
 import dev.eireader.data.library.BookEntity
@@ -65,11 +72,14 @@ import dev.eireader.uikit.EiButtonStyle
 import dev.eireader.uikit.EiConfirmDialog
 import dev.eireader.uikit.LocalEiCardSurface
 import dev.eireader.uikit.LocalEiExtraColors
-import dev.eireader.uikit.ChipRail
-import dev.eireader.uikit.EiFilterChip
+import dev.eireader.uikit.EiRadius
 import dev.eireader.uikit.EiSize
 import dev.eireader.uikit.EiSpace
+import dev.eireader.uikit.EiTabPill
 import dev.eireader.uikit.SectionHeader
+import dev.eireader.uikit.eiCardElevation
+import dev.eireader.uikit.eiCardSurface
+import dev.eireader.uikit.eiPlateBorder
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
 
@@ -126,6 +136,8 @@ fun MigrationScreen(
     onLibraryChanged: () -> Unit,
     onOpenBook: (String) -> Unit,
     onOpenCatalogue: (String, String) -> Unit = { _, _ -> },
+    onOpenFinder: () -> Unit = {},
+    onOpenLibrary: () -> Unit = {},
     // The wizard is one nav destination, so the screen owns its hierarchy and
     // hands the step-back action to the shared header.
     onBackAction: ((() -> Unit)?) -> Unit = {},
@@ -168,6 +180,7 @@ fun MigrationScreen(
     var historyBooks by remember { mutableStateOf<Map<Long, BookEntity>>(emptyMap()) }
     var confirmMigrate by remember { mutableStateOf<(() -> Unit)?>(null) }
     var deleting by remember { mutableStateOf<MigrationHistoryGroup?>(null) }
+    var restoreFailure by remember { mutableStateOf<Pair<Long, String>?>(null) }
     val selectedTab = MigrationTab.from(tab)
 
     LaunchedEffect(reloadTick) {
@@ -563,6 +576,7 @@ fun MigrationScreen(
                                 MigrationLibrarySourceStep(
                                     sources = librarySources,
                                     onPick = ::pickSingleSource,
+                                    onOpenLibrary = onOpenLibrary,
                                 )
                             }
                             MigrationStep.Books -> {
@@ -579,6 +593,9 @@ fun MigrationScreen(
                                                 },
                                             ),
                                             icon = Icons.Filled.Extension,
+                                            actionLabel = stringResource(R.string.migration_open_finder),
+                                            actionIcon = Icons.Filled.Explore,
+                                            onAction = onOpenFinder,
                                         )
                                     }
                                 } else if (source != null) {
@@ -634,6 +651,12 @@ fun MigrationScreen(
                                             },
                                             onOpenBook = onOpenBook,
                                             onOpenCatalogue = onOpenCatalogue,
+                                            onUndoDelete = {
+                                                state.undoDeleteOld {
+                                                    reloadTick++
+                                                    onLibraryChanged()
+                                                }
+                                            },
                                         )
                                     }
                                 }
@@ -644,6 +667,7 @@ fun MigrationScreen(
                                 MigrationLibrarySourceStep(
                                     sources = librarySources,
                                     onPick = ::pickMassSource,
+                                    onOpenLibrary = onOpenLibrary,
                                 )
                             }
                             MigrationStep.Books -> {
@@ -660,6 +684,9 @@ fun MigrationScreen(
                                                 },
                                             ),
                                             icon = Icons.Filled.Extension,
+                                            actionLabel = stringResource(R.string.migration_open_finder),
+                                            actionIcon = Icons.Filled.Explore,
+                                            onAction = onOpenFinder,
                                         )
                                     }
                                 } else if (source != null) {
@@ -733,9 +760,25 @@ fun MigrationScreen(
                                         sources.firstOrNull { it.id == sourceId }?.name
                                     }
                                 },
+                                restoreFailure = restoreFailure,
                                 onOpenBook = onOpenBook,
                                 onRetry = { historyTick++ },
                                 onDelete = { deleting = it },
+                                onRestoreOld = { id ->
+                                    scope.launch {
+                                        when (val outcome = graph.coordinator.restoreOldBook(id)) {
+                                            is dev.eireader.data.library.migration.BookMigrationOutcome.Success -> {
+                                                restoreFailure = null
+                                                historyTick++
+                                                reloadTick++
+                                                onLibraryChanged()
+                                            }
+                                            is dev.eireader.data.library.migration.BookMigrationOutcome.Failure -> {
+                                                restoreFailure = id to outcome.error
+                                            }
+                                        }
+                                    }
+                                },
                                 modifier = Modifier.fillParentMaxHeight(),
                             )
                         }
@@ -870,13 +913,26 @@ private fun librarySourceName(source: MigrationLibrarySource): String =
 
 @Composable
 private fun MigrationTabs(selected: MigrationTab, onSelect: (MigrationTab) -> Unit) {
-    // One scrolling line at 200% font instead of a wrapping block.
-    ChipRail {
-        MigrationTab.entries.forEach { entry ->
-            item(key = entry.key) {
-                EiFilterChip(
-                    selected = selected == entry,
-                    onClick = { onSelect(entry) },
+    // Segmented navigation on its own plate (same pattern as library shelves),
+    // not filter chips: these switch flows, they don't filter one.
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(EiRadius.Plate),
+        color = eiCardSurface(),
+        shadowElevation = eiCardElevation(),
+        border = eiPlateBorder(),
+        tonalElevation = 0.dp,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = EiSpace.S),
+            horizontalArrangement = Arrangement.spacedBy(EiSpace.Xxs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            MigrationTab.entries.forEach { entry ->
+                EiTabPill(
                     label = stringResource(
                         when (entry) {
                             MigrationTab.Single -> R.string.migration_tab_single
@@ -884,6 +940,8 @@ private fun MigrationTabs(selected: MigrationTab, onSelect: (MigrationTab) -> Un
                             MigrationTab.History -> R.string.migration_tab_history
                         },
                     ),
+                    selected = selected == entry,
+                    onClick = { onSelect(entry) },
                 )
             }
         }
@@ -899,9 +957,11 @@ private fun HistoryTabContent(
     onLoadMore: () -> Unit,
     books: Map<Long, BookEntity>,
     sourceName: (String?) -> String?,
+    restoreFailure: Pair<Long, String>?,
     onOpenBook: (String) -> Unit,
     onRetry: () -> Unit,
     onDelete: (MigrationHistoryGroup) -> Unit,
+    onRestoreOld: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -955,6 +1015,16 @@ private fun HistoryTabContent(
                         onOpenBook = newBook?.url?.takeIf { it.isNotBlank() }?.let { url ->
                             { onOpenBook(url) }
                         },
+                        onRestoreOld = oldBook?.takeIf {
+                            !it.inLibrary && group.entries.any { entry ->
+                                entry.optionsJson.contains("\"deleteOld\":true")
+                            }
+                        }?.let {
+                            { onRestoreOld(it.bookId) }
+                        },
+                        restoreError = restoreFailure
+                            ?.takeIf { it.first == oldBook?.bookId }
+                            ?.second,
                     )
                 }
                 if (hasMore) {

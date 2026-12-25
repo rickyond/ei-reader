@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +36,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.annotation.StringRes
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -56,9 +60,13 @@ import dev.eireader.uikit.EiEmptyState
 import dev.eireader.uikit.EiRowDivider
 import dev.eireader.uikit.EiSectionCard
 import dev.eireader.uikit.EiActionRow
+import dev.eireader.uikit.ChipRail
+import dev.eireader.uikit.EiFilterChip
 import dev.eireader.app.core.relativeTimeLabel
 import dev.eireader.app.features.library.data.LibraryUpdateScheduler
 import dev.eireader.app.features.library.data.UpdateCheckSummary
+import dev.eireader.app.features.library.data.filterRunHistory
+import dev.eireader.app.features.library.domain.LibraryRunFilter
 import kotlinx.coroutines.CancellationException
 import dev.eireader.app.features.library.data.UpdateProgress
 import dev.eireader.app.features.settings.ui.uiLocale
@@ -105,6 +113,7 @@ fun UpdatesScreen(
     // check once so the source's Solve card exists. Plain navigation never
     // auto-runs (a network check stays an explicit action).
     openFromNotification: Boolean = false,
+    openFromNotificationRequestId: Long = 0L,
     onOpenFromNotificationHandled: () -> Unit = {},
 ) {
     var updates by remember { mutableStateOf<List<UpdateItem>>(emptyList()) }
@@ -114,6 +123,7 @@ fun UpdatesScreen(
     var refreshing by remember { mutableStateOf(false) }
     var progress by remember { mutableStateOf<UpdateProgress?>(null) }
     var failure by remember { mutableStateOf<PluginErrorReport?>(null) }
+    var runFilter by remember { mutableStateOf(LibraryRunFilter.All) }
     val scope = rememberCoroutineScope()
 
     fun runCheck() {
@@ -157,7 +167,7 @@ fun UpdatesScreen(
     // The exception is a notification tap: the user was told to finish the
     // update, so the check runs once on arrival. The flag is consumed even
     // when a run is already in flight — that run satisfies the request.
-    LaunchedEffect(openFromNotification) {
+    LaunchedEffect(openFromNotification, openFromNotificationRequestId) {
         if (!openFromNotification) return@LaunchedEffect
         if (startsNotificationCheck(openFromNotification, refreshing)) runCheck()
         onOpenFromNotificationHandled()
@@ -259,7 +269,88 @@ fun UpdatesScreen(
                 )
             }
         }
+        item(key = "updates-history-filter") {
+            ChipRail(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = EiSize.Gap, bottom = EiSpace.Xs),
+            ) {
+                items(LibraryRunFilter.entries, key = { it.name }) { filter ->
+                    EiFilterChip(
+                        selected = runFilter == filter,
+                        onClick = { runFilter = filter },
+                        label = stringResource(runFilterLabelRes(filter)),
+                    )
+                }
+            }
+        }
+        val history = AppSettings.libraryRunHistory
+        if (history.isNotEmpty()) {
+            item(key = "updates-history") {
+                RunHistoryCard(
+                    history = filterRunHistory(history, runFilter),
+                    modifier = Modifier.padding(top = EiSpace.Xs),
+                )
+            }
+        }
     }
+}
+
+@Composable
+private fun RunHistoryCard(
+    history: List<dev.eireader.app.features.library.domain.LibraryRunRecord>,
+    modifier: Modifier = Modifier,
+) {
+    val now = System.currentTimeMillis()
+    EiSectionCard(
+        title = stringResource(R.string.st_updates_history),
+        description = stringResource(R.string.st_updates_history_desc),
+        contentPadding = PaddingValues(0.dp),
+        modifier = modifier,
+    ) {
+        if (history.isEmpty()) {
+            Text(
+                text = stringResource(R.string.st_updates_history_empty),
+                style = MaterialTheme.typography.bodySmall,
+                color = LocalEiExtraColors.current.muted,
+                modifier = Modifier.padding(EiSpace.L),
+            )
+        } else {
+            history.forEachIndexed { index, run ->
+                if (index > 0) EiRowDivider()
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = EiSpace.L, vertical = EiSpace.S),
+                ) {
+                    Text(
+                        text = relativeTimeLabel(run.at, now, uiLocale()),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = LocalEiExtraColors.current.muted,
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.st_updates_run_summary_fmt,
+                            run.checked,
+                            run.updated,
+                            run.failed,
+                            run.skipped,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(top = EiSpace.Xxs),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@StringRes
+internal fun runFilterLabelRes(filter: LibraryRunFilter): Int = when (filter) {
+    LibraryRunFilter.All -> R.string.st_updates_filter_all
+    LibraryRunFilter.Updated -> R.string.st_updates_filter_updated
+    LibraryRunFilter.Failed -> R.string.st_updates_filter_failed
 }
 
 @Composable
@@ -302,6 +393,28 @@ private fun UpdatesHeader(
     } else {
         null
     }
+    val lastText = relativeLast?.let {
+        stringResource(R.string.updates_last_run_fmt, it)
+    } ?: stringResource(R.string.updates_never_run)
+    val nextText = when {
+        !settings.libraryAutoUpdate -> stringResource(R.string.updates_auto_off)
+        settings.libraryIntervalHours <= 0 -> stringResource(R.string.updates_next_launch)
+        nextAt <= 0L -> stringResource(R.string.updates_next_launch)
+        showWaitingForCharging(
+            autoUpdate = settings.libraryAutoUpdate,
+            intervalHours = settings.libraryIntervalHours,
+            nextAt = nextAt,
+            now = now,
+            requiresCharging = settings.updateWhileCharging,
+            charging = isCharging(context),
+        ) -> stringResource(R.string.updates_next_charging)
+        nextAt <= now -> stringResource(R.string.updates_next_soon)
+        else -> stringResource(
+            R.string.updates_next_fmt,
+            formatRemaining(nextAt - now),
+        )
+    }
+    val statusDescription = listOf(lastText, nextText).joinToString(". ")
 
     EiSectionCard(
         title = stringResource(R.string.st_updates_library),
@@ -353,44 +466,29 @@ private fun UpdatesHeader(
                         ),
                         style = MaterialTheme.typography.bodySmall,
                         color = LocalEiExtraColors.current.muted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = EiSpace.Xs),
                     )
                 }
             }
-            Text(
-                text = relativeLast?.let {
-                    stringResource(R.string.updates_last_run_fmt, it)
-                } ?: stringResource(R.string.updates_never_run),
-                style = MaterialTheme.typography.bodySmall,
-                color = LocalEiExtraColors.current.muted,
-                modifier = Modifier.padding(top = EiSpace.S),
-            )
-            val nextText = when {
-                !settings.libraryAutoUpdate -> stringResource(R.string.updates_auto_off)
-                settings.libraryIntervalHours <= 0 -> stringResource(R.string.updates_next_launch)
-                nextAt <= 0L -> stringResource(R.string.updates_next_launch)
-                showWaitingForCharging(
-                    autoUpdate = settings.libraryAutoUpdate,
-                    intervalHours = settings.libraryIntervalHours,
-                    nextAt = nextAt,
-                    now = now,
-                    requiresCharging = settings.updateWhileCharging,
-                    charging = isCharging(context),
-                ) -> stringResource(R.string.updates_next_charging)
-                nextAt <= now -> stringResource(R.string.updates_next_soon)
-                else -> stringResource(
-                    R.string.updates_next_fmt,
-                    formatRemaining(nextAt - now),
+            // One TalkBack stop for the status block: reads the last-run time
+            // and the next-run line (including a waiting-for-charging reason).
+            Column(
+                modifier = Modifier
+                    .padding(top = EiSpace.S)
+                    .clearAndSetSemantics { contentDescription = statusDescription },
+                verticalArrangement = Arrangement.spacedBy(EiSpace.Xxs),
+            ) {
+                Text(
+                    text = lastText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = LocalEiExtraColors.current.muted,
+                )
+                Text(
+                    text = nextText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = LocalEiExtraColors.current.muted,
                 )
             }
-            Text(
-                text = nextText,
-                style = MaterialTheme.typography.bodySmall,
-                color = LocalEiExtraColors.current.muted,
-                modifier = Modifier.padding(top = EiSpace.Xxs),
-            )
         }
         EiRowDivider()
         EiActionRow(
@@ -432,7 +530,7 @@ internal fun showWaitingForCharging(
  * Match WorkManager's charging constraint: a full battery that is still
  * plugged in counts as charging too, which BatteryManager.isCharging misses.
  */
-private fun isCharging(context: Context): Boolean {
+internal fun isCharging(context: Context): Boolean {
     val status = context.registerReceiver(
         null,
         IntentFilter(Intent.ACTION_BATTERY_CHANGED),
@@ -442,7 +540,7 @@ private fun isCharging(context: Context): Boolean {
 }
 
 @Composable
-private fun formatRemaining(ms: Long): String {
+internal fun formatRemaining(ms: Long): String {
     val totalMinutes = (ms / 60_000L).coerceAtLeast(0L)
     val hours = totalMinutes / 60L
     val minutes = totalMinutes % 60L

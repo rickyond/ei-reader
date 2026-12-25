@@ -8,6 +8,8 @@ import dev.eireader.app.features.finder.domain.LocalSources
 import dev.eireader.app.features.library.domain.CardStyle
 import dev.eireader.app.features.library.domain.LibraryDefaultShelf
 import dev.eireader.app.features.library.domain.LibrarySort
+import dev.eireader.app.features.library.domain.LibraryRunRecord
+import dev.eireader.app.features.library.domain.LibraryUpdateScope
 import dev.eireader.app.features.library.domain.SortDirection
 import dev.eireader.core.text.RegexRule
 import dev.eireader.core.text.RegexRuleScope
@@ -63,12 +65,35 @@ data class PersistedSettings(
     val lastSourceId: String = "",
     val catalogCoverBackfill: Boolean = true,
     val appUpdateCheck: Boolean = true,
+    val appUpdateLastCheckedAt: Long = 0L,
+    val appUpdateSkippedVersion: String = "",
+    val appUpdateRemindAt: Long = 0L,
     val libraryAutoUpdate: Boolean = true,
     val libraryLastRunAt: Long = 0L,
     val libraryLastRunFailed: Boolean = false,
+    val libraryLastChecked: Int = 0,
+    val libraryLastUpdated: Int = 0,
+    val libraryLastFailed: Int = 0,
+    val libraryLastSkipped: Int = 0,
     val libraryIntervalHours: Int = 24,
+    val libraryUpdateScope: LibraryUpdateScope = LibraryUpdateScope.All,
     val updateWifiOnly: Boolean = false,
     val updateWhileCharging: Boolean = true,
+    val libraryAutoDownload: Boolean = false,
+    val downloadWifiOnly: Boolean = false,
+    val downloadChargingOnly: Boolean = false,
+    val libraryMutedBooks: List<String> = emptyList(),
+    val libraryRunHistory: List<LibraryRunRecord> = emptyList(),
+    val libraryQuietHours: Boolean = false,
+    val libraryQuietStartHour: Int = 22,
+    val libraryQuietEndHour: Int = 7,
+    val libraryErrorsOnly: Boolean = false,
+    val libraryDailyDigest: Boolean = false,
+    val libraryDigestLastDay: String = "",
+    val libraryDigestChecked: Int = 0,
+    val libraryDigestUpdated: Int = 0,
+    val libraryDigestFailed: Int = 0,
+    val libraryDigestNewChapters: Int = 0,
     val translationGlobalMode: Boolean = false,
     val globalSource: String = "en",
     val globalTarget: String = "id",
@@ -338,17 +363,66 @@ class SettingsStore(private val values: KeyValueStore) {
                 ?: defaults.sourceOpenCounts,
             lastSourceId = values.getString(KEY_LAST_SOURCE_ID) ?: defaults.lastSourceId,
             appUpdateCheck = values.getBoolean(KEY_APP_UPDATE_CHECK) ?: defaults.appUpdateCheck,
+            appUpdateLastCheckedAt = values.getLong(KEY_APP_UPDATE_LAST_CHECKED_AT)
+                ?: defaults.appUpdateLastCheckedAt,
+            appUpdateSkippedVersion = values.getString(KEY_APP_UPDATE_SKIPPED_VERSION)
+                ?: defaults.appUpdateSkippedVersion,
+            appUpdateRemindAt = values.getLong(KEY_APP_UPDATE_REMIND_AT)
+                ?: defaults.appUpdateRemindAt,
             libraryAutoUpdate = values.getBoolean(KEY_LIBRARY_AUTO_UPDATE)
                 ?: defaults.libraryAutoUpdate,
             libraryLastRunAt = values.getLong(KEY_LIBRARY_LAST_RUN)
                 ?: defaults.libraryLastRunAt,
             libraryLastRunFailed = values.getBoolean(KEY_LIBRARY_LAST_RUN_FAILED)
                 ?: defaults.libraryLastRunFailed,
+            libraryLastChecked = values.getInt(KEY_LIBRARY_LAST_CHECKED)
+                ?: defaults.libraryLastChecked,
+            libraryLastUpdated = values.getInt(KEY_LIBRARY_LAST_UPDATED)
+                ?: defaults.libraryLastUpdated,
+            libraryLastFailed = values.getInt(KEY_LIBRARY_LAST_FAILED)
+                ?: defaults.libraryLastFailed,
+            libraryLastSkipped = values.getInt(KEY_LIBRARY_LAST_SKIPPED)
+                ?: defaults.libraryLastSkipped,
             libraryIntervalHours = values.getInt(KEY_LIBRARY_INTERVAL_HOURS)
                 ?: defaults.libraryIntervalHours,
+            libraryUpdateScope = runCatching {
+                LibraryUpdateScope.valueOf(values.getString(KEY_LIBRARY_UPDATE_SCOPE) ?: "")
+            }.getOrDefault(defaults.libraryUpdateScope),
             updateWifiOnly = values.getBoolean(KEY_UPDATE_WIFI_ONLY) ?: defaults.updateWifiOnly,
             updateWhileCharging = values.getBoolean(KEY_UPDATE_WHILE_CHARGING)
                 ?: defaults.updateWhileCharging,
+            libraryAutoDownload = values.getBoolean(KEY_LIBRARY_AUTO_DOWNLOAD)
+                ?: defaults.libraryAutoDownload,
+            downloadWifiOnly = values.getBoolean(KEY_DOWNLOAD_WIFI_ONLY)
+                ?: defaults.downloadWifiOnly,
+            downloadChargingOnly = values.getBoolean(KEY_DOWNLOAD_CHARGING_ONLY)
+                ?: defaults.downloadChargingOnly,
+            libraryMutedBooks = values.getString(KEY_LIBRARY_MUTED_BOOKS)
+                ?.let(::decodeStringList)
+                ?: defaults.libraryMutedBooks,
+            libraryRunHistory = values.getString(KEY_LIBRARY_RUN_HISTORY)
+                ?.let(::decodeRunHistory)
+                ?: defaults.libraryRunHistory,
+            libraryQuietHours = values.getBoolean(KEY_LIBRARY_QUIET_HOURS)
+                ?: defaults.libraryQuietHours,
+            libraryQuietStartHour = (values.getInt(KEY_LIBRARY_QUIET_START_HOUR)
+                ?: defaults.libraryQuietStartHour).coerceIn(0, 23),
+            libraryQuietEndHour = (values.getInt(KEY_LIBRARY_QUIET_END_HOUR)
+                ?: defaults.libraryQuietEndHour).coerceIn(0, 23),
+            libraryErrorsOnly = values.getBoolean(KEY_LIBRARY_ERRORS_ONLY)
+                ?: defaults.libraryErrorsOnly,
+            libraryDailyDigest = values.getBoolean(KEY_LIBRARY_DAILY_DIGEST)
+                ?: defaults.libraryDailyDigest,
+            libraryDigestLastDay = values.getString(KEY_LIBRARY_DIGEST_LAST_DAY)
+                ?: defaults.libraryDigestLastDay,
+            libraryDigestChecked = values.getInt(KEY_LIBRARY_DIGEST_CHECKED)
+                ?: defaults.libraryDigestChecked,
+            libraryDigestUpdated = values.getInt(KEY_LIBRARY_DIGEST_UPDATED)
+                ?: defaults.libraryDigestUpdated,
+            libraryDigestFailed = values.getInt(KEY_LIBRARY_DIGEST_FAILED)
+                ?: defaults.libraryDigestFailed,
+            libraryDigestNewChapters = values.getInt(KEY_LIBRARY_DIGEST_NEW_CHAPTERS)
+                ?: defaults.libraryDigestNewChapters,
             translationGlobalMode = values.getBoolean(KEY_TRANSLATION_GLOBAL_MODE)
                 ?: defaults.translationGlobalMode,
             globalSource = values.getString(KEY_GLOBAL_SOURCE) ?: defaults.globalSource,
@@ -517,12 +591,35 @@ class SettingsStore(private val values: KeyValueStore) {
                 KEY_SOURCE_OPEN_COUNTS to encodeSourceOpenCounts(settings.sourceOpenCounts),
                 KEY_LAST_SOURCE_ID to settings.lastSourceId,
                 KEY_APP_UPDATE_CHECK to settings.appUpdateCheck,
+                KEY_APP_UPDATE_LAST_CHECKED_AT to settings.appUpdateLastCheckedAt,
+                KEY_APP_UPDATE_SKIPPED_VERSION to settings.appUpdateSkippedVersion,
+                KEY_APP_UPDATE_REMIND_AT to settings.appUpdateRemindAt,
                 KEY_LIBRARY_AUTO_UPDATE to settings.libraryAutoUpdate,
                 KEY_LIBRARY_LAST_RUN to settings.libraryLastRunAt,
                 KEY_LIBRARY_LAST_RUN_FAILED to settings.libraryLastRunFailed,
+                KEY_LIBRARY_LAST_CHECKED to settings.libraryLastChecked,
+                KEY_LIBRARY_LAST_UPDATED to settings.libraryLastUpdated,
+                KEY_LIBRARY_LAST_FAILED to settings.libraryLastFailed,
+                KEY_LIBRARY_LAST_SKIPPED to settings.libraryLastSkipped,
                 KEY_LIBRARY_INTERVAL_HOURS to settings.libraryIntervalHours,
+                KEY_LIBRARY_UPDATE_SCOPE to settings.libraryUpdateScope.name,
                 KEY_UPDATE_WIFI_ONLY to settings.updateWifiOnly,
                 KEY_UPDATE_WHILE_CHARGING to settings.updateWhileCharging,
+                KEY_LIBRARY_AUTO_DOWNLOAD to settings.libraryAutoDownload,
+                KEY_DOWNLOAD_WIFI_ONLY to settings.downloadWifiOnly,
+                KEY_DOWNLOAD_CHARGING_ONLY to settings.downloadChargingOnly,
+                KEY_LIBRARY_MUTED_BOOKS to encodeStringList(settings.libraryMutedBooks),
+                KEY_LIBRARY_RUN_HISTORY to encodeRunHistory(settings.libraryRunHistory),
+                KEY_LIBRARY_QUIET_HOURS to settings.libraryQuietHours,
+                KEY_LIBRARY_QUIET_START_HOUR to settings.libraryQuietStartHour.coerceIn(0, 23),
+                KEY_LIBRARY_QUIET_END_HOUR to settings.libraryQuietEndHour.coerceIn(0, 23),
+                KEY_LIBRARY_ERRORS_ONLY to settings.libraryErrorsOnly,
+                KEY_LIBRARY_DAILY_DIGEST to settings.libraryDailyDigest,
+                KEY_LIBRARY_DIGEST_LAST_DAY to settings.libraryDigestLastDay,
+                KEY_LIBRARY_DIGEST_CHECKED to settings.libraryDigestChecked,
+                KEY_LIBRARY_DIGEST_UPDATED to settings.libraryDigestUpdated,
+                KEY_LIBRARY_DIGEST_FAILED to settings.libraryDigestFailed,
+                KEY_LIBRARY_DIGEST_NEW_CHAPTERS to settings.libraryDigestNewChapters,
                 KEY_TRANSLATION_GLOBAL_MODE to settings.translationGlobalMode,
                 KEY_GLOBAL_SOURCE to settings.globalSource,
                 KEY_GLOBAL_TARGET to settings.globalTarget,
@@ -634,12 +731,35 @@ class SettingsStore(private val values: KeyValueStore) {
         private const val KEY_SOURCE_OPEN_COUNTS = "FINDER_SOURCE_OPEN_COUNTS"
         private const val KEY_LAST_SOURCE_ID = "FINDER_LAST_SOURCE_ID"
         private const val KEY_APP_UPDATE_CHECK = "GLOBAL_APP_UPDATER_CHECKER_ENABLED"
+        private const val KEY_APP_UPDATE_LAST_CHECKED_AT = "GLOBAL_APP_UPDATER_LAST_CHECKED_AT"
+        private const val KEY_APP_UPDATE_SKIPPED_VERSION = "GLOBAL_APP_UPDATER_SKIPPED_VERSION"
+        private const val KEY_APP_UPDATE_REMIND_AT = "GLOBAL_APP_UPDATER_REMIND_AT"
         private const val KEY_LIBRARY_AUTO_UPDATE = "GLOBAL_APP_AUTOMATIC_LIBRARY_UPDATES_ENABLED"
         private const val KEY_LIBRARY_LAST_RUN = "GLOBAL_APP_LIBRARY_LAST_RUN_AT"
         private const val KEY_LIBRARY_LAST_RUN_FAILED = "GLOBAL_APP_LIBRARY_LAST_RUN_FAILED"
+        private const val KEY_LIBRARY_LAST_CHECKED = "GLOBAL_APP_LIBRARY_LAST_CHECKED"
+        private const val KEY_LIBRARY_LAST_UPDATED = "GLOBAL_APP_LIBRARY_LAST_UPDATED"
+        private const val KEY_LIBRARY_LAST_FAILED = "GLOBAL_APP_LIBRARY_LAST_FAILED"
+        private const val KEY_LIBRARY_LAST_SKIPPED = "GLOBAL_APP_LIBRARY_LAST_SKIPPED"
         private const val KEY_LIBRARY_INTERVAL_HOURS = "GLOBAL_APP_AUTOMATIC_LIBRARY_UPDATES_INTERVAL_HOURS"
+        private const val KEY_LIBRARY_UPDATE_SCOPE = "GLOBAL_APP_LIBRARY_UPDATE_SCOPE"
         private const val KEY_UPDATE_WIFI_ONLY = "GLOBAL_APP_UPDATES_WIFI_ONLY"
         private const val KEY_UPDATE_WHILE_CHARGING = "GLOBAL_APP_UPDATES_WHILE_CHARGING"
+        private const val KEY_LIBRARY_AUTO_DOWNLOAD = "GLOBAL_APP_LIBRARY_AUTO_DOWNLOAD"
+        private const val KEY_DOWNLOAD_WIFI_ONLY = "GLOBAL_APP_DOWNLOAD_WIFI_ONLY"
+        private const val KEY_DOWNLOAD_CHARGING_ONLY = "GLOBAL_APP_DOWNLOAD_CHARGING_ONLY"
+        private const val KEY_LIBRARY_MUTED_BOOKS = "GLOBAL_APP_LIBRARY_MUTED_BOOKS"
+        private const val KEY_LIBRARY_RUN_HISTORY = "GLOBAL_APP_LIBRARY_RUN_HISTORY"
+        private const val KEY_LIBRARY_QUIET_HOURS = "GLOBAL_APP_LIBRARY_QUIET_HOURS"
+        private const val KEY_LIBRARY_QUIET_START_HOUR = "GLOBAL_APP_LIBRARY_QUIET_START_HOUR"
+        private const val KEY_LIBRARY_QUIET_END_HOUR = "GLOBAL_APP_LIBRARY_QUIET_END_HOUR"
+        private const val KEY_LIBRARY_ERRORS_ONLY = "GLOBAL_APP_LIBRARY_ERRORS_ONLY"
+        private const val KEY_LIBRARY_DAILY_DIGEST = "GLOBAL_APP_LIBRARY_DAILY_DIGEST"
+        private const val KEY_LIBRARY_DIGEST_LAST_DAY = "GLOBAL_APP_LIBRARY_DIGEST_LAST_DAY"
+        private const val KEY_LIBRARY_DIGEST_CHECKED = "GLOBAL_APP_LIBRARY_DIGEST_CHECKED"
+        private const val KEY_LIBRARY_DIGEST_UPDATED = "GLOBAL_APP_LIBRARY_DIGEST_UPDATED"
+        private const val KEY_LIBRARY_DIGEST_FAILED = "GLOBAL_APP_LIBRARY_DIGEST_FAILED"
+        private const val KEY_LIBRARY_DIGEST_NEW_CHAPTERS = "GLOBAL_APP_LIBRARY_DIGEST_NEW_CHAPTERS"
         private const val KEY_TRANSLATION_GLOBAL_MODE = "TRANSLATION_GLOBAL_MODE"
         private const val KEY_GLOBAL_SOURCE = "GLOBAL_TRANSLATION_PREFERRED_SOURCE"
         private const val KEY_GLOBAL_TARGET = "GLOBAL_TRANSLATION_PREFERRED_TARGET"
@@ -747,6 +867,33 @@ private const val KEY_GLOSSARY_EDIT_AT = "TRANSLATION_GLOSSARY_EDIT_AT"
 
         internal fun decodeStringList(raw: String): List<String> =
             decodeRecords(raw).mapNotNull { it.firstOrNull() }
+
+        internal fun encodeRunHistory(history: List<LibraryRunRecord>): String =
+            encodeRecords(
+                history.map {
+                    listOf(
+                        it.at.toString(),
+                        it.checked.toString(),
+                        it.updated.toString(),
+                        it.failed.toString(),
+                        it.skipped.toString(),
+                        it.newChapters.toString(),
+                    )
+                },
+            )
+
+        internal fun decodeRunHistory(raw: String): List<LibraryRunRecord> =
+            decodeRecords(raw).mapNotNull { fields ->
+                if (fields.size < 5) return@mapNotNull null
+                LibraryRunRecord(
+                    at = fields[0].toLongOrNull() ?: return@mapNotNull null,
+                    checked = fields[1].toIntOrNull() ?: return@mapNotNull null,
+                    updated = fields[2].toIntOrNull() ?: return@mapNotNull null,
+                    failed = fields[3].toIntOrNull() ?: return@mapNotNull null,
+                    skipped = fields[4].toIntOrNull() ?: return@mapNotNull null,
+                    newChapters = fields.getOrNull(5)?.toIntOrNull() ?: 0,
+                )
+            }
 
         internal fun encodeBookChapterOrder(map: Map<String, Boolean>): String =
             encodeRecords(map.map { (bookUrl, newestFirst) -> listOf(bookUrl, newestFirst.toString()) })

@@ -85,7 +85,7 @@ internal fun parseEpub(bytes: ByteArray): LocalBook {
         val toc = tocEntryFor(spineUrl, tocEntries, parsed.title)
 
         if (currentToc != null && toc != null && body.isNotEmpty()) {
-            chapters.add(LocalChapter(currentToc.link, currentToc.title, body.toString(), chapterImages.toList()))
+            chapters.add(LocalChapter(currentToc.link, currentToc.title, body.toString(), chapterImages.toList(), hasInlineMarkup = true))
             body = StringBuilder()
             chapterImages = mutableListOf()
         }
@@ -98,7 +98,7 @@ internal fun parseEpub(bytes: ByteArray): LocalBook {
         }
     }
     if (currentToc != null && body.isNotEmpty()) {
-        chapters.add(LocalChapter(currentToc.link, currentToc.title, body.toString(), chapterImages.toList()))
+        chapters.add(LocalChapter(currentToc.link, currentToc.title, body.toString(), chapterImages.toList(), hasInlineMarkup = true))
     }
 
     val cover = extractCover(entries, manifestItems, metadata)
@@ -267,6 +267,8 @@ private fun appendInline(
     nodes: List<Node>,
     out: InlineImagesBuilder,
     resolveImage: (String) -> LocalImage?,
+    bold: Boolean = false,
+    italic: Boolean = false,
 ) {
     for (child in nodes) {
         // A footnote marker (a bare "1" linking to the note) reads as a stray digit glued to the sentence.
@@ -274,10 +276,34 @@ private fun appendInline(
         when (child.nodeName()) {
             "br" -> out.append('\n')
             "img", "image" -> out.image(resolveImage(imageSource(child)))
-            else -> if (child is TextNode) out.append(child.text()) else appendInline(child.childNodes(), out, resolveImage)
+            else -> if (child is TextNode) {
+                val text = child.text()
+                if (text.isNotEmpty()) {
+                    // The stored body is HTML-safe inline text: parser-emitted
+                    // <b>/<i> tags plus escaped literal "&"/"<" from the source.
+                    val safeText = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                    if (bold) out.append("<b>")
+                    if (italic) out.append("<i>")
+                    out.append(safeText)
+                    if (italic) out.append("</i>")
+                    if (bold) out.append("</b>")
+                }
+            } else {
+                val childStyle = child.attr("style").lowercase()
+                val childBold = bold || child.nodeName() in BoldTags || hasBoldStyle(childStyle)
+                val childItalic = italic || child.nodeName() in ItalicTags || hasItalicStyle(childStyle)
+                appendInline(child.childNodes(), out, resolveImage, childBold, childItalic)
+            }
         }
     }
 }
+
+private val BoldTags = setOf("b", "strong")
+private val ItalicTags = setOf("i", "em", "cite")
+private val BoldStyle = Regex("font-weight\\s*:\\s*(?:bold|bolder|[6-9]00)")
+private val ItalicStyle = Regex("font-style\\s*:\\s*(?:italic|oblique)")
+private fun hasBoldStyle(style: String): Boolean = BoldStyle.containsMatchIn(style)
+private fun hasItalicStyle(style: String): Boolean = ItalicStyle.containsMatchIn(style)
 
 // EPUB 3 marks note references with epub:type="noteref" (DPUB-ARIA: role="doc-noteref"). The note
 // itself stays in the book; the marker is what gets in the way of the sentence.

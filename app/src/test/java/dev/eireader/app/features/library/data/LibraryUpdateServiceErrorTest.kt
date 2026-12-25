@@ -5,6 +5,7 @@ import dev.eireader.data.library.BookEntity
 import dev.eireader.data.library.LibraryDao
 import dev.eireader.data.library.LibraryRepository
 import dev.eireader.data.library.ShelfEntity
+import dev.eireader.data.library.libraryBookKey
 import java.lang.reflect.Proxy
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -108,6 +109,13 @@ class LibraryUpdateServiceErrorTest {
                 failed = 0,
                 newChapters = 2,
                 lines = listOf("Book 1" to 2),
+                targets = listOf(
+                    UpdatedBook(
+                        bookKey = libraryBookKey("freewebnovel", "https://site.example/book/1"),
+                        title = "Book 1",
+                        newChapters = 2,
+                    ),
+                ),
             ),
             summary,
         )

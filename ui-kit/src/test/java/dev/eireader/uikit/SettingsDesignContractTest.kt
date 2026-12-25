@@ -41,4 +41,38 @@ class SettingsDesignContractTest {
         assertTrue(value.contains("if (value.isNotBlank())"))
         assertTrue(source("SettingsRows").contains("spacedBy(EiSize.SectionGap)"))
     }
+
+    @Test
+    fun `section cards pin readable ink on custom card surfaces`() {
+        val section = source("SectionHeader")
+        val header = section.substringAfter("fun SectionHeader(")
+            .substringBefore("fun EiSectionCard(")
+        val card = section.substringAfter("fun EiSectionCard(")
+            .substringBefore("private fun HeaderRow(")
+        val pin = Regex("""contentColor\s*=\s*MaterialTheme\.colorScheme\.onSurface""")
+        assertTrue("SectionHeader surface must pin onSurface ink", pin.containsMatchIn(header))
+        assertTrue("EiSectionCard surface must pin onSurface ink", pin.containsMatchIn(card))
+    }
+
+    @Test
+    fun `stepper and header actions keep a 48dp touch target`() {
+        val stepper = source("SettingsRows")
+            .substringAfter("fun SettingsStepperRow(")
+            .substringBefore("fun EiLabeledSliderRow(")
+        assertFalse(
+            "stepper buttons must not shrink to a compact hit box",
+            stepper.contains("compact = true"),
+        )
+        val action = source("SectionHeader")
+            .substringAfter("if (actionLabel != null && onAction != null)")
+            .substringBefore("trailing?.let")
+        assertTrue(
+            "header action must keep a 48dp touch target",
+            action.contains("heightIn(min = EiSize.Touch)"),
+        )
+        assertFalse(
+            "header action must not use the 32dp strip as its hit box",
+            action.contains("EiSize.RowCompact"),
+        )
+    }
 }

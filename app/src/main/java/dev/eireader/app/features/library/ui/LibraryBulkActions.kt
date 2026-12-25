@@ -13,6 +13,8 @@ import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.RemoveCircleOutline
@@ -230,6 +232,8 @@ fun LibraryBookActionsSheet(
     onSelect: () -> Unit,
     onDelete: () -> Unit,
     onContinue: (() -> Unit)? = null,
+    updatesMuted: Boolean = false,
+    onToggleUpdatesMute: (() -> Unit)? = null,
 ) {
     AppBottomSheet(
         title = title,
@@ -261,6 +265,19 @@ fun LibraryBookActionsSheet(
             label = stringResource(R.string.lib_action_refresh_cover),
             onClick = onRefreshCover,
         )
+        if (onToggleUpdatesMute != null) {
+            BookActionRow(
+                icon = if (updatesMuted) Icons.Filled.NotificationsActive else Icons.Filled.NotificationsOff,
+                label = stringResource(
+                    if (updatesMuted) {
+                        R.string.lib_action_unmute_updates
+                    } else {
+                        R.string.lib_action_mute_updates
+                    },
+                ),
+                onClick = onToggleUpdatesMute,
+            )
+        }
         BookActionRow(
             icon = Icons.Filled.SelectAll,
             label = stringResource(R.string.book_btn_select),

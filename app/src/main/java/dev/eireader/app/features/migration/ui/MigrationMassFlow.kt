@@ -24,6 +24,7 @@ import dev.eireader.app.design.logRangeSelect
 import dev.eireader.app.di.MigrationGraph
 import dev.eireader.app.features.finder.domain.CatalogSource
 import dev.eireader.app.features.migration.domain.MigrationCandidateBook
+import dev.eireader.app.features.migration.domain.MigrationSearchHit
 import dev.eireader.app.features.migration.domain.MigrationTargetDetails
 import dev.eireader.app.features.migration.domain.MigrationTargetLoad
 import dev.eireader.app.features.migration.domain.availableMigrationTargets
@@ -31,6 +32,7 @@ import dev.eireader.app.features.migration.domain.migrationContentType
 import dev.eireader.app.features.migration.domain.migrationTargetSources
 import dev.eireader.app.features.migration.domain.bestMigrationHit
 import dev.eireader.app.features.migration.domain.migrationErrorMessage
+import dev.eireader.app.features.migration.domain.similarMigrationHits
 import dev.eireader.data.library.migration.BookMigrationOptions
 import dev.eireader.data.library.migration.BookMigrationOutcome
 import dev.eireader.data.library.migration.BookMigrationPlan
@@ -51,6 +53,9 @@ sealed interface MassBookOutcome {
         val plan: BookMigrationPlan,
     ) : MassBookOutcome
     data object NotFound : MassBookOutcome
+
+    /** Near-title hits waiting for an explicit user pick; never auto-migrated. */
+    data class Similar(val candidates: List<MigrationSearchHit>) : MassBookOutcome
 
     /** The matched source has no chapter list for the book. */
     data object NoChapters : MassBookOutcome
@@ -111,6 +116,7 @@ class MassMigrationState(
     // run from overwriting the answers of the run that replaced it.
     private var searchJob: Job? = null
     private var runJob: Job? = null
+    private val bookJobs = mutableMapOf<String, Job>()
     private var searchGeneration = 0
 
     fun syncSources(sources: List<CatalogSource>) {
@@ -193,6 +199,9 @@ class MassMigrationState(
         searchGeneration++
         searchJob?.cancel()
         searchJob = null
+        bookJobs.values.forEach { it.cancel() }
+        bookJobs.clear()
+        searchingUrls = emptySet()
     }
 
     fun search(
@@ -241,6 +250,60 @@ class MassMigrationState(
 
     fun cancelRun() {
         if (runUi is MassRunUi.Running) runJob?.cancel()
+    }
+
+    /** Retry one search outcome without re-running the whole batch. */
+    fun retryBook(book: MigrationCandidateBook, sources: List<CatalogSource>) {
+        if (runUi is MassRunUi.Running) return
+        if (searchUi !is MassSearchUi.Ready || book.bookUrl in searchingUrls) return
+        val targets = sources.filter { it.id in selectedSources }
+        if (targets.isEmpty()) return
+        launchBookResult(book) { searchOne(book, targets) }
+    }
+
+    /** Promote a similar-title hit to a matched target after the user picked it. */
+    fun confirmSimilar(book: MigrationCandidateBook, hit: MigrationSearchHit) {
+        if (runUi is MassRunUi.Running) return
+        if (searchUi !is MassSearchUi.Ready || book.bookUrl in searchingUrls) return
+        launchBookResult(book) { resolveMatched(book, hit) }
+    }
+
+    private fun launchBookResult(
+        book: MigrationCandidateBook,
+        block: suspend () -> MassBookResult,
+    ) {
+        val generation = searchGeneration
+        searchingUrls = searchingUrls + book.bookUrl
+        val job = scope.launch {
+            try {
+                val result = try {
+                    block()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    MassBookResult(book, MassBookOutcome.Failed(e.message.orEmpty()))
+                }
+                applySingleResult(book, result, generation)
+            } finally {
+                if (generation == searchGeneration) {
+                    searchingUrls = searchingUrls - book.bookUrl
+                }
+            }
+        }
+        bookJobs[book.bookUrl] = job
+        job.invokeOnCompletion {
+            if (bookJobs[book.bookUrl] === job) bookJobs.remove(book.bookUrl)
+        }
+    }
+
+    private fun applySingleResult(book: MigrationCandidateBook, result: MassBookResult, generation: Int) {
+        if (generation != searchGeneration) return
+        val ready = searchUi as? MassSearchUi.Ready ?: return
+        val same: (MassBookResult) -> Boolean = { it.candidate.bookId == book.bookId }
+        searchUi = MassSearchUi.Ready(
+            ready.results.map { if (same(it)) result else it },
+        )
+        progress = progress.map { if (same(it)) result else it }
     }
 
     fun migrate(onMigrated: () -> Unit) {
@@ -315,7 +378,24 @@ class MassMigrationState(
         // A search can return the old book itself from its current source.
         val candidates = found.hits.filterNot { it.book.bookUrl == book.bookUrl }
         val hit = bestMigrationHit(candidates, book.title)
-            ?: return MassBookResult(book, MassBookOutcome.NotFound)
+        if (hit == null) {
+            val similar = similarMigrationHits(candidates, book.title)
+            return MassBookResult(
+                book,
+                if (similar.isNotEmpty()) {
+                    MassBookOutcome.Similar(similar)
+                } else {
+                    MassBookOutcome.NotFound
+                },
+            )
+        }
+        return resolveMatched(book, hit)
+    }
+
+    private suspend fun resolveMatched(
+        book: MigrationCandidateBook,
+        hit: MigrationSearchHit,
+    ): MassBookResult {
         val details = when (
             val load = graph.targets.load(
                 sourceId = hit.sourceId,

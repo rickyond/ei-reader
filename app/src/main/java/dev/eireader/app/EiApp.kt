@@ -228,7 +228,17 @@ class EiApp : Application(), SingletonImageLoader.Factory {
         DownloadTranslationQueue(translationQueueStore)
     }
     private val translationScheduler by lazy { WorkManagerTranslationScheduler(this) }
-    private val downloadScheduler by lazy { WorkManagerDownloadScheduler(this) }
+    private val downloadScheduler by lazy {
+        WorkManagerDownloadScheduler(
+            context = this,
+            wifiOnly = { AppSettings.downloadWifiOnly },
+            chargingOnly = { AppSettings.downloadChargingOnly },
+        )
+    }
+
+    fun syncDownloadConstraints() {
+        downloadScheduler.updateConstraints()
+    }
     val downloadTranslationRunner: DownloadTranslationRunner by lazy {
         DownloadTranslationRunner(
             store = translationQueueStore,
@@ -333,7 +343,16 @@ class EiApp : Application(), SingletonImageLoader.Factory {
         LibraryUpdateService(
             provider = libraryBookRefreshPort,
             library = libraryRepository,
+            autoDownload = ::autoDownloadNewChapters,
         )
+    }
+
+    // Auto-download after an update run only when the user opted in. New
+    // chapters join the queue immediately; the WorkManager download
+    // constraints (Wi-Fi only / charging only) decide when they run.
+    private suspend fun autoDownloadNewChapters(bookUrl: String, indexes: IntRange) {
+        if (!AppSettings.libraryAutoDownload) return
+        downloadEngine.enqueueNow(bookUrl, indexes.toList())
     }
     private val localFileSystem by lazy { AndroidFileSystem(filesDir) }
     val localBookProvider: LocalBookProvider by lazy {

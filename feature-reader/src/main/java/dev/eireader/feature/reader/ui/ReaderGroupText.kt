@@ -44,7 +44,12 @@ internal fun GroupTtsText(
     bleed: Dp,
     textStyle: TextStyle,
 ) {
-    val text = style.paragraphText(raw, applyFirstLetterBold = false)
+    val text = style.paragraphText(
+        raw,
+        applyFirstLetterBold = false,
+        spans = if (isTranslated) emptyList() else block.inlineSpans,
+        baseOffset = groupStart,
+    )
     val wordRange = ttsHighlightRange(raw.length, block.id, highlight, isTranslated, groupStart)
     // Whole spoken paragraph, not only the sentence inside this display group.
     val cursorInGroup = highlight?.let {

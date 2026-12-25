@@ -160,4 +160,16 @@
     <string name="rd_tts_skip_symbols_custom">الرموز المراد تخطيها</string>
     <string name="rd_tts_skip_symbols_placeholder">مثال: *_`~</string>
     <string name="rd_tts_skip_symbols_hint">تُحذف قبل النطق. تُحفظ الحروف والأرقام والمسافات دائمًا.</string>
+    <string name="tts_hl_gold">ذهبي</string>
+    <string name="tts_hl_plum">برقوقي</string>
+    <string name="tts_hl_orchid">أوركيد</string>
+    <string name="tts_hl_sage">مريمية</string>
+    <string name="tts_hl_teal">أزرق مخضر</string>
+    <string name="tts_hl_sky">أزرق سماوي</string>
+    <string name="tts_hl_coral">مرجاني</string>
+    <string name="tts_hl_salmon">سلموني</string>
+    <string name="tts_hl_honey">عسلي</string>
+    <string name="tts_hl_taupe">بني رمادي</string>
+    <string name="tts_hl_violet">بنفسجي</string>
+    <string name="tts_hl_sand">رملي</string>
 </resources>

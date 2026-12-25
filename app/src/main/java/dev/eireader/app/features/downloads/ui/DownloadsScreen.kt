@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -24,11 +26,9 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.LibraryBooks
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Refresh
@@ -45,15 +45,20 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.eireader.app.EiApp
@@ -69,15 +74,32 @@ import dev.eireader.app.design.components.BookCover
 import dev.eireader.app.design.rememberPersistedEnum
 import dev.eireader.uikit.EiActionRow
 import dev.eireader.uikit.EiCard
+import dev.eireader.uikit.EiCompactButton
+import dev.eireader.uikit.EiEmptyState
 import dev.eireader.uikit.EiFilterChip
 import dev.eireader.uikit.EiRowDivider
+import dev.eireader.uikit.EiSearchBar
 import dev.eireader.uikit.SettingsHint
+import dev.eireader.uikit.SettingsSwitchRow
 import dev.eireader.uikit.EiSectionCard
 import dev.eireader.uikit.SettingsPage
 import dev.eireader.uikit.SkeletonBar
+import dev.eireader.app.features.downloads.data.ChapterManagerRow
 import dev.eireader.app.features.downloads.data.DownloadBookUi
+import dev.eireader.app.features.downloads.data.DownloadFilter
+import dev.eireader.app.features.downloads.data.DownloadSort
 import dev.eireader.app.features.downloads.data.DownloadState
 import dev.eireader.app.features.downloads.data.DownloadUiMapper
+import dev.eireader.app.features.downloads.data.chapterManagerRows
+import dev.eireader.app.features.downloads.data.downloadedTabRows
+import dev.eireader.app.features.downloads.data.bulkPauseIds
+import dev.eireader.app.features.downloads.data.bulkResumeIds
+import dev.eireader.app.features.downloads.data.bulkRetryIds
+import dev.eireader.app.features.downloads.data.filterRows
+import dev.eireader.app.features.downloads.data.queueSummary
+import dev.eireader.app.features.downloads.data.queueTabRows
+import dev.eireader.app.features.downloads.data.sortRows
+import dev.eireader.app.features.settings.data.AppSettings
 import dev.eireader.app.features.settings.data.StorageBucket
 import dev.eireader.app.features.settings.data.StorageUsage
 import dev.eireader.app.features.settings.ui.formatBytes
@@ -87,15 +109,13 @@ import dev.eireader.uikit.EiSpinner
 import dev.eireader.uikit.EiLinearProgress
 import dev.eireader.uikit.EiIconButton
 
-// Download manager: device storage panel,
-// download settings in a bottom sheet, then Downloaded / Queue tabs over the
-// real Room queue. Storage sizes and cleanup use StorageUsageService.
+// Download manager: app storage summary,
+// then Downloaded / Queue tabs over the real Room queue. Storage sizes and
+// cleanup use StorageUsageService.
 private enum class DlTab { Downloaded, Queue }
 
-// Cleanup targets of the download settings sheet. Every one of them deletes
-// data, so the screen confirms before clearing the real cache bucket.
-private enum class CleanupKind { Cache, MangaChapters, MangaTranslations, Novels, Video }
-
+// Cleanup lives on Settings > Data and storage; this screen only links there,
+// so every bucket is named and cleared in exactly one place.
 private data class StorageSlice(val labelRes: Int, val bytes: Long, val color: Color)
 
 // Latest translation status per chapter collapsed to per-book counts.
@@ -111,6 +131,8 @@ fun DownloadsScreen(
     // book, so the shell routes it through CfSolveActivity (same solver as the
     // notification action) instead of a bare in-app WebView.
     onOpenSource: (Long, String) -> Unit = { _, _ -> },
+    onOpenStorage: () -> Unit = {},
+    onOpenLibrary: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -127,16 +149,23 @@ fun DownloadsScreen(
     var usageLoaded by remember { mutableStateOf(false) }
     var rows by remember { mutableStateOf<List<DownloadBookUi>>(emptyList()) }
     var tab by rememberPersistedEnum("downloads.tab", DlTab.Downloaded)
-    var settingsOpen by remember { mutableStateOf(false) }
+    var filter by rememberPersistedEnum("downloads.filter", DownloadFilter.All)
+    var sort by rememberPersistedEnum("downloads.sort", DownloadSort.Recent)
+    var query by rememberSaveable { mutableStateOf("") }
     var actionsFor by remember { mutableStateOf<DownloadBookUi?>(null) }
     var pendingDelete by remember { mutableStateOf<DownloadBookUi?>(null) }
     var pendingCancel by remember { mutableStateOf<DownloadBookUi?>(null) }
-    var pendingCleanup by remember { mutableStateOf<CleanupKind?>(null) }
+    var pendingCancelAll by remember { mutableStateOf(false) }
+    var manageFor by remember { mutableStateOf<DownloadBookUi?>(null) }
     var refreshTick by remember { mutableIntStateOf(0) }
     // Resource id of the action currently running (delete/cleanup/enqueue);
     // shows an indeterminate banner and ignores duplicate taps.
     var busyLabel by remember { mutableStateOf<Int?>(null) }
     var translationSummaries by remember { mutableStateOf<Map<Long, TranslationQueueSummary>>(emptyMap()) }
+
+    LaunchedEffect(AppSettings.downloadWifiOnly, AppSettings.downloadChargingOnly) {
+        app.syncDownloadConstraints()
+    }
 
     LaunchedEffect(engine, repository, refreshTick) {
         engine.observeAll().collect { tasks ->
@@ -145,11 +174,15 @@ fun DownloadsScreen(
                     ?: return@mapNotNull null
                 val snapshot = runCatching { repository.chapterStatusSnapshot(bookId) }
                     .getOrNull()
+                val downloadedBytes = snapshot?.let { s ->
+                    s.downloadedIndexes.sumOf { s.sizeBytes[it] ?: 0L }
+                } ?: 0L
                 DownloadUiMapper.map(
                     book = book,
                     tasks = bookTasks,
                     downloadedChapters = snapshot?.downloadedIndexes?.size ?: 0,
                     chapterCount = snapshot?.chapterCount ?: book.totalChapters,
+                    sizeBytes = downloadedBytes,
                 )
             }.sortedByDescending { it.bookId }
             rowsLoaded = true
@@ -201,29 +234,25 @@ fun DownloadsScreen(
         }
     }
 
-    val activeRows = remember(rows) {
-        rows.filter {
-            it.isActive || it.isPaused || it.isFailed || it.isBlocked
-        }
-    }
-    val historyRows = remember(rows) {
-        rows.filter { row ->
-            row.state == DownloadState.COMPLETED || row.downloaded > 0
-        }
-    }
+    val activeRows = remember(rows) { rows.queueTabRows() }
+    val historyRows = remember(rows) { rows.downloadedTabRows() }
     val shown = if (tab == DlTab.Downloaded) historyRows else activeRows
+    val visibleRows = remember(shown, query, filter, sort) {
+        shown.filterRows(query, filter).sortRows(sort)
+    }
 
     val extra = LocalEiExtraColors.current
     val mangaCompiled = dev.eireader.app.features.manga.MangaFeature.compiledIn()
     val slices = listOfNotNull(
+        // Reuse the Settings > Data labels so a bucket has one name everywhere.
         StorageSlice(
-            R.string.dl_storage_cache,
+            R.string.st_data_manga,
             usage.bytesFor(StorageBucket.MangaCache),
             extra.accent,
         ),
         if (mangaCompiled) {
             StorageSlice(
-                R.string.dl_storage_manga_translations,
+                R.string.st_data_manga_translations,
                 usage.bytesFor(StorageBucket.MangaTranslations),
                 MaterialTheme.colorScheme.outline,
             )
@@ -231,27 +260,28 @@ fun DownloadsScreen(
             null
         },
         StorageSlice(
-            R.string.dl_storage_images,
+            R.string.st_data_images,
             usage.bytesFor(StorageBucket.Images),
             MaterialTheme.colorScheme.tertiary,
         ),
         StorageSlice(
-            R.string.dl_storage_texts,
+            R.string.st_data_novels,
             usage.bytesFor(StorageBucket.NovelCache),
             MaterialTheme.colorScheme.primary,
         ),
         StorageSlice(
-            R.string.dl_storage_video,
+            R.string.st_data_video,
             usage.bytesFor(StorageBucket.OfflineVideo),
             MaterialTheme.colorScheme.secondary,
         ),
         // Database closes the legend so the total matches Settings > Data.
         StorageSlice(
-            R.string.dl_storage_database,
+            R.string.st_data_database,
             usage.bytesFor(StorageBucket.Database),
             extra.muted,
         ),
     )
+    val nonEmptySlices = remember(usage, slices) { slices.filter { it.bytes > 0L } }
     val totalBytes = slices.sumOf { it.bytes }
     // Counts and sizes stay "…" until the first real emission, so the screen
     // never claims "0" / "0 B" before Room and storage answer.
@@ -270,6 +300,21 @@ fun DownloadsScreen(
     } else {
         stringResource(R.string.loading_value)
     }
+    val queueSummary = remember(activeRows) { activeRows.queueSummary() }
+    val summaryText = listOfNotNull(
+        queueSummary.active.takeIf { it > 0 }?.let {
+            stringResource(R.string.dl_summary_active_fmt, it)
+        },
+        queueSummary.paused.takeIf { it > 0 }?.let {
+            stringResource(R.string.dl_summary_paused_fmt, it)
+        },
+        queueSummary.blocked.takeIf { it > 0 }?.let {
+            stringResource(R.string.dl_summary_blocked_fmt, it)
+        },
+        queueSummary.failed.takeIf { it > 0 }?.let {
+            stringResource(R.string.dl_summary_failed_fmt, it)
+        },
+    ).joinToString(" · ")
 
     SettingsPage(contentPadding) {
         busyLabel?.let { label ->
@@ -312,16 +357,23 @@ fun DownloadsScreen(
                             height = 8.dp,
                         )
                     } else {
-                        val nonEmptySlices = remember(usage, slices) {
-                            slices.filter { it.bytes > 0L }
+                        val barParts = nonEmptySlices.map { slice ->
+                            "${stringResource(slice.labelRes)} ${formatBytes(slice.bytes, locale)}"
                         }
+                        val barDescription = stringResource(
+                            R.string.dl_storage_bar_cd,
+                            barParts.joinToString(", "),
+                        )
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(EiSpace.Xxs),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(8.dp)
                                 .clip(RoundedCornerShape(EiRadius.Split))
-                                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)),
+                                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f))
+                                .clearAndSetSemantics {
+                                    contentDescription = barDescription
+                                },
                         ) {
                             nonEmptySlices.forEach { slice ->
                                 Box(
@@ -335,19 +387,69 @@ fun DownloadsScreen(
                         }
                     }
                     Spacer(modifier = Modifier.height(EiSpace.M))
-                    slices.forEach { StorageLegendRow(it, loading = !usageLoaded) }
+                    when {
+                        !usageLoaded -> slices.forEach { StorageLegendRow(it, loading = true) }
+                        nonEmptySlices.isEmpty() -> SettingsHint(
+                            stringResource(R.string.dl_storage_empty),
+                        )
+                        else -> nonEmptySlices.forEach { StorageLegendRow(it) }
+                    }
                 }
                 EiRowDivider()
                 EiActionRow(
                     icon = Icons.Filled.Settings,
-                    title = stringResource(R.string.dl_settings),
-                    subtitle = stringResource(R.string.dl_settings_sub),
-                    onClick = { settingsOpen = true },
+                    title = stringResource(R.string.dl_storage_manage),
+                    subtitle = stringResource(R.string.dl_storage_manage_sub),
+                    onClick = onOpenStorage,
+                )
+            }
+        }
+        item(key = "preferences") {
+            EiSectionCard(
+                title = stringResource(R.string.dl_prefs_title),
+                contentPadding = PaddingValues(0.dp),
+            ) {
+                SettingsSwitchRow(
+                    title = stringResource(R.string.dl_prefs_wifi_only),
+                    subtitle = stringResource(R.string.dl_prefs_wifi_only_desc),
+                    checked = AppSettings.downloadWifiOnly,
+                    onChange = { AppSettings.downloadWifiOnly = it },
+                )
+                EiRowDivider()
+                SettingsSwitchRow(
+                    title = stringResource(R.string.dl_prefs_charging_only),
+                    subtitle = stringResource(R.string.dl_prefs_charging_only_desc),
+                    checked = AppSettings.downloadChargingOnly,
+                    onChange = { AppSettings.downloadChargingOnly = it },
+                )
+                EiRowDivider()
+                SettingsSwitchRow(
+                    title = stringResource(R.string.st_updates_auto_download),
+                    subtitle = stringResource(R.string.st_updates_auto_download_desc),
+                    checked = AppSettings.libraryAutoDownload,
+                    onChange = { AppSettings.libraryAutoDownload = it },
                 )
             }
         }
         item(key = "downloads-list") {
+            val focusManager = LocalFocusManager.current
             EiCard(contentPadding = PaddingValues(0.dp)) {
+                Column(
+                    modifier = Modifier.padding(
+                        start = EiSpace.L,
+                        end = EiSpace.L,
+                        top = EiSpace.S,
+                    ),
+                ) {
+                    EiSearchBar(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = stringResource(R.string.dl_search_hint),
+                        onClear = { query = "" },
+                        onSearch = { focusManager.clearFocus() },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
                 ChipRail(
                     contentPadding = PaddingValues(
                         horizontal = EiSpace.L,
@@ -372,19 +474,148 @@ fun DownloadsScreen(
                 HorizontalDivider(
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
                 )
-                when {
-                    !rowsLoaded -> DownloadsSkeleton()
-                    shown.isEmpty() -> SectionMessage(
-                        stringResource(
-                            if (tab == DlTab.Downloaded) {
-                                R.string.dl_empty_done
-                            } else {
-                                R.string.dl_empty_active
-                            },
+                if (rowsLoaded && summaryText.isNotEmpty()) {
+                    SettingsHint(
+                        text = summaryText,
+                        modifier = Modifier.padding(
+                            horizontal = EiSpace.L,
+                            vertical = EiSpace.S,
                         ),
                     )
+                }
+                if (rowsLoaded && tab == DlTab.Queue && shown.isNotEmpty()) {
+                    val pauseIds = remember(activeRows) { activeRows.bulkPauseIds() }
+                    val resumeIds = remember(activeRows) { activeRows.bulkResumeIds() }
+                    val retryIds = remember(activeRows) { activeRows.bulkRetryIds() }
+                    ChipRail(
+                        contentPadding = PaddingValues(
+                            horizontal = EiSpace.L,
+                            vertical = EiSpace.Xxs,
+                        ),
+                    ) {
+                        item(key = "bulk-pause") {
+                            EiCompactButton(
+                                label = stringResource(R.string.dl_bulk_pause_all),
+                                icon = Icons.Filled.Pause,
+                                enabled = pauseIds.isNotEmpty(),
+                                onClick = {
+                                    runBusy(R.string.loading_queueing) {
+                                        pauseIds.forEach { runCatching { engine.pauseNow(it) } }
+                                        refresh()
+                                    }
+                                },
+                            )
+                        }
+                        item(key = "bulk-resume") {
+                            EiCompactButton(
+                                label = stringResource(R.string.dl_bulk_resume_all),
+                                icon = Icons.Filled.PlayArrow,
+                                enabled = resumeIds.isNotEmpty(),
+                                onClick = {
+                                    runBusy(R.string.loading_queueing) {
+                                        resumeIds.forEach { runCatching { engine.resumeNow(it) } }
+                                        refresh()
+                                    }
+                                },
+                            )
+                        }
+                        item(key = "bulk-retry") {
+                            EiCompactButton(
+                                label = stringResource(R.string.dl_bulk_retry_all),
+                                icon = Icons.Filled.Refresh,
+                                enabled = retryIds.isNotEmpty(),
+                                onClick = {
+                                    runBusy(R.string.loading_queueing) {
+                                        retryIds.forEach { runCatching { engine.retryNow(it) } }
+                                        refresh()
+                                    }
+                                },
+                            )
+                        }
+                        item(key = "bulk-cancel") {
+                            EiCompactButton(
+                                label = stringResource(R.string.dl_bulk_cancel_all),
+                                icon = Icons.Filled.Close,
+                                ink = MaterialTheme.colorScheme.error,
+                                onClick = { pendingCancelAll = true },
+                            )
+                        }
+                    }
+                }
+                if (rowsLoaded && shown.isNotEmpty()) {
+                    ChipRail(
+                        contentPadding = PaddingValues(
+                            horizontal = EiSpace.L,
+                            vertical = EiSpace.Xxs,
+                        ),
+                    ) {
+                        listOf(
+                            DownloadFilter.All to R.string.dl_filter_all,
+                            DownloadFilter.Text to R.string.dl_filter_text,
+                            DownloadFilter.Manga to R.string.dl_filter_manga,
+                        ).forEach { (option, labelRes) ->
+                            item(key = "filter-${option.name}") {
+                                EiFilterChip(
+                                    selected = filter == option,
+                                    onClick = { filter = option },
+                                    label = stringResource(labelRes),
+                                )
+                            }
+                        }
+                        item(key = "filter-gap") {
+                            Spacer(modifier = Modifier.width(EiSpace.S))
+                        }
+                        listOf(
+                            DownloadSort.Recent to R.string.dl_sort_recent,
+                            DownloadSort.Title to R.string.dl_sort_title,
+                            DownloadSort.Size to R.string.dl_sort_size,
+                        ).forEach { (option, labelRes) ->
+                            item(key = "sort-${option.name}") {
+                                EiFilterChip(
+                                    selected = sort == option,
+                                    onClick = { sort = option },
+                                    label = stringResource(labelRes),
+                                )
+                            }
+                        }
+                    }
+                    if (summaryText.isEmpty()) {
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                        )
+                    }
+                }
+                when {
+                    !rowsLoaded -> DownloadsSkeleton()
+                    shown.isEmpty() -> {
+                        val isDone = tab == DlTab.Downloaded
+                        EiEmptyState(
+                            title = stringResource(
+                                if (isDone) R.string.dl_empty_done else R.string.dl_empty_active,
+                            ),
+                            description = stringResource(
+                                if (isDone) {
+                                    R.string.dl_empty_done_desc
+                                } else {
+                                    R.string.dl_empty_active_desc
+                                },
+                            ),
+                            actionLabel = stringResource(R.string.dl_browse_library),
+                            onAction = onOpenLibrary,
+                            modifier = Modifier.padding(EiSpace.L),
+                        )
+                    }
+                    visibleRows.isEmpty() -> EiEmptyState(
+                        title = stringResource(R.string.dl_filter_empty),
+                        actionLabel = stringResource(R.string.dl_filter_clear),
+                        onAction = {
+                            query = ""
+                            filter = DownloadFilter.All
+                        },
+                        modifier = Modifier.padding(EiSpace.L),
+                    )
                     tab == DlTab.Downloaded -> {
-                        historyRows.forEachIndexed { index, row ->
+                        visibleRows.forEachIndexed { index, row ->
                             if (index > 0) EiRowDivider()
                             androidx.compose.runtime.key(row.bookId) {
                                 WorkRow(
@@ -398,13 +629,14 @@ fun DownloadsScreen(
                         }
                     }
                     else -> {
-                        activeRows.forEachIndexed { index, row ->
+                        visibleRows.forEachIndexed { index, row ->
                             if (index > 0) EiRowDivider()
                             androidx.compose.runtime.key(row.bookId) {
                                 QueueRow(
                                     work = row,
                                     translation = translationSummaries[row.bookId]
                                         ?: TranslationQueueSummary(),
+                                    onClick = { onOpenBook(row.bookUrl) },
                                     onPause = { engine.pause(row.bookId); refresh() },
                                     onResume = { engine.resume(row.bookId); refresh() },
                                     onRetry = { engine.retry(row.bookId); refresh() },
@@ -417,16 +649,6 @@ fun DownloadsScreen(
                 }
             }
         }
-    }
-
-    if (settingsOpen && pendingCleanup == null && pendingDelete == null && pendingCancel == null && actionsFor == null) {
-        DownloadSettingsSheet(
-            onClose = { settingsOpen = false },
-            onCleanup = {
-                settingsOpen = false
-                pendingCleanup = it
-            },
-        )
     }
 
     actionsFor?.let { work ->
@@ -494,6 +716,10 @@ fun DownloadsScreen(
                 actionsFor = null
                 if (work.bookUrl.isNotBlank()) onOpenSource(work.bookId, work.bookUrl)
             },
+            onManageChapters = {
+                actionsFor = null
+                manageFor = work
+            },
             onClose = { actionsFor = null },
         )
     }
@@ -538,25 +764,19 @@ fun DownloadsScreen(
         }
     }
 
-    pendingCleanup?.let { kind ->
-        val cleanupBytes = usage.bytesFor(cleanupBucket(kind))
+    if (pendingCancelAll) {
         AppBottomSheet(
-            title = stringResource(cleanupTitleRes(kind)),
-            description = stringResource(
-                R.string.dl_confirm_cleanup_desc,
-                formatBytes(cleanupBytes, locale),
-            ),
-            onClose = { pendingCleanup = null },
-            doneLabel = stringResource(R.string.st_data_clear),
+            title = stringResource(R.string.dl_bulk_cancel_all),
+            description = stringResource(R.string.dl_confirm_cancel_all_desc),
+            onClose = { pendingCancelAll = false },
+            closeLabel = stringResource(R.string.st_cancel),
+            doneLabel = stringResource(R.string.dl_action_stop),
             doneDanger = true,
             onDone = {
-                pendingCleanup = null
-                runBusy(R.string.loading_cleaning) {
-                    val freed = cleanupBytes
-                    runCatching { storage.clear(cleanupBucket(kind)) }
-                    usage = runCatching { storage.refresh() }.getOrDefault(usage)
-                    usageLoaded = true
-                    toast(R.string.dl_cleanup_toast_fmt, formatBytes(freed, locale))
+                pendingCancelAll = false
+                val ids = activeRows.map { it.bookId }
+                runBusy(R.string.loading_queueing) {
+                    ids.forEach { runCatching { engine.cancelNow(it) } }
                     refresh()
                 }
             },
@@ -564,6 +784,17 @@ fun DownloadsScreen(
             // No extra content: title + description carry the warning.
         }
     }
+
+    manageFor?.let { work ->
+        ManageChaptersSheet(
+            work = work,
+            onClose = {
+                manageFor = null
+                refresh()
+            },
+        )
+    }
+
 }
 
 @Composable
@@ -574,6 +805,7 @@ private fun StorageLegendRow(slice: StorageSlice, loading: Boolean = false) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
+            .semantics(mergeDescendants = true) {}
             .defaultMinSize(minHeight = 26.dp),
     ) {
         Box(
@@ -637,11 +869,20 @@ private fun WorkRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = stringResource(
-                    R.string.dl_work_chapters_fmt,
-                    work.downloaded,
-                    work.chapterCount,
-                ),
+                text = if (work.sizeBytes > 0L) {
+                    stringResource(
+                        R.string.dl_work_chapters_size_fmt,
+                        work.downloaded,
+                        work.chapterCount,
+                        formatBytes(work.sizeBytes, LocalEiLocale.current),
+                    )
+                } else {
+                    stringResource(
+                        R.string.dl_work_chapters_fmt,
+                        work.downloaded,
+                        work.chapterCount,
+                    )
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = extra.muted,
                 maxLines = 1,
@@ -662,6 +903,7 @@ private fun WorkRow(
 private fun QueueRow(
     work: DownloadBookUi,
     translation: TranslationQueueSummary,
+    onClick: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
     onRetry: () -> Unit,
@@ -696,6 +938,7 @@ private fun QueueRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
             .defaultMinSize(minHeight = 88.dp)
             .padding(start = EiSpace.L, end = EiSpace.Xs, top = EiSpace.S, bottom = EiSpace.S),
         horizontalArrangement = Arrangement.spacedBy(EiSpace.Xs),
@@ -835,6 +1078,7 @@ private fun DownloadActionsSheet(
     onDownloadAndTranslate: () -> Unit,
     onRetry: () -> Unit,
     onOpenSource: () -> Unit,
+    onManageChapters: () -> Unit,
     onClose: () -> Unit,
 ) {
     AppBottomSheet(
@@ -888,6 +1132,13 @@ private fun DownloadActionsSheet(
             EiRowDivider()
         }
         EiActionRow(
+            icon = Icons.Filled.LibraryBooks,
+            title = stringResource(R.string.dl_manage_chapters),
+            subtitle = stringResource(R.string.dl_manage_chapters_sub),
+            onClick = onManageChapters,
+        )
+        EiRowDivider()
+        EiActionRow(
             icon = Icons.Filled.Delete,
             title = stringResource(R.string.dl_action_delete),
             subtitle = stringResource(R.string.dl_action_delete_sub),
@@ -897,74 +1148,177 @@ private fun DownloadActionsSheet(
     }
 }
 
-private fun cleanupTitleRes(kind: CleanupKind): Int = when (kind) {
-    CleanupKind.Cache -> R.string.dl_cleanup_cache
-    CleanupKind.MangaChapters -> R.string.dl_cleanup_manga
-    CleanupKind.MangaTranslations -> R.string.dl_cleanup_manga_translations
-    CleanupKind.Novels -> R.string.dl_cleanup_novels
-    CleanupKind.Video -> R.string.dl_cleanup_video
-}
+@Composable
+private fun ManageChaptersSheet(
+    work: DownloadBookUi,
+    onClose: () -> Unit,
+) {
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val app = context.applicationContext as EiApp
+    val repository = app.libraryRepository
+    val engine = app.downloadEngine
+    val scope = rememberCoroutineScope()
+    var rows by remember { mutableStateOf<List<ChapterManagerRow>?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var reloadTick by remember { mutableIntStateOf(0) }
 
-private fun cleanupBucket(kind: CleanupKind): StorageBucket = when (kind) {
-    CleanupKind.Cache, CleanupKind.MangaChapters -> StorageBucket.MangaCache
-    CleanupKind.MangaTranslations -> StorageBucket.MangaTranslations
-    CleanupKind.Novels -> StorageBucket.NovelCache
-    CleanupKind.Video -> StorageBucket.OfflineVideo
+    LaunchedEffect(work.bookId, reloadTick) {
+        rows = runCatching {
+            chapterManagerRows(
+                repository.chapters(work.bookId),
+                repository.chapterStatusSnapshot(work.bookId),
+            )
+        }.getOrDefault(emptyList())
+    }
+
+    fun download(row: ChapterManagerRow) {
+        if (busy) return
+        busy = true
+        scope.launch {
+            val result = runCatching { engine.enqueueNow(work.bookUrl, listOf(row.index)) }
+            busy = false
+            val queued = result.getOrNull()?.queued ?: 0
+            Toast.makeText(
+                context,
+                resources.getString(
+                    if (queued > 0) R.string.dl_toast_queued else R.string.book_dl_nothing_new,
+                    queued,
+                ),
+                Toast.LENGTH_SHORT,
+            ).show()
+            reloadTick++
+        }
+    }
+
+    fun delete(row: ChapterManagerRow) {
+        if (busy) return
+        busy = true
+        scope.launch {
+            val result = runCatching { engine.deleteChaptersNow(work.bookUrl, setOf(row.index)) }
+            busy = false
+            if ((result.getOrNull()?.deleted ?: 0) > 0 || result.isFailure) {
+                Toast.makeText(context, resources.getString(R.string.dl_toast_deleted), Toast.LENGTH_SHORT)
+                    .show()
+            }
+            reloadTick++
+        }
+    }
+
+    AppBottomSheet(
+        title = stringResource(R.string.dl_manage_chapters),
+        description = work.title,
+        onClose = onClose,
+        contentScrollable = false,
+    ) {
+        val loaded = rows
+        when {
+            loaded == null -> Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(EiSpace.Xl),
+                contentAlignment = Alignment.Center,
+            ) {
+                EiSpinner(
+                    strokeWidth = 2.dp,
+                    color = LocalEiExtraColors.current.accent,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            loaded.isEmpty() -> SettingsHint(
+                text = stringResource(R.string.dl_manage_empty),
+                modifier = Modifier.padding(EiSpace.L),
+            )
+            else -> LazyColumn(modifier = Modifier.fillMaxWidth()) {
+                items(loaded, key = { it.index }) { row ->
+                    ChapterManagerRowItem(
+                        row = row,
+                        busy = busy,
+                        onDownload = { download(row) },
+                        onDelete = { delete(row) },
+                    )
+                    EiRowDivider()
+                }
+            }
+        }
+    }
 }
 
 @Composable
-private fun DownloadSettingsSheet(
-    onClose: () -> Unit,
-    onCleanup: (CleanupKind) -> Unit,
+private fun ChapterManagerRowItem(
+    row: ChapterManagerRow,
+    busy: Boolean,
+    onDownload: () -> Unit,
+    onDelete: () -> Unit,
 ) {
     val extra = LocalEiExtraColors.current
-
-    AppBottomSheet(
-        title = stringResource(R.string.dl_settings),
-        description = stringResource(R.string.dl_settings_desc),
-        onClose = onClose,
+    val locale = LocalEiLocale.current
+    val status = when (row.state) {
+        null -> stringResource(R.string.dl_chapter_not_downloaded)
+        DownloadState.QUEUED -> stringResource(R.string.dl_status_queued)
+        DownloadState.RUNNING -> stringResource(
+            R.string.dl_status_downloading_fmt,
+            (row.progress * 100).roundToInt(),
+        )
+        DownloadState.PAUSED -> stringResource(R.string.dl_status_paused)
+        DownloadState.FAILED -> stringResource(R.string.dl_notification_failed)
+        DownloadState.NEEDS_SOURCE_ACTION -> stringResource(R.string.dl_status_source_action)
+        DownloadState.WAITING_NETWORK -> stringResource(R.string.dl_status_waiting_network)
+        DownloadState.COMPLETED -> stringResource(R.string.dl_status_completed)
+        DownloadState.CANCELLED -> stringResource(R.string.dl_status_cancelled)
+    }
+    val subtitle = if (row.sizeBytes > 0L) {
+        stringResource(
+            R.string.dl_chapter_status_size_fmt,
+            status,
+            formatBytes(row.sizeBytes, locale),
+        )
+    } else {
+        status
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 56.dp)
+            .padding(start = EiSpace.L, end = EiSpace.Xs, top = EiSpace.S, bottom = EiSpace.S),
+        horizontalArrangement = Arrangement.spacedBy(EiSpace.S),
     ) {
-        Text(
-            text = stringResource(R.string.dl_cleanup_section),
-            style = MaterialTheme.typography.labelLarge,
-            color = extra.accent,
-        )
-        EiActionRow(
-            icon = Icons.Filled.PhotoLibrary,
-            title = stringResource(R.string.dl_cleanup_cache),
-            subtitle = stringResource(R.string.dl_cleanup_cache_sub),
-            onClick = { onCleanup(CleanupKind.Cache) },
-        )
-        EiRowDivider()
-        EiActionRow(
-            icon = Icons.Filled.MenuBook,
-            title = stringResource(R.string.dl_cleanup_manga),
-            subtitle = stringResource(R.string.dl_cleanup_manga_sub),
-            onClick = { onCleanup(CleanupKind.MangaChapters) },
-        )
-        if (dev.eireader.app.features.manga.MangaFeature.compiledIn()) {
-            EiRowDivider()
-            EiActionRow(
-                icon = Icons.Filled.Translate,
-                title = stringResource(R.string.dl_cleanup_manga_translations),
-                subtitle = stringResource(R.string.dl_cleanup_manga_translations_sub),
-                onClick = { onCleanup(CleanupKind.MangaTranslations) },
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = row.title,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.labelSmall,
+                color = extra.muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
-        EiRowDivider()
-        EiActionRow(
-            icon = Icons.Filled.Translate,
-            title = stringResource(R.string.dl_cleanup_novels),
-            subtitle = stringResource(R.string.dl_cleanup_novels_sub),
-            onClick = { onCleanup(CleanupKind.Novels) },
-        )
-        EiRowDivider()
-        EiActionRow(
-            icon = Icons.Filled.Movie,
-            title = stringResource(R.string.dl_cleanup_video),
-            subtitle = stringResource(R.string.dl_cleanup_video_sub),
-            onClick = { onCleanup(CleanupKind.Video) },
-        )
+        if (row.hasOutputOrWork) {
+            EiIconButton(
+                icon = Icons.Filled.Delete,
+                contentDescription = stringResource(R.string.dl_chapter_delete_cd),
+                onClick = onDelete,
+                enabled = !busy,
+                tint = extra.muted,
+                iconSize = 18.dp,
+            )
+        } else {
+            EiIconButton(
+                icon = Icons.Filled.Download,
+                contentDescription = stringResource(R.string.dl_chapter_download_cd),
+                onClick = onDownload,
+                enabled = !busy,
+                tint = extra.accent,
+                iconSize = 20.dp,
+            )
+        }
     }
 }
 
@@ -994,8 +1348,3 @@ private fun DownloadsSkeleton() {
     }
 }
 
-// Short message inside a section card (empty queue / empty downloads).
-@Composable
-private fun SectionMessage(text: String) {
-    SettingsHint(text = text)
-}

@@ -506,7 +506,7 @@ class BackupRestoreServiceTest {
             env.databasePath,
             env.settingsStore,
             maxEntryBytes = 4096,
-            maxTotalBytes = 8192,
+            maxTotalBytes = 16384,
             pluginKvStore = store,
             reloadPlugins = { reloads += 1 },
         )
@@ -535,7 +535,7 @@ class BackupRestoreServiceTest {
             env.databasePath,
             env.settingsStore,
             maxEntryBytes = 4096,
-            maxTotalBytes = 8192,
+            maxTotalBytes = 16384,
             pluginKvStore = store,
             reloadPlugins = { reloads += 1 },
         )
@@ -565,7 +565,7 @@ class BackupRestoreServiceTest {
             env.databasePath,
             env.settingsStore,
             maxEntryBytes = 4096,
-            maxTotalBytes = 8192,
+            maxTotalBytes = 16384,
             pluginKvStore = RecordingPluginKvStore(),
             reloadPlugins = { throw CancellationException("cancelled") },
         )
@@ -597,7 +597,7 @@ class BackupRestoreServiceTest {
             env.databasePath,
             env.settingsStore,
             maxEntryBytes = 4096,
-            maxTotalBytes = 8192,
+            maxTotalBytes = 16384,
             pluginKvStore = object : PluginKvBackupStore {
                 override fun snapshot(): PluginKvBackup = PluginKvBackup()
                 override fun restore(backup: PluginKvBackup) = error("kv failed")
@@ -1210,7 +1210,7 @@ class BackupRestoreServiceTest {
             env.databasePath,
             env.settingsStore,
             maxEntryBytes = 4096,
-            maxTotalBytes = 8192,
+            maxTotalBytes = 16384,
             pluginKvStore = pluginStore,
             localSourcesStore = sourcesStore,
         )
@@ -1247,7 +1247,7 @@ class BackupRestoreServiceTest {
             env.databasePath,
             env.settingsStore,
             maxEntryBytes = 4096,
-            maxTotalBytes = 8192,
+            maxTotalBytes = 16384,
         )
         val archive = archive(extra = listOf(PLUGIN_KV_ENTRY to bad)).withManifest {
             it.copy(
@@ -1282,7 +1282,7 @@ class BackupRestoreServiceTest {
             env.databasePath,
             env.settingsStore,
             maxEntryBytes = 4096,
-            maxTotalBytes = 8192,
+            maxTotalBytes = 16384,
             pluginKvStore = object : PluginKvBackupStore {
                 override fun snapshot(): PluginKvBackup = PluginKvBackup()
                 override fun restore(backup: PluginKvBackup) = error("kv failed")
@@ -1301,7 +1301,7 @@ class BackupRestoreServiceTest {
             env.databasePath,
             env.settingsStore,
             maxEntryBytes = 4096,
-            maxTotalBytes = 8192,
+            maxTotalBytes = 16384,
         )
         val second = env.service.restoreNow(archive.inputStream())
         assertTrue(second.error, second.applied)
@@ -1324,8 +1324,8 @@ class BackupRestoreServiceTest {
     }
 
     private fun environment(
-        maxEntryBytes: Long = 1024,
-        maxTotalBytes: Long = 4096,
+        maxEntryBytes: Long = 4096,
+        maxTotalBytes: Long = 16384,
     ): Env {
         val root = tempDir()
         val filesDir = File(root, "files").apply { mkdirs() }
@@ -1413,8 +1413,8 @@ class BackupRestoreServiceTest {
         verifyDatabase: (File) -> Unit = {},
         inspectDatabase: (File) -> Int = { LibrarySchema },
         migrateDatabase: (File, Int) -> Unit = { _, _ -> },
-        maxEntryBytes: Long = 1024,
-        maxTotalBytes: Long = 4096,
+        maxEntryBytes: Long = 4096,
+        maxTotalBytes: Long = 16384,
         pruneMissingRestoredContent: suspend () -> Unit = {},
         writeAtomicFile: (File, String) -> Unit = ::writeTextAtomic,
         restoreBookIdMap: (File, File) -> Map<Long, Long> = { _, _ -> emptyMap() },

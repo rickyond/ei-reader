@@ -69,14 +69,14 @@ class EpubInlineTextTest {
     @Test
     fun aContainerWithOnlyInlineContentIsOneParagraph() {
         for (body in readBody("<div>Hello <b>world</b> again.</div>")) {
-            assertTrue("Hello world again." in body, body)
+            assertTrue("Hello <b>world</b> again." in body, body)
         }
     }
 
     @Test
     fun inlineTagsNextToBlocksStayInTheirParagraph() {
         for (body in readBody("<ul><li>Item <b>one</b><ul><li>sub</li></ul></li></ul>")) {
-            assertTrue("Item one\n\nsub" in body, body)
+            assertTrue("Item <b>one</b>\n\nsub" in body, body)
         }
     }
 
@@ -90,7 +90,30 @@ class EpubInlineTextTest {
     @Test
     fun aHeadingWithInlineMarkupIsOneLine() {
         for (body in readBody("<h1>Title</h1><h2>Part <i>Two</i></h2><p>Text.</p>")) {
-            assertTrue("Part Two\n\nText." in body, body)
+            assertTrue("Part <i>Two</i>\n\nText." in body, body)
+        }
+    }
+
+    @Test
+    fun nestedInlineMarkupKeepsBothStyles() {
+        for (body in readBody("<p>Plain <em>italic <strong>and bold</strong></em> end.</p>")) {
+            assertTrue("Plain <i>italic </i><b><i>and bold</i></b> end." in body, body)
+        }
+    }
+
+    @Test
+    fun inlineStyleAttributeAndStrongEmMapToTags() {
+        for (body in readBody(
+            "<p><span style=\"font-style: italic\">soft</span> and <span style=\"font-weight:700\">heavy</span></p>",
+        )) {
+            assertTrue("<i>soft</i> and <b>heavy</b>" in body, body)
+        }
+    }
+
+    @Test
+    fun literalMarkupAndAmpersandsInTextStayEscaped() {
+        for (body in readBody("<p>Use &lt;b&gt;x&lt;/b&gt; &amp; &lt;i&gt;y&lt;/i&gt;</p>")) {
+            assertTrue("Use &lt;b&gt;x&lt;/b&gt; &amp; &lt;i&gt;y&lt;/i&gt;" in body, body)
         }
     }
 

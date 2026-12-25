@@ -2,7 +2,9 @@ package dev.eireader.feature.reader.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,6 +22,8 @@ import dev.eireader.feature.reader.R
 import dev.eireader.uikit.ChipOption
 import dev.eireader.uikit.ChipRow
 import dev.eireader.uikit.LocalEiExtraColors
+import dev.eireader.uikit.EiSectionCard
+import dev.eireader.uikit.EiSize
 import dev.eireader.uikit.EiSpace
 import dev.eireader.uikit.SettingsSliderRow
 import dev.eireader.uikit.SettingsSwitchRow
@@ -34,14 +38,21 @@ fun MangaReaderSettingsControls(
     style: MangaReaderStyle,
     onStyleChange: (MangaReaderStyle) -> Unit,
     modifier: Modifier = Modifier,
+    // Settings renders the same groups as cards; the reader sheet keeps
+    // collapsible sheet sections so Save/Cancel stay a draft.
+    hostedInSheet: Boolean = true,
 ) {
     val update: (MangaReaderStyle) -> Unit = { onStyleChange(it.sanitized()) }
     val modeLabel = stringResource(
         if (style.mode == MangaReadingMode.Paged) R.string.rd_manga_paged else R.string.rd_manga_webtoon,
     )
 
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(0.dp)) {
-        SheetSection(title = stringResource(R.string.rd_manga_mode), summary = modeLabel) {
+    // SheetSections carry their own rhythm; Settings cards keep the standard gap.
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(if (hostedInSheet) 0.dp else EiSize.Gap),
+    ) {
+        MangaSection(hostedInSheet = hostedInSheet, title = stringResource(R.string.rd_manga_mode), summary = modeLabel) {
             ChipRow(
                 options = listOf(
                     ChipOption(
@@ -61,7 +72,8 @@ fun MangaReaderSettingsControls(
         }
 
         if (style.mode == MangaReadingMode.Paged) {
-            SheetSection(
+            MangaSection(
+                hostedInSheet = hostedInSheet,
                 title = stringResource(R.string.rd_manga_navigation),
                 summary = navigationLabel(style.pagedNavigation),
             ) {
@@ -79,7 +91,7 @@ fun MangaReaderSettingsControls(
             }
         }
 
-        SheetSection(title = stringResource(R.string.rd_manga_display)) {
+        MangaSection(hostedInSheet = hostedInSheet, title = stringResource(R.string.rd_manga_display)) {
             if (style.mode == MangaReadingMode.Paged) {
                 ChipRow(
                     options = listOf(
@@ -137,7 +149,8 @@ fun MangaReaderSettingsControls(
         }
 
         if (style.mode == MangaReadingMode.Webtoon) {
-            SheetSection(
+            MangaSection(
+                hostedInSheet = hostedInSheet,
                 title = stringResource(R.string.rd_manga_padding_title),
                 summary = webtoonPaddingLabel(style.webtoonPadding),
             ) {
@@ -161,7 +174,8 @@ fun MangaReaderSettingsControls(
             }
         }
 
-        SheetSection(
+        MangaSection(
+            hostedInSheet = hostedInSheet,
             title = stringResource(R.string.rd_manga_page_counter),
             summary = stringResource(if (style.showPageCounter) R.string.rd_on else R.string.rd_off),
         ) {
@@ -179,7 +193,8 @@ fun MangaReaderSettingsControls(
             )
         }
 
-        SheetSection(
+        MangaSection(
+            hostedInSheet = hostedInSheet,
             title = stringResource(R.string.rd_manga_image),
             summary = "${(style.brightness * 100).roundToInt()}%",
         ) {
@@ -191,6 +206,8 @@ fun MangaReaderSettingsControls(
                 steps = 7,
                 onChange = { update(style.copy(brightness = it)) },
                 horizontalPadding = 0.dp,
+                onReset = { update(style.copy(brightness = 1f)) },
+                resetDescription = stringResource(R.string.rd_reset_default),
             )
             ChipRow(
                 options = MangaColorFilter.entries.map {
@@ -200,6 +217,34 @@ fun MangaReaderSettingsControls(
                 onToggle = { update(style.copy(colorFilter = MangaColorFilter.valueOf(it))) },
                 contentPadding = PaddingValues(0.dp),
                 modifier = Modifier.padding(vertical = EiSpace.S),
+            )
+        }
+    }
+}
+
+// One manga group in both hosts: a collapsible SheetSection inside the reader
+// sheet, a titled card on the Settings page.
+@Composable
+private fun MangaSection(
+    title: String,
+    hostedInSheet: Boolean,
+    summary: String? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    if (hostedInSheet) {
+        SheetSection(title = title, summary = summary, content = content)
+    } else {
+        EiSectionCard(
+            title = title,
+            description = summary,
+            contentPadding = PaddingValues(0.dp),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = EiSpace.L, vertical = EiSpace.S),
+                verticalArrangement = Arrangement.spacedBy(EiSpace.Xs),
+                content = content,
             )
         }
     }

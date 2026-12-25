@@ -1438,10 +1438,20 @@ interface LibraryDao {
     @Query("SELECT COUNT(*) FROM books")
     suspend fun bookCount(): Int
 
-    @Query("SELECT COUNT(*) FROM books WHERE inLibrary = 0")
+    // Books hidden by a delete-old migration are restorable from Migration
+    // history, so storage cleanup must not purge them behind its back.
+    @Query(
+        "SELECT COUNT(*) FROM books WHERE inLibrary = 0 AND bookId NOT IN " +
+            "(SELECT oldBookId FROM book_migrations WHERE oldBookId IS NOT NULL " +
+            "AND optionsJson LIKE '%\"deleteOld\":true%')",
+    )
     suspend fun outOfLibraryBookCount(): Int
 
-    @Query("SELECT bookId, url FROM books WHERE inLibrary = 0 ORDER BY bookId")
+    @Query(
+        "SELECT bookId, url FROM books WHERE inLibrary = 0 AND bookId NOT IN " +
+            "(SELECT oldBookId FROM book_migrations WHERE oldBookId IS NOT NULL " +
+            "AND optionsJson LIKE '%\"deleteOld\":true%') ORDER BY bookId",
+    )
     suspend fun outOfLibraryBooks(): List<BookUrlRow>
 
     @Query("SELECT bookId FROM books")

@@ -22,6 +22,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,13 +70,28 @@ import kotlinx.coroutines.withContext
 // into app storage and listed in the same prefs. Portrait is locked.
 class MainActivity : ComponentActivity() {
     // Notification "Open source" arrives as a new intent; Compose observes
-    // this state and routes the in-app WebView once per value.
-    private val pendingOpenUrl = mutableStateOf<String?>(null)
-    private val pendingOpenTitle = mutableStateOf("")
+    // this state and routes the in-app WebView once per value. The active
+    // route stays persisted in AppRoutes until its callback acknowledges it so
+    // process death before navigation resumes it, and queued routes (even two
+    // identical URLs) are delivered one at a time in order.
+    private val activeRoute = mutableStateOf<AppRouteRequest?>(null)
+    private var routeGeneration by mutableStateOf(0L)
+    private val pendingOpenUrl = derivedStateOf {
+        activeRoute.value?.openUrl?.takeIf { it.isNotBlank() }
+    }
+    private val pendingOpenTitle = derivedStateOf { activeRoute.value?.openTitle.orEmpty() }
     // Library-update notification: route to the Updates screen once per intent.
-    private val pendingOpenUpdates = mutableStateOf(false)
+    private val pendingOpenUpdates = derivedStateOf {
+        activeRoute.value?.let { it.openBookKey == null && it.openUpdates } ?: false
+    }
+    // Library-update notification with a top book: open its book page directly.
+    private val pendingOpenBook = derivedStateOf {
+        activeRoute.value?.openBookKey?.takeIf { it.isNotBlank() }
+    }
     // App-update notification: route to Settings -> Updates once per intent.
-    private val pendingOpenAppUpdate = mutableStateOf(false)
+    private val pendingOpenAppUpdate = derivedStateOf {
+        activeRoute.value?.openAppUpdate == true
+    }
     private var navController: androidx.navigation.NavHostController? = null
 
     // The app language is applied before the activity's resources are built,
@@ -87,7 +103,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        openFromIntent(intent)
+        applyPendingRoute()
     }
 
     override fun onSaveInstanceState(outState: android.os.Bundle) {
@@ -97,16 +113,19 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun openFromIntent(intent: android.content.Intent?) {
-        if (intent?.getBooleanExtra(EXTRA_OPEN_UPDATES, false) == true) {
-            pendingOpenUpdates.value = true
+    private fun applyPendingRoute() {
+        if (activeRoute.value == null) {
+            activeRoute.value = AppRoutes.peek(this)
+            routeGeneration++
         }
-        if (intent?.getBooleanExtra(EXTRA_OPEN_APP_UPDATE, false) == true) {
-            pendingOpenAppUpdate.value = true
-        }
-        val url = intent?.getStringExtra(EXTRA_OPEN_URL)?.takeIf { it.isNotBlank() } ?: return
-        pendingOpenTitle.value = intent.getStringExtra(EXTRA_OPEN_TITLE).orEmpty()
-        pendingOpenUrl.value = url
+    }
+
+    /** Drops the handled route from the persisted queue and advances. */
+    private fun acknowledgeActiveRoute() {
+        val current = activeRoute.value ?: return
+        AppRoutes.acknowledge(this, current)
+        activeRoute.value = AppRoutes.peek(this)
+        routeGeneration++
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -119,7 +138,7 @@ class MainActivity : ComponentActivity() {
             window.isNavigationBarContrastEnforced = false
         }
         super.onCreate(savedInstanceState)
-        openFromIntent(intent)
+        applyPendingRoute()
         val initialRoute = savedInstanceState?.getString("saved_route")
         val (savedMode, savedBg) = loadThemePrefs(applicationContext)
         // Filtering the saved library stats each local file; keep it off the
@@ -240,11 +259,14 @@ class MainActivity : ComponentActivity() {
                         },
                         openWebViewUrl = pendingOpenUrl.value,
                         openWebViewTitle = pendingOpenTitle.value,
-                        onOpenWebViewHandled = { pendingOpenUrl.value = null },
+                        routeRequestId = routeGeneration,
+                        onOpenWebViewHandled = ::acknowledgeActiveRoute,
                         openUpdates = pendingOpenUpdates.value,
-                        onOpenUpdatesHandled = { pendingOpenUpdates.value = false },
+                        onOpenUpdatesHandled = ::acknowledgeActiveRoute,
+                        openBookKey = pendingOpenBook.value,
+                        onOpenBookKeyHandled = ::acknowledgeActiveRoute,
                         openAppUpdate = pendingOpenAppUpdate.value,
-                        onOpenAppUpdateHandled = { pendingOpenAppUpdate.value = false },
+                        onOpenAppUpdateHandled = ::acknowledgeActiveRoute,
                         customBg = customBg,
                         bgLibrary = bgLibrary,
                         onCustomBg = { source ->
@@ -382,6 +404,7 @@ private fun DatabaseUnavailableScreen(
         const val EXTRA_OPEN_URL = "dev.eireader.app.OPEN_URL"
         const val EXTRA_OPEN_TITLE = "dev.eireader.app.OPEN_TITLE"
         const val EXTRA_OPEN_UPDATES = "dev.eireader.app.OPEN_UPDATES"
+        const val EXTRA_OPEN_BOOK = "dev.eireader.app.OPEN_BOOK"
         const val EXTRA_OPEN_APP_UPDATE = "dev.eireader.app.OPEN_APP_UPDATE"
     }
 }

@@ -30,7 +30,7 @@ class SettingsPolishContractTest {
     @Test
     fun `downloads storage legend matches settings data total`() {
         val downloads = source("src/main/java/dev/eireader/app/features/downloads/ui/DownloadsScreen.kt")
-        assertTrue(downloads.contains("R.string.dl_storage_database"))
+        assertTrue(downloads.contains("R.string.st_data_database"))
         assertTrue(downloads.contains("usage.bytesFor(StorageBucket.Database)"))
     }
 }

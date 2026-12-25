@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -406,6 +407,10 @@ fun SheetSection(
     expanded: Boolean? = null,
     onExpandedChange: ((Boolean) -> Unit)? = null,
     collapsible: Boolean = true,
+    // Optional header action (e.g. Reset this section); tap runs onAction
+    // without toggling the section.
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (!collapsible) {
@@ -420,6 +425,8 @@ fun SheetSection(
         preserveCase = preserveCase,
         expanded = expanded,
         onExpandedChange = onExpandedChange,
+        actionLabel = actionLabel,
+        onAction = onAction,
         content = content,
     )
 }
@@ -433,6 +440,8 @@ private fun CollapsibleSheetSection(
     preserveCase: Boolean,
     expanded: Boolean?,
     onExpandedChange: ((Boolean) -> Unit)?,
+    actionLabel: String?,
+    onAction: (() -> Unit)?,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var internalExpanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
@@ -508,6 +517,19 @@ private fun CollapsibleSheetSection(
                         color = LocalEiExtraColors.current.muted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            if (actionLabel != null && onAction != null) {
+                EiButton(
+                    onClick = onAction,
+                    style = EiButtonStyle.Text,
+                    contentPadding = PaddingValues(horizontal = EiSpace.S),
+                ) {
+                    Text(
+                        text = actionLabel,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = LocalEiExtraColors.current.accent,
                     )
                 }
             }

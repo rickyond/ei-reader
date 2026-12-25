@@ -20,6 +20,28 @@ enum class SmartShelf { Updates, Unread, Finished, Downloaded }
 /** Initial shelf Library picks when the user has not saved a shelf choice yet. */
 enum class LibraryDefaultShelf { All, Reading, Unread, Updates }
 
+/** One completed update run, kept in the recent history list. */
+@kotlinx.serialization.Serializable
+data class LibraryRunRecord(
+    val at: Long,
+    val checked: Int,
+    val updated: Int,
+    val failed: Int,
+    val skipped: Int,
+    val newChapters: Int = 0,
+)
+
+/** Filter chips for the Updates run history. */
+enum class LibraryRunFilter { All, Updated, Failed }
+
+/** Which shelves the periodic and manual update checks cover. */
+enum class LibraryUpdateScope {
+    All,
+    Reading;
+
+    fun includes(shelfId: String): Boolean = this == All || shelfId == "reading"
+}
+
 /** Direction a sort starts in when picked: A→Z for titles, newest/most first otherwise. */
 fun LibrarySort.defaultDirection(): SortDirection =
     if (this == LibrarySort.Title) SortDirection.Asc else SortDirection.Desc

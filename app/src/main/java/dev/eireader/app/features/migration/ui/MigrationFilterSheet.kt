@@ -24,6 +24,7 @@ import dev.eireader.app.features.finder.domain.CatalogSource
 import dev.eireader.app.features.library.domain.ContentType
 import dev.eireader.app.features.migration.domain.MigrationSourceFilter
 import dev.eireader.app.features.migration.domain.filterMigrationSources
+import dev.eireader.app.features.migration.domain.migrationLanguageLabel
 import dev.eireader.app.features.migration.domain.migrationSelectAllSources
 import dev.eireader.app.features.migration.domain.migrationSelectedSourceIds
 import dev.eireader.app.features.migration.domain.migrationSourceLanguages
@@ -34,6 +35,7 @@ import dev.eireader.uikit.EiChipFlow
 import dev.eireader.uikit.EiFilterChip
 import dev.eireader.uikit.EiRowDivider
 import dev.eireader.uikit.EiSpace
+import dev.eireader.uikit.LocalEiLocale
 import dev.eireader.uikit.SheetHeaderAction
 import dev.eireader.uikit.SheetSection
 import dev.eireader.uikit.EiButton
@@ -148,6 +150,7 @@ fun MigrationFilterSheet(
             }
 
             MigrationFilterLabel(stringResource(R.string.migration_filter_language))
+            val locale = LocalEiLocale.current
             EiChipFlow {
                 EiFilterChip(
                     selected = languages.isEmpty(),
@@ -164,7 +167,7 @@ fun MigrationFilterSheet(
                                 languages + language
                             }
                         },
-                        label = language,
+                        label = migrationLanguageLabel(language, locale),
                     )
                 }
             }

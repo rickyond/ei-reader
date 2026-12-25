@@ -12,7 +12,9 @@ import dev.eireader.app.features.finder.domain.FilterPreset
 import dev.eireader.app.features.finder.domain.LocalSources
 import dev.eireader.app.features.library.domain.CardStyle
 import dev.eireader.app.features.library.domain.LibraryDefaultShelf
+import dev.eireader.app.features.library.domain.LibraryRunRecord
 import dev.eireader.app.features.library.domain.LibrarySort
+import dev.eireader.app.features.library.domain.LibraryUpdateScope
 import dev.eireader.app.features.library.domain.SortDirection
 import dev.eireader.core.text.RegexRule
 import dev.eireader.core.text.RegexRuleScope
@@ -226,16 +228,51 @@ object AppSettings {
     // --- Updates ---
     // GLOBAL_APP_UPDATER_CHECKER_ENABLED
     var appUpdateCheck by mutableStateOf(true)
+    // Epoch millis of the last app release check (automatic or manual).
+    var appUpdateLastCheckedAt by mutableLongStateOf(0L)
+    // Release tag the user asked to skip; a newer tag still notifies.
+    var appUpdateSkippedVersion by mutableStateOf("")
+    // Until this epoch millis the daily check stays quiet ("Remind me later").
+    var appUpdateRemindAt by mutableLongStateOf(0L)
     // GLOBAL_APP_AUTOMATIC_LIBRARY_UPDATES_ENABLED / _INTERVAL_HOURS
-    // (our menu: on launch / 12 h / 24 h / 72 h / week).
+    // (our menu: on launch / 6 h / 12 h / 24 h / 72 h / week).
     var libraryAutoUpdate by mutableStateOf(true)
     // Epoch millis of the last completed library update run (persisted).
     var libraryLastRunAt by androidx.compose.runtime.mutableLongStateOf(0L)
     // True when the last run ended with an error or failed sources (persisted).
     var libraryLastRunFailed by mutableStateOf(false)
+    // Counts from the last completed run, shown on Settings > Updates (persisted).
+    var libraryLastChecked by androidx.compose.runtime.mutableIntStateOf(0)
+    var libraryLastUpdated by androidx.compose.runtime.mutableIntStateOf(0)
+    var libraryLastFailed by androidx.compose.runtime.mutableIntStateOf(0)
+    var libraryLastSkipped by androidx.compose.runtime.mutableIntStateOf(0)
     var libraryIntervalHours by mutableIntStateOf(24)
+    var libraryUpdateScope by mutableStateOf(LibraryUpdateScope.All)
     var updateWifiOnly by mutableStateOf(false)
     var updateWhileCharging by mutableStateOf(true)
+    // Download newly found chapters automatically (follows the Downloads preferences).
+    var libraryAutoDownload by mutableStateOf(false)
+    // --- Downloads ---
+    // GLOBAL_APP_DOWNLOAD_WIFI_ONLY / _CHARGING_ONLY
+    var downloadWifiOnly by mutableStateOf(false)
+    var downloadChargingOnly by mutableStateOf(false)
+    // bookKey values whose books are excluded from update checks (per-book mute).
+    val libraryMutedBooks = mutableStateListOf<String>()
+    // Last MAX_RUN_HISTORY completed runs, newest first.
+    val libraryRunHistory = mutableStateListOf<LibraryRunRecord>()
+    // Quiet hours suppress all update notifications inside the window.
+    var libraryQuietHours by mutableStateOf(false)
+    var libraryQuietStartHour by mutableIntStateOf(22)
+    var libraryQuietEndHour by mutableIntStateOf(7)
+    // Only failures/challenges notify; successful runs stay silent.
+    var libraryErrorsOnly by mutableStateOf(false)
+    // Accumulate successful runs into one summary per day after DigestHour.
+    var libraryDailyDigest by mutableStateOf(false)
+    var libraryDigestLastDay by mutableStateOf("")
+    var libraryDigestChecked by mutableIntStateOf(0)
+    var libraryDigestUpdated by mutableIntStateOf(0)
+    var libraryDigestFailed by mutableIntStateOf(0)
+    var libraryDigestNewChapters by mutableIntStateOf(0)
 
     // --- Translation ---
     // TRANSLATION_GLOBAL_MODE, GLOBAL_TRANSLATION_PREFERRED_SOURCE / _TARGET
@@ -511,10 +548,33 @@ object AppSettings {
 
     fun resetUpdatesDefaults() {
         appUpdateCheck = true
+        appUpdateLastCheckedAt = 0L
+        appUpdateSkippedVersion = ""
+        appUpdateRemindAt = 0L
         libraryAutoUpdate = true
         libraryIntervalHours = 24
+        libraryUpdateScope = LibraryUpdateScope.All
         updateWifiOnly = false
         updateWhileCharging = true
+        libraryLastRunAt = 0L
+        libraryLastRunFailed = false
+        libraryLastChecked = 0
+        libraryLastUpdated = 0
+        libraryLastFailed = 0
+        libraryLastSkipped = 0
+        libraryAutoDownload = false
+        libraryMutedBooks.clear()
+        libraryRunHistory.clear()
+        libraryQuietHours = false
+        libraryQuietStartHour = 22
+        libraryQuietEndHour = 7
+        libraryErrorsOnly = false
+        libraryDailyDigest = false
+        libraryDigestLastDay = ""
+        libraryDigestChecked = 0
+        libraryDigestUpdated = 0
+        libraryDigestFailed = 0
+        libraryDigestNewChapters = 0
     }
 
     fun resetNetworkDefaults() {
@@ -559,12 +619,35 @@ object AppSettings {
         lastSourceId = lastSourceId,
         catalogCoverBackfill = catalogCoverBackfill,
         appUpdateCheck = appUpdateCheck,
+        appUpdateLastCheckedAt = appUpdateLastCheckedAt,
+        appUpdateSkippedVersion = appUpdateSkippedVersion,
+        appUpdateRemindAt = appUpdateRemindAt,
         libraryAutoUpdate = libraryAutoUpdate,
         libraryLastRunAt = libraryLastRunAt,
         libraryLastRunFailed = libraryLastRunFailed,
+        libraryLastChecked = libraryLastChecked,
+        libraryLastUpdated = libraryLastUpdated,
+        libraryLastFailed = libraryLastFailed,
+        libraryLastSkipped = libraryLastSkipped,
         libraryIntervalHours = libraryIntervalHours,
+        libraryUpdateScope = libraryUpdateScope,
         updateWifiOnly = updateWifiOnly,
         updateWhileCharging = updateWhileCharging,
+        libraryAutoDownload = libraryAutoDownload,
+        downloadWifiOnly = downloadWifiOnly,
+        downloadChargingOnly = downloadChargingOnly,
+        libraryMutedBooks = libraryMutedBooks.toList(),
+        libraryRunHistory = libraryRunHistory.toList(),
+        libraryQuietHours = libraryQuietHours,
+        libraryQuietStartHour = libraryQuietStartHour,
+        libraryQuietEndHour = libraryQuietEndHour,
+        libraryErrorsOnly = libraryErrorsOnly,
+        libraryDailyDigest = libraryDailyDigest,
+        libraryDigestLastDay = libraryDigestLastDay,
+        libraryDigestChecked = libraryDigestChecked,
+        libraryDigestUpdated = libraryDigestUpdated,
+        libraryDigestFailed = libraryDigestFailed,
+        libraryDigestNewChapters = libraryDigestNewChapters,
         translationGlobalMode = translationGlobalMode,
         globalSource = globalSource,
         globalTarget = globalTarget,
@@ -672,12 +755,37 @@ object AppSettings {
         lastSourceId = settings.lastSourceId
         catalogCoverBackfill = settings.catalogCoverBackfill
         appUpdateCheck = settings.appUpdateCheck
+        appUpdateLastCheckedAt = settings.appUpdateLastCheckedAt
+        appUpdateSkippedVersion = settings.appUpdateSkippedVersion
+        appUpdateRemindAt = settings.appUpdateRemindAt
         libraryAutoUpdate = settings.libraryAutoUpdate
         libraryLastRunAt = settings.libraryLastRunAt
         libraryLastRunFailed = settings.libraryLastRunFailed
+        libraryLastChecked = settings.libraryLastChecked
+        libraryLastUpdated = settings.libraryLastUpdated
+        libraryLastFailed = settings.libraryLastFailed
+        libraryLastSkipped = settings.libraryLastSkipped
         libraryIntervalHours = settings.libraryIntervalHours
+        libraryUpdateScope = settings.libraryUpdateScope
         updateWifiOnly = settings.updateWifiOnly
         updateWhileCharging = settings.updateWhileCharging
+        libraryAutoDownload = settings.libraryAutoDownload
+        downloadWifiOnly = settings.downloadWifiOnly
+        downloadChargingOnly = settings.downloadChargingOnly
+        libraryMutedBooks.clear()
+        libraryMutedBooks.addAll(settings.libraryMutedBooks)
+        libraryRunHistory.clear()
+        libraryRunHistory.addAll(settings.libraryRunHistory)
+        libraryQuietHours = settings.libraryQuietHours
+        libraryQuietStartHour = settings.libraryQuietStartHour.coerceIn(0, 23)
+        libraryQuietEndHour = settings.libraryQuietEndHour.coerceIn(0, 23)
+        libraryErrorsOnly = settings.libraryErrorsOnly
+        libraryDailyDigest = settings.libraryDailyDigest
+        libraryDigestLastDay = settings.libraryDigestLastDay
+        libraryDigestChecked = settings.libraryDigestChecked
+        libraryDigestUpdated = settings.libraryDigestUpdated
+        libraryDigestFailed = settings.libraryDigestFailed
+        libraryDigestNewChapters = settings.libraryDigestNewChapters
         translationGlobalMode = settings.translationGlobalMode
         globalSource = settings.globalSource
         globalTarget = settings.globalTarget

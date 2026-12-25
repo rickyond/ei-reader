@@ -9,6 +9,7 @@ import dev.eireader.core.api.PluginError
 import dev.eireader.data.library.BookMigrationEntity
 import dev.eireader.data.library.migration.BookMigrationChapter
 import dev.eireader.data.library.migration.BookMigrationTarget
+import java.util.Locale
 
 /** One search answer paired with the source that produced it. */
 data class MigrationSearchHit(
@@ -145,6 +146,64 @@ fun bestMigrationHit(
 
 internal fun normalizeMigrationTitle(value: String): String =
     value.lowercase().replace(Regex("\\s+"), " ").trim()
+
+/** Candidate titles sharing enough words with [title], best overlap first. */
+fun similarMigrationHits(
+    hits: List<MigrationSearchHit>,
+    title: String,
+    limit: Int = 3,
+): List<MigrationSearchHit> {
+    val wanted = titleTokens(title)
+    if (wanted.isEmpty() || limit <= 0) return emptyList()
+    return hits.map { hit ->
+        val candidate = titleTokens(hit.book.title)
+        val overlap = wanted.intersect(candidate).size
+        val union = (wanted + candidate).size
+        hit to if (union == 0) 0f else overlap.toFloat() / union
+    }
+        .filter { it.second >= 0.34f }
+        .sortedByDescending { it.second }
+        .take(limit)
+        .map { it.first }
+}
+
+private val migrationTitleWord = Regex("[\\p{L}\\p{N}]+")
+
+// Scripts without spaces (CJK etc.) are indexed by character bigrams so two
+// near titles share tokens; Latin words keep whole-word tokens.
+private fun usesCharacterBigrams(word: String): Boolean =
+    word.any { it.code >= 0x3040 }
+
+private fun titleTokens(value: String): Set<String> {
+    val tokens = mutableSetOf<String>()
+    migrationTitleWord.findAll(normalizeMigrationTitle(value)).forEach { match ->
+        val word = match.value
+        when {
+            usesCharacterBigrams(word) -> {
+                if (word.length == 1) {
+                    tokens += word
+                } else {
+                    for (index in 0 until word.length - 1) {
+                        tokens += word.substring(index, index + 2)
+                    }
+                }
+            }
+            word.length >= 2 -> tokens += word
+        }
+    }
+    return tokens
+}
+
+/** Localized name for a source language tag; unknown tags keep the raw code. */
+fun migrationLanguageLabel(code: String, locale: Locale): String {
+    val tag = code.trim().let { if (it.equals("in", ignoreCase = true)) "id" else it }
+    if (tag.isEmpty()) return code
+    val parsed = Locale.forLanguageTag(tag)
+    if (parsed.language !in Locale.getISOLanguages()) return tag
+    return parsed.getDisplayLanguage(locale)
+        .replaceFirstChar { it.titlecase(locale) }
+        .ifBlank { tag }
+}
 
 /**
  * A "running" row with no finish time that outlived the whole transfer window

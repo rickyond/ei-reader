@@ -1,5 +1,8 @@
 package dev.eireader.feature.reader.ui
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,8 +13,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.eireader.feature.reader.R
@@ -33,6 +38,7 @@ import dev.eireader.uikit.SettingsSwitchRow
 import dev.eireader.uikit.SheetHeaderAction
 import dev.eireader.uikit.SheetSection
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 
 // One reader panel at a time; every panel is the standard 70%-capped sheet.
 enum class ReaderPanel { Style, More, Translation, Tts }
@@ -46,6 +52,8 @@ fun ReaderPanelHost(
     onStylePreview: (ReaderStyle) -> Unit = onStyleChange,
     onStyleCommit: (ReaderStyle) -> Unit = onStyleChange,
     onStyleCancel: () -> Unit = {},
+    onFontImported: (String) -> Unit = {},
+    onBackgroundImported: (String) -> Unit = {},
     onDismiss: () -> Unit,
     bookUrl: String,
     onOpenRegex: (String) -> Unit,
@@ -100,6 +108,8 @@ fun ReaderPanelHost(
                 onStyleCancel = onStyleCancel,
                 onDismiss = onDismiss,
                 assets = assets,
+                onFontImported = onFontImported,
+                onBackgroundImported = onBackgroundImported,
             )
         }
         ReaderPanel.More -> if (!manga) {
@@ -202,9 +212,36 @@ private fun ReaderStylePanel(
     onStyleCancel: () -> Unit,
     onDismiss: () -> Unit,
     assets: ReaderAssetPort,
+    onFontImported: (String) -> Unit,
+    onBackgroundImported: (String) -> Unit,
 ) {
     var resetConfirm by remember { mutableStateOf(false) }
     var fontSheetOpen by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val fontImportFailed = stringResource(R.string.rd_font_import_failed)
+    // Imports picked from the font sheet replace the draft font and stay
+    // preview-only until Save, so previousPath is left untouched.
+    val fontPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val asset = assets.importFont(uri, previousPath = null)
+                if (asset != null) {
+                    onFontImported(asset.path)
+                    onStylePreview(
+                        style.copy(
+                            customFontPath = asset.path,
+                            customFontName = asset.displayName,
+                        ).sanitized(),
+                    )
+                } else {
+                    Toast.makeText(context, fontImportFailed, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
 
     if (resetConfirm) {
         AppBottomSheet(
@@ -225,6 +262,7 @@ private fun ReaderStylePanel(
     if (fontSheetOpen) {
         ReaderFontChoiceSheet(
             selectedFontFamily = style.fontFamily,
+            customFontName = style.customFontName?.takeIf { it.isNotBlank() },
             onSelect = {
                 onStylePreview(
                     style.copy(
@@ -233,6 +271,10 @@ private fun ReaderStylePanel(
                         customFontName = null,
                     ).sanitized(),
                 )
+            },
+            onImport = {
+                fontSheetOpen = false
+                fontPicker.launch(FontMimeTypes)
             },
             onClose = { fontSheetOpen = false },
         )
@@ -268,6 +310,8 @@ private fun ReaderStylePanel(
             hostedInSheet = true,
             deferAssetDeletion = true,
             onOpenFontPicker = { fontSheetOpen = true },
+            onFontImported = onFontImported,
+            onBackgroundImported = onBackgroundImported,
         )
     }
 }

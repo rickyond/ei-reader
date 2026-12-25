@@ -39,6 +39,19 @@ class InlineChapterHtmlTest {
     }
 
     @Test
+    fun `plain local text stays escaped while epub inline markup is preserved`() {
+        val text = "Use &lt;b&gt;x&lt;/b&gt; and <b>bold</b>\nnext"
+        assertEquals(
+            "<p>Use &amp;lt;b&amp;gt;x&amp;lt;/b&amp;gt; and &lt;b&gt;bold&lt;/b&gt;<br/>next</p>",
+            interleaveChapterText(text, emptyList()),
+        )
+        assertEquals(
+            "<p>Use &lt;b&gt;x&lt;/b&gt; and <b>bold</b><br/>next</p>",
+            interleaveChapterText(text, emptyList(), preserveInline = true),
+        )
+    }
+
+    @Test
     fun `image urls are attribute-escaped and extension follows magic bytes`() {        val html = interleaveChapterText(
             "",
             listOf(InlinePage(0, "file:///a%20b&c.png")),

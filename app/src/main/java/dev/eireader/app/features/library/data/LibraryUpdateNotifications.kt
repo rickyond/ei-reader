@@ -10,8 +10,10 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.drawable.Icon
 import android.os.Build
+import dev.eireader.app.EiApp
 import dev.eireader.app.MainActivity
 import dev.eireader.app.R
+import dev.eireader.app.RouteActivity
 import dev.eireader.app.features.settings.data.AppLanguage
 import dev.eireader.app.features.settings.data.AppSettings
 
@@ -22,8 +24,16 @@ import dev.eireader.app.features.settings.data.AppSettings
  */
 object LibraryUpdateNotifications {
     const val ChannelId = "library_updates"
+    /** Daily digest never posts before this local hour. */
+    const val DigestHour = 8
     private const val NotificationId = 7301
     private const val RequestCode = 7302
+    /** Updates-only intents use another slot so they do not rewrite book links. */
+    private const val UpdatesRequestCode = 7304
+    /** Digest uses its own slot so a challenge/result can never overwrite it. */
+    private const val DigestNotificationId = 7303
+    private const val DigestRetryMillis = 30L * 60L * 1000L
+    private val digestLock = Any()
 
     fun ensureChannel(context: Context) {
         val localized = AppLanguage.wrap(context, AppSettings.appLanguage)
@@ -48,9 +58,86 @@ object LibraryUpdateNotifications {
         failedBooks: Int,
         lines: List<Pair<String, Int>>,
         skipped: Int = 0,
+        targets: List<UpdatedBook> = emptyList(),
     ) {
         val localized = AppLanguage.wrap(context, AppSettings.appLanguage)
+        val now = System.currentTimeMillis()
+        val hour = localHour(now)
         if (newChapters > 0) {
+            var postNow = false
+            synchronized(digestLock) {
+                val action = decideUpdateNotification(
+                    // A run that found chapters is a result even when some
+                    // books failed; daily digest must still collect those
+                    // chapters. Under errors-only mode a mixed run still
+                    // surfaces its failures.
+                    kind = if (
+                        newChapters > 0 &&
+                        !(AppSettings.libraryErrorsOnly && failedBooks > 0)
+                    ) {
+                        UpdateNotificationKind.Result
+                    } else {
+                        UpdateNotificationKind.Failure
+                    },
+                    hour = hour,
+                    errorsOnly = AppSettings.libraryErrorsOnly,
+                    quietHours = AppSettings.libraryQuietHours,
+                    quietStart = AppSettings.libraryQuietStartHour,
+                    quietEnd = AppSettings.libraryQuietEndHour,
+                    dailyDigest = AppSettings.libraryDailyDigest,
+                    digestAlreadyPostedToday =
+                        AppSettings.libraryDigestLastDay == digestDay(now),
+                )
+                when (action) {
+                    UpdateNotificationAction.Suppress -> Unit
+                    UpdateNotificationAction.Post -> postNow = true
+                    UpdateNotificationAction.Accumulate -> {
+                        accumulateDigest(checked, updatedBooks, failedBooks, newChapters)
+                        LibraryUpdateScheduler.scheduleDigestFlush(
+                            context,
+                            digestScheduleDelay(
+                                now = now,
+                                hour = hour,
+                                postedToday =
+                                    AppSettings.libraryDigestLastDay == digestDay(now),
+                            ),
+                        )
+                    }
+                    UpdateNotificationAction.PostDigest -> {
+                        val posted = postDigest(
+                            context = context,
+                            localized = localized,
+                            checked = AppSettings.libraryDigestChecked + checked,
+                            updated = AppSettings.libraryDigestUpdated + updatedBooks,
+                            failed = AppSettings.libraryDigestFailed + failedBooks,
+                            newChapters = AppSettings.libraryDigestNewChapters + newChapters,
+                        )
+                        if (posted) {
+                            markDigestPosted(context, now)
+                        } else {
+                            // Keep totals pending and retry soon, not tomorrow.
+                            accumulateDigest(checked, updatedBooks, failedBooks, newChapters)
+                            LibraryUpdateScheduler.scheduleDigestFlush(
+                                context,
+                                DigestRetryMillis,
+                            )
+                        }
+                    }
+                }
+            }
+            if (!postNow) return
+            if (AppSettings.libraryErrorsOnly) {
+                // Errors-only run with both chapters and failures surfaces the
+                // failure, never the success "New chapters" title/body.
+                if (failedBooks > 0) {
+                    postFailure(
+                        context = context,
+                        title = localized.getString(R.string.st_updates_notif_failed_title),
+                        text = localized.getString(R.string.st_updates_notif_failed_fmt, failedBooks),
+                    )
+                }
+                return
+            }
             val title = localized.getString(R.string.st_updates_notif_new_title)
             val text = if (failedBooks > 0) {
                 localized.getString(
@@ -62,6 +149,7 @@ object LibraryUpdateNotifications {
             } else {
                 localized.getString(R.string.st_updates_notif_new_fmt, newChapters, updatedBooks)
             }
+            val top = libraryUpdateTopTarget(targets)
             postSuccess(
                 context = context,
                 localized = localized,
@@ -72,8 +160,22 @@ object LibraryUpdateNotifications {
                 failedBooks = failedBooks,
                 lines = lines,
                 skipped = skipped,
+                openBookKey = top?.bookKey,
             )
-        } else if (failedBooks > 0) {
+            return
+        }
+        val action = decideUpdateNotification(
+            kind = UpdateNotificationKind.Failure,
+            hour = hour,
+            errorsOnly = AppSettings.libraryErrorsOnly,
+            quietHours = AppSettings.libraryQuietHours,
+            quietStart = AppSettings.libraryQuietStartHour,
+            quietEnd = AppSettings.libraryQuietEndHour,
+            dailyDigest = AppSettings.libraryDailyDigest,
+            digestAlreadyPostedToday = AppSettings.libraryDigestLastDay == digestDay(now),
+        )
+        if (action == UpdateNotificationAction.Suppress) return
+        if (failedBooks > 0) {
             postFailure(
                 context = context,
                 title = localized.getString(R.string.st_updates_notif_failed_title),
@@ -83,6 +185,20 @@ object LibraryUpdateNotifications {
     }
 
     fun notifyFailure(context: Context, message: String?) {
+        val now = System.currentTimeMillis()
+        if (decideUpdateNotification(
+                kind = UpdateNotificationKind.Failure,
+                hour = localHour(now),
+                errorsOnly = AppSettings.libraryErrorsOnly,
+                quietHours = AppSettings.libraryQuietHours,
+                quietStart = AppSettings.libraryQuietStartHour,
+                quietEnd = AppSettings.libraryQuietEndHour,
+                dailyDigest = AppSettings.libraryDailyDigest,
+                digestAlreadyPostedToday = false,
+            ) == UpdateNotificationAction.Suppress
+        ) {
+            return
+        }
         val localized = AppLanguage.wrap(context, AppSettings.appLanguage)
         val text = message?.takeIf { it.isNotBlank() }
             ?: localized.getString(R.string.st_updates_notif_failed_generic)
@@ -99,9 +215,49 @@ object LibraryUpdateNotifications {
      * where the existing failure card offers Solve. New chapters found before
      * the challenge are still announced, so the run does not lose them.
      */
-    fun notifyChallenge(context: Context, sourceLabel: String, newChapters: Int = 0) {
+    fun notifyChallenge(
+        context: Context,
+        sourceLabel: String,
+        newChapters: Int = 0,
+        checked: Int = 0,
+        updatedBooks: Int = 0,
+        failedBooks: Int = 0,
+    ) {
+        val now = System.currentTimeMillis()
+        val hour = localHour(now)
+        val digestChapters = AppSettings.libraryDailyDigest &&
+            !AppSettings.libraryErrorsOnly &&
+            newChapters > 0
+        if (digestChapters) {
+            synchronized(digestLock) {
+                accumulateDigest(checked, updatedBooks, failedBooks, newChapters)
+                LibraryUpdateScheduler.scheduleDigestFlush(
+                    context,
+                    digestScheduleDelay(
+                        now = now,
+                        hour = hour,
+                        postedToday = AppSettings.libraryDigestLastDay == digestDay(now),
+                    ),
+                )
+            }
+        }
+        // Quiet hours defer the chapters above to the digest, but the challenge
+        // alert itself is suppressed through the shared policy.
+        val action = decideUpdateNotification(
+            kind = UpdateNotificationKind.Challenge,
+            hour = hour,
+            errorsOnly = AppSettings.libraryErrorsOnly,
+            quietHours = AppSettings.libraryQuietHours,
+            quietStart = AppSettings.libraryQuietStartHour,
+            quietEnd = AppSettings.libraryQuietEndHour,
+            dailyDigest = AppSettings.libraryDailyDigest,
+            digestAlreadyPostedToday = AppSettings.libraryDigestLastDay == digestDay(now),
+        )
+        if (action != UpdateNotificationAction.Post) return
         val localized = AppLanguage.wrap(context, AppSettings.appLanguage)
-        val text = if (newChapters > 0) {
+        val text = if (
+            newChapters > 0 && !digestChapters && !AppSettings.libraryErrorsOnly
+        ) {
             localized.getString(R.string.st_updates_notif_cf_new_fmt, newChapters, sourceLabel)
         } else {
             localized.getString(R.string.st_updates_notif_cf_fmt, sourceLabel)
@@ -116,6 +272,124 @@ object LibraryUpdateNotifications {
         )
     }
 
+    /**
+     * Posts the accumulated daily digest if its hour has arrived. Returns false
+     * when the queued worker should retry through WorkManager backoff (too
+     * early, quiet hours, or delivery failure); missing notification permission
+     * keeps the totals pending without a tight retry loop.
+     */
+    fun flushDigest(
+        context: Context,
+        now: Long = System.currentTimeMillis(),
+    ): Boolean {
+        if (!AppSettings.libraryDailyDigest) return true
+        // Errors-only means successful runs stay silent, including the digest.
+        if (AppSettings.libraryErrorsOnly) return true
+        synchronized(digestLock) {
+            if (AppSettings.libraryDigestLastDay == digestDay(now)) return true
+            val pendingNew = AppSettings.libraryDigestNewChapters
+            if (pendingNew <= 0) return true
+            val hour = localHour(now)
+            if (hour < DigestHour) return false
+            if (
+                AppSettings.libraryQuietHours &&
+                isQuietHour(
+                    hour,
+                    AppSettings.libraryQuietStartHour,
+                    AppSettings.libraryQuietEndHour,
+                )
+            ) {
+                return false
+            }
+            if (!canPost(context)) return true
+            val localized = AppLanguage.wrap(context, AppSettings.appLanguage)
+            val posted = postDigest(
+                context = context,
+                localized = localized,
+                checked = AppSettings.libraryDigestChecked,
+                updated = AppSettings.libraryDigestUpdated,
+                failed = AppSettings.libraryDigestFailed,
+                newChapters = pendingNew,
+            )
+            if (posted) markDigestPosted(context, now)
+            return posted
+        }
+    }
+
+    /** Delay before the one-shot digest flush; 0 posts it as soon as possible. */
+    private fun digestScheduleDelay(now: Long, hour: Int, postedToday: Boolean): Long =
+        digestFlushDelayMillis(
+            now = now,
+            hour = hour,
+            postedToday = postedToday,
+            quietHours = AppSettings.libraryQuietHours,
+            quietStart = AppSettings.libraryQuietStartHour,
+            quietEnd = AppSettings.libraryQuietEndHour,
+        )
+
+    private fun accumulateDigest(
+        checked: Int,
+        updated: Int,
+        failed: Int,
+        newChapters: Int,
+    ) {
+        AppSettings.libraryDigestChecked += checked
+        AppSettings.libraryDigestUpdated += updated
+        AppSettings.libraryDigestFailed += failed
+        AppSettings.libraryDigestNewChapters += newChapters
+    }
+
+    private fun markDigestPosted(context: Context, now: Long) {
+        AppSettings.libraryDigestLastDay = digestDay(now)
+        AppSettings.libraryDigestChecked = 0
+        AppSettings.libraryDigestUpdated = 0
+        AppSettings.libraryDigestFailed = 0
+        AppSettings.libraryDigestNewChapters = 0
+        // Persist right away (worker is on IO): the app's debounced settings
+        // writer could lose the watermark on process death and replay a digest.
+        runCatching {
+            (context.applicationContext as? EiApp)?.settingsStore
+                ?.save(AppSettings.persistedSnapshot())
+        }
+    }
+
+    private fun postDigest(
+        context: Context,
+        localized: Context,
+        checked: Int,
+        updated: Int,
+        failed: Int,
+        newChapters: Int,
+    ): Boolean {
+        val text = if (failed > 0) {
+            localized.getString(
+                R.string.st_updates_notif_new_failed_fmt,
+                newChapters,
+                updated,
+                failed,
+            )
+        } else {
+            localized.getString(
+                R.string.st_updates_notif_new_fmt,
+                newChapters,
+                updated,
+            )
+        }
+        return post(
+            context = context,
+            title = localized.getString(R.string.st_updates_notif_digest_title),
+            text = text,
+            style = null,
+            subText = localized.getString(
+                R.string.st_updates_notif_summary_fmt,
+                checked,
+                updated,
+                failed,
+            ),
+            notificationId = DigestNotificationId,
+        )
+    }
+
     private fun postSuccess(
         context: Context,
         localized: Context,
@@ -126,6 +400,7 @@ object LibraryUpdateNotifications {
         failedBooks: Int,
         lines: List<Pair<String, Int>>,
         skipped: Int,
+        openBookKey: String?,
     ) {
         if (!canPost(context)) return
         ensureChannel(context)
@@ -154,6 +429,12 @@ object LibraryUpdateNotifications {
                 updatedBooks,
                 failedBooks,
             ),
+            actionLabel = if (openBookKey != null) {
+                localized.getString(R.string.st_updates_notif_open_book)
+            } else {
+                null
+            },
+            openBookKey = openBookKey,
         )
     }
 
@@ -168,15 +449,21 @@ object LibraryUpdateNotifications {
         style: Notification.Style?,
         subText: String?,
         actionLabel: String? = null,
-    ) {
-        if (!canPost(context)) return
+        openBookKey: String? = null,
+        notificationId: Int = NotificationId,
+    ): Boolean {
+        if (!canPost(context)) return false
         ensureChannel(context)
         val openUpdates = PendingIntent.getActivity(
             context,
-            RequestCode,
-            Intent(context, MainActivity::class.java).apply {
+            if (openBookKey != null) RequestCode else UpdatesRequestCode,
+            Intent(context, RouteActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                putExtra(MainActivity.EXTRA_OPEN_UPDATES, true)
+                if (openBookKey != null) {
+                    putExtra(MainActivity.EXTRA_OPEN_BOOK, openBookKey)
+                } else {
+                    putExtra(MainActivity.EXTRA_OPEN_UPDATES, true)
+                }
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
@@ -198,10 +485,8 @@ object LibraryUpdateNotifications {
         }
         if (subText != null) builder.setSubText(subText)
         if (style != null) builder.setStyle(style)
-        runCatching {
-            context.getSystemService(NotificationManager::class.java)
-                ?.notify(NotificationId, builder.build())
-        }
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return false
+        return runCatching { manager.notify(notificationId, builder.build()) }.isSuccess
     }
 
     private fun canPost(context: Context): Boolean =

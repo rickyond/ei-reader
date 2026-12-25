@@ -68,6 +68,9 @@ class MigrationSingleState(
         private set
     var options by mutableStateOf(BookMigrationOptions())
     var runUi by mutableStateOf<MigrationRunUi>(MigrationRunUi.Idle)
+    var oldRestored by mutableStateOf(false)
+    var undoError by mutableStateOf<String?>(null)
+    private var undoing = false
     private var lastHit: MigrationSearchHit? = null
     private var lastOnDone: ((BookMigrationResult) -> Unit)? = null
     private var searchJob: Job? = null
@@ -238,6 +241,8 @@ class MigrationSingleState(
         planError = null
         targetLoading = false
         runUi = MigrationRunUi.Idle
+        oldRestored = false
+        undoError = null
     }
 
     fun select(hit: MigrationSearchHit) {
@@ -337,6 +342,8 @@ class MigrationSingleState(
         val current = target ?: return
         if (!canMigrate) return
         lastOnDone = onDone
+        oldRestored = false
+        undoError = null
         runUi = MigrationRunUi.Running(1, 1, candidate.title)
         runJob = scope.launch {
             try {
@@ -362,6 +369,32 @@ class MigrationSingleState(
 
     fun retryMigrate() {
         migrate(lastOnDone ?: {})
+    }
+
+    /** Undo a delete-old transfer by returning the hidden old copy to the library. */
+    fun undoDeleteOld(onRestored: () -> Unit = {}) {
+        val success = runUi as? MigrationRunUi.Success ?: return
+        if (!success.result.oldDeleted || oldRestored || undoing) return
+        undoing = true
+        undoError = null
+        scope.launch {
+            try {
+                when (val outcome = graph.coordinator.restoreOldBook(success.result.oldBookId)) {
+                    is BookMigrationOutcome.Success -> {
+                        // A reset or new run owns the state now; drop this answer.
+                        if (runUi === success) {
+                            oldRestored = true
+                            onRestored()
+                        }
+                    }
+                    is BookMigrationOutcome.Failure -> {
+                        if (runUi === success) undoError = outcome.error
+                    }
+                }
+            } finally {
+                undoing = false
+            }
+        }
     }
 
     private suspend fun loadPlan(details: MigrationTargetDetails, seq: Int) {
@@ -422,6 +455,7 @@ fun MigrationBookSheetStatus(
     state: MigrationSingleState,
     onEditOptions: () -> Unit,
     onOpenTarget: (() -> Unit)? = null,
+    onUndoDelete: (() -> Unit)? = null,
 ) {
     if (!state.hasTargetStatus) return
     val target = state.target
@@ -467,7 +501,12 @@ fun MigrationBookSheetStatus(
                 run.title,
                 onCancel = state::cancelRun,
             )
-            is MigrationRunUi.Success -> MigrationSuccessNotice(run.result)
+            is MigrationRunUi.Success -> MigrationSuccessNotice(
+                result = run.result,
+                onUndoDelete = if (state.oldRestored) null else onUndoDelete,
+                undoDone = state.oldRestored,
+                undoError = state.undoError,
+            )
             MigrationRunUi.Cancelled -> Text(
                 text = stringResource(R.string.migration_status_cancelled),
                 style = androidx.compose.material3.MaterialTheme.typography.bodySmall,

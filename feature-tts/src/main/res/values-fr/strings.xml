@@ -160,4 +160,16 @@
     <string name="rd_tts_skip_symbols_custom">Symboles à ignorer</string>
     <string name="rd_tts_skip_symbols_placeholder">p. ex. *_`~</string>
     <string name="rd_tts_skip_symbols_hint">Masqués avant la lecture. Lettres, chiffres et espaces sont toujours conservés.</string>
+    <string name="tts_hl_gold">Or</string>
+    <string name="tts_hl_plum">Prune</string>
+    <string name="tts_hl_orchid">Orchidée</string>
+    <string name="tts_hl_sage">Sauge</string>
+    <string name="tts_hl_teal">Bleu canard</string>
+    <string name="tts_hl_sky">Bleu ciel</string>
+    <string name="tts_hl_coral">Corail</string>
+    <string name="tts_hl_salmon">Saumon</string>
+    <string name="tts_hl_honey">Miel</string>
+    <string name="tts_hl_taupe">Taupe</string>
+    <string name="tts_hl_violet">Violet</string>
+    <string name="tts_hl_sand">Sable</string>
 </resources>

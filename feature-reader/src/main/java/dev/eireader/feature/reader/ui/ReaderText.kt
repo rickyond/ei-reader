@@ -24,6 +24,7 @@ import androidx.compose.foundation.text.selection.rememberSelectionState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -70,6 +71,7 @@ import dev.eireader.feature.reader.R
 import dev.eireader.app.features.reader.document.BlockId
 import dev.eireader.app.features.reader.document.BlockKind
 import dev.eireader.app.features.reader.document.DisplayGroup
+import dev.eireader.app.features.reader.document.InlineStyleSpan
 import dev.eireader.app.features.reader.document.ReaderBlock
 import dev.eireader.app.features.reader.document.ReaderDisplay
 import dev.eireader.app.features.reader.document.ReaderSplit
@@ -206,6 +208,7 @@ private fun OriginalText(
             paragraphTint = cursorParagraphRange(highlight, block.id, block.original, isTranslated = false),
             bleed = bleed,
             textStyle = style.headingTextStyle(),
+            spans = block.inlineSpans,
         )
         BlockKind.Divider -> Text("· · ·", style = style.toTextStyle())
         BlockKind.Image -> {
@@ -268,6 +271,7 @@ private fun OriginalText(
                                     applyFirstLetterBold = false,
                                     baseOffset = rawStart,
                                     textStyle = style.toTextStyle(),
+                                    spans = block.inlineSpans,
                                 )
                             }
                         } else {
@@ -296,10 +300,11 @@ private fun OriginalText(
                     paragraphTint = cursorParagraph,
                     bleed = bleed,
                     textStyle = style.toTextStyle(),
+                    spans = block.inlineSpans,
                 )
             } else {
                 Text(
-                    text = style.paragraphText(block.original),
+                    text = style.paragraphText(block.original, spans = block.inlineSpans),
                     style = style.toTextStyle(),
                 )
             }
@@ -590,6 +595,7 @@ private fun ParallelPairCopy(
                 isTranslated = false,
                 baseOffset = copy.originalStart,
                 textStyle = originalTextStyle,
+                spans = block.inlineSpans,
             )
         }
     }
@@ -803,6 +809,12 @@ fun ReaderStyle.toTextStyle(): TextStyle = TextStyle(
 private const val HeadingScale = 25f / 17f
 private const val HeadingLineHeightScale = 32f / 25f
 
+// Font picker specimen: the family's own label and sample drawn in that
+// family, so the choice is judged by its letters instead of its name.
+@Composable
+fun readerFontSampleStyle(key: String): TextStyle =
+    MaterialTheme.typography.bodyMedium.copy(fontFamily = key.toFontFamily())
+
 fun ReaderStyle.headingTextStyle(): TextStyle {
     val size = fontSizeSp * HeadingScale
     return toTextStyle().copy(
@@ -845,6 +857,7 @@ private fun SplitTtsText(
         paragraphTint = cursorParagraphRange(highlight, block.id, text, isTranslated),
         bleed = bleed,
         textStyle = textStyle,
+        spans = if (isTranslated) emptyList() else block.inlineSpans,
     )
 }
 
@@ -888,8 +901,9 @@ private fun TtsHighlightedText(
     paragraphTint: IntRange? = null,
     bleed: Dp = 0.dp,
     modifier: Modifier = Modifier,
+    spans: List<InlineStyleSpan> = emptyList(),
 ) {
-    val text = style.paragraphText(raw, applyFirstLetterBold)
+    val text = style.paragraphText(raw, applyFirstLetterBold, spans, baseOffset)
     val range = ttsHighlightRange(raw.length, block.id, highlight, isTranslated, baseOffset)
     val color = highlight?.let { Color(it.colorArgb).copy(alpha = WordTintAlpha) }
     val paragraphColor = highlight?.let { Color(it.paragraphColorArgb).copy(alpha = SentenceTintAlpha) }
@@ -1071,15 +1085,36 @@ private fun parallelPairHighlightModifier(
 fun ReaderStyle.paragraphText(
     raw: String,
     applyFirstLetterBold: Boolean = firstLetterBold,
-): AnnotatedString =
-    if (!applyFirstLetterBold || raw.isEmpty()) {
-        AnnotatedString(raw)
-    } else {
-        buildAnnotatedString {
-            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(raw.first()) }
-            append(raw.substring(1))
+    spans: List<InlineStyleSpan> = emptyList(),
+    baseOffset: Int = 0,
+): AnnotatedString {
+    val styled = spans.any { (it.bold || it.italic) && it.end > baseOffset && it.start < baseOffset + raw.length }
+    if ((!applyFirstLetterBold || raw.isEmpty()) && !styled) {
+        return AnnotatedString(raw)
+    }
+    return buildAnnotatedString {
+        append(raw)
+        if (applyFirstLetterBold && raw.isNotEmpty()) {
+            addStyle(SpanStyle(fontWeight = FontWeight.Bold), 0, 1)
+        }
+        if (styled) {
+            for (span in spans) {
+                if (!span.bold && !span.italic) continue
+                val start = (span.start - baseOffset).coerceIn(0, raw.length)
+                val end = (span.end - baseOffset).coerceIn(start, raw.length)
+                if (start >= end) continue
+                addStyle(
+                    SpanStyle(
+                        fontWeight = if (span.bold) FontWeight.Bold else null,
+                        fontStyle = if (span.italic) FontStyle.Italic else null,
+                    ),
+                    start,
+                    end,
+                )
+            }
         }
     }
+}
 
 private fun ReaderStyle.resolvedFontFamily(): FontFamily =
     customFontPath?.let(::loadCustomFontFamily) ?: fontFamily.toFontFamily()

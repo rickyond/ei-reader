@@ -160,4 +160,16 @@
     <string name="rd_tts_skip_symbols_custom">Ký hiệu cần bỏ qua</string>
     <string name="rd_tts_skip_symbols_placeholder">vd. *_`~</string>
     <string name="rd_tts_skip_symbols_hint">Được ẩn trước khi đọc. Chữ cái, chữ số và khoảng trắng luôn được giữ lại.</string>
+    <string name="tts_hl_gold">Vàng</string>
+    <string name="tts_hl_plum">Mận</string>
+    <string name="tts_hl_orchid">Phong lan</string>
+    <string name="tts_hl_sage">Xô thơm</string>
+    <string name="tts_hl_teal">Xanh mòng két</string>
+    <string name="tts_hl_sky">Xanh da trời</string>
+    <string name="tts_hl_coral">San hô</string>
+    <string name="tts_hl_salmon">Hồng cam</string>
+    <string name="tts_hl_honey">Mật ong</string>
+    <string name="tts_hl_taupe">Xám nâu</string>
+    <string name="tts_hl_violet">Tím</string>
+    <string name="tts_hl_sand">Cát</string>
 </resources>

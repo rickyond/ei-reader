@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
@@ -27,17 +26,26 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.annotation.StringRes
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.eireader.app.BuildConfig
 import dev.eireader.app.EiApp
 import dev.eireader.app.R
+import dev.eireader.app.features.settings.backup.BackupNotifications
 import dev.eireader.uikit.LocalEiExtraColors
 import dev.eireader.uikit.AppBottomSheet
 import dev.eireader.uikit.ChoiceOption
@@ -47,12 +55,25 @@ import dev.eireader.uikit.EiButtonStyle
 import dev.eireader.uikit.EiRowDivider
 import dev.eireader.uikit.EiSectionCard
 import dev.eireader.uikit.SettingsHint
+import dev.eireader.uikit.SettingsInfoRow
 import dev.eireader.uikit.SettingsPage
 import dev.eireader.uikit.SettingsSliderRow
 import dev.eireader.uikit.SettingsSwitchRow
 import dev.eireader.uikit.SettingsValueRow
+import dev.eireader.uikit.EiLinearProgress
 import dev.eireader.app.features.library.data.LibraryUpdateScheduler
 import dev.eireader.app.features.library.data.LibraryUpdateStatus
+import dev.eireader.app.features.library.data.UpdateProgress
+import dev.eireader.app.features.library.domain.LibraryUpdateScope
+import dev.eireader.app.features.updates.data.AppUpdateScheduler
+import dev.eireader.app.features.dashboard.ui.formatRemaining
+import dev.eireader.app.features.dashboard.ui.isCharging
+import dev.eireader.app.features.dashboard.ui.showWaitingForCharging
+import dev.eireader.app.features.settings.ui.uiLocale
+import dev.eireader.app.core.relativeTimeLabel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import dev.eireader.app.design.components.CardStylePicker
 import dev.eireader.app.design.components.cardStyleLabel
 import dev.eireader.app.design.components.toPreset
@@ -457,29 +478,109 @@ private fun LibraryLayoutPreview(
 // Updates: the app's own update check and the periodic library update.
 // Intervals are our menu (on launch / 12 h / 24 h / 72 h / week): nothing
 // faster than 12 h, Doze would smear it anyway.
-fun UpdatesSettingsScreen(contentPadding: PaddingValues) {
+fun UpdatesSettingsScreen(
+    contentPadding: PaddingValues,
+    onOpenUpdates: () -> Unit = {},
+) {
     val s = AppSettings
     val context = LocalContext.current
+    val app = remember(context) { context.applicationContext as EiApp }
+    val scope = rememberCoroutineScope()
+    val lifecycleOwner = LocalLifecycleOwner.current
     val libraryStatus by LibraryUpdateScheduler.status.collectAsState()
+    val sourceHealth by LibraryUpdateScheduler.sourceHealth.collectAsState()
+    val installedPlugins by app.pluginGraph.installed.collectAsState()
     var intervalSheet by remember { mutableStateOf(false) }
+    var scopeSheet by remember { mutableStateOf(false) }
+    // 0 = quiet start, 1 = quiet end, null = sheet closed.
+    var quietHourSheet by remember { mutableStateOf<Int?>(null) }
     var checkOpen by remember { mutableStateOf(false) }
     var resetConfirm by remember { mutableStateOf(false) }
+    var refreshing by remember { mutableStateOf(false) }
+    var retryingSource by remember { mutableStateOf<String?>(null) }
+    var progress by remember { mutableStateOf<UpdateProgress?>(null) }
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var notificationsAllowed by remember {
+        mutableStateOf(BackupNotifications.canPostNotifications(context))
+    }
+    val notificationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        notificationsAllowed = granted || BackupNotifications.canPostNotifications(context)
+    }
     val appUpdateFetch = remember(context) {
-        val graph = (context.applicationContext as EiApp).pluginGraph
         AppReleaseFetch { url, headers, timeoutMs ->
-            graph.fetchRemote(url, headers, timeoutMs, followRedirects = true)
+            app.pluginGraph.fetchRemote(url, headers, timeoutMs, followRedirects = true)
+        }
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                notificationsAllowed = BackupNotifications.canPostNotifications(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000L)
+            now = System.currentTimeMillis()
+        }
+    }
+
+    fun runLibraryCheck() {
+        if (refreshing) return
+        refreshing = true
+        progress = null
+        scope.launch {
+            try {
+                val summary = app.libraryUpdateService.checkAll { p -> progress = p }
+                AppSettings.libraryLastRunFailed = summary.failed > 0
+                LibraryUpdateScheduler.recordRun(summary)
+            } catch (t: Throwable) {
+                if (t is CancellationException) throw t
+                AppSettings.libraryLastRunFailed = true
+            } finally {
+                AppSettings.libraryLastRunAt = System.currentTimeMillis()
+                now = AppSettings.libraryLastRunAt
+                refreshing = false
+                progress = null
+            }
+        }
+    }
+
+    fun retrySource(sourceId: String) {
+        if (retryingSource != null) return
+        retryingSource = sourceId
+        scope.launch {
+            try {
+                val summary = app.libraryUpdateService.checkSource(sourceId)
+                AppSettings.libraryLastRunFailed = summary.failed > 0
+                LibraryUpdateScheduler.recordRun(summary)
+            } catch (t: Throwable) {
+                if (t is CancellationException) throw t
+            } finally {
+                retryingSource = null
+                now = System.currentTimeMillis()
+            }
         }
     }
 
     // Immediate reschedule on every change; the debounced settings writer also
     // syncs, but the user should not wait for it.
     LaunchedEffect(
+        s.appUpdateCheck,
         s.libraryAutoUpdate,
         s.libraryIntervalHours,
         s.updateWifiOnly,
         s.updateWhileCharging,
     ) {
-        LibraryUpdateScheduler.sync(context, AppSettings.persistedSnapshot())
+        val settings = AppSettings.persistedSnapshot()
+        LibraryUpdateScheduler.sync(context, settings)
+        AppUpdateScheduler.sync(context, settings)
     }
 
     SettingsPage(contentPadding) {
@@ -489,6 +590,11 @@ fun UpdatesSettingsScreen(contentPadding: PaddingValues) {
                 description = stringResource(R.string.st_updates_app_desc),
                 contentPadding = PaddingValues(0.dp),
             ) {
+                SettingsInfoRow(
+                    title = stringResource(R.string.st_about_version),
+                    value = BuildConfig.VERSION_NAME,
+                )
+                EiRowDivider()
                 SettingsSwitchRow(
                     title = stringResource(R.string.st_updates_app_auto),
                     subtitle = stringResource(R.string.st_updates_app_auto_desc),
@@ -501,9 +607,67 @@ fun UpdatesSettingsScreen(contentPadding: PaddingValues) {
                     value = "",
                     onClick = { checkOpen = true },
                 )
+                SettingsHint(
+                    relativeRunLabel(s.appUpdateLastCheckedAt, now)?.let {
+                        stringResource(R.string.st_updates_app_last_check_fmt, it)
+                    } ?: stringResource(R.string.st_updates_app_never_checked),
+                )
             }
         }
         item(key = "library") {
+            val lastRunAt = s.libraryLastRunAt
+            val intervalMs = s.libraryIntervalHours * 3_600_000L
+            val nextAt = if (s.libraryAutoUpdate && s.libraryIntervalHours > 0) {
+                (if (lastRunAt > 0L) lastRunAt else now) + intervalMs
+            } else {
+                0L
+            }
+            val relativeLast = relativeRunLabel(lastRunAt, now)
+            val relativeLastText = relativeLast?.let {
+                stringResource(R.string.updates_last_run_fmt, it)
+            } ?: stringResource(R.string.updates_never_run)
+            val summaryText = if (lastRunAt > 0L) {
+                stringResource(
+                    R.string.st_updates_last_summary_fmt,
+                    s.libraryLastChecked,
+                    s.libraryLastUpdated,
+                    s.libraryLastFailed,
+                    s.libraryLastSkipped,
+                )
+            } else {
+                null
+            }
+            val statusErrorText = if (libraryStatus is LibraryUpdateStatus.Error) {
+                stringResource(R.string.st_updates_status_error)
+            } else {
+                null
+            }
+            val runErrorText = if (s.libraryLastRunFailed) {
+                stringResource(R.string.updates_error_desc)
+            } else {
+                null
+            }
+            val nextText = when {
+                !s.libraryAutoUpdate -> stringResource(R.string.updates_auto_off)
+                s.libraryIntervalHours <= 0 || nextAt <= 0L -> stringResource(R.string.updates_next_launch)
+                showWaitingForCharging(
+                    autoUpdate = s.libraryAutoUpdate,
+                    intervalHours = s.libraryIntervalHours,
+                    nextAt = nextAt,
+                    now = now,
+                    requiresCharging = s.updateWhileCharging,
+                    charging = isCharging(context),
+                ) -> stringResource(R.string.updates_next_charging)
+                nextAt <= now -> stringResource(R.string.updates_next_soon)
+                else -> stringResource(R.string.updates_next_fmt, formatRemaining(nextAt - now))
+            }
+            val statusDescription = listOfNotNull(
+                relativeLastText,
+                summaryText,
+                nextText,
+                statusErrorText,
+                runErrorText,
+            ).joinToString(". ")
             EiSectionCard(
                 title = stringResource(R.string.st_updates_library),
                 description = stringResource(R.string.st_updates_library_desc),
@@ -515,6 +679,46 @@ fun UpdatesSettingsScreen(contentPadding: PaddingValues) {
                     onChange = { s.libraryAutoUpdate = it },
                 )
                 EiRowDivider()
+                Column(
+                    modifier = Modifier.padding(horizontal = EiSpace.L, vertical = EiSpace.S),
+                    verticalArrangement = Arrangement.spacedBy(EiSpace.S),
+                ) {
+                    EiButton(
+                        onClick = ::runLibraryCheck,
+                        style = EiButtonStyle.Primary,
+                        busy = refreshing,
+                        busyDescription = stringResource(R.string.st_updates_checking),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.updates_check_now))
+                    }
+                    if (refreshing) {
+                        val current = progress
+                        EiLinearProgress(
+                            progress = {
+                                if (current != null && current.total > 0) {
+                                    current.done.toFloat() / current.total.toFloat()
+                                } else {
+                                    0f
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        if (current != null && current.title.isNotBlank()) {
+                            Text(
+                                text = stringResource(
+                                    R.string.updates_progress_fmt,
+                                    current.done,
+                                    current.total,
+                                    current.title,
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = LocalEiExtraColors.current.muted,
+                            )
+                        }
+                    }
+                }
+                EiRowDivider()
                 SettingsValueRow(
                     title = stringResource(R.string.st_updates_interval),
                     value = intervalLabel(s.libraryIntervalHours),
@@ -522,12 +726,55 @@ fun UpdatesSettingsScreen(contentPadding: PaddingValues) {
                     enabled = s.libraryAutoUpdate,
                 )
                 EiRowDivider()
+                SettingsValueRow(
+                    title = stringResource(R.string.st_updates_scope),
+                    subtitle = stringResource(R.string.st_updates_scope_desc),
+                    value = updateScopeLabel(s.libraryUpdateScope),
+                    onClick = { scopeSheet = true },
+                )
+                EiRowDivider()
+                SettingsSwitchRow(
+                    title = stringResource(R.string.st_updates_auto_download),
+                    subtitle = stringResource(R.string.st_updates_auto_download_desc),
+                    checked = s.libraryAutoDownload,
+                    onChange = { s.libraryAutoDownload = it },
+                    enabled = s.libraryAutoUpdate,
+                )
+                SettingsHint(stringResource(R.string.st_updates_hint))
+                Column(
+                    modifier = Modifier.clearAndSetSemantics {
+                        contentDescription = statusDescription
+                    },
+                ) {
+                    SettingsHint(relativeLastText)
+                    summaryText?.let { SettingsHint(it) }
+                    SettingsHint(nextText)
+                    statusErrorText?.let { SettingsHint(it) }
+                    runErrorText?.let { SettingsHint(it) }
+                }
+                if (lastRunAt > 0L) {
+                    EiRowDivider()
+                    SettingsValueRow(
+                        title = stringResource(R.string.st_updates_view_results),
+                        value = "",
+                        onClick = onOpenUpdates,
+                    )
+                }
+            }
+        }
+        item(key = "when_to_run") {
+            val enabled = s.appUpdateCheck || s.libraryAutoUpdate
+            EiSectionCard(
+                title = stringResource(R.string.st_updates_when_to_run),
+                description = stringResource(R.string.st_updates_when_to_run_desc),
+                contentPadding = PaddingValues(0.dp),
+            ) {
                 SettingsSwitchRow(
                     title = stringResource(R.string.st_updates_wifi_only),
                     subtitle = stringResource(R.string.st_updates_wifi_only_desc),
                     checked = s.updateWifiOnly,
                     onChange = { s.updateWifiOnly = it },
-                    enabled = s.libraryAutoUpdate,
+                    enabled = enabled,
                 )
                 EiRowDivider()
                 SettingsSwitchRow(
@@ -535,10 +782,118 @@ fun UpdatesSettingsScreen(contentPadding: PaddingValues) {
                     subtitle = stringResource(R.string.st_updates_charging_desc),
                     checked = s.updateWhileCharging,
                     onChange = { s.updateWhileCharging = it },
-                    enabled = s.libraryAutoUpdate,
+                    enabled = enabled,
                 )
-                SettingsHint(stringResource(R.string.st_updates_hint))
-                libraryStatusText(libraryStatus)?.let { SettingsHint(it) }
+            }
+        }
+        val problems = sourceHealth.entries
+            .filter { it.value.failures > 0 }
+            .sortedByDescending { it.value.failures }
+        if (problems.isNotEmpty()) {
+            item(key = "problem_sources") {
+                EiSectionCard(
+                    title = stringResource(R.string.st_updates_problem_sources),
+                    description = stringResource(R.string.st_updates_problem_sources_desc),
+                    contentPadding = PaddingValues(0.dp),
+                ) {
+                    problems.forEachIndexed { index, (sourceId, info) ->
+                        if (index > 0) EiRowDivider()
+                        val remaining = info.cooldownUntil - now
+                        SettingsValueRow(
+                            title = installedPlugins.firstOrNull { it.id == sourceId }?.name
+                                ?: sourceId,
+                            subtitle = if (remaining > 0L) {
+                                stringResource(
+                                    R.string.st_updates_source_cooldown_fmt,
+                                    info.failures,
+                                    formatRemaining(remaining),
+                                )
+                            } else {
+                                stringResource(
+                                    R.string.st_updates_source_failures_fmt,
+                                    info.failures,
+                                )
+                            },
+                            value = if (retryingSource == sourceId) {
+                                stringResource(R.string.st_updates_checking)
+                            } else {
+                                stringResource(R.string.st_updates_retry)
+                            },
+                            enabled = retryingSource == null,
+                            onClick = { retrySource(sourceId) },
+                        )
+                    }
+                }
+            }
+        }
+        item(key = "notifications") {
+            val extra = LocalEiExtraColors.current
+            EiSectionCard(
+                title = stringResource(R.string.st_updates_notifications),
+                description = stringResource(R.string.st_updates_notifications_desc),
+                contentPadding = PaddingValues(0.dp),
+            ) {
+                SettingsValueRow(
+                    title = stringResource(R.string.st_updates_notifications_row),
+                    value = stringResource(
+                        if (notificationsAllowed) {
+                            R.string.st_backup_notifications_on
+                        } else {
+                            R.string.st_backup_notifications_off
+                        },
+                    ),
+                    valueColor = if (notificationsAllowed) extra.accent else extra.muted,
+                    onClick = {
+                        if (notificationsAllowed) {
+                            openNotificationSettings(context)
+                        } else if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                            notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            openNotificationSettings(context)
+                        }
+                    },
+                )
+            }
+        }
+        item(key = "quiet_hours") {
+            EiSectionCard(
+                title = stringResource(R.string.st_updates_quiet_hours),
+                description = stringResource(R.string.st_updates_quiet_hours_desc),
+                contentPadding = PaddingValues(0.dp),
+            ) {
+                SettingsSwitchRow(
+                    title = stringResource(R.string.st_updates_quiet_hours_enable),
+                    checked = s.libraryQuietHours,
+                    onChange = { s.libraryQuietHours = it },
+                )
+                if (s.libraryQuietHours) {
+                    EiRowDivider()
+                    SettingsValueRow(
+                        title = stringResource(R.string.st_updates_quiet_start),
+                        value = hourLabel(s.libraryQuietStartHour),
+                        onClick = { quietHourSheet = 0 },
+                    )
+                    EiRowDivider()
+                    SettingsValueRow(
+                        title = stringResource(R.string.st_updates_quiet_end),
+                        value = hourLabel(s.libraryQuietEndHour),
+                        onClick = { quietHourSheet = 1 },
+                    )
+                }
+                EiRowDivider()
+                SettingsSwitchRow(
+                    title = stringResource(R.string.st_updates_errors_only),
+                    subtitle = stringResource(R.string.st_updates_errors_only_desc),
+                    checked = s.libraryErrorsOnly,
+                    onChange = { s.libraryErrorsOnly = it },
+                )
+                EiRowDivider()
+                SettingsSwitchRow(
+                    title = stringResource(R.string.st_updates_daily_digest),
+                    subtitle = stringResource(R.string.st_updates_daily_digest_desc),
+                    checked = s.libraryDailyDigest,
+                    onChange = { s.libraryDailyDigest = it },
+                )
             }
         }
         item(key = "reset") {
@@ -575,10 +930,37 @@ fun UpdatesSettingsScreen(contentPadding: PaddingValues) {
         ChoiceSheet(
             title = stringResource(R.string.st_updates_interval),
             description = stringResource(R.string.st_updates_interval_desc),
-            options = listOf(0, 12, 24, 72, 168).map { ChoiceOption(it, intervalLabel(it)) },
+            options = listOf(0, 6, 12, 24, 72, 168).map { ChoiceOption(it, intervalLabel(it)) },
             selected = s.libraryIntervalHours,
             onSelect = { s.libraryIntervalHours = it },
             onClose = { intervalSheet = false },
+        )
+    }
+    if (scopeSheet) {
+        ChoiceSheet(
+            title = stringResource(R.string.st_updates_scope),
+            description = stringResource(R.string.st_updates_scope_desc),
+            options = LibraryUpdateScope.entries.map {
+                ChoiceOption(it, updateScopeLabel(it))
+            },
+            selected = s.libraryUpdateScope,
+            onSelect = { s.libraryUpdateScope = it },
+            onClose = { scopeSheet = false },
+        )
+    }
+    quietHourSheet?.let { target ->
+        val isStart = target == 0
+        ChoiceSheet(
+            title = stringResource(
+                if (isStart) R.string.st_updates_quiet_start else R.string.st_updates_quiet_end,
+            ),
+            description = stringResource(R.string.st_updates_quiet_hours_desc),
+            options = (0..23).map { ChoiceOption(it, hourLabel(it)) },
+            selected = if (isStart) s.libraryQuietStartHour else s.libraryQuietEndHour,
+            onSelect = {
+                if (isStart) s.libraryQuietStartHour = it else s.libraryQuietEndHour = it
+            },
+            onClose = { quietHourSheet = null },
         )
     }
     if (checkOpen) {
@@ -588,7 +970,10 @@ fun UpdatesSettingsScreen(contentPadding: PaddingValues) {
         val uriHandler = LocalUriHandler.current
         LaunchedEffect(attempt) {
             checking = true
-            result = AppUpdateChecker(appUpdateFetch).check(BuildConfig.VERSION_NAME)
+            val checked = AppUpdateChecker(appUpdateFetch).check(BuildConfig.VERSION_NAME)
+            s.appUpdateLastCheckedAt = System.currentTimeMillis()
+            now = s.appUpdateLastCheckedAt
+            result = checked
             checking = false
         }
         AppBottomSheet(
@@ -641,11 +1026,48 @@ fun UpdatesSettingsScreen(contentPadding: PaddingValues) {
                     )
                 }
                 when (val current = result) {
-                    is AppUpdateResult.Available -> EiButton(
-                        onClick = { uriHandler.openUri(current.url) },
-                        style = EiButtonStyle.Text,
-                    ) {
-                        Text(stringResource(R.string.st_updates_open_release))
+                    is AppUpdateResult.Available -> if (!current.body.isNullOrBlank()) {
+                        Text(
+                            text = stringResource(R.string.st_updates_release_notes),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = LocalEiExtraColors.current.muted,
+                            modifier = Modifier.padding(top = EiSpace.S),
+                        )
+                        Text(
+                            text = current.body.trim(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                    else -> Unit
+                }
+                when (val current = result) {
+                    is AppUpdateResult.Available -> {
+                        EiButton(
+                            onClick = { uriHandler.openUri(current.url) },
+                            style = EiButtonStyle.Text,
+                        ) {
+                            Text(stringResource(R.string.st_updates_open_release))
+                        }
+                        EiButton(
+                            onClick = {
+                                s.appUpdateRemindAt =
+                                    System.currentTimeMillis() + AppUpdateScheduler.RemindLaterMs
+                                checkOpen = false
+                            },
+                            style = EiButtonStyle.Text,
+                        ) {
+                            Text(stringResource(R.string.st_updates_remind_later))
+                        }
+                        EiButton(
+                            onClick = {
+                                s.appUpdateSkippedVersion = current.version
+                                checkOpen = false
+                            },
+                            style = EiButtonStyle.Text,
+                        ) {
+                            Text(stringResource(R.string.st_updates_skip_version))
+                        }
                     }
                     is AppUpdateResult.Error -> EiButton(
                         onClick = { attempt++ },
@@ -660,6 +1082,27 @@ fun UpdatesSettingsScreen(contentPadding: PaddingValues) {
     }
 }
 
+@Composable
+private fun hourLabel(hour: Int): String = stringResource(R.string.st_updates_hour_fmt, hour)
+
+@Composable
+private fun relativeRunLabel(at: Long, now: Long): String? {
+    if (at <= 0L) return null
+    return if (now - at < 60_000L) {
+        stringResource(R.string.updates_last_run_just_now)
+    } else {
+        relativeTimeLabel(at, now, uiLocale())
+    }
+}
+
+@Composable
+private fun updateScopeLabel(scope: LibraryUpdateScope): String = stringResource(
+    when (scope) {
+        LibraryUpdateScope.All -> R.string.st_updates_scope_all
+        LibraryUpdateScope.Reading -> R.string.st_updates_scope_reading
+    },
+)
+
 /** Stable resource for the check result; failure text is never transport text. */
 @StringRes
 internal fun updateResultMessageRes(result: AppUpdateResult?): Int = when (result) {
@@ -668,15 +1111,6 @@ internal fun updateResultMessageRes(result: AppUpdateResult?): Int = when (resul
     AppUpdateResult.NoReleases -> R.string.st_updates_no_releases
     is AppUpdateResult.Error -> R.string.st_updates_error
     null -> R.string.st_updates_checking
-}
-
-@Composable
-private fun libraryStatusText(status: LibraryUpdateStatus): String? {
-    val res = libraryStatusRes(status) ?: return null
-    return when (status) {
-        is LibraryUpdateStatus.LastRun -> stringResource(res, status.checked, status.updated, status.failed)
-        else -> stringResource(res)
-    }
 }
 
 /** Stable resource per status; transport text is never rendered. */

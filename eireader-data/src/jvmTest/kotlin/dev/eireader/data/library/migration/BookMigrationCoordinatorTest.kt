@@ -20,6 +20,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -356,8 +357,8 @@ class BookMigrationCoordinatorTest {
         assertTrue(outcome is BookMigrationOutcome.Success)
 
         val newBook = assertNotNull(repository.book("other", "https://new.test/book"))
-        // The old row is gone, so this only passes if the new book's own index
-        // row carries the genres the merge kept from the old book.
+        // The old row is hidden and unindexed, so this only passes if the new
+        // book's own index row carries the genres the merge kept from it.
         assertEquals(listOf(newBook.bookId), repository.searchBooks("grimdark").map { it.bookId })
     }
 
@@ -382,11 +383,33 @@ class BookMigrationCoordinatorTest {
         val result = (outcome as BookMigrationOutcome.Success).value
 
         assertTrue(result.oldDeleted)
-        assertNull(repository.book(oldId))
+        val kept = assertNotNull(repository.book(oldId))
+        assertFalse(kept.inLibrary)
+        assertTrue(repository.libraryBooks().none { it.bookId == oldId })
+        // Restorable hidden copy is not counted as orphaned storage.
+        assertEquals(0, repository.outOfLibraryBookCount())
         val newBook = assertNotNull(repository.book("other", "https://new.test/book"))
         assertEquals(2, repository.chapters(newBook.bookId).size)
-        assertEquals(listOf(old.url), settings.deleted)
-        assertTrue(files.deletedBooks.contains(oldId))
+        assertEquals(2, repository.chapters(oldId).size)
+        assertTrue(settings.deleted.isEmpty())
+        assertTrue(files.deletedBooks.isEmpty())
+
+        val restored = coordinator.restoreOldBook(oldId)
+        assertTrue(restored is BookMigrationOutcome.Success)
+        assertTrue(assertNotNull(repository.book(oldId)).inLibrary)
+        assertTrue(repository.libraryBooks().any { it.bookId == oldId })
+        assertTrue(repository.searchBooks("Old Title").any { it.bookId == oldId })
+        assertTrue(coordinator.restoreOldBook(oldId) is BookMigrationOutcome.Success)
+
+        // Re-running the finished batch must not re-hide a restored old book.
+        val rerun = coordinator.migrate(
+            oldId,
+            target("Chapter 1", "Chapter 2"),
+            BookMigrationOptions(deleteOldBook = true),
+        )
+        val rerunResult = (rerun as BookMigrationOutcome.Success).value
+        assertFalse(rerunResult.oldDeleted)
+        assertTrue(assertNotNull(repository.book(oldId)).inLibrary)
     }
 
     @Test
@@ -500,9 +523,9 @@ class BookMigrationCoordinatorTest {
         assertEquals(listOf("Fantasy"), db.libraryDao().tagsForBook(newBook.bookId).map { it.name })
         assertEquals("LOCAL", db.libraryDao().bookTagsFor(newBook.bookId).single().source)
 
-        assertNull(repository.book(oldId))
-        assertTrue(db.libraryDao().highlights(oldId).isEmpty())
-        assertTrue(db.libraryDao().tagsForBook(oldId).isEmpty())
+        assertFalse(assertNotNull(repository.book(oldId)).inLibrary)
+        assertEquals(1, db.libraryDao().highlights(oldId).size)
+        assertEquals(listOf("Fantasy"), db.libraryDao().tagsForBook(oldId).map { it.name })
     }
 
     @Test

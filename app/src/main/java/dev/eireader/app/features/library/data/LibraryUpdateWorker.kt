@@ -22,15 +22,18 @@ class LibraryUpdateWorker(
     override suspend fun doWork(): Result {
         val app = applicationContext as? EiApp ?: return Result.failure()
         app.awaitStartup()
+        if (inputData.getBoolean(LibraryUpdateScheduler.KEY_FLUSH_DIGEST, false)) {
+            val handled = withContext(Dispatchers.IO) {
+                LibraryUpdateNotifications.flushDigest(app)
+            }
+            return if (handled) Result.success() else Result.retry()
+        }
         // A disabled setting must win over work that was already queued.
         if (!AppSettings.persistedSnapshot().libraryAutoUpdate) return Result.success()
 
         return withContext(Dispatchers.IO) {
             try {
-                val service = LibraryUpdateService(
-                    provider = app.libraryBookRefreshPort,
-                    library = app.libraryRepository,
-                )
+                val service = app.libraryUpdateService
                 // Never let an unexpected exception look like a successful run.
                 val summary = service.checkAll()
                 LibraryUpdateScheduler.recordRun(summary)
@@ -56,6 +59,9 @@ class LibraryUpdateWorker(
                             .firstOrNull { it.id == summary.challengeSource }?.name
                             ?: summary.challengeSource,
                         newChapters = summary.newChapters,
+                        checked = summary.checked,
+                        updatedBooks = summary.updated,
+                        failedBooks = summary.failed,
                     )
                 } else {
                     LibraryUpdateNotifications.notifyResult(
@@ -66,6 +72,7 @@ class LibraryUpdateWorker(
                         failedBooks = summary.failed,
                         lines = summary.lines,
                         skipped = summary.skipped,
+                        targets = summary.targets,
                     )
                 }
                 Result.success()

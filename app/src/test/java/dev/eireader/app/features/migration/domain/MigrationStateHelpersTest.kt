@@ -5,6 +5,7 @@ import dev.eireader.app.features.finder.domain.CatalogBook
 import dev.eireader.app.features.finder.domain.CatalogSource
 import dev.eireader.app.features.library.domain.ContentType
 import dev.eireader.data.library.BookMigrationEntity
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -33,6 +34,27 @@ class MigrationStateHelpersTest {
         )
 
         assertEquals(listOf("plugin-a"), availableMigrationTargets(sources).map { it.id })
+    }
+
+    @Test
+    fun `similar titles are suggested by overlap but never auto matched`() {
+        val similar = hit("plugin", "The Book of One")
+        val unrelated = hit("plugin", "Other")
+
+        assertNull(bestMigrationHit(listOf(similar, unrelated), "Book One"))
+        assertEquals(listOf(similar), similarMigrationHits(listOf(unrelated, similar), "Book One"))
+        assertEquals(emptyList<MigrationSearchHit>(), similarMigrationHits(listOf(similar), "   "))
+    }
+
+    @Test
+    fun `similar titles handle scripts without spaces`() {
+        val similar = hit("plugin", "神秘之主")
+
+        assertNull(bestMigrationHit(listOf(similar), "诡秘之主"))
+        assertEquals(
+            listOf(similar),
+            similarMigrationHits(listOf(similar), "诡秘之主"),
+        )
     }
 
     @Test
@@ -185,6 +207,14 @@ class MigrationStateHelpersTest {
         assertEquals("Source A", groups[0].sourceName)
         assertEquals(listOf("Second"), groups[1].hits.map { it.book.title })
         assertTrue(groupMigrationHits(emptyList()).isEmpty())
+    }
+
+    @Test
+    fun `language labels are localized with a raw-code fallback`() {
+        assertEquals("English", migrationLanguageLabel("EN", Locale.ENGLISH))
+        assertEquals("Indonesia", migrationLanguageLabel("in", Locale.forLanguageTag("id")))
+        assertEquals("", migrationLanguageLabel("", Locale.ENGLISH))
+        assertEquals("zz-unknown", migrationLanguageLabel("zz-unknown", Locale.ENGLISH))
     }
 
     private fun chapter(index: Int, title: String, url: String?) = BookChapter(

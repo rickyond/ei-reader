@@ -197,10 +197,15 @@ fun EiShell(
     // CF/login clearance lands in the same cookie store the solver uses.
     openWebViewUrl: String? = null,
     openWebViewTitle: String = "",
+    // Changes on every queued route so identical consecutive routes still run.
+    routeRequestId: Long = 0L,
     onOpenWebViewHandled: () -> Unit = {},
     // Library-update notification: open the Updates list.
     openUpdates: Boolean = false,
     onOpenUpdatesHandled: () -> Unit = {},
+    // Library-update notification with a top book: open that book directly.
+    openBookKey: String? = null,
+    onOpenBookKeyHandled: () -> Unit = {},
     // App-update notification: open Settings -> Updates, not the dashboard list.
     openAppUpdate: Boolean = false,
     onOpenAppUpdateHandled: () -> Unit = {},
@@ -245,7 +250,7 @@ fun EiShell(
             EiLog.event("nav", "route", "route" to route)
         }
     }
-    LaunchedEffect(openWebViewUrl) {
+    LaunchedEffect(routeRequestId, openWebViewUrl) {
         val url = openWebViewUrl?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
         EiLog.event(
             "nav",
@@ -263,7 +268,7 @@ fun EiShell(
         // Consume the request so the same notification action can open it again.
         onOpenWebViewHandled()
     }
-    LaunchedEffect(openUpdates) {
+    LaunchedEffect(routeRequestId, openUpdates) {
         if (!openUpdates) return@LaunchedEffect
         if (navController.currentDestination?.route == "updates") {
             // A repeated notification tap must not stack a second Updates
@@ -275,7 +280,13 @@ fun EiShell(
         navController.navigate("updates")
         // Consumed by UpdatesScreen once it has started the notification check.
     }
-    LaunchedEffect(openAppUpdate) {
+    LaunchedEffect(routeRequestId, openBookKey) {
+        val key = openBookKey?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
+        EiLog.event("nav", "open-update-book")
+        navController.navigate("book/${Uri.encode(key)}")
+        onOpenBookKeyHandled()
+    }
+    LaunchedEffect(routeRequestId, openAppUpdate) {
         if (!openAppUpdate) return@LaunchedEffect
         if (navController.currentDestination?.route == SettingsRoutes.Updates) {
             EiLog.event("nav", "open-app-update-skip")
@@ -728,7 +739,12 @@ fun EiShell(
                 )
             }
             composable(SettingsRoutes.Library) { LibrarySettingsScreen(contentPadding = padding) }
-            composable(SettingsRoutes.Updates) { UpdatesSettingsScreen(contentPadding = padding) }
+            composable(SettingsRoutes.Updates) {
+                UpdatesSettingsScreen(
+                    contentPadding = padding,
+                    onOpenUpdates = { navController.navigate("updates") },
+                )
+            }
             composable(SettingsRoutes.Downloads) {
                 DownloadsScreen(
                     contentPadding = padding,
@@ -745,6 +761,8 @@ fun EiShell(
                             },
                         )
                     },
+                    onOpenStorage = { navController.navigate(SettingsRoutes.Data) },
+                    onOpenLibrary = { navigateFrom(navController, EiDestination.Library.route) },
                 )
             }
             composable(SettingsRoutes.Reader) {
@@ -1212,6 +1230,7 @@ fun EiShell(
                         )
                     },
                     openFromNotification = openUpdates,
+                    openFromNotificationRequestId = routeRequestId,
                     onOpenFromNotificationHandled = onOpenUpdatesHandled,
                 )
             }
@@ -1228,6 +1247,8 @@ fun EiShell(
                             "finder/source/${Uri.encode(id)}?q=${Uri.encode(query)}",
                         )
                     },
+                    onOpenFinder = { navigateFrom(navController, EiDestination.Finder.route) },
+                    onOpenLibrary = { navigateFrom(navController, EiDestination.Library.route) },
                     onBackAction = { migrationBackAction = it },
                 )
             }

@@ -174,7 +174,7 @@ class EpubFileReader(file: File, private val checkDrm: Boolean = false) : Closea
             }
             val toc = tocEntryFor(spineUrl, tocEntries, parsed.title)
             if (currentToc != null && toc != null && body.isNotEmpty()) {
-                consumer(LocalChapter(currentToc.link, currentToc.title, body.toString(), images.toList()))
+                consumer(LocalChapter(currentToc.link, currentToc.title, body.toString(), images.toList(), hasInlineMarkup = true))
                 body = StringBuilder()
                 images = mutableListOf()
             }
@@ -187,7 +187,7 @@ class EpubFileReader(file: File, private val checkDrm: Boolean = false) : Closea
             }
         }
         if (currentToc != null && body.isNotEmpty()) {
-            consumer(LocalChapter(currentToc.link, currentToc.title, body.toString(), images.toList()))
+            consumer(LocalChapter(currentToc.link, currentToc.title, body.toString(), images.toList(), hasInlineMarkup = true))
         }
     }
 

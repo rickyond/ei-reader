@@ -14,10 +14,10 @@ import androidx.work.BackoffPolicy
 import dev.eireader.app.MainActivity
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import dev.eireader.app.R
+import dev.eireader.app.features.library.data.LibraryUpdateSchedule
 import dev.eireader.app.features.settings.data.AppLanguage
 import dev.eireader.app.features.settings.data.AppSettings
 import dev.eireader.app.features.settings.data.PersistedSettings
@@ -29,6 +29,16 @@ object AppUpdateScheduler {
     private const val IntervalHours = 24L
     private const val BackoffMinutes = 60L
 
+    // "Remind me later" keeps the daily notification quiet for three days.
+    internal const val RemindLaterMs = 72L * 60L * 60L * 1000L
+
+    /** Skipped tags and snoozed checks never notify; a newer tag does. */
+    internal fun shouldNotify(
+        version: String,
+        settings: PersistedSettings,
+        now: Long = System.currentTimeMillis(),
+    ): Boolean = version != settings.appUpdateSkippedVersion && now >= settings.appUpdateRemindAt
+
     fun sync(context: Context, settings: PersistedSettings) {
         val manager = try {
             WorkManager.getInstance(context)
@@ -39,13 +49,17 @@ object AppUpdateScheduler {
             runCatching { manager.cancelUniqueWork(UniqueWork) }
             return
         }
+        // Same "When to run" constraints as the library check.
+        val schedule = LibraryUpdateSchedule.spec(settings)
         val request = PeriodicWorkRequestBuilder<AppUpdateWorker>(
             IntervalHours,
             TimeUnit.HOURS,
         )
             .setConstraints(
                 Constraints.Builder()
-                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                    .setRequiredNetworkType(schedule.networkType)
+                    .setRequiresCharging(schedule.requiresCharging)
+                    .setRequiresBatteryNotLow(schedule.requiresBatteryNotLow)
                     .build(),
             )
             .setBackoffCriteria(
@@ -91,7 +105,7 @@ object AppUpdateScheduler {
         val openUpdates = PendingIntent.getActivity(
             context,
             7402,
-            Intent(context, MainActivity::class.java).apply {
+            Intent(context, dev.eireader.app.RouteActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
                 putExtra(MainActivity.EXTRA_OPEN_APP_UPDATE, true)
             },

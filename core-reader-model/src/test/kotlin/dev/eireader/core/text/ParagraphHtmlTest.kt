@@ -46,4 +46,24 @@ class ParagraphHtmlTest {
     fun `local body with only whitespace yields empty html`() {
         assertEquals("", localTextToParagraphHtml(" \n\n \n "))
     }
+
+    @Test
+    fun `plain local body escapes tags and ampersands`() {
+        assertEquals(
+            "<p>Tom &amp; &lt;b&gt;bold&lt;/b&gt; &lt;i&gt;soft&lt;/i&gt;</p>",
+            localTextToParagraphHtml("Tom & <b>bold</b> <i>soft</i>"),
+        )
+        assertEquals(
+            "<p>&lt;script&gt;x&lt;/script&gt; &lt;b&gt;ok&lt;/b&gt;</p>",
+            localTextToParagraphHtml("<script>x</script> <b>ok</b>"),
+        )
+    }
+
+    @Test
+    fun `preserveInline keeps epub emitted tags and entities but not escaped literals`() {
+        assertEquals(
+            "<p>Use &lt;b&gt;x&lt;/b&gt; and <b>bold</b><br/>next</p>",
+            localTextToParagraphHtml("Use &lt;b&gt;x&lt;/b&gt; and <b>bold</b>\nnext", preserveInline = true),
+        )
+    }
 }

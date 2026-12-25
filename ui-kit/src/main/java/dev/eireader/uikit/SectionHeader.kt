@@ -51,6 +51,9 @@ fun SectionHeader(
             modifier = modifier.fillMaxWidth(),
             shape = RoundedCornerShape(if (compact) EiRadius.Control else EiRadius.Card),
             color = eiCardSurface(),
+            // Same contract as EiCard/AppBottomSheet: the photo plate is not a
+            // scheme role, so pin the card ink instead of falling back to black.
+            contentColor = MaterialTheme.colorScheme.onSurface,
             shadowElevation = eiCardElevation(),
             border = eiPlateBorder(),
             tonalElevation = 0.dp,
@@ -132,6 +135,9 @@ fun EiSectionCard(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(EiRadius.Card),
         color = eiCardSurface(),
+        // Same contract as EiCard/AppBottomSheet: pin the plate ink so
+        // colorless text inside a card never falls back to black.
+        contentColor = MaterialTheme.colorScheme.onSurface,
         shadowElevation = eiCardElevation(),
         border = eiCardBorder(),
         tonalElevation = 0.dp,
@@ -211,11 +217,12 @@ private fun HeaderRow(
             }
             if (actionLabel != null && onAction != null) {
                 // A full Text button carries a 40dp plate and inflates the whole
-                // header; the strip keeps the compact 32dp hitbox instead.
+                // header; a plain hit box keeps the compact look while still
+                // reserving the 48dp touch target.
                 Box(
                     modifier = Modifier
                         .widthIn(max = maxActionWidth)
-                        .heightIn(min = EiSize.RowCompact)
+                        .heightIn(min = EiSize.Touch)
                         .clip(RoundedCornerShape(EiRadius.Badge))
                         .clickable(role = Role.Button, onClick = onAction)
                         .padding(horizontal = EiSpace.S),

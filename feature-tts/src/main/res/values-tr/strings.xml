@@ -160,4 +160,16 @@
     <string name="rd_tts_skip_symbols_custom">Atlanacak semboller</string>
     <string name="rd_tts_skip_symbols_placeholder">örn. *_`~</string>
     <string name="rd_tts_skip_symbols_hint">Okumadan önce gizlenir. Harfler, rakamlar ve boşluklar her zaman korunur.</string>
+    <string name="tts_hl_gold">Altın</string>
+    <string name="tts_hl_plum">Mürdüm</string>
+    <string name="tts_hl_orchid">Orkide</string>
+    <string name="tts_hl_sage">Adaçayı</string>
+    <string name="tts_hl_teal">Turkuaz</string>
+    <string name="tts_hl_sky">Gök mavisi</string>
+    <string name="tts_hl_coral">Mercan</string>
+    <string name="tts_hl_salmon">Somon</string>
+    <string name="tts_hl_honey">Bal</string>
+    <string name="tts_hl_taupe">Boz</string>
+    <string name="tts_hl_violet">Menekşe</string>
+    <string name="tts_hl_sand">Kum</string>
 </resources>

@@ -33,8 +33,9 @@ import kotlinx.coroutines.withContext
  * - a newly created target is removed with its files on error/cancel; an
  *   existing target only receives gap-filling writes, so a retry can finish
  *   it without overwriting fresher state;
- * - the old book/files/settings are removed only after the new state and the
- *   migration record commit.
+ * - the old book is hidden (removed from library, search index and reading
+ *   history) only after the new state and the migration record commit; its
+ *   rows, files and settings stay for restore.
  */
 class BookMigrationCoordinator(
     private val dao: LibraryDao,
@@ -92,7 +93,7 @@ class BookMigrationCoordinator(
 
         val previous = dao.bookMigrationByBatch(batchId)
         if (previous != null && previous.status in FinishedStatuses) {
-            return finishIdempotent(previous, oldBook, options)
+            return finishIdempotent(previous, oldBook)
         }
 
         val existingBook = resolveTargetBook(target.book)
@@ -212,25 +213,11 @@ class BookMigrationCoordinator(
     private suspend fun finishIdempotent(
         previous: BookMigrationEntity,
         oldBook: BookEntity,
-        options: BookMigrationOptions,
     ): BookMigrationOutcome<BookMigrationResult> {
-        var oldDeleted = false
-        if (options.deleteOldBook) {
-            val stillThere = dao.book(oldBook.bookId)
-            if (stillThere != null) {
-                try {
-                    deleteOldBook(stillThere)
-                    oldDeleted = true
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    return BookMigrationOutcome.Failure(
-                        e.message ?: "Cannot remove the old book",
-                        e,
-                    )
-                }
-            }
-        }
+        // A finished batch is a no-op: report whether the old copy is
+        // currently hidden instead of re-hiding a restored book.
+        val stillThere = dao.book(oldBook.bookId)
+        val oldDeleted = stillThere != null && !stillThere.inLibrary
         return BookMigrationOutcome.Success(previous.toResult(oldDeleted = oldDeleted))
     }
 
@@ -655,11 +642,43 @@ class BookMigrationCoordinator(
         }
     }
 
+    /**
+     * Undo a delete-old migration: the old row and files stayed in place, only
+     * hidden from the library and search index.
+     */
+    suspend fun restoreOldBook(oldBookId: Long): BookMigrationOutcome<Unit> {
+        val oldKey = bookLocks.bookKey(oldBookId)
+        return withLocks(listOf(oldKey)) {
+            val current = dao.book(oldBookId)
+                ?: return@withLocks BookMigrationOutcome.Failure(
+                    "Old book $oldBookId is not in the library",
+                )
+            if (!current.inLibrary) dao.setInLibrary(oldBookId, true)
+            // Always re-index: a previous restore that died after the flag
+            // write left the search row missing, and a retry must repair it.
+            val restored = dao.book(oldBookId) ?: current.copy(inLibrary = true)
+            try {
+                repository.indexBookWithTags(restored)
+                BookMigrationOutcome.Success(Unit)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                BookMigrationOutcome.Failure(
+                    e.message ?: "Cannot re-index the old book",
+                    e,
+                )
+            }
+        }
+    }
+
     private suspend fun deleteOldBook(oldBook: BookEntity) {
+        // Soft delete: keep rows, files and settings so the history row can
+        // restore the old copy. Only membership, search and dashboard history
+        // go away.
         withContext(NonCancellable) {
-            dao.deleteBooksWithFiles(listOf(oldBook.bookId))
-            runCatching { files.deleteBookFiles(oldBook.bookId) }
-            runCatching { settings.deleteNovelSettings(oldBook.url) }
+            dao.deleteBookSearch(oldBook.bookId)
+            dao.deleteHistory(oldBook.bookId)
+            dao.setInLibrary(oldBook.bookId, false)
         }
     }
 

@@ -160,4 +160,16 @@
     <string name="rd_tts_skip_symbols_custom">Zu überspringende Symbole</string>
     <string name="rd_tts_skip_symbols_placeholder">z. B. *_`~</string>
     <string name="rd_tts_skip_symbols_hint">Vor dem Sprechen ausgeblendet. Buchstaben, Ziffern und Leerzeichen bleiben immer erhalten.</string>
+    <string name="tts_hl_gold">Gold</string>
+    <string name="tts_hl_plum">Pflaume</string>
+    <string name="tts_hl_orchid">Orchidee</string>
+    <string name="tts_hl_sage">Salbei</string>
+    <string name="tts_hl_teal">Petrol</string>
+    <string name="tts_hl_sky">Himmelblau</string>
+    <string name="tts_hl_coral">Koralle</string>
+    <string name="tts_hl_salmon">Lachs</string>
+    <string name="tts_hl_honey">Honig</string>
+    <string name="tts_hl_taupe">Taupe</string>
+    <string name="tts_hl_violet">Violett</string>
+    <string name="tts_hl_sand">Sand</string>
 </resources>

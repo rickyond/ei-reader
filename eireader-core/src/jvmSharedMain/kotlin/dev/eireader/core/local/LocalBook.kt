@@ -31,6 +31,9 @@ data class LocalChapter(
     val title: String,
     val body: String,
     val images: List<LocalImage> = emptyList(),
+    // EPUB bodies carry parser-emitted <b>/<i> tags and escaped literal "<"/"&"/">".
+    // Other formats are plain text and must stay HTML-escaped on conversion.
+    val hasInlineMarkup: Boolean = false,
 )
 
 internal data class ParsedText(

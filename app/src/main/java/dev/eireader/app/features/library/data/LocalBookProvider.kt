@@ -157,7 +157,7 @@ class LocalBookProvider(
             bookUrl = bookUrl,
             chapterIndex = index,
             title = parsedChapter.title,
-            html = localTextToParagraphHtml(parsedChapter.body),
+            html = localTextToParagraphHtml(parsedChapter.body, parsedChapter.hasInlineMarkup),
             chapterUrl = chapterUrl,
             source = ChapterSource.IMPORTED_DB_BODY,
             chapterId = chapterRow?.chapterId,
@@ -299,19 +299,23 @@ internal fun pageImagesHtml(baseDir: File, paths: List<String>): String =
 
 internal data class InlinePage(val position: Int, val url: String)
 
-// Splits the plain chapter body at image offsets and emits the same paragraph
+// Splits the chapter body at image offsets and emits the same paragraph
 // HTML the text-only path uses, with one <p><img/></p> per image.
-internal fun interleaveChapterText(body: String, pages: List<InlinePage>): String {
-    if (pages.isEmpty()) return localTextToParagraphHtml(body)
+internal fun interleaveChapterText(
+    body: String,
+    pages: List<InlinePage>,
+    preserveInline: Boolean = false,
+): String {
+    if (pages.isEmpty()) return localTextToParagraphHtml(body, preserveInline)
     val out = StringBuilder()
     var cursor = 0
     for (page in pages.sortedBy { it.position }) {
         val position = page.position.coerceIn(cursor, body.length)
-        out.append(localTextToParagraphHtml(body.substring(cursor, position)))
+        out.append(localTextToParagraphHtml(body.substring(cursor, position), preserveInline))
         out.append("<p><img src=\"").append(htmlAttribute(page.url)).append("\"/></p>")
         cursor = position
     }
-    out.append(localTextToParagraphHtml(body.substring(cursor)))
+    out.append(localTextToParagraphHtml(body.substring(cursor), preserveInline))
     return out.toString()
 }
 

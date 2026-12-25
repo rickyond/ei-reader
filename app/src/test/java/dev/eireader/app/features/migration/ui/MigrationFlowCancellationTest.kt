@@ -157,6 +157,107 @@ class MigrationFlowCancellationTest {
     }
 
     @Test
+    fun `retrying one mass book leaves the other results untouched`() = runBlocking {
+        val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+        try {
+            val answer = AtomicInteger(0)
+            val finder = object : FinderDataProvider by FakeFinderDataProvider() {
+                override suspend fun searchSource(sourceId: String, query: String): List<CatalogBook> =
+                    if (answer.get() == 0 || query != "Book One") emptyList() else listOf(hit(query))
+            }
+            val state = MassMigrationState(graph(finder), scope)
+            val first = candidate(1, "https://old/1", "Book One")
+            val second = candidate(2, "https://old/2", "Book Two")
+            val books = listOf(first, second)
+            state.syncSources(listOf(source("a")))
+            state.toggleBooks(books.map { it.bookUrl }.toSet(), select = true)
+            state.search(books, listOf(source("a")))
+            await { state.searchUi is MassSearchUi.Ready }
+
+            val before = state.searchUi as MassSearchUi.Ready
+            assertTrue(before.results.all { it.outcome == MassBookOutcome.NotFound })
+
+            answer.set(1)
+            state.retryBook(first, listOf(source("a")))
+            await { state.searchUi is MassSearchUi.Ready && state.searchingUrls.isEmpty() }
+
+            val after = state.searchUi as MassSearchUi.Ready
+            assertTrue(after.results[0].outcome is MassBookOutcome.NoChapters)
+            assertEquals(MassBookOutcome.NotFound, after.results[1].outcome)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun `similar mass title waits for a manual pick before matching`() = runBlocking {
+        val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+        try {
+            val finder = object : FinderDataProvider by FakeFinderDataProvider() {
+                override suspend fun searchSource(sourceId: String, query: String): List<CatalogBook> =
+                    if (query == "Book One") listOf(hit("The Book of One")) else emptyList()
+            }
+            val provider = object : BookDataProvider by EmptyBookProvider {
+                override suspend fun refreshChaptersOutcome(
+                    bookUrl: String,
+                    forceFull: Boolean,
+                ): Outcome<List<BookChapter>> =
+                    Outcome.Ok(listOf(BookChapter(1, "One", false, false, false, false)))
+            }
+            val oldBook = dev.eireader.data.library.BookEntity(
+                bookId = 1,
+                installId = "old",
+                url = "https://old/1",
+                title = "Book One",
+                author = "Author",
+                coverUrl = null,
+                contentType = "novel",
+                rating = 0.0,
+                shelfId = "default",
+                totalChapters = 1,
+                inLibrary = true,
+                addedAt = 1L,
+                updatedAt = 1L,
+                lastReadAt = null,
+                lastChapterId = null,
+                lastChapterIndex = null,
+                chapterListHash = null,
+                lastUpdateAt = null,
+                genresJson = "[]",
+            )
+            val oldChapters = listOf(
+                dev.eireader.data.library.ChapterEntity(
+                    chapterId = 11,
+                    bookId = 1,
+                    idx = 1,
+                    url = "https://old/1#chapter=1",
+                    title = "One",
+                    updatedAt = 1L,
+                ),
+            )
+            val graph = graph(finder, provider, oldBook, oldChapters)
+            val state = MassMigrationState(graph, scope)
+            val book = candidate(1, "https://old/1", "Book One")
+            state.syncSources(listOf(source("a")))
+            state.toggleBooks(setOf(book.bookUrl), select = true)
+            state.search(listOf(book), listOf(source("a")))
+            await { state.searchUi is MassSearchUi.Ready }
+
+            val result = (state.searchUi as MassSearchUi.Ready).results.single()
+            val similar = result.outcome as MassBookOutcome.Similar
+            assertEquals("The Book of One", similar.candidates.single().book.title)
+
+            state.confirmSimilar(book, similar.candidates.single())
+            await { state.searchUi is MassSearchUi.Ready && state.searchingUrls.isEmpty() }
+            val picked = (state.searchUi as MassSearchUi.Ready).results.single()
+            assertTrue(picked.outcome is MassBookOutcome.Matched)
+            assertEquals("https://new/The-Book-of-One", (picked.outcome as MassBookOutcome.Matched).target.bookUrl)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
     fun `a running transfer blocks query and target resets`() = runBlocking {
         val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
         try {
@@ -592,6 +693,8 @@ class MigrationFlowCancellationTest {
     private fun graph(
         finder: FinderDataProvider,
         bookProvider: BookDataProvider = EmptyBookProvider,
+        oldBook: dev.eireader.data.library.BookEntity? = null,
+        oldChapters: List<dev.eireader.data.library.ChapterEntity> = emptyList(),
     ): MigrationGraph {
         val dao = Proxy.newProxyInstance(
             LibraryDao::class.java.classLoader,
@@ -599,6 +702,8 @@ class MigrationFlowCancellationTest {
         ) { _, method, _ ->
             when (method.name) {
                 "bookByInstallAndUrl", "bookByUrl" -> null
+                "book" -> oldBook
+                "chapters" -> oldChapters
                 "hashCode" -> 0
                 "toString" -> "FakeDao"
                 "equals" -> false

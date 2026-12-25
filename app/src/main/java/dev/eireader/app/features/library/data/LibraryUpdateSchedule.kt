@@ -21,7 +21,8 @@ object LibraryUpdateSchedule {
     const val UniquePeriodicWork = "eireader-library-update"
     const val UniqueLaunchWork = "eireader-library-update-launch"
     const val LaunchIntervalHours = 0
-    const val MinIntervalHours = 12
+    // 6 h is offered as best effort; WorkManager/Doze may delay it further.
+    const val MinIntervalHours = 6
     const val FlexMinutes = 15L
 
     fun spec(settings: PersistedSettings): LibraryUpdateScheduleSpec {

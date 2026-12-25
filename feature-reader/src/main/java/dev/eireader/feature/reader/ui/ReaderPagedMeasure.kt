@@ -149,7 +149,12 @@ internal fun measurePages(
                             constraints = Constraints(maxWidth = width),
                         ).visualLines()
                         val originalLines = textMeasurer.measure(
-                            text = AnnotatedString(secondary),
+                            text = style.paragraphText(
+                                raw = secondary,
+                                applyFirstLetterBold = false,
+                                spans = block.inlineSpans,
+                                baseOffset = pair.original.start,
+                            ),
                             style = originalStyle,
                             layoutDirection = layoutDirection,
                             density = density,
@@ -188,12 +193,13 @@ internal fun measurePages(
                 groups.forEach { group ->
                     if (group.end <= group.start) return@forEach
                     val raw = source.substring(group.start, group.end)
-                    val text = if (
-                        translated == null &&
-                        block.kind == BlockKind.Paragraph &&
-                        !split
-                    ) {
-                        style.paragraphText(raw)
+                    val text = if (translated == null) {
+                        style.paragraphText(
+                            raw = raw,
+                            applyFirstLetterBold = block.kind == BlockKind.Paragraph && !split,
+                            spans = block.inlineSpans,
+                            baseOffset = group.start,
+                        )
                     } else {
                         AnnotatedString(raw)
                     }

@@ -74,10 +74,18 @@ class ReaderStyleTest {
     }
 
     @Test
-    fun `palette has unique ids and 14 backgrounds`() {
+    fun `palette has unique ids, labels and 14 backgrounds`() {
         assertEquals(14, ReaderPalette.backgrounds.size)
         assertEquals(ReaderPalette.backgrounds.size, ReaderPalette.backgrounds.map { it.id }.distinct().size)
+        assertEquals(
+            ReaderPalette.backgrounds.size,
+            ReaderPalette.backgrounds.map { it.labelRes }.distinct().size,
+        )
         assertEquals(12, ReaderPalette.textColors.size)
+        assertEquals(
+            ReaderPalette.textColors.size,
+            ReaderPalette.textColors.map { it.labelRes }.distinct().size,
+        )
         assertEquals(12, ReaderPalette.highlightColors.size)
     }
 
@@ -92,6 +100,39 @@ class ReaderStyleTest {
         assertEquals(0xFFD9B36A, ReaderStyle.Default.highlightColor)
         assertEquals(0xFFC9A6CC, ReaderStyle.Default.paragraphHighlightColor)
         assertFalse(ReaderPalette.highlightColors.contains(0xFFFF6D00))
+    }
+
+    @Test
+    fun `font size sanitizes to the stepper bounds`() {
+        assertEquals(ReaderStyle.MinFontSizeSp, ReaderStyle(fontSizeSp = 0).sanitized().fontSizeSp)
+        assertEquals(ReaderStyle.MaxFontSizeSp, ReaderStyle(fontSizeSp = 99).sanitized().fontSizeSp)
+    }
+
+    @Test
+    fun `style presets keep reading switches and report matches`() {
+        val base = ReaderStyle(
+            keepScreenOn = false,
+            fullscreen = true,
+            selectableText = false,
+            doubleTapMenu = false,
+            customFontPath = "/tmp/font.ttf",
+            customFontName = "Font",
+            backgroundImagePath = "/tmp/bg.jpg",
+            backgroundImageName = "bg.jpg",
+        )
+        assertEquals(5, ReaderStylePresets.all.size)
+        assertEquals(5, ReaderStylePresets.all.map { it.id }.distinct().size)
+        for (preset in ReaderStylePresets.all) {
+            val applied = preset.apply(base).sanitized()
+            assertFalse(preset.id, applied.keepScreenOn)
+            assertTrue(preset.id, applied.fullscreen)
+            assertFalse(preset.id, applied.selectableText)
+            assertFalse(preset.id, applied.doubleTapMenu)
+            assertTrue(preset.id, applied.customFontPath == null)
+            assertTrue(preset.id, applied.backgroundImagePath == null)
+            assertTrue(preset.id, ReaderStylePresets.matches(applied, preset))
+        }
+        assertFalse(ReaderStylePresets.matches(ReaderStyle.Default, ReaderStylePresets.all[4]))
     }
 
     @Test

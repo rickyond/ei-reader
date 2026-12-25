@@ -160,4 +160,16 @@
     <string name="rd_tts_skip_symbols_custom">Пропускаемые символы</string>
     <string name="rd_tts_skip_symbols_placeholder">напр. *_`~</string>
     <string name="rd_tts_skip_symbols_hint">Заменяются при озвучке. Буквы, цифры и пробелы всегда сохраняются.</string>
+    <string name="tts_hl_gold">Золото</string>
+    <string name="tts_hl_plum">Слива</string>
+    <string name="tts_hl_orchid">Орхидея</string>
+    <string name="tts_hl_sage">Шалфей</string>
+    <string name="tts_hl_teal">Бирюзовый</string>
+    <string name="tts_hl_sky">Небесно-голубой</string>
+    <string name="tts_hl_coral">Коралл</string>
+    <string name="tts_hl_salmon">Лососевый</string>
+    <string name="tts_hl_honey">Медовый</string>
+    <string name="tts_hl_taupe">Серо-коричневый</string>
+    <string name="tts_hl_violet">Фиолетовый</string>
+    <string name="tts_hl_sand">Песок</string>
 </resources>

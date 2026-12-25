@@ -583,14 +583,14 @@ private fun ReaderPageContent(
                                         }
                                         val indent = line.start == 0 || line.isSegmentStart
                                         PagedTextLine(
-                                            text = if (
-                                                line.kind == BlockKind.Paragraph &&
-                                                translated == null &&
-                                                !line.isSegmentStart
-                                            ) {
+                                            text = if (translated == null) {
                                                 style.paragraphText(
                                                     raw = raw,
-                                                    applyFirstLetterBold = line.start == 0,
+                                                    applyFirstLetterBold = line.kind == BlockKind.Paragraph &&
+                                                        !line.isSegmentStart &&
+                                                        line.start == 0,
+                                                    spans = block?.inlineSpans.orEmpty(),
+                                                    baseOffset = line.start,
                                                 )
                                             } else {
                                                 AnnotatedString(raw)
@@ -695,7 +695,12 @@ private fun PairedText(
     }
     val originalText: @Composable () -> Unit = {
         PagedTextLine(
-            text = AnnotatedString(secondary),
+            text = style.paragraphText(
+                raw = secondary,
+                applyFirstLetterBold = false,
+                spans = block?.inlineSpans.orEmpty(),
+                baseOffset = line.start,
+            ),
             style = originalStyle,
             heightPx = originalHeightPx,
             density = density,

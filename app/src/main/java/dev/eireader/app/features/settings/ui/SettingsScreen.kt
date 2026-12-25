@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.eireader.app.R
+import dev.eireader.feature.reader.R as ReaderR
 import dev.eireader.app.design.components.cardStyleLabel
 import dev.eireader.uikit.LocalEiLocale
 import dev.eireader.uikit.R as UiKitR
@@ -198,6 +199,30 @@ fun SettingsScreen(
         str(R.string.st_reader_header_desc),
         str(R.string.st_reader_font),
         str(R.string.st_reader_font_size),
+        // Child pages: typography, layout, colors, reading and mode live
+        // under Settings > Reader. Daily goal lives on Dashboard/Stats.
+        str(ReaderR.string.rd_typography),
+        str(ReaderR.string.rd_layout),
+        str(ReaderR.string.rd_colors),
+        str(ReaderR.string.rd_reading),
+        str(ReaderR.string.rd_preview),
+        str(ReaderR.string.rd_text_color),
+        str(ReaderR.string.rd_background),
+        str(ReaderR.string.rd_advanced),
+        str(ReaderR.string.rd_margins),
+        str(ReaderR.string.rd_keep_screen_on),
+        str(ReaderR.string.rd_fullscreen),
+        str(ReaderR.string.rd_autoscroll),
+        str(ReaderR.string.rd_mode),
+        str(ReaderR.string.rd_mode_feed),
+        str(ReaderR.string.rd_mode_paged),
+        str(ReaderR.string.rd_manga_settings),
+        str(ReaderR.string.rd_manga_mode),
+        str(ReaderR.string.rd_manga_paged),
+        str(ReaderR.string.rd_manga_webtoon),
+        str(ReaderR.string.rd_manga_image),
+        str(ReaderR.string.rd_manga_brightness),
+        str(R.string.st_reader_search_keywords),
         readerSummary,
     )
     val showTranslation = hit(
@@ -210,6 +235,8 @@ fun SettingsScreen(
         str(R.string.st_tr_plugins),
         str(R.string.st_ts_title),
         str(R.string.st_keys_title),
+        str(R.string.st_manga_title),
+        str(R.string.st_manga_desc),
         translationSummary,
     )
     val showRegex = hit(q, str(R.string.st_regex), str(R.string.st_regex_header_desc), regexSummary)

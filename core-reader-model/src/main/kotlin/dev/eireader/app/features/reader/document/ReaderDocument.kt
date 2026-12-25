@@ -8,6 +8,14 @@ enum class BlockKind { Heading, Paragraph, Image, Divider }
 
 data class SentenceSpan(val start: Int, val end: Int)
 
+/** Inline bold/italic range over [ReaderBlock.original]; never changes the text itself. */
+data class InlineStyleSpan(
+    val start: Int,
+    val end: Int,
+    val bold: Boolean = false,
+    val italic: Boolean = false,
+)
+
 data class ReaderBlock(
     val id: BlockId,
     val kind: BlockKind,
@@ -15,6 +23,7 @@ data class ReaderBlock(
     val translation: String? = null,
     val sentences: List<SentenceSpan> = emptyList(),
     val imageRef: String? = null,
+    val inlineSpans: List<InlineStyleSpan> = emptyList(),
 )
 
 data class ReaderDocument(

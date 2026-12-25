@@ -28,6 +28,41 @@ class AppUpdateCheckerTest {
     ) = AppUpdateChecker(AppReleaseFetch { url, headers, timeoutMs -> fetch(url, headers, timeoutMs) })
 
     @Test
+    fun `skipped version and snooze suppress app update notifications`() {
+        val now = 10_000L
+        val base = dev.eireader.app.features.settings.data.PersistedSettings()
+        assertTrue(AppUpdateScheduler.shouldNotify("v2.0.0", base, now))
+        assertFalse(
+            AppUpdateScheduler.shouldNotify(
+                "v2.0.0",
+                base.copy(appUpdateSkippedVersion = "v2.0.0"),
+                now,
+            ),
+        )
+        assertTrue(
+            AppUpdateScheduler.shouldNotify(
+                "v2.1.0",
+                base.copy(appUpdateSkippedVersion = "v2.0.0"),
+                now,
+            ),
+        )
+        assertFalse(
+            AppUpdateScheduler.shouldNotify(
+                "v2.0.0",
+                base.copy(appUpdateRemindAt = now + 1),
+                now,
+            ),
+        )
+        assertTrue(
+            AppUpdateScheduler.shouldNotify(
+                "v2.0.0",
+                base.copy(appUpdateRemindAt = now),
+                now,
+            ),
+        )
+    }
+
+    @Test
     fun `newer release is available`() = runBlocking {
         val result = checker { _, _, _ -> response(200, releaseJson) }.check("0.1.0")
 

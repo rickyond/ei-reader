@@ -73,6 +73,7 @@ import dev.eireader.feature.reader.MangaReaderStyle
 import dev.eireader.feature.reader.MangaReadingMode
 import dev.eireader.feature.reader.R
 import dev.eireader.feature.reader.ReaderMode
+import dev.eireader.feature.reader.ReaderBackgroundScrimAlpha
 import dev.eireader.feature.reader.ReaderPalette
 import dev.eireader.feature.reader.ReaderStyle
 import dev.eireader.feature.reader.SavedReading
@@ -89,7 +90,9 @@ import dev.eireader.feature.reader.ui.ReaderMangaPager
 import dev.eireader.feature.reader.ui.ReaderPaged
 import dev.eireader.feature.reader.ui.ReaderPanel
 import dev.eireader.feature.reader.ui.ReaderPanelHost
+import dev.eireader.feature.reader.ui.ReaderStyleAssetTracker
 import dev.eireader.feature.reader.ui.ReaderStylePreviewState
+import dev.eireader.feature.reader.ui.releaseReplacedStyleAssets
 import dev.eireader.feature.reader.ui.ReaderTap
 import dev.eireader.feature.reader.ui.SelectionActions
 import dev.eireader.feature.reader.ui.readerBackClosesOverlay
@@ -164,6 +167,8 @@ fun ReaderScreen(
     val currentTtsActive by rememberUpdatedState(ttsActive)
     val committedStyle = config.style.sanitized()
     var stylePreview by remember { mutableStateOf(ReaderStylePreviewState(committedStyle)) }
+    // Files imported while the Style sheet is open; cleaned up on Save/Cancel.
+    val styleAssets = remember { ReaderStyleAssetTracker() }
     LaunchedEffect(committedStyle) {
         if (stylePreview.preview == null) {
             stylePreview = ReaderStylePreviewState(committedStyle)
@@ -242,15 +247,9 @@ fun ReaderScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     var panel by remember { mutableStateOf<ReaderPanel?>(null) }
     val cancelStylePreview: () -> Unit = {
-        val preview = stylePreview.preview
-        if (preview != null) {
-            if (preview.customFontPath != committedStyle.customFontPath) {
-                graph.assets.deleteFont(preview.customFontPath)
-            }
-            if (preview.backgroundImagePath != committedStyle.backgroundImagePath) {
-                graph.assets.deleteBackground(preview.backgroundImagePath)
-            }
-        }
+        // Every file imported during the preview is discarded; the persisted
+        // font/background are never in the tracker, so they stay untouched.
+        styleAssets.discardAll(graph.assets)
         stylePreview = stylePreview.cancel()
     }
     // Any panel-close path (BackHandler, Focus, dismiss) must drop a pending
@@ -1198,7 +1197,7 @@ fun ReaderScreen(
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(pageBackground.copy(alpha = 0.64f)),
+                    .background(pageBackground.copy(alpha = ReaderBackgroundScrimAlpha)),
             )
         }
 
@@ -1552,15 +1551,25 @@ fun ReaderScreen(
         onStyleCommit = { previewed ->
             val previous = committedStyle
             graph.config.setStyle(previewed)
-            if (previewed.customFontPath != previous.customFontPath) {
-                graph.assets.deleteFont(previous.customFontPath)
-            }
-            if (previewed.backgroundImagePath != previous.backgroundImagePath) {
-                graph.assets.deleteBackground(previous.backgroundImagePath)
-            }
+            releaseReplacedStyleAssets(previous, previewed, graph.assets)
+            styleAssets.releaseUnreferenced(previewed, graph.assets)
             stylePreview = stylePreview.commit()
         },
         onStyleCancel = cancelStylePreview,
+        onFontImported = { path ->
+            if (panel == ReaderPanel.Style) {
+                styleAssets.trackFont(path)
+            } else {
+                graph.assets.deleteFont(path)
+            }
+        },
+        onBackgroundImported = { path ->
+            if (panel == ReaderPanel.Style) {
+                styleAssets.trackBackground(path)
+            } else {
+                graph.assets.deleteBackground(path)
+            }
+        },
         onDismiss = { panel = null },
         bookUrl = bookUrl,
         onOpenRegex = onOpenRegex,

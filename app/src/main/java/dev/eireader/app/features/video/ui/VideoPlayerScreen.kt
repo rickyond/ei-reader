@@ -1225,9 +1225,8 @@ private fun openInBrowser(context: Context, url: String) {
  * not produce a playable URL.
  */
 private fun openInAppBrowser(context: Context, url: String) {
-    val intent = Intent(context, dev.eireader.app.MainActivity::class.java)
+    val intent = Intent(context, dev.eireader.app.RouteActivity::class.java)
         .putExtra(dev.eireader.app.MainActivity.EXTRA_OPEN_URL, url)
-        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
     if (runCatching { context.startActivity(intent) }.isFailure) {
         Toast.makeText(context, R.string.video_no_app_to_play, Toast.LENGTH_SHORT).show()
     }

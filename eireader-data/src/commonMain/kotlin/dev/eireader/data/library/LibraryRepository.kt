@@ -718,10 +718,13 @@ class LibraryRepository(
     suspend fun setInLibrary(bookId: Long, inLibrary: Boolean) =
         dao.setInLibrary(bookId, inLibrary)
 
-    suspend fun addToLibrary(bookId: Long, at: Long) = dao.addToLibrary(bookId, at)
+    suspend fun addToLibrary(bookId: Long, at: Long) {
+        dao.addToLibrary(bookId, at)
+        dao.book(bookId)?.let { indexBookWithTags(it) }
+    }
 
     suspend fun addToLibrary(bookUrl: String, at: Long) {
-        bookRow(bookUrl)?.let { dao.addToLibrary(it.bookId, at) }
+        bookRow(bookUrl)?.let { addToLibrary(it.bookId, at) }
     }
 
     suspend fun setInLibrary(bookUrl: String, inLibrary: Boolean) {

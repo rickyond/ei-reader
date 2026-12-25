@@ -5,6 +5,8 @@ import dev.eireader.app.features.finder.domain.CatalogSort
 import dev.eireader.app.features.finder.domain.FilterPreset
 import dev.eireader.app.features.library.domain.CardStyle
 import dev.eireader.app.features.library.domain.LibraryDefaultShelf
+import dev.eireader.app.features.library.domain.LibraryRunRecord
+import dev.eireader.app.features.library.domain.LibraryRunFilter
 import dev.eireader.app.features.library.domain.LibrarySort
 import dev.eireader.app.features.library.domain.SortDirection
 import dev.eireader.core.text.RegexRule
@@ -225,6 +227,151 @@ class SettingsStoreTest {
             assertTrue(AppSettings.catalogCoverBackfill)
             assertEquals("", AppSettings.userAgent)
             assertEquals(2000, AppSettings.downloadDelayMs)
+        } finally {
+            AppSettings.applyPersisted(previous)
+        }
+    }
+
+    @Test
+    fun lastLibraryRunSummaryRoundTripsAndResets() {
+        val values = InMemoryKeyValueStore()
+        val saved = PersistedSettings(
+            libraryLastRunAt = 123_456L,
+            libraryLastRunFailed = true,
+            libraryLastChecked = 7,
+            libraryLastUpdated = 2,
+            libraryLastFailed = 1,
+            libraryLastSkipped = 3,
+            libraryUpdateScope = dev.eireader.app.features.library.domain.LibraryUpdateScope.Reading,
+            appUpdateLastCheckedAt = 654_321L,
+            appUpdateSkippedVersion = "v2.0.0",
+            appUpdateRemindAt = 999_999L,
+        )
+        SettingsStore(values).save(saved)
+        val loaded = SettingsStore(values).load()
+        assertEquals(123_456L, loaded.libraryLastRunAt)
+        assertTrue(loaded.libraryLastRunFailed)
+        assertEquals(7, loaded.libraryLastChecked)
+        assertEquals(2, loaded.libraryLastUpdated)
+        assertEquals(1, loaded.libraryLastFailed)
+        assertEquals(3, loaded.libraryLastSkipped)
+        assertEquals(
+            dev.eireader.app.features.library.domain.LibraryUpdateScope.Reading,
+            loaded.libraryUpdateScope,
+        )
+        assertEquals(654_321L, loaded.appUpdateLastCheckedAt)
+        assertEquals("v2.0.0", loaded.appUpdateSkippedVersion)
+        assertEquals(999_999L, loaded.appUpdateRemindAt)
+
+        val previous = AppSettings.persistedSnapshot()
+        try {
+            AppSettings.applyPersisted(loaded)
+            assertEquals(7, AppSettings.libraryLastChecked)
+            assertEquals(
+                dev.eireader.app.features.library.domain.LibraryUpdateScope.Reading,
+                AppSettings.libraryUpdateScope,
+            )
+            AppSettings.resetUpdatesDefaults()
+            assertEquals(0L, AppSettings.libraryLastRunAt)
+            assertFalse(AppSettings.libraryLastRunFailed)
+            assertEquals(0, AppSettings.libraryLastChecked)
+            assertEquals(0, AppSettings.libraryLastUpdated)
+            assertEquals(0, AppSettings.libraryLastFailed)
+            assertEquals(0, AppSettings.libraryLastSkipped)
+            assertEquals(
+                dev.eireader.app.features.library.domain.LibraryUpdateScope.All,
+                AppSettings.libraryUpdateScope,
+            )
+            assertEquals(0L, AppSettings.appUpdateLastCheckedAt)
+            assertEquals("", AppSettings.appUpdateSkippedVersion)
+            assertEquals(0L, AppSettings.appUpdateRemindAt)
+        } finally {
+            AppSettings.applyPersisted(previous)
+        }
+    }
+
+    @Test
+    fun downloadPreferencesDefaultOffAndRoundTrip() {
+        val values = InMemoryKeyValueStore()
+        assertFalse(SettingsStore(values).load().downloadWifiOnly)
+        assertFalse(SettingsStore(values).load().downloadChargingOnly)
+
+        SettingsStore(values).save(
+            PersistedSettings(downloadWifiOnly = true, downloadChargingOnly = true),
+        )
+        val loaded = SettingsStore(values).load()
+
+        assertTrue(loaded.downloadWifiOnly)
+        assertTrue(loaded.downloadChargingOnly)
+        assertTrue(values.contains("GLOBAL_APP_DOWNLOAD_WIFI_ONLY"))
+        assertTrue(values.contains("GLOBAL_APP_DOWNLOAD_CHARGING_ONLY"))
+        val previous = AppSettings.persistedSnapshot()
+        try {
+            AppSettings.applyPersisted(loaded)
+            assertTrue(AppSettings.downloadWifiOnly)
+            assertTrue(AppSettings.downloadChargingOnly)
+        } finally {
+            AppSettings.applyPersisted(previous)
+        }
+    }
+
+    @Test
+    fun `auto download muted books quiet hours and digest round trip and reset`() {
+        val values = InMemoryKeyValueStore()
+        val history = listOf(
+            LibraryRunRecord(at = 300L, checked = 5, updated = 2, failed = 1, skipped = 1, newChapters = 4),
+            LibraryRunRecord(at = 200L, checked = 1, updated = 0, failed = 0, skipped = 0),
+        )
+        val saved = PersistedSettings(
+            libraryAutoDownload = true,
+            libraryMutedBooks = listOf("book://muted;with:punctuation"),
+            libraryRunHistory = history,
+            libraryQuietHours = true,
+            libraryQuietStartHour = 23,
+            libraryQuietEndHour = 6,
+            libraryErrorsOnly = true,
+            libraryDailyDigest = true,
+            libraryDigestLastDay = "2026-12-25",
+            libraryDigestChecked = 4,
+            libraryDigestUpdated = 2,
+            libraryDigestFailed = 1,
+            libraryDigestNewChapters = 5,
+        )
+        SettingsStore(values).save(saved)
+
+        val loaded = SettingsStore(values).load()
+
+        assertEquals(saved, loaded)
+        assertEquals(history, loaded.libraryRunHistory)
+
+        val previous = AppSettings.persistedSnapshot()
+        try {
+            AppSettings.applyPersisted(loaded)
+            assertTrue(AppSettings.libraryAutoDownload)
+            assertEquals(listOf("book://muted;with:punctuation"), AppSettings.libraryMutedBooks)
+            assertEquals(history, AppSettings.libraryRunHistory)
+            assertTrue(AppSettings.libraryQuietHours)
+            assertEquals(23, AppSettings.libraryQuietStartHour)
+            assertEquals(6, AppSettings.libraryQuietEndHour)
+            assertTrue(AppSettings.libraryErrorsOnly)
+            assertTrue(AppSettings.libraryDailyDigest)
+            assertEquals("2026-12-25", AppSettings.libraryDigestLastDay)
+            assertEquals(5, AppSettings.libraryDigestNewChapters)
+
+            AppSettings.resetUpdatesDefaults()
+            assertFalse(AppSettings.libraryAutoDownload)
+            assertTrue(AppSettings.libraryMutedBooks.isEmpty())
+            assertTrue(AppSettings.libraryRunHistory.isEmpty())
+            assertFalse(AppSettings.libraryQuietHours)
+            assertEquals(22, AppSettings.libraryQuietStartHour)
+            assertEquals(7, AppSettings.libraryQuietEndHour)
+            assertFalse(AppSettings.libraryErrorsOnly)
+            assertFalse(AppSettings.libraryDailyDigest)
+            assertEquals("", AppSettings.libraryDigestLastDay)
+            assertEquals(0, AppSettings.libraryDigestChecked)
+            assertEquals(0, AppSettings.libraryDigestUpdated)
+            assertEquals(0, AppSettings.libraryDigestFailed)
+            assertEquals(0, AppSettings.libraryDigestNewChapters)
         } finally {
             AppSettings.applyPersisted(previous)
         }

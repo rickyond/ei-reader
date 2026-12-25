@@ -146,6 +146,22 @@ import dev.eireader.uikit.EiIconButton
 private val TtsSpeedSliderSteps = ttsSliderSteps(TtsMinSpeed..TtsMaxSpeed, TtsSpeedStep)
 private val TtsPitchSliderSteps = ttsSliderSteps(TtsMinPitch..TtsMaxPitch, TtsPitchStep)
 
+// Names for ReaderPalette.highlightColors in the same order.
+private val TtsHighlightColorLabels = listOf(
+    R.string.tts_hl_gold,
+    R.string.tts_hl_plum,
+    R.string.tts_hl_orchid,
+    R.string.tts_hl_sage,
+    R.string.tts_hl_teal,
+    R.string.tts_hl_sky,
+    R.string.tts_hl_coral,
+    R.string.tts_hl_salmon,
+    R.string.tts_hl_honey,
+    R.string.tts_hl_taupe,
+    R.string.tts_hl_violet,
+    R.string.tts_hl_sand,
+)
+
 private enum class TtsSettingSection { Engine, AutoNext, SkipSymbols, SleepTimer, Highlight, TestReset }
 
 // Secondary TTS surfaces. They replace the settings sheet instead of stacking
@@ -757,11 +773,14 @@ fun TtsSettingsPanel(
                     .fillMaxWidth()
                     .padding(top = EiSpace.Xs),
             ) {
-                highlightColors.forEach { color ->
+                highlightColors.forEachIndexed { index, color ->
                     EiSwatchDot(
                         fill = Color(color),
                         selected = highlightParagraphColor == color,
                         onClick = { onParagraphColorChange(color) },
+                        contentDescription = stringResource(
+                            TtsHighlightColorLabels.getOrElse(index) { R.string.tts_word_color },
+                        ),
                     )
                 }
             }
@@ -778,11 +797,14 @@ fun TtsSettingsPanel(
                     .fillMaxWidth()
                     .padding(top = EiSpace.Xs),
             ) {
-                highlightColors.forEach { color ->
+                highlightColors.forEachIndexed { index, color ->
                     EiSwatchDot(
                         fill = Color(color),
                         selected = highlightColor == color,
                         onClick = { onHighlightColorChange(color) },
+                        contentDescription = stringResource(
+                            TtsHighlightColorLabels.getOrElse(index) { R.string.tts_word_color },
+                        ),
                     )
                 }
             }

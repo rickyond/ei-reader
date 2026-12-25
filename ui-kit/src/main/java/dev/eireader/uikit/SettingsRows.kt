@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,6 +42,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.text.KeyboardOptions
@@ -171,11 +179,19 @@ fun SettingsValueRow(
     // Settings cards pad rows themselves; a sheet already pads its content,
     // so a row hosted flat in a sheet passes 0.dp.
     horizontalPadding: Dp = EiSpace.L,
+    stateDescription: String? = null,
 ) {
     val extra = LocalEiExtraColors.current
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
+            .then(
+                if (stateDescription != null) {
+                    Modifier.semantics { this.stateDescription = stateDescription }
+                } else {
+                    Modifier
+                },
+            )
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .defaultMinSize(minHeight = EiSize.Row)
             .padding(horizontal = horizontalPadding, vertical = EiSpace.S),
@@ -241,7 +257,9 @@ fun SettingsInfoRow(
     }
 }
 
-// Slider with a live value label. `valueText` is already formatted.
+// Slider with a live value label. `valueText` is already formatted. When
+// `onReset` is set the value label doubles as tap-to-reset (one tap returns
+// the row to its default; TalkBack hears the onClickLabel).
 @Composable
 fun SettingsSliderRow(
     title: String,
@@ -253,6 +271,8 @@ fun SettingsSliderRow(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     horizontalPadding: Dp = EiSpace.L,
+    onReset: (() -> Unit)? = null,
+    resetDescription: String? = null,
 ) {
     val extra = LocalEiExtraColors.current
     Column(
@@ -262,11 +282,33 @@ fun SettingsSliderRow(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             RowTexts(title, subtitle, Modifier.weight(1f))
-            Text(
-                text = valueText,
-                style = MaterialTheme.typography.labelLarge,
-                color = extra.accent,
-            )
+            if (onReset != null) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .heightIn(min = EiSize.Touch)
+                        .widthIn(min = EiSize.Touch)
+                        .clip(MaterialTheme.shapes.small)
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = resetDescription,
+                            onClick = onReset,
+                        ),
+                ) {
+                    Text(
+                        text = valueText,
+                        style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                        color = extra.accent,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            } else {
+                Text(
+                    text = valueText,
+                    style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                    color = extra.accent,
+                )
+            }
         }
         EiSlider(
             value = value,
@@ -274,6 +316,79 @@ fun SettingsSliderRow(
             valueRange = range,
             steps = steps,
             contentDescription = title,
+            stateDescription = valueText,
+        )
+    }
+}
+
+// Whole-number stepper: minus, value, plus. Used where a slider makes the
+// common values hard to hit (font size); both icon buttons keep the full 48dp
+// touch target and the value label resets to the default when `onReset` is set.
+@Composable
+fun SettingsStepperRow(
+    title: String,
+    valueText: String,
+    onDecrement: () -> Unit,
+    onIncrement: () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    horizontalPadding: Dp = EiSpace.L,
+    decrementDescription: String? = null,
+    incrementDescription: String? = null,
+    canDecrement: Boolean = true,
+    canIncrement: Boolean = true,
+    onReset: (() -> Unit)? = null,
+    resetDescription: String? = null,
+) {
+    val extra = LocalEiExtraColors.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = EiSize.Row)
+            .padding(horizontal = horizontalPadding, vertical = EiSpace.S),
+    ) {
+        RowTexts(title, subtitle, Modifier.weight(1f))
+        EiIconButton(
+            icon = Icons.Filled.Remove,
+            contentDescription = decrementDescription ?: title,
+            onClick = onDecrement,
+            enabled = canDecrement,
+        )
+        if (onReset != null) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .heightIn(min = EiSize.Touch)
+                    .widthIn(min = EiSize.Touch)
+                    .clip(MaterialTheme.shapes.small)
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = resetDescription,
+                        onClick = onReset,
+                    ),
+            ) {
+                Text(
+                    text = valueText,
+                    style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                    color = extra.accent,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        } else {
+            Text(
+                text = valueText,
+                style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                color = extra.accent,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = EiSpace.Xs),
+            )
+        }
+        EiIconButton(
+            icon = Icons.Filled.Add,
+            contentDescription = incrementDescription ?: title,
+            onClick = onIncrement,
+            enabled = canIncrement,
         )
     }
 }
@@ -364,6 +479,8 @@ fun SettingsRadioRow(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     trailing: (@Composable () -> Unit)? = null,
+    titleStyle: TextStyle? = null,
+    subtitleStyle: TextStyle? = null,
 ) {
     EiPickerRow(
         title = title,
@@ -373,6 +490,8 @@ fun SettingsRadioRow(
         meta = subtitle,
         leading = { EiRadioButton(selected = selected, onClick = null) },
         trailing = trailing,
+        titleStyle = titleStyle,
+        metaStyle = subtitleStyle,
     )
 }
 
@@ -498,6 +617,7 @@ fun EiSwatchDot(
     fill: Color,
     selected: Boolean,
     onClick: () -> Unit,
+    contentDescription: String,
     modifier: Modifier = Modifier,
     letterColor: Color? = null,
 ) {
@@ -518,13 +638,18 @@ fun EiSwatchDot(
                 borderColor,
                 CircleShape,
             )
-            .clickable(role = Role.RadioButton, onClick = onClick),
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .semantics {
+                this.selected = selected
+                this.contentDescription = contentDescription
+            },
     ) {
         if (letterColor != null) {
             Text(
                 text = "A",
                 style = MaterialTheme.typography.labelMedium,
                 color = letterColor,
+                modifier = Modifier.clearAndSetSemantics {},
             )
         }
     }

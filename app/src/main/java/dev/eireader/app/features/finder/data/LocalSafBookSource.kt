@@ -808,9 +808,9 @@ class LocalSafBookSource(
             InlinePage(position = image.position, url = file.toURI().toString())
         }
         return if (pages.isEmpty()) {
-            localTextToParagraphHtml(chapter.body)
+            localTextToParagraphHtml(chapter.body, chapter.hasInlineMarkup)
         } else {
-            interleaveChapterText(chapter.body, pages)
+            interleaveChapterText(chapter.body, pages, chapter.hasInlineMarkup)
         }
     }
 

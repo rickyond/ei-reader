@@ -28,7 +28,11 @@ class ChipRailContractTest {
         assertFalse(steps.contains("EiChipFlow("))
         assertFalse(screen.contains("EiChipFlow("))
         assertTrue(steps.contains("ChipRail {"))
-        assertTrue(screen.contains("ChipRail {"))
+        // The main screen's tabs are segmented pills on one scrolling row.
+        assertTrue(
+            Regex("""fun MigrationTabs\([^)]*\)[\s\S]*?horizontalScroll\(""")
+                .containsMatchIn(screen),
+        )
     }
 
     @Test

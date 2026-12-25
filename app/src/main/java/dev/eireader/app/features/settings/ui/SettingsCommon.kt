@@ -179,6 +179,7 @@ fun providerLabel(provider: String): String =
 fun intervalLabel(hours: Int): String = stringResource(
     when (hours) {
         0 -> R.string.st_interval_launch
+        6 -> R.string.st_interval_6h_best_effort
         12 -> R.string.st_interval_12h
         72 -> R.string.st_interval_72h
         168 -> R.string.st_interval_week

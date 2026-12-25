@@ -160,4 +160,16 @@
     <string name="rd_tts_skip_symbols_custom">Symbols to skip</string>
     <string name="rd_tts_skip_symbols_placeholder">e.g. *_`~</string>
     <string name="rd_tts_skip_symbols_hint">Blanked before speaking. Letters, digits and spaces are always kept.</string>
+    <string name="tts_hl_gold">Gold</string>
+    <string name="tts_hl_plum">Plum</string>
+    <string name="tts_hl_orchid">Orchid</string>
+    <string name="tts_hl_sage">Sage</string>
+    <string name="tts_hl_teal">Teal</string>
+    <string name="tts_hl_sky">Sky blue</string>
+    <string name="tts_hl_coral">Coral</string>
+    <string name="tts_hl_salmon">Salmon</string>
+    <string name="tts_hl_honey">Honey</string>
+    <string name="tts_hl_taupe">Taupe</string>
+    <string name="tts_hl_violet">Violet</string>
+    <string name="tts_hl_sand">Sand</string>
 </resources>

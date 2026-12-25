@@ -1760,6 +1760,15 @@ fun LibraryScreen(
                 actionBook = null
                 refreshBookCover(book)
             },
+            updatesMuted = book.bookKey in AppSettings.libraryMutedBooks,
+            onToggleUpdatesMute = {
+                actionBook = null
+                if (book.bookKey in AppSettings.libraryMutedBooks) {
+                    AppSettings.libraryMutedBooks.remove(book.bookKey)
+                } else {
+                    AppSettings.libraryMutedBooks.add(book.bookKey)
+                }
+            },
             onSelect = {
                 actionBook = null
                 selection = reduceLibrarySelection(

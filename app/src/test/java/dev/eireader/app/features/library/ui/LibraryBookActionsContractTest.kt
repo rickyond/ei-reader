@@ -49,6 +49,11 @@ class LibraryBookActionsContractTest {
         assertTrue(sheet.contains("R.string.lib_bulk_mark_read"))
         assertTrue(sheet.contains("R.string.lib_bulk_move"))
         assertTrue(sheet.contains("R.string.lib_action_refresh_cover"))
+        assertTrue(sheet.contains("R.string.lib_action_mute_updates"))
+        assertTrue(sheet.contains("R.string.lib_action_unmute_updates"))
+        assertTrue(sheet.contains("onToggleUpdatesMute"))
+        assertTrue(screen.contains("AppSettings.libraryMutedBooks.add(book.bookKey)"))
+        assertTrue(screen.contains("updatesMuted = book.bookKey in AppSettings.libraryMutedBooks"))
         assertTrue(sheet.contains("R.string.book_btn_select"))
         assertTrue(sheet.contains("R.string.lib_bulk_delete"))
 

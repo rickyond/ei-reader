@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -54,6 +55,10 @@ fun EiPickerRow(
     role: Role = Role.RadioButton,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    // Picker samples (e.g. font families) can override the row type while
+    // keeping the selection, colour and touch target of the shared row.
+    titleStyle: TextStyle? = null,
+    metaStyle: TextStyle? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val extra = LocalEiExtraColors.current
@@ -93,11 +98,19 @@ fun EiPickerRow(
             Column(Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = if (selected) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium,
+                    style = titleStyle ?: if (selected) {
+                        MaterialTheme.typography.titleSmall
+                    } else {
+                        MaterialTheme.typography.bodyMedium
+                    },
                     color = if (enabled) scheme.onSurface else extra.muted,
                 )
                 if (meta != null) {
-                    Text(meta, style = MaterialTheme.typography.bodySmall, color = extra.muted)
+                    Text(
+                        meta,
+                        style = metaStyle ?: MaterialTheme.typography.bodySmall,
+                        color = extra.muted,
+                    )
                 }
             }
         }

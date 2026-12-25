@@ -2,9 +2,13 @@ package dev.eireader.feature.reader.ui
 
 import dev.eireader.app.features.reader.document.BlockId
 import dev.eireader.app.features.reader.document.BlockKind
+import dev.eireader.app.features.reader.document.InlineStyleSpan
 import dev.eireader.app.features.reader.document.ReaderBlock
 import dev.eireader.app.features.reader.document.ReaderDisplay
 import dev.eireader.app.features.reader.document.SentenceSplitter
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import dev.eireader.feature.reader.ReaderStyle
 import dev.eireader.feature.tts.api.TtsHighlight
 import dev.eireader.feature.tts.ui.highlightedRange
 import org.junit.Assert.assertEquals
@@ -35,6 +39,31 @@ class ReaderTextHighlightTest {
         translated = translated,
         rangeEnabled = rangeEnabled,
     )
+
+    @Test
+    fun paragraphTextAppliesInlineStylesRelativeToBaseOffset() {
+        val spans = listOf(
+            InlineStyleSpan(6, 10, bold = true),
+            InlineStyleSpan(11, 15, italic = true),
+            InlineStyleSpan(12, 14, bold = true, italic = true),
+        )
+        val full = ReaderStyle.Default.paragraphText("Plain bold soft", applyFirstLetterBold = false, spans = spans)
+        assertEquals("Plain bold soft", full.text)
+        assertTrue(full.spanStyles.any { it.start == 6 && it.end == 10 && it.item.fontWeight == FontWeight.Bold })
+        assertTrue(full.spanStyles.any { it.start == 11 && it.end == 15 && it.item.fontStyle == FontStyle.Italic })
+        assertTrue(full.spanStyles.any { it.start == 12 && it.end == 14 && it.item.fontWeight == FontWeight.Bold })
+
+        val slice = ReaderStyle.Default.paragraphText(
+            raw = "bold soft",
+            applyFirstLetterBold = false,
+            spans = spans,
+            baseOffset = 6,
+        )
+        assertEquals("bold soft", slice.text)
+        assertTrue(slice.spanStyles.any { it.start == 0 && it.end == 4 && it.item.fontWeight == FontWeight.Bold })
+        assertTrue(slice.spanStyles.none { it.start >= 4 && it.end <= 5 && it.item.fontStyle == FontStyle.Italic })
+        assertTrue(slice.spanStyles.any { it.start == 5 && it.end == 9 && it.item.fontStyle == FontStyle.Italic })
+    }
 
     @Test
     fun mapsBlockRangeOntoOneSentence() {

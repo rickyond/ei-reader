@@ -59,6 +59,15 @@
             </intent-filter>
         </activity>
 
+        <!-- Internal-only trampoline for notification/in-app routes. Keeps
+        forged extras out of the exported launcher activity. -->
+        <activity
+            android:name=".RouteActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <!-- Video is a separate activity: configChanges keeps playback alive
         across the fullscreen orientation toggle; singleTask is the one-player
         rule (a new episode re-delivers the intent instead of stacking). -->

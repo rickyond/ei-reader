@@ -2,6 +2,7 @@ package dev.eireader.core.reader.html
 
 import dev.eireader.app.features.reader.document.BlockId
 import dev.eireader.app.features.reader.document.BlockKind
+import dev.eireader.app.features.reader.document.InlineStyleSpan
 import dev.eireader.app.features.reader.document.SentenceSpan
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -126,5 +127,92 @@ class ReaderHtmlParserDocumentTest {
         assertEquals(1, blocks.size)
         assertEquals(BlockKind.Paragraph, blocks[0].kind)
         assertEquals("One line", blocks[0].original)
+    }
+
+    @Test
+    fun `inline bold and italic become spans over plain text`() {
+        val block = ReaderHtmlParser.parseDocument(
+            "<p>Plain <b>bold <i>both</i></b> and <em>soft</em>.</p>",
+            "c",
+        ).single()
+
+        assertEquals("Plain bold both and soft.", block.original)
+        assertEquals(
+            listOf(
+                InlineStyleSpan(6, 11, bold = true),
+                InlineStyleSpan(11, 15, bold = true, italic = true),
+                InlineStyleSpan(20, 24, italic = true),
+            ),
+            block.inlineSpans,
+        )
+    }
+
+    @Test
+    fun `inline spans stay aligned across paragraph splits and hard wraps`() {
+        val split = ReaderHtmlParser.parseDocument(
+            "<p>A <b>one</b>.\n\nTwo <i>three</i>.</p>",
+            "c",
+        )
+        assertEquals(listOf("A one.", "Two three."), split.map { it.original })
+        assertEquals(listOf(InlineStyleSpan(2, 5, bold = true)), split[0].inlineSpans)
+        assertEquals(listOf(InlineStyleSpan(4, 9, italic = true)), split[1].inlineSpans)
+
+        val long = ReaderHtmlParser.parseDocument("<p><b>${"word ".repeat(900)}</b></p>", "c")
+        assertTrue(long.size > 1)
+        assertTrue(long.all { block ->
+            block.inlineSpans == listOf(InlineStyleSpan(0, block.original.length, bold = true))
+        })
+    }
+
+    @Test
+    fun `escaped markup stays literal text and rewritten regex text drops spans`() {
+        val escaped = ReaderHtmlParser.parseDocument("<p>&lt;b&gt;bold&lt;/b&gt;</p>", "c").single()
+        assertEquals("⟨b⟩bold⟨/b⟩", escaped.original)
+        assertTrue(escaped.inlineSpans.isEmpty())
+
+        val rewritten = ReaderHtmlParser.parseDocument("<p><b>one</b></p>", "c") { it.uppercase() }.single()
+        assertEquals("ONE", rewritten.original)
+        assertTrue(rewritten.inlineSpans.isEmpty())
+    }
+
+    @Test
+    fun `spans survive br variants and unicode edge whitespace`() {
+        val blocks = ReaderHtmlParser.parseDocument(
+            "<p><b>a</b><br>\n<b>b</b></p>" +
+                "<p><i>c</i><br class=\"x\">d</p>" +
+                "<p><b>e</b><br/>\u3000<b>f</b></p>",
+            "c",
+        )
+
+        assertEquals(listOf("a\nb", "cd", "e\nf"), blocks.map { it.original })
+        assertEquals(
+            listOf(
+                InlineStyleSpan(0, 1, bold = true),
+                InlineStyleSpan(2, 3, bold = true),
+            ),
+            blocks[0].inlineSpans,
+        )
+        assertEquals(listOf(InlineStyleSpan(0, 1, italic = true)), blocks[1].inlineSpans)
+        assertEquals(
+            listOf(
+                InlineStyleSpan(0, 1, bold = true),
+                InlineStyleSpan(2, 3, bold = true),
+            ),
+            blocks[2].inlineSpans,
+        )
+    }
+
+    @Test
+    fun `inline style survives an image in the middle`() {
+        val blocks = ReaderHtmlParser.parseDocument("<p><b>before<img src=\"x.png\"/>after</b></p>", "c")
+
+        assertEquals(
+            listOf(BlockKind.Paragraph, BlockKind.Image, BlockKind.Paragraph),
+            blocks.map { it.kind },
+        )
+        assertEquals("before", blocks[0].original)
+        assertEquals("after", blocks[2].original)
+        assertEquals(listOf(InlineStyleSpan(0, 6, bold = true)), blocks[0].inlineSpans)
+        assertEquals(listOf(InlineStyleSpan(0, 5, bold = true)), blocks[2].inlineSpans)
     }
 }

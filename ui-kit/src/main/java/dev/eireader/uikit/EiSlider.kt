@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
@@ -49,6 +50,9 @@ fun EiSlider(
     steps: Int = 0,
     enabled: Boolean = true,
     contentDescription: String? = null,
+    // Spoken/formatted value ("20 sp"); progressBarRangeInfo only gives a
+    // percentage, which hides the unit from TalkBack.
+    stateDescription: String? = null,
     onValueChangeFinished: (() -> Unit)? = null,
     compact: Boolean = false,
 ) {
@@ -86,6 +90,7 @@ fun EiSlider(
             .semantics {
                 if (!enabled) disabled()
                 if (contentDescription != null) this.contentDescription = contentDescription
+                if (stateDescription != null) this.stateDescription = stateDescription
                 progressBarRangeInfo = ProgressBarRangeInfo(
                     current = value.coerceIn(valueRange.start, valueRange.endInclusive),
                     range = valueRange,

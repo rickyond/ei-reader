@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import dev.eireader.app.R
 import dev.eireader.app.design.components.CatalogTile
 import dev.eireader.app.design.components.PluginAvatar
@@ -66,6 +67,7 @@ import dev.eireader.app.features.migration.domain.MigrationTargetDetails
 import dev.eireader.app.features.migration.domain.groupMigrationHits
 import dev.eireader.app.features.migration.domain.migrationDisplayStatus
 import dev.eireader.app.features.migration.domain.migrationErrorMessage
+import dev.eireader.app.features.migration.domain.migrationLanguageLabel
 import dev.eireader.app.features.migration.domain.migrationLibraryLayout
 import dev.eireader.data.library.BookMigrationEntity
 import dev.eireader.data.library.migration.BookMigrationOptions
@@ -268,7 +270,7 @@ fun MigrationSourceRow(
             Text(
                 text = stringResource(
                     R.string.migration_source_meta_fmt,
-                    source.language,
+                    migrationLanguageLabel(source.language, LocalEiLocale.current),
                     source.libraryCount,
                 ),
                 style = MaterialTheme.typography.bodySmall,
@@ -999,6 +1001,9 @@ fun MigrationRunCard(
 fun MigrationSuccessCard(
     result: BookMigrationResult,
     onOpenTarget: (() -> Unit)? = null,
+    onUndoDelete: (() -> Unit)? = null,
+    undoDone: Boolean = false,
+    undoError: String? = null,
 ) {
     val extra = LocalEiExtraColors.current
     EiCard(modifier = Modifier.fillMaxWidth()) {
@@ -1041,7 +1046,7 @@ fun MigrationSuccessCard(
                 )
                 Text(
                     text = stringResource(
-                        if (result.oldDeleted) {
+                        if (result.oldDeleted && !undoDone) {
                             R.string.migration_result_old_deleted
                         } else {
                             R.string.migration_result_old_kept
@@ -1059,6 +1064,21 @@ fun MigrationSuccessCard(
                 modifier = Modifier.padding(top = EiSpace.M),
             )
         }
+        if (result.oldDeleted && !undoDone && onUndoDelete != null) {
+            MigrationActionButton(
+                label = stringResource(R.string.migration_undo_delete_old),
+                onClick = onUndoDelete,
+                modifier = Modifier.padding(top = EiSpace.S),
+            )
+        }
+        undoError?.let { error ->
+            Text(
+                text = stringResource(R.string.migration_error_fmt, migrationErrorMessage(error)),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(top = EiSpace.Xs),
+            )
+        }
         Text(
             text = stringResource(R.string.migration_idempotent_hint),
             style = MaterialTheme.typography.bodySmall,
@@ -1069,7 +1089,12 @@ fun MigrationSuccessCard(
 }
 
 @Composable
-fun MigrationSuccessNotice(result: BookMigrationResult) {
+fun MigrationSuccessNotice(
+    result: BookMigrationResult,
+    onUndoDelete: (() -> Unit)? = null,
+    undoDone: Boolean = false,
+    undoError: String? = null,
+) {
     val extra = LocalEiExtraColors.current
     MigrationSectionLabel(stringResource(R.string.migration_result_title))
     Row(
@@ -1100,7 +1125,7 @@ fun MigrationSuccessNotice(result: BookMigrationResult) {
             )
             Text(
                 text = stringResource(
-                    if (result.oldDeleted) {
+                    if (result.oldDeleted && !undoDone) {
                         R.string.migration_result_old_deleted
                     } else {
                         R.string.migration_result_old_kept
@@ -1109,6 +1134,23 @@ fun MigrationSuccessNotice(result: BookMigrationResult) {
                 style = MaterialTheme.typography.bodySmall,
                 color = extra.muted,
             )
+            if (result.oldDeleted && !undoDone && onUndoDelete != null) {
+                EiButton(
+                    style = EiButtonStyle.Text,
+                    onClick = onUndoDelete,
+                    modifier = Modifier.padding(top = EiSpace.Xs),
+                ) {
+                    Text(stringResource(R.string.migration_undo_delete_old))
+                }
+            }
+            undoError?.let { error ->
+                Text(
+                    text = stringResource(R.string.migration_error_fmt, migrationErrorMessage(error)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(top = EiSpace.Xxs),
+                )
+            }
         }
     }
 }
@@ -1121,6 +1163,8 @@ fun MigrationHistoryCard(
     oldSource: String? = null,
     newSource: String? = null,
     onOpenBook: (() -> Unit)? = null,
+    onRestoreOld: (() -> Unit)? = null,
+    restoreError: String? = null,
 ) {
     val extra = LocalEiExtraColors.current
     val latest = group.latest
@@ -1206,6 +1250,22 @@ fun MigrationHistoryCard(
                     ) {
                         Text(stringResource(R.string.migration_open_target))
                     }
+                }
+                onRestoreOld?.let { restore ->
+                    EiButton(
+                        style = EiButtonStyle.Text,
+                        onClick = restore,
+                        modifier = Modifier.padding(top = if (onOpenBook == null) EiSpace.Xs else 0.dp),
+                    ) {
+                        Text(stringResource(R.string.migration_undo_delete_old))
+                    }
+                }
+                restoreError?.let { error ->
+                    Text(
+                        text = stringResource(R.string.migration_error_fmt, migrationErrorMessage(error)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
                 }
             }
             EiIconButton(

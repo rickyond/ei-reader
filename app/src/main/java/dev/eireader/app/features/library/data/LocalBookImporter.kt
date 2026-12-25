@@ -378,7 +378,7 @@ internal fun prepareChapterBody(
         )
     }
     val bodyPath = "$bookDir/chapters/$bodyKey.html"
-    val bodyBytes = interleaveChapterText(chapter.body, pages).encodeToByteArray()
+    val bodyBytes = interleaveChapterText(chapter.body, pages, chapter.hasInlineMarkup).encodeToByteArray()
     fileSystem.write(bodyPath, bodyBytes)
     if (!fileSystem.exists(bodyPath)) {
         throw IllegalStateException("Cannot write chapter body: $bodyKey")

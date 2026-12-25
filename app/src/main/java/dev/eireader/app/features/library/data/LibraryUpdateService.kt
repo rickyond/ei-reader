@@ -5,6 +5,8 @@ import dev.eireader.data.library.BookEntity
 import dev.eireader.data.library.LibraryRepository
 import dev.eireader.data.library.libraryBookKey
 import dev.eireader.core.api.PluginError
+import dev.eireader.app.features.library.domain.LibraryUpdateScope
+import dev.eireader.app.features.settings.data.AppSettings
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
@@ -25,6 +27,9 @@ data class UpdateCheckSummary(
     val firstErrorSource: String? = null,
     val newChapters: Int = 0,
     val lines: List<Pair<String, Int>> = emptyList(),
+    // Title + key + count of updated books, so a notification can deep-link
+    // straight to the book with the most new chapters.
+    val targets: List<UpdatedBook> = emptyList(),
     val skipped: Int = 0,
     // First CF challenge of the run. The URL is in-memory only (the UI needs it
     // to solve the challenge); it is never logged or put into a notification.
@@ -33,12 +38,22 @@ data class UpdateCheckSummary(
     val challengeSource: String? = null,
 )
 
+/** One book that gained chapters in a run. */
+data class UpdatedBook(
+    val bookKey: String,
+    val title: String,
+    val newChapters: Int,
+)
+
 /** Live progress for the Updates screen: books finished / total. */
 data class UpdateProgress(
     val done: Int,
     val total: Int,
     val title: String,
 )
+
+/** Consecutive failures of one source inside the current/most recent run. */
+data class SourceHealth(val failures: Int = 0, val cooldownUntil: Long = 0L)
 
 /**
  * Pulls the current chapter list for library books and records the delta.
@@ -50,27 +65,51 @@ class LibraryUpdateService(
     private val library: LibraryRepository,
     private val now: () -> Long = System::currentTimeMillis,
     private val maxConcurrency: Int = 3,
+    private val updateScope: () -> LibraryUpdateScope = { AppSettings.libraryUpdateScope },
+    private val mutedBooks: () -> Set<String> = { AppSettings.libraryMutedBooks.toSet() },
+    // Called after a book gains chapters; downloads only the new tail indexes.
+    private val autoDownload: suspend (bookUrl: String, indexes: IntRange) -> Unit = { _, _ -> },
 ) {
     // Per-run source health: after a few consecutive failures one flaky source
-    // must not spend the whole run timing out. No persistence by design.
-    private data class SourceHealth(val failures: Int = 0, val cooldownUntil: Long = 0L)
-
+    // must not spend the whole run timing out.
     private val sourceHealth = ConcurrentHashMap<String, SourceHealth>()
 
     suspend fun checkAll(
         onProgress: (UpdateProgress) -> Unit = {},
     ): UpdateCheckSummary = updateGate.withLock { runCheckAll(onProgress) }
 
+    /** Retry one source only, clearing its cooldown first. */
+    suspend fun checkSource(
+        sourceId: String,
+        onProgress: (UpdateProgress) -> Unit = {},
+    ): UpdateCheckSummary = updateGate.withLock {
+        sourceHealth.remove(sourceId)
+        LibraryUpdateScheduler.clearSourceHealth(sourceId)
+        runCheckAll(onProgress, onlySourceId = sourceId)
+    }
+
     private suspend fun runCheckAll(
         onProgress: (UpdateProgress) -> Unit,
+        onlySourceId: String? = null,
     ): UpdateCheckSummary {
-        // A shelf can opt out of update checks; honoring it here keeps the
-        // worker and the manual "check now" action consistent.
+        // A shelf or the global scope can opt out of update checks; honoring
+        // it here keeps the worker and the manual check consistent.
         val excludedShelves = excludedShelfIds()
+        val scope = updateScope()
+        val muted = mutedBooks()
         val books = library.libraryBooks()
-            .filterNot { it.isLocalOnly() || it.shelfId in excludedShelves }
+            .filterNot {
+                it.isLocalOnly() ||
+                    it.shelfId in excludedShelves ||
+                    !scope.includes(it.shelfId) ||
+                    libraryBookKey(it.installId, it.url) in muted
+            }
+            .filter { onlySourceId == null || it.installId == onlySourceId }
+        if (onlySourceId == null) {
+            sourceHealth.clear()
+            LibraryUpdateScheduler.clearSourceHealth()
+        }
         if (books.isEmpty()) return UpdateCheckSummary(0, 0, 0)
-        sourceHealth.clear()
         val gate = Semaphore(maxConcurrency.coerceAtLeast(1))
         val total = books.size
         val done = AtomicInteger(0)
@@ -80,6 +119,7 @@ class LibraryUpdateService(
         val skipped = AtomicInteger(0)
         val newChapters = AtomicInteger(0)
         val lines = Collections.synchronizedList(mutableListOf<Pair<String, Int>>())
+        val targets = Collections.synchronizedList(mutableListOf<UpdatedBook>())
         val firstError = AtomicReference<UpdateResult.Failed?>(null)
         val challenge = AtomicReference<Pair<String, PluginError.CfChallengeRequired>?>(null)
         val progressLock = Any()
@@ -136,6 +176,16 @@ class LibraryUpdateService(
                                     updated.incrementAndGet()
                                     newChapters.addAndGet(result.newChapters)
                                     lines += row.title to result.newChapters
+                                    targets += UpdatedBook(
+                                        bookKey = libraryBookKey(row.installId, row.url),
+                                        title = row.title,
+                                        newChapters = result.newChapters,
+                                    )
+                                    runAutoDownload(
+                                        libraryBookKey(row.installId, row.url),
+                                        row.totalChapters,
+                                        result.newChapters,
+                                    )
                                 }
                             }
                             report(UpdateProgress(done.incrementAndGet(), total, row.title))
@@ -160,6 +210,7 @@ class LibraryUpdateService(
             firstErrorSource = summarySource,
             newChapters = newChapters.get(),
             lines = lines.toList(),
+            targets = targets.toList(),
             skipped = skipped.get(),
             challengeUrl = cf?.second?.url,
             challengeHost = cf?.second?.host,
@@ -172,7 +223,14 @@ class LibraryUpdateService(
 
     private suspend fun runCheckBook(bookUrl: String): Int {
         val row = library.book(bookUrl) ?: return 0
-        if (row.isLocalOnly() || row.shelfId in excludedShelfIds()) return 0
+        if (
+            row.isLocalOnly() ||
+            row.shelfId in excludedShelfIds() ||
+            !updateScope().includes(row.shelfId) ||
+            libraryBookKey(row.installId, row.url) in mutedBooks()
+        ) {
+            return 0
+        }
         return when (
             val result = check(
                 row.bookId,
@@ -184,7 +242,29 @@ class LibraryUpdateService(
             )
         ) {
             is UpdateResult.Failed, UpdateResult.NoChange, UpdateResult.Skipped -> 0
-            is UpdateResult.Updated -> result.newChapters
+            is UpdateResult.Updated -> {
+                runAutoDownload(
+                    libraryBookKey(row.installId, row.url),
+                    row.totalChapters,
+                    result.newChapters,
+                )
+                result.newChapters
+            }
+        }
+    }
+
+    private suspend fun runAutoDownload(bookUrl: String, before: Int, newChapters: Int) {
+        if (newChapters <= 0) return
+        try {
+            autoDownload(bookUrl, (before + 1)..(before + newChapters))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // A download enqueue failure must never fail the update run.
+            EiLog.w(
+                "updates",
+                "event=auto-download-failed class=${e::class.simpleName}",
+            )
         }
     }
 
@@ -293,11 +373,12 @@ class LibraryUpdateService(
     private fun recordHealth(sourceId: String, failed: Boolean) {
         if (!failed) {
             sourceHealth.remove(sourceId)
+            LibraryUpdateScheduler.updateSourceHealth(sourceId, null)
             return
         }
         val at = now()
         // compute is atomic: parallel books of one source must not lose counts.
-        sourceHealth.compute(sourceId) { _, old ->
+        val next = sourceHealth.compute(sourceId) { _, old ->
             val failures = (old?.failures ?: 0) + 1
             SourceHealth(
                 failures = failures,
@@ -308,6 +389,7 @@ class LibraryUpdateService(
                 },
             )
         }
+        if (next != null) LibraryUpdateScheduler.updateSourceHealth(sourceId, next)
     }
 
     private sealed interface UpdateResult {

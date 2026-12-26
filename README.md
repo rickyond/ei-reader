@@ -24,8 +24,7 @@ Fork aktif dari MiruTime v1.0.9. Paket, modul, simbol, dan berkas data memakai n
 Update upstream diambil manual lewat `tools/upstream-sync.ps1` (lihat `CONTRIBUTING.md`);
 prosedur rilis ada di `RELEASE.md`.
 
-Rilis terbaru adalah `v1.2.15`, rilis gabungan yang memuat seluruh perubahan sejak `v1.0.0`
-(termasuk redesign "EI Atelier", Finder/Library baru, dan reuse cache terjemahan lintas provider).
+Rilis terbaru adalah `v1.2.16`, rilis yang memuat perbaikan audit reviewer, polish Settings > Reader, serta perubahan migrasi, library update, dan route notifikasi.
 Fokus fork: konsistensi terjemahan per-buku (glossary), backup yang sadar kunci API, dan
 kredensial OPDS terenkripsi. Tema Material 3 "EI Atelier" (parchment, ink, aksen emas,
 Alegreya/Noto) bisa diganti ke tema lama di Settings > Appearance.

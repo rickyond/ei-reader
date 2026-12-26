@@ -225,9 +225,24 @@ object LibraryUpdateNotifications {
     ) {
         val now = System.currentTimeMillis()
         val hour = localHour(now)
-        val digestChapters = AppSettings.libraryDailyDigest &&
-            !AppSettings.libraryErrorsOnly &&
-            newChapters > 0
+        // Decide the challenge alert first so a posted alert never also
+        // accumulates the same new chapters into the digest (double count).
+        val action = decideUpdateNotification(
+            kind = UpdateNotificationKind.Challenge,
+            hour = hour,
+            errorsOnly = AppSettings.libraryErrorsOnly,
+            quietHours = AppSettings.libraryQuietHours,
+            quietStart = AppSettings.libraryQuietStartHour,
+            quietEnd = AppSettings.libraryQuietEndHour,
+            dailyDigest = AppSettings.libraryDailyDigest,
+            digestAlreadyPostedToday = AppSettings.libraryDigestLastDay == digestDay(now),
+        )
+        val digestChapters = shouldAccumulateChallengeDigest(
+            action = action,
+            newChapters = newChapters,
+            dailyDigest = AppSettings.libraryDailyDigest,
+            errorsOnly = AppSettings.libraryErrorsOnly,
+        )
         if (digestChapters) {
             synchronized(digestLock) {
                 accumulateDigest(checked, updatedBooks, failedBooks, newChapters)
@@ -241,18 +256,8 @@ object LibraryUpdateNotifications {
                 )
             }
         }
-        // Quiet hours defer the chapters above to the digest, but the challenge
-        // alert itself is suppressed through the shared policy.
-        val action = decideUpdateNotification(
-            kind = UpdateNotificationKind.Challenge,
-            hour = hour,
-            errorsOnly = AppSettings.libraryErrorsOnly,
-            quietHours = AppSettings.libraryQuietHours,
-            quietStart = AppSettings.libraryQuietStartHour,
-            quietEnd = AppSettings.libraryQuietEndHour,
-            dailyDigest = AppSettings.libraryDailyDigest,
-            digestAlreadyPostedToday = AppSettings.libraryDigestLastDay == digestDay(now),
-        )
+        // Quiet hours suppress the challenge alert itself; chapters already
+        // went to the digest above when enabled.
         if (action != UpdateNotificationAction.Post) return
         val localized = AppLanguage.wrap(context, AppSettings.appLanguage)
         val text = if (
@@ -314,6 +319,33 @@ object LibraryUpdateNotifications {
             if (posted) markDigestPosted(context, now)
             return posted
         }
+    }
+
+    /**
+     * Re-arms the pending digest after notification permission is granted or at
+     * startup. A flush that ran without permission keeps totals pending and
+     * returns success, so without this nudge the digest would never be posted.
+     */
+    fun reschedulePendingDigest(
+        context: Context,
+        now: Long = System.currentTimeMillis(),
+    ) {
+        val today = digestDay(now)
+        if (!shouldSchedulePendingDigest(
+                dailyDigest = AppSettings.libraryDailyDigest,
+                errorsOnly = AppSettings.libraryErrorsOnly,
+                pendingChapters = AppSettings.libraryDigestNewChapters,
+                lastDigestDay = AppSettings.libraryDigestLastDay,
+                today = today,
+                canPost = canPost(context),
+            )
+        ) {
+            return
+        }
+        LibraryUpdateScheduler.scheduleDigestFlush(
+            context,
+            digestScheduleDelay(now = now, hour = localHour(now), postedToday = false),
+        )
     }
 
     /** Delay before the one-shot digest flush; 0 posts it as soon as possible. */
@@ -494,6 +526,31 @@ object LibraryUpdateNotifications {
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
 }
+
+/** A posted challenge alert claims new chapters itself; only a suppressed one defers them to digest. */
+internal fun shouldAccumulateChallengeDigest(
+    action: UpdateNotificationAction,
+    newChapters: Int,
+    dailyDigest: Boolean,
+    errorsOnly: Boolean,
+): Boolean = action != UpdateNotificationAction.Post &&
+    dailyDigest &&
+    !errorsOnly &&
+    newChapters > 0
+
+/** Pending digest needs re-arming only when enabled, unposted, non-empty and permitted. */
+internal fun shouldSchedulePendingDigest(
+    dailyDigest: Boolean,
+    errorsOnly: Boolean,
+    pendingChapters: Int,
+    lastDigestDay: String,
+    today: String,
+    canPost: Boolean,
+): Boolean = dailyDigest &&
+    !errorsOnly &&
+    pendingChapters > 0 &&
+    lastDigestDay != today &&
+    canPost
 
 /**
  * Inbox lines for the library notification. Keeps the first [limit] books and

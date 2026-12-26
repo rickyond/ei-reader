@@ -131,7 +131,9 @@ class LocalSource(
         }
         val chapter = book.chapters.firstOrNull { it.url == chapterKey }
             ?: return Outcome.Err(PluginError.UserMessage("Local library", "Chapter not found: $url"))
-        return Outcome.Ok(ChapterContent.Text(chapter.body))
+        return Outcome.Ok(
+            ChapterContent.Text(localParagraphHtml(chapter.body, chapter.hasInlineMarkup)),
+        )
     }
 
     override suspend fun filters(): Outcome<List<Map<String, String>>> = Outcome.Ok(emptyList())
@@ -204,3 +206,25 @@ class LocalSource(
         const val PAGE_SIZE = 50
     }
 }
+
+// Mirrors core-reader-model's localTextToParagraphHtml so ChapterContent.Text
+// from a local parser is already paragraph HTML: EPUB bodies keep their
+// parser-emitted inline tags and escaped entities, plain bodies get escaped.
+private val LocalParagraphBreak = Regex("\\n\\s*\\n")
+
+private fun localParagraphHtml(text: String, preserveInline: Boolean): String {
+    if (text.isBlank()) return ""
+    val normalized = text.replace("\r\n", "\n").replace('\r', '\n')
+    return normalized.split(LocalParagraphBreak)
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .joinToString("") { paragraph ->
+            val body = if (preserveInline) paragraph else escapeLocalHtml(paragraph)
+            "<p>${body.replace("\n", "<br/>")}</p>"
+        }
+}
+
+private fun escapeLocalHtml(text: String): String = text
+    .replace("&", "&amp;")
+    .replace("<", "&lt;")
+    .replace(">", "&gt;")

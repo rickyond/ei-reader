@@ -55,6 +55,7 @@ class LibraryUpdateServiceShelfTest {
         books: List<BookEntity>,
         recorded: MutableList<Pair<Long, Int>> = mutableListOf(),
         stamped: MutableList<Long> = mutableListOf(),
+        maxIndex: Int? = null,
     ): LibraryDao =
         Proxy.newProxyInstance(
             LibraryDao::class.java.classLoader,
@@ -67,6 +68,10 @@ class LibraryUpdateServiceShelfTest {
                 "recordUpdateCheck" -> {
                     recorded += (args?.get(0) as Long) to (args?.get(1) as Int)
                     Unit
+                }
+                "maxChapterIndex" -> maxIndex ?: run {
+                    val id = args?.get(0) as Long
+                    recorded.lastOrNull { it.first == id }?.second
                 }
                 "stampLastUpdateCheck" -> {
                     stamped += args?.get(0) as Long
@@ -327,6 +332,25 @@ class LibraryUpdateServiceShelfTest {
     }
 
     @Test
+    fun `auto download uses the actual max chapter index when chapters have gaps`() = runTest {
+        // Three chapters stored at indexes 1, 2, 4 (max index 4). Two new
+        // chapters land at 5, 6; totalChapters (3) would point at 4..5 instead.
+        val books = listOf(book(1, "reading", total = 3))
+        val calls = mutableListOf<Pair<String, IntRange>>()
+        val service = LibraryUpdateService(
+            provider = StubProvider(result = 5, added = 2),
+            library = LibraryRepository(libraryDao(books, maxIndex = 6)),
+            now = { 1_000L },
+            autoDownload = { url, indexes -> calls += url to indexes },
+        )
+
+        service.checkAll()
+
+        val expectedKey = libraryBookKey("plugin", "https://site/book/1")
+        assertEquals(listOf(expectedKey to 5..6), calls)
+    }
+
+    @Test
     fun `empty refresh result is a failure and is not recorded`() = runTest {
         val books = listOf(book(1, "reading"))
         val recorded = mutableListOf<Pair<Long, Int>>()
@@ -386,6 +410,7 @@ class LibraryUpdateServiceShelfTest {
                     books[id] = books.getValue(id).copy(totalChapters = total)
                     Unit
                 }
+                "maxChapterIndex" -> books.getValue(args!![0] as Long).totalChapters
                 else -> throw AssertionError("Unexpected DAO call: ${method.name}")
             }
         } as LibraryDao

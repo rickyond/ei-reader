@@ -203,6 +203,34 @@ class ReaderHtmlParserDocumentTest {
     }
 
     @Test
+    fun `oversized block tracks opened style depth across an image split`() {
+        val huge = "a".repeat(200_001)
+        val blocks = ReaderHtmlParser.parseDocument(
+            "<p><b>$huge<img src=\"x.png\"/>after</b></p>",
+            "c",
+        )
+
+        val after = blocks.last()
+        assertEquals(BlockKind.Paragraph, after.kind)
+        assertEquals("after", after.original)
+        assertEquals(listOf(InlineStyleSpan(0, 5, bold = true)), after.inlineSpans)
+    }
+
+    @Test
+    fun `oversized block tracks closed style depth across an image split`() {
+        val huge = "a".repeat(200_001)
+        val blocks = ReaderHtmlParser.parseDocument(
+            "<p><b>before<img src=\"x.png\"/>$huge</b><img src=\"y.png\"/>after</p>",
+            "c",
+        )
+
+        val after = blocks.last()
+        assertEquals(BlockKind.Paragraph, after.kind)
+        assertEquals("after", after.original)
+        assertTrue(after.inlineSpans.isEmpty())
+    }
+
+    @Test
     fun `inline style survives an image in the middle`() {
         val blocks = ReaderHtmlParser.parseDocument("<p><b>before<img src=\"x.png\"/>after</b></p>", "c")
 

@@ -17,7 +17,13 @@ data class AppRouteRequest(
     val openAppUpdate: Boolean = false,
     val openUrl: String? = null,
     val openTitle: String = "",
-)
+) {
+    val isActionable: Boolean
+        get() = !openBookKey.isNullOrBlank() ||
+            openUpdates ||
+            openAppUpdate ||
+            !openUrl.isNullOrBlank()
+}
 
 /**
  * Hand-off between [RouteActivity] and [MainActivity]. The exported launcher
@@ -32,6 +38,7 @@ object AppRoutes {
 
     @Synchronized
     fun post(context: Context, request: AppRouteRequest) {
+        if (!request.isActionable) return
         hydrate(context)
         pending.addLast(request)
         persist(context)
@@ -64,13 +71,15 @@ object AppRoutes {
         pending.addAll(decodeAppRoutes(stored))
     }
 
+    // Callers dispatch off the main thread (RouteActivity/MainActivity use
+    // Dispatchers.IO). commit() guarantees the queue survives process death.
     private fun persist(context: Context) {
         runCatching {
             context.applicationContext
                 .getSharedPreferences(PrefsName, Context.MODE_PRIVATE)
                 .edit()
                 .putString(KeyPending, encodeAppRoutes(pending.toList()))
-                .apply()
+                .commit()
         }
     }
 }
@@ -88,14 +97,13 @@ private fun decodeField(token: String): String? =
         }.getOrNull()
     }
 
-/** Removes one handled route (first match), keeping duplicate routes queued. */
+/** Removes the handled head only; stale or out-of-order acks are ignored. */
 internal fun acknowledgeRouteQueue(
     queue: List<AppRouteRequest>,
     request: AppRouteRequest,
 ): List<AppRouteRequest> {
-    val index = queue.indexOf(request)
-    if (index < 0) return queue
-    return queue.toMutableList().also { it.removeAt(index) }
+    if (queue.firstOrNull() != request) return queue
+    return queue.drop(1)
 }
 
 /** Length-safe wire format: one route per line, tab separated base64 fields. */
@@ -127,7 +135,7 @@ internal fun decodeAppRoutes(raw: String?): List<AppRouteRequest> {
             openUrl = url,
             openTitle = title,
         )
-    }.toList()
+    }.filter { it.isActionable }.toList()
 }
 
 /**
@@ -152,13 +160,20 @@ class RouteActivity : ComponentActivity() {
         lifecycleScope.launch {
             // Prefs write is disk I/O; keep it off the main thread and finish
             // the hand-off before starting the launcher activity.
-            withContext(Dispatchers.IO) { AppRoutes.post(applicationContext, request) }
-            startActivity(
-                Intent(this@RouteActivity, MainActivity::class.java).addFlags(
-                    Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP,
-                ),
-            )
-            finish()
+            try {
+                if (request.isActionable) {
+                    withContext(Dispatchers.IO) { AppRoutes.post(applicationContext, request) }
+                }
+                runCatching {
+                    startActivity(
+                        Intent(this@RouteActivity, MainActivity::class.java).addFlags(
+                            Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP,
+                        ),
+                    )
+                }
+            } finally {
+                finish()
+            }
         }
     }
 }

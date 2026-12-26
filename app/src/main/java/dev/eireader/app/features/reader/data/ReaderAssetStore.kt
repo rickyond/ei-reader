@@ -4,9 +4,14 @@ import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 import java.io.File
+import java.io.InputStream
 import java.util.Locale
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 // Keeps picked reader art inside app storage so a revoked picker grant or a
@@ -19,20 +24,10 @@ class ReaderAssetStore(context: Context) {
     data class StoredAsset(val path: String, val displayName: String)
 
     suspend fun importBackground(uri: Uri, previousPath: String? = null): StoredAsset? =
-        withContext(Dispatchers.IO) {
-            val extension = backgroundExtension(uri) ?: return@withContext null
-            copyPicked(uri, backgroundDir, "background", extension)?.also {
-                deleteOwned(backgroundDir, previousPath)
-            }
-        }
+        importPicked(uri, backgroundDir, "background", previousPath) { backgroundExtension(uri) }
 
     suspend fun importFont(uri: Uri, previousPath: String? = null): StoredAsset? =
-        withContext(Dispatchers.IO) {
-            val extension = fontExtension(uri) ?: return@withContext null
-            copyPicked(uri, fontDir, "font", extension)?.also {
-                deleteOwned(fontDir, previousPath)
-            }
-        }
+        importPicked(uri, fontDir, "font", previousPath) { fontExtension(uri) }
 
     fun deleteBackground(path: String?) {
         deleteOwned(backgroundDir, path)
@@ -42,38 +37,38 @@ class ReaderAssetStore(context: Context) {
         deleteOwned(fontDir, path)
     }
 
-    private fun copyPicked(
+    private suspend fun importPicked(
         uri: Uri,
         directory: File,
         prefix: String,
-        extension: String,
+        previousPath: String?,
+        extension: () -> String?,
     ): StoredAsset? {
-        var temp: File? = null
-        return try {
-            if (!directory.exists() && !directory.mkdirs()) return null
-            val displayName = queryDisplayName(uri)
-                ?: uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() }
-                ?: "asset"
-            val target = File(
-                directory,
-                "$prefix-${UUID.randomUUID().toString().take(8)}-${safeBaseName(displayName)}.$extension",
-            )
-            val tempFile = File(directory, "${target.name}.tmp")
-            temp = tempFile
-            val input = resolver.openInputStream(uri) ?: return null
-            input.use { source ->
-                tempFile.outputStream().use { targetStream -> source.copyTo(targetStream) }
+        var created: StoredAsset? = null
+        val asset = try {
+            withContext(Dispatchers.IO) {
+                val ext = extension() ?: return@withContext null
+                val displayName = queryDisplayName(uri)
+                    ?: uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() }
+                    ?: "asset"
+                copyPickedAsset(directory, prefix, displayName, ext) {
+                    resolver.openInputStream(uri)
+                }?.also {
+                    created = it
+                    deleteOwned(directory, previousPath)
+                }
             }
-            if (tempFile.length() == 0L || !tempFile.renameTo(target)) {
-                tempFile.delete()
-                return null
+        } catch (e: CancellationException) {
+            // withContext drops the result if the caller was cancelled after
+            // the rename; delete the new file so no untracked asset leaks.
+            created?.let { asset ->
+                withContext(NonCancellable + Dispatchers.IO) {
+                    deleteOwned(directory, asset.path)
+                }
             }
-            StoredAsset(target.absolutePath, displayName)
-        } catch (_: Exception) {
-            null
-        } finally {
-            temp?.takeIf { it.exists() }?.delete()
+            throw e
         }
+        return asset
     }
 
     private fun queryDisplayName(uri: Uri): String? = runCatching {
@@ -118,14 +113,6 @@ class ReaderAssetStore(context: Context) {
     private fun extensionOf(name: String?): String? =
         name?.substringAfterLast('.', "")?.lowercase(Locale.US)?.takeIf { it.isNotBlank() }
 
-    private fun safeBaseName(displayName: String): String =
-        displayName
-            .substringBeforeLast('.', displayName)
-            .replace(Regex("[^A-Za-z0-9_-]+"), "_")
-            .trim('_')
-            .take(48)
-            .ifBlank { "asset" }
-
     private fun deleteOwned(directory: File, path: String?) {
         val file = path?.let(::File) ?: return
         runCatching {
@@ -139,3 +126,62 @@ class ReaderAssetStore(context: Context) {
         )
     }
 }
+
+private const val AssetCopyBufferBytes = 64 * 1024
+
+// Copies one picked URI into a private file. Each chunk checks cancellation so
+// leaving the screen aborts a large copy; the temp/target files are removed
+// unless the copy finished and can be handed back to the caller.
+internal suspend fun copyPickedAsset(
+    directory: File,
+    prefix: String,
+    displayName: String,
+    extension: String,
+    openInput: () -> InputStream?,
+): ReaderAssetStore.StoredAsset? {
+    var temp: File? = null
+    var target: File? = null
+    var completed = false
+    return try {
+        if (!directory.exists() && !directory.mkdirs()) return null
+        val targetFile = File(
+            directory,
+            "$prefix-${UUID.randomUUID().toString().take(8)}-${safeBaseName(displayName)}.$extension",
+        )
+        target = targetFile
+        val tempFile = File(directory, "${targetFile.name}.tmp")
+        temp = tempFile
+        val input = openInput() ?: return null
+        input.use { source ->
+            tempFile.outputStream().use { output ->
+                val buffer = ByteArray(AssetCopyBufferBytes)
+                while (true) {
+                    currentCoroutineContext().ensureActive()
+                    val read = source.read(buffer)
+                    if (read < 0) break
+                    output.write(buffer, 0, read)
+                }
+            }
+        }
+        if (tempFile.length() == 0L || !tempFile.renameTo(targetFile)) {
+            return null
+        }
+        completed = true
+        ReaderAssetStore.StoredAsset(targetFile.absolutePath, displayName)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    } finally {
+        temp?.takeIf { it.exists() }?.delete()
+        if (!completed) target?.takeIf { it.exists() }?.delete()
+    }
+}
+
+private fun safeBaseName(displayName: String): String =
+    displayName
+        .substringBeforeLast('.', displayName)
+        .replace(Regex("[^A-Za-z0-9_-]+"), "_")
+        .trim('_')
+        .take(48)
+        .ifBlank { "asset" }

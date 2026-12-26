@@ -3,7 +3,10 @@ package dev.eireader.feature.reader.ui
 import android.net.Uri
 import dev.eireader.feature.reader.ReaderStyle
 import dev.eireader.feature.reader.api.ReaderAssetPort
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -122,5 +125,77 @@ class ReaderStyleAssetTrackerTest {
 
         assertTrue(assets.deletedFonts.isEmpty())
         assertTrue(assets.deletedBackgrounds.isEmpty())
+    }
+
+    @Test
+    fun `completed import is handed to the tracker and kept`() = runBlocking {
+        val tracked = mutableListOf<String>()
+        val deleted = mutableListOf<String?>()
+
+        val asset = importReaderAsset(
+            import = { "font-1" },
+            pathOf = { it },
+            onImported = { tracked += it },
+            delete = { deleted += it },
+        )
+
+        assertEquals("font-1", asset)
+        assertEquals(listOf("font-1"), tracked)
+        assertTrue(deleted.isEmpty())
+    }
+
+    @Test
+    fun `failed handoff deletes the created import`() = runBlocking {
+        val deleted = mutableListOf<String?>()
+        var caught: Throwable? = null
+        try {
+            importReaderAsset(
+                import = { "font-2" },
+                pathOf = { it },
+                onImported = { error("tracker unavailable") },
+                delete = { deleted += it },
+            )
+        } catch (e: Throwable) {
+            caught = e
+        }
+
+        assertTrue(caught is IllegalStateException)
+        assertEquals(listOf<String?>("font-2"), deleted)
+    }
+
+    @Test
+    fun `cancelled import rethrows and never tracks the partial result`() = runBlocking {
+        var tracked = false
+        var caught: Throwable? = null
+        try {
+            importReaderAsset<String>(
+                import = { throw CancellationException("left screen") },
+                pathOf = { it },
+                onImported = { tracked = true },
+                delete = {},
+            )
+        } catch (e: Throwable) {
+            caught = e
+        }
+
+        assertTrue(caught is CancellationException)
+        assertFalse(tracked)
+    }
+
+    @Test
+    fun `null import returns null without deleting or tracking`() = runBlocking {
+        var tracked = false
+        var deleted = false
+
+        val asset = importReaderAsset<String>(
+            import = { null },
+            pathOf = { it },
+            onImported = { tracked = true },
+            delete = { deleted = true },
+        )
+
+        assertEquals(null, asset)
+        assertFalse(tracked)
+        assertFalse(deleted)
     }
 }

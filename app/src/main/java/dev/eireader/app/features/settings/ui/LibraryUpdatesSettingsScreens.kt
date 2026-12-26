@@ -61,6 +61,7 @@ import dev.eireader.uikit.SettingsSliderRow
 import dev.eireader.uikit.SettingsSwitchRow
 import dev.eireader.uikit.SettingsValueRow
 import dev.eireader.uikit.EiLinearProgress
+import dev.eireader.app.features.library.data.LibraryUpdateNotifications
 import dev.eireader.app.features.library.data.LibraryUpdateScheduler
 import dev.eireader.app.features.library.data.LibraryUpdateStatus
 import dev.eireader.app.features.library.data.UpdateProgress
@@ -507,6 +508,7 @@ fun UpdatesSettingsScreen(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
         notificationsAllowed = granted || BackupNotifications.canPostNotifications(context)
+        if (notificationsAllowed) LibraryUpdateNotifications.reschedulePendingDigest(context)
     }
     val appUpdateFetch = remember(context) {
         AppReleaseFetch { url, headers, timeoutMs ->
@@ -518,6 +520,7 @@ fun UpdatesSettingsScreen(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 notificationsAllowed = BackupNotifications.canPostNotifications(context)
+                if (notificationsAllowed) LibraryUpdateNotifications.reschedulePendingDigest(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -562,6 +565,10 @@ fun UpdatesSettingsScreen(
                 LibraryUpdateScheduler.recordRun(summary)
             } catch (t: Throwable) {
                 if (t is CancellationException) throw t
+                AppSettings.libraryLastRunFailed = true
+                LibraryUpdateScheduler.recordFailure(t.message)
+                AppSettings.libraryLastRunAt = System.currentTimeMillis()
+                now = AppSettings.libraryLastRunAt
             } finally {
                 retryingSource = null
                 now = System.currentTimeMillis()

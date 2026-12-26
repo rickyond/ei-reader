@@ -21,6 +21,8 @@ data class DownloadBookUi(
     val error: String?,
     // Downloaded bytes on device; 0 when unknown (queued-only rows).
     val sizeBytes: Long = 0,
+    // Latest download task activity (createdAt/updatedAt); 0 when unknown.
+    val lastActivityAt: Long = 0L,
 ) {
     val progress: Float
         get() = if (taskCount <= 0) 0f else completedTasks.toFloat() / taskCount
@@ -79,7 +81,10 @@ fun List<DownloadBookUi>.filterRows(
 }
 
 fun List<DownloadBookUi>.sortRows(sort: DownloadSort): List<DownloadBookUi> = when (sort) {
-    DownloadSort.Recent -> sortedByDescending { it.bookId }
+    DownloadSort.Recent -> sortedWith(
+        compareByDescending<DownloadBookUi> { it.lastActivityAt }
+            .thenByDescending { it.bookId },
+    )
     DownloadSort.Title -> sortedBy { it.title.lowercase() }
     DownloadSort.Size -> sortedByDescending { it.sizeBytes }
 }
@@ -175,6 +180,7 @@ object DownloadUiMapper {
             state = state,
             error = firstError,
             sizeBytes = sizeBytes,
+            lastActivityAt = tasks.maxOfOrNull { maxOf(it.createdAt, it.updatedAt) } ?: 0L,
         )
     }
 }

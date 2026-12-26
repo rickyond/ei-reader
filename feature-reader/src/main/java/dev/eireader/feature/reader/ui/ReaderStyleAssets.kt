@@ -40,6 +40,31 @@ class ReaderStyleAssetTracker {
     }
 }
 
+/**
+ * Runs one picker import and hands the created path to [onImported] before any
+ * suspension point. If the handoff fails, the new file is deleted instead of
+ * leaking untracked; cancellation is rethrown so the caller can stop quietly.
+ */
+suspend fun <T : Any> importReaderAsset(
+    import: suspend () -> T?,
+    pathOf: (T) -> String,
+    onImported: (String) -> Unit,
+    delete: (String?) -> Unit,
+): T? {
+    var owned: T? = null
+    try {
+        val asset = import()
+        owned = asset
+        if (asset != null) {
+            onImported(pathOf(asset))
+            owned = null
+        }
+        return asset
+    } finally {
+        owned?.let { delete(pathOf(it)) }
+    }
+}
+
 /** Deletes the persisted assets a committed style no longer references. */
 fun releaseReplacedStyleAssets(
     previous: ReaderStyle,

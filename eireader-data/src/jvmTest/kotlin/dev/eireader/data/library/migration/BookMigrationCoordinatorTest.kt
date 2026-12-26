@@ -413,6 +413,69 @@ class BookMigrationCoordinatorTest {
     }
 
     @Test
+    fun `rerunning a finished delete old batch hides an old book left visible`() = runTest {
+        val oldId = repository.saveBook(oldBook("https://old.test/book"))
+        repository.replaceChapters(
+            oldId,
+            listOf(seed(1, "https://old.test/book/1", "Chapter 1")),
+            at = 1L,
+        )
+
+        val first = coordinator.migrate(oldId, target("Chapter 1"))
+        assertTrue(first is BookMigrationOutcome.Success)
+        val record = db.libraryDao().bookMigrations().single()
+        // Simulate an old record whose finished marker committed before the
+        // soft-delete ran: deleteOld was requested but the old row is visible.
+        db.libraryDao().upsertBookMigration(
+            record.copy(optionsJson = record.optionsJson.replace("\"deleteOld\":false", "\"deleteOld\":true")),
+        )
+        assertTrue(assertNotNull(repository.book(oldId)).inLibrary)
+
+        val rerun = coordinator.migrate(
+            oldId,
+            target("Chapter 1"),
+            BookMigrationOptions(deleteOldBook = true),
+        )
+        val result = (rerun as BookMigrationOutcome.Success).value
+        assertTrue(result.oldDeleted)
+        assertFalse(assertNotNull(repository.book(oldId)).inLibrary)
+        assertTrue(repository.libraryBooks().none { it.bookId == oldId })
+        assertTrue(repository.history(10).none { it.bookId == oldId })
+    }
+
+    @Test
+    fun `restore old book brings back its reading history`() = runTest {
+        val oldId = repository.saveBook(oldBook("https://old.test/book"))
+        val oldChapter = repository.replaceChapters(
+            oldId,
+            listOf(seed(1, "https://old.test/book/1", "Chapter 1")),
+            at = 1L,
+        ).single()
+        db.libraryDao().touchHistoryAndRecord(
+            bookId = oldId,
+            chapterId = oldChapter.chapterId,
+            chapterIndex = 1,
+            at = 55L,
+        )
+        assertTrue(repository.history(10).any { it.bookId == oldId })
+
+        val outcome = coordinator.migrate(
+            oldId,
+            target("Chapter 1"),
+            BookMigrationOptions(deleteOldBook = true),
+        )
+        assertTrue(outcome is BookMigrationOutcome.Success)
+        assertTrue(repository.history(10).none { it.bookId == oldId })
+
+        val restored = coordinator.restoreOldBook(oldId)
+        assertTrue(restored is BookMigrationOutcome.Success)
+        val history = assertNotNull(repository.history(10).firstOrNull { it.bookId == oldId })
+        assertEquals(55L, history.lastReadAt)
+        assertEquals(1, assertNotNull(history.lastChapterIndex))
+        assertEquals(oldChapter.chapterId, assertNotNull(history.lastChapterId))
+    }
+
+    @Test
     fun `cancelling mid-run rolls back the target and marks the record cancelled`() = runTest {
         val old = oldBook("https://old.test/book")
         val oldId = repository.saveBook(old)

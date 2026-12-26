@@ -227,9 +227,13 @@ private fun ReaderStylePanel(
     ) { uri ->
         if (uri != null) {
             scope.launch {
-                val asset = assets.importFont(uri, previousPath = null)
+                val asset = importReaderAsset(
+                    import = { assets.importFont(uri, previousPath = null) },
+                    pathOf = { it.path },
+                    onImported = onFontImported,
+                    delete = assets::deleteFont,
+                )
                 if (asset != null) {
-                    onFontImported(asset.path)
                     onStylePreview(
                         style.copy(
                             customFontPath = asset.path,

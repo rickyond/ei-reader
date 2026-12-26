@@ -104,6 +104,27 @@ class LibraryUpdatesSettingsScreensTest {
         assertTrue(service.contains("libraryBookKey(row.installId, row.url)"))
         assertTrue(service.contains("suspend fun checkSource("))
         assertTrue(service.contains("LibraryUpdateScheduler.updateSourceHealth("))
+        val retryBlock = page.substringAfter("fun retrySource(")
+            .substringBefore("// Immediate reschedule")
+        assertTrue(retryBlock.contains("AppSettings.libraryLastRunFailed = true"))
+        assertTrue(retryBlock.contains("LibraryUpdateScheduler.recordFailure(t.message)"))
+        assertTrue(retryBlock.contains("AppSettings.libraryLastRunAt = System.currentTimeMillis()"))
+    }
+
+    @Test
+    fun `pending digest flush is re-armed on permission grant resume and startup`() {
+        val page = updatesCard
+        val resumeBlock = page.substringAfter("DisposableEffect(lifecycleOwner)")
+            .substringBefore("LaunchedEffect(Unit)")
+        assertTrue(resumeBlock.contains("LibraryUpdateNotifications.reschedulePendingDigest(context)"))
+        assertTrue(page.contains("if (notificationsAllowed) LibraryUpdateNotifications.reschedulePendingDigest(context)"))
+        val notifications = source(
+            "src/main/java/dev/eireader/app/features/library/data/LibraryUpdateNotifications.kt",
+        )
+        assertTrue(notifications.contains("fun reschedulePendingDigest("))
+        assertTrue(notifications.contains("shouldSchedulePendingDigest("))
+        val app = source("src/main/java/dev/eireader/app/EiApp.kt")
+        assertTrue(app.contains("LibraryUpdateNotifications.reschedulePendingDigest(this@EiApp)"))
     }
 
     @Test

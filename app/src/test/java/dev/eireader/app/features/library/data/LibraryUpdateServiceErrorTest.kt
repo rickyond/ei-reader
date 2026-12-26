@@ -46,7 +46,7 @@ class LibraryUpdateServiceErrorTest {
         genresJson = "[]",
     )
 
-    private fun libraryDao(books: List<BookEntity>): LibraryDao =
+    private fun libraryDao(books: List<BookEntity>, maxIndex: Int = 1): LibraryDao =
         Proxy.newProxyInstance(
             LibraryDao::class.java.classLoader,
             arrayOf(LibraryDao::class.java),
@@ -56,6 +56,7 @@ class LibraryUpdateServiceErrorTest {
                 "shelves" -> listOf(ShelfEntity(id = "reading", label = "Reading", position = 0))
                 "bookByUrl" -> books.firstOrNull { it.url == (args?.get(0) as? String) }
                 "recordUpdateCheck" -> Unit
+                "maxChapterIndex" -> maxIndex
                 "stampLastUpdateCheck" -> Unit
                 else -> throw AssertionError("Unexpected DAO call: ${method.name}")
             }
@@ -96,7 +97,7 @@ class LibraryUpdateServiceErrorTest {
                     lastPage: Int?,
                 ): RefreshResult = RefreshResult(count = 2, added = 2)
             },
-            library = LibraryRepository(libraryDao(listOf(book(1)))),
+            library = LibraryRepository(libraryDao(listOf(book(1)), maxIndex = 2)),
             now = { 1_000L },
         )
 

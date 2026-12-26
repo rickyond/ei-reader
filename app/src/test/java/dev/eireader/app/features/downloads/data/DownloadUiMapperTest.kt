@@ -133,7 +133,13 @@ class DownloadUiMapperTest {
 
     @Test
     fun `download rows filter by title and kind and sort by recent, title or size`() {
-        fun item(id: Long, title: String, kind: DownloadKind, size: Long) = DownloadBookUi(
+        fun item(
+            id: Long,
+            title: String,
+            kind: DownloadKind,
+            size: Long,
+            recent: Long = 0L,
+        ) = DownloadBookUi(
             bookId = id,
             bookUrl = "https://example.test/book/$id",
             title = title,
@@ -146,11 +152,12 @@ class DownloadUiMapperTest {
             state = DownloadState.COMPLETED,
             error = null,
             sizeBytes = size,
+            lastActivityAt = recent,
         )
         val rows = listOf(
-            item(1, "Beta Tale", DownloadKind.TEXT, size = 300),
-            item(2, "Alpha Comic", DownloadKind.MANGA, size = 100),
-            item(3, "alpha novel", DownloadKind.TEXT, size = 200),
+            item(1, "Beta Tale", DownloadKind.TEXT, size = 300, recent = 30),
+            item(2, "Alpha Comic", DownloadKind.MANGA, size = 100, recent = 10),
+            item(3, "alpha novel", DownloadKind.TEXT, size = 200, recent = 20),
         )
 
         assertEquals(listOf(2L, 3L), rows.filterRows("ALPHA", DownloadFilter.All).map { it.bookId })
@@ -158,9 +165,41 @@ class DownloadUiMapperTest {
         assertEquals(listOf(1L, 3L), rows.filterRows("", DownloadFilter.Text).map { it.bookId })
         assertEquals(emptyList<DownloadBookUi>(), rows.filterRows("zzz", DownloadFilter.All))
 
-        assertEquals(listOf(3L, 2L, 1L), rows.sortRows(DownloadSort.Recent).map { it.bookId })
+        // Recent follows task activity time (30 > 20 > 10), not bookId or list order.
+        assertEquals(listOf(1L, 3L, 2L), rows.sortRows(DownloadSort.Recent).map { it.bookId })
+        assertEquals(listOf(1L, 3L, 2L), rows.shuffled().sortRows(DownloadSort.Recent).map { it.bookId })
         assertEquals(listOf(1L, 3L, 2L), rows.sortRows(DownloadSort.Size).map { it.bookId })
         assertEquals(listOf(2L, 3L, 1L), rows.sortRows(DownloadSort.Title).map { it.bookId })
+    }
+
+    @Test
+    fun `recent sort uses latest task activity instead of book id`() {
+        val tasks = listOf(
+            task(1, DownloadState.COMPLETED).copy(
+                bookId = 1,
+                createdAt = 10L,
+                updatedAt = 300L,
+            ),
+            task(2, DownloadState.COMPLETED).copy(
+                bookId = 2,
+                createdAt = 200L,
+                updatedAt = 200L,
+            ),
+        )
+        val ui = DownloadUiMapper.map(
+            book = testBook(),
+            tasks = tasks,
+            downloadedChapters = 2,
+            chapterCount = 2,
+        )!!
+
+        assertEquals(300L, ui.lastActivityAt)
+        val newer = ui.copy(bookId = 1, lastActivityAt = 300L)
+        val older = ui.copy(bookId = 2, lastActivityAt = 200L)
+        assertEquals(
+            listOf(1L, 2L),
+            listOf(older, newer).sortRows(DownloadSort.Recent).map { it.bookId },
+        )
     }
 
     @Test

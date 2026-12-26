@@ -113,7 +113,57 @@ fun ReaderSettingsScreen(
     }
 }
 
-private class SyncedValue<T>(var value: T)
+// Pure debounced draft state so the commit/revert/discard rules stay unit
+// testable without Compose. The first edit arms the debounce; own commits
+// update `synced` so external emissions never reset a newer draft.
+internal class DebouncedDraft<T>(initial: T) {
+    private var synced: T = initial
+    var draft: T = initial
+        private set
+    var edited: Boolean = false
+        private set
+
+    fun update(value: T) {
+        if (value != draft) {
+            draft = value
+            edited = true
+        }
+    }
+
+    /** Returns true when an external change replaced the draft. */
+    fun onExternalChange(current: T, discard: (T) -> Unit): Boolean {
+        val previous = synced
+        if (current == previous) return false
+        synced = current
+        if (edited && draft != previous) return false
+        if (edited) discard(current)
+        draft = current
+        edited = false
+        return true
+    }
+
+    /** Returns true when the edited draft reverted to the persisted value. */
+    fun checkRevert(discard: (T) -> Unit): Boolean {
+        if (!edited) return false
+        if (draft == synced) {
+            edited = false
+            discard(draft)
+            return true
+        }
+        return false
+    }
+
+    fun commitPending(commit: (T) -> Unit) {
+        val pending = draft
+        synced = pending
+        edited = false
+        commit(pending)
+    }
+
+    fun dispose(commit: (T) -> Unit, discard: (T) -> Unit) {
+        if (edited) commit(draft) else discard(draft)
+    }
+}
 
 // Draft state that follows external changes but debounces user edits before
 // persisting them; disposing inside the debounce window flushes the last edit.
@@ -128,41 +178,26 @@ private fun <T> rememberDebouncedDraft(
 ): Pair<T, (T) -> Unit> {
     val commit by rememberUpdatedState(onCommit)
     val discard by rememberUpdatedState(onDiscard)
+    val holder = remember { DebouncedDraft(current) }
     var draft by remember { mutableStateOf(current) }
-    var edited by remember { mutableStateOf(false) }
-    val synced = remember { SyncedValue(current) }
-    val editedNow by rememberUpdatedState(edited)
     LaunchedEffect(current) {
-        val previous = synced.value
-        if (current != previous) {
-            synced.value = current
-            if (!editedNow || draft == previous) {
-                if (editedNow) discard(current)
-                draft = current
-                edited = false
-            }
-        }
+        if (holder.onExternalChange(current, discard)) draft = holder.draft
     }
     LaunchedEffect(draft) {
-        if (!editedNow) return@LaunchedEffect
-        if (draft == synced.value) {
-            edited = false
-            discard(draft)
+        if (!holder.edited) return@LaunchedEffect
+        if (holder.checkRevert(discard)) {
+            draft = holder.draft
             return@LaunchedEffect
         }
         delay(StyleCommitDelayMs)
-        val pending = draft
-        synced.value = pending
-        edited = false
-        commit(pending)
+        holder.commitPending(commit)
+        draft = holder.draft
     }
     DisposableEffect(Unit) {
-        onDispose { if (edited) commit(draft) else discard(draft) }
+        onDispose { holder.dispose(commit, discard) }
     }
     return draft to { value ->
-        if (value != draft) {
-            draft = value
-            edited = true
-        }
+        holder.update(value)
+        draft = holder.draft
     }
 }

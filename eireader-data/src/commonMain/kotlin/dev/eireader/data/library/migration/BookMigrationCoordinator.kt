@@ -183,18 +183,22 @@ class BookMigrationCoordinator(
                 error = null,
                 finishedAt = now(),
             )
-            dao.upsertBookMigration(finished)
+            currentCoroutineContext().ensureActive()
             record = finished
             committed = true
-            currentCoroutineContext().ensureActive()
-
-            var oldDeleted = false
-            if (options.deleteOldBook) {
-                deleteOldBook(oldBook)
-                oldDeleted = true
+            // Hide the old copy and write the finished marker together so a
+            // crash cannot leave a completed batch with the old row visible;
+            // finishIdempotent also repairs records finished before this ran.
+            withContext(NonCancellable) {
+                if (options.deleteOldBook) deleteOldBook(oldBook)
+                dao.upsertBookMigration(finished)
             }
+
             return BookMigrationOutcome.Success(
-                finished.toResult(oldDeleted = oldDeleted, bookCreated = state.bookCreated),
+                finished.toResult(
+                    oldDeleted = options.deleteOldBook,
+                    bookCreated = state.bookCreated,
+                ),
             )
         } catch (e: CancellationException) {
             if (!committed) {
@@ -214,9 +218,16 @@ class BookMigrationCoordinator(
         previous: BookMigrationEntity,
         oldBook: BookEntity,
     ): BookMigrationOutcome<BookMigrationResult> {
-        // A finished batch is a no-op: report whether the old copy is
-        // currently hidden instead of re-hiding a restored book.
+        // A finished batch is a no-op, but an old record may have committed
+        // `finished` before its soft-delete ran. Re-hide only when the batch
+        // asked for deleteOld and the old copy is still in the library.
         val stillThere = dao.book(oldBook.bookId)
+        if (stillThere != null && stillThere.inLibrary &&
+            previous.deleteOldRequested() && !previous.wasRestored()
+        ) {
+            deleteOldBook(stillThere)
+            return BookMigrationOutcome.Success(previous.toResult(oldDeleted = true))
+        }
         val oldDeleted = stillThere != null && !stillThere.inLibrary
         return BookMigrationOutcome.Success(previous.toResult(oldDeleted = oldDeleted))
     }
@@ -654,6 +665,10 @@ class BookMigrationCoordinator(
                     "Old book $oldBookId is not in the library",
                 )
             if (!current.inLibrary) dao.setInLibrary(oldBookId, true)
+            // Soft-delete dropped the dashboard history row; the books row
+            // still carries lastReadAt/chapter, so rebuild it for restore.
+            dao.backfillHistoryFromBooks(listOf(oldBookId))
+            markRestored(oldBookId)
             // Always re-index: a previous restore that died after the flag
             // write left the search row missing, and a retry must repair it.
             val restored = dao.book(oldBookId) ?: current.copy(inLibrary = true)
@@ -669,6 +684,21 @@ class BookMigrationCoordinator(
                 )
             }
         }
+    }
+
+    // A restored old book must stay visible when its finished batch is
+    // re-run; remember the restore in the finished record's options.
+    private suspend fun markRestored(oldBookId: Long) {
+        dao.bookMigrations()
+            .filter { it.oldBookId == oldBookId && it.deleteOldRequested() && !it.wasRestored() }
+            .forEach { record ->
+                val options = if (record.optionsJson.endsWith("}")) {
+                    record.optionsJson.dropLast(1) + ",\"restored\":true}"
+                } else {
+                    record.optionsJson
+                }
+                dao.upsertBookMigration(record.copy(optionsJson = options))
+            }
     }
 
     private suspend fun deleteOldBook(oldBook: BookEntity) {
@@ -833,6 +863,12 @@ private fun parseIds(json: String): List<Long> =
     json.removePrefix("[").removeSuffix("]")
         .split(',')
         .mapNotNull { it.trim().toLongOrNull() }
+
+private fun BookMigrationEntity.deleteOldRequested(): Boolean =
+    "\"deleteOld\":true" in optionsJson
+
+private fun BookMigrationEntity.wasRestored(): Boolean =
+    "\"restored\":true" in optionsJson
 
 private fun ChapterTranslationEntity.identityKey(): String =
     "$chapterId|$source|$target|$provider|$promptHash|$pipelineVersion"

@@ -60,6 +60,13 @@ class ParagraphHtmlTest {
     }
 
     @Test
+    fun `preserveInline keeps epub entities and bold tags without double escaping`() {
+        val html = "<p>AT&amp;T <b>bold</b></p>"
+        assertEquals(html, chapterHtml("<p>AT&amp;T <b>bold</b></p>"))
+        assertEquals(html, localTextToParagraphHtml("AT&amp;T <b>bold</b>", preserveInline = true))
+    }
+
+    @Test
     fun `preserveInline keeps epub emitted tags and entities but not escaped literals`() {
         assertEquals(
             "<p>Use &lt;b&gt;x&lt;/b&gt; and <b>bold</b><br/>next</p>",

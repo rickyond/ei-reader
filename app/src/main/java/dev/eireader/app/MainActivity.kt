@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Density
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.lifecycleScope
 import dev.eireader.core.log.EiFileLogger
 import dev.eireader.uikit.EiButton
 import dev.eireader.uikit.EiButtonStyle
@@ -62,6 +63,8 @@ import dev.eireader.app.shell.EiShell
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 // Real entry: theme state hoisted here so the header sheet and the settings
@@ -76,6 +79,7 @@ class MainActivity : ComponentActivity() {
     // identical URLs) are delivered one at a time in order.
     private val activeRoute = mutableStateOf<AppRouteRequest?>(null)
     private var routeGeneration by mutableStateOf(0L)
+    private val routeMutex = Mutex()
     private val pendingOpenUrl = derivedStateOf {
         activeRoute.value?.openUrl?.takeIf { it.isNotBlank() }
     }
@@ -113,19 +117,41 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    // Route prefs are disk I/O; call these only from Dispatchers.IO.
+    private fun peekPendingRoute(): AppRouteRequest? = AppRoutes.peek(this)
+
+    private fun consumeActiveRoute(current: AppRouteRequest): AppRouteRequest? {
+        AppRoutes.acknowledge(this, current)
+        return AppRoutes.peek(this)
+    }
+
     private fun applyPendingRoute() {
-        if (activeRoute.value == null) {
-            activeRoute.value = AppRoutes.peek(this)
-            routeGeneration++
+        lifecycleScope.launch {
+            routeMutex.withLock {
+                if (activeRoute.value != null) return@withLock
+                val next = withContext(Dispatchers.IO) { peekPendingRoute() }
+                if (activeRoute.value == null) {
+                    activeRoute.value = next
+                    routeGeneration++
+                }
+            }
         }
     }
 
     /** Drops the handled route from the persisted queue and advances. */
-    private fun acknowledgeActiveRoute() {
-        val current = activeRoute.value ?: return
-        AppRoutes.acknowledge(this, current)
-        activeRoute.value = AppRoutes.peek(this)
-        routeGeneration++
+    private fun acknowledgeActiveRoute(expectedGeneration: Long) {
+        if (!isCurrentRouteGeneration(expectedGeneration, routeGeneration)) return
+        lifecycleScope.launch {
+            routeMutex.withLock {
+                if (!isCurrentRouteGeneration(expectedGeneration, routeGeneration)) {
+                    return@withLock
+                }
+                val current = activeRoute.value ?: return@withLock
+                val next = withContext(Dispatchers.IO) { consumeActiveRoute(current) }
+                activeRoute.value = next
+                routeGeneration++
+            }
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -249,6 +275,7 @@ class MainActivity : ComponentActivity() {
                     LocalDensity provides scaledDensity,
                     LocalWebUserAgent provides userAgentFor,
                 ) {
+                    val currentRouteGeneration = routeGeneration
                     EiShell(
                         navController = navController,
                         initialRoute = initialRoute,
@@ -259,14 +286,22 @@ class MainActivity : ComponentActivity() {
                         },
                         openWebViewUrl = pendingOpenUrl.value,
                         openWebViewTitle = pendingOpenTitle.value,
-                        routeRequestId = routeGeneration,
-                        onOpenWebViewHandled = ::acknowledgeActiveRoute,
+                        routeRequestId = currentRouteGeneration,
+                        onOpenWebViewHandled = {
+                            acknowledgeActiveRoute(currentRouteGeneration)
+                        },
                         openUpdates = pendingOpenUpdates.value,
-                        onOpenUpdatesHandled = ::acknowledgeActiveRoute,
+                        onOpenUpdatesHandled = {
+                            acknowledgeActiveRoute(currentRouteGeneration)
+                        },
                         openBookKey = pendingOpenBook.value,
-                        onOpenBookKeyHandled = ::acknowledgeActiveRoute,
+                        onOpenBookKeyHandled = {
+                            acknowledgeActiveRoute(currentRouteGeneration)
+                        },
                         openAppUpdate = pendingOpenAppUpdate.value,
-                        onOpenAppUpdateHandled = ::acknowledgeActiveRoute,
+                        onOpenAppUpdateHandled = {
+                            acknowledgeActiveRoute(currentRouteGeneration)
+                        },
                         customBg = customBg,
                         bgLibrary = bgLibrary,
                         onCustomBg = { source ->
@@ -408,3 +443,6 @@ private fun DatabaseUnavailableScreen(
         const val EXTRA_OPEN_APP_UPDATE = "dev.eireader.app.OPEN_APP_UPDATE"
     }
 }
+
+internal fun isCurrentRouteGeneration(expectedGeneration: Long, activeGeneration: Long): Boolean =
+    expectedGeneration == activeGeneration

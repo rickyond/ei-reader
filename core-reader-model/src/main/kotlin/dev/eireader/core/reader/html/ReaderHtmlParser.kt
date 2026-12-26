@@ -374,7 +374,17 @@ object ReaderHtmlParser {
 
     private fun cleanWithSpans(raw: String, boldDepth: Int = 0, italicDepth: Int = 0): StyledText {
         val active = boldDepth > 0 || italicDepth > 0
-        if (raw.length > MAX_STYLED_CHARS || ('<' !in raw && !active)) {
+        if (raw.length > MAX_STYLED_CHARS) {
+            // Formatting is still dropped, but tags must update the open
+            // depths so an <img> split cannot leak or lose b/i across blocks.
+            val scanned = scanStyleDepth(raw, boldDepth, italicDepth)
+            return StyledText(
+                clean(raw),
+                boldDepth = scanned.first,
+                italicDepth = scanned.second,
+            )
+        }
+        if ('<' !in raw && !active) {
             return StyledText(
                 clean(raw),
                 boldDepth = boldDepth,
@@ -439,6 +449,36 @@ object ReaderHtmlParser {
         }
         val normalized = normalizeStyledRuns(builder.buildRuns())
         return normalized.copy(boldDepth = boldDepth, italicDepth = italicDepth)
+    }
+
+    private fun scanStyleDepth(raw: String, initialBold: Int, initialItalic: Int): Pair<Int, Int> {
+        var boldDepth = initialBold
+        var italicDepth = initialItalic
+        var i = 0
+        while (i < raw.length) {
+            val lt = raw.indexOf('<', i)
+            if (lt < 0) break
+            val tag = matchTagAt(raw, lt)
+            if (tag == null) {
+                i = lt + 1
+                continue
+            }
+            val token = tag.value
+            val closing = token.startsWith("</")
+            val name = tagName.find(token)?.groupValues?.get(1)?.lowercase().orEmpty()
+            when {
+                name in BoldTagNames -> when {
+                    closing -> boldDepth = (boldDepth - 1).coerceAtLeast(0)
+                    !token.endsWith("/>") -> boldDepth++
+                }
+                name in ItalicTagNames -> when {
+                    closing -> italicDepth = (italicDepth - 1).coerceAtLeast(0)
+                    !token.endsWith("/>") -> italicDepth++
+                }
+            }
+            i = tag.range.last + 1
+        }
+        return boldDepth to italicDepth
     }
 
     private fun matchTagAt(raw: String, index: Int): MatchResult? =

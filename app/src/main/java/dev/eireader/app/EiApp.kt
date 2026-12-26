@@ -53,6 +53,7 @@ import dev.eireader.app.features.finder.data.LocalSourceFolders
 import dev.eireader.app.features.finder.data.opdsPageToCatalogBooks
 import dev.eireader.app.features.library.data.BookCoverStore
 import dev.eireader.app.features.library.data.LibraryBookRefreshPort
+import dev.eireader.app.features.library.data.LibraryUpdateNotifications
 import dev.eireader.app.features.library.data.LibraryUpdateScheduler
 import dev.eireader.app.features.library.data.LocalBookImporter
 import dev.eireader.app.features.library.data.LocalBookProvider
@@ -998,6 +999,9 @@ class EiApp : Application(), SingletonImageLoader.Factory {
             }
             step("startup_library_update_failed") {
                 LibraryUpdateScheduler.sync(this@EiApp, currentSettings)
+            }
+            step("startup_library_digest_failed") {
+                LibraryUpdateNotifications.reschedulePendingDigest(this@EiApp)
             }
             step("startup_app_update_failed") {
                 AppUpdateScheduler.sync(this@EiApp, currentSettings)

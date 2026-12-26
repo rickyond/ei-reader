@@ -231,6 +231,76 @@ class LibraryNotificationPolicyTest {
     }
 
     @Test
+    fun `posted challenge alert never also accumulates its chapters into the digest`() {
+        assertFalse(
+            shouldAccumulateChallengeDigest(
+                action = UpdateNotificationAction.Post,
+                newChapters = 3,
+                dailyDigest = true,
+                errorsOnly = false,
+            ),
+        )
+        assertTrue(
+            shouldAccumulateChallengeDigest(
+                action = UpdateNotificationAction.Suppress,
+                newChapters = 3,
+                dailyDigest = true,
+                errorsOnly = false,
+            ),
+        )
+        assertFalse(
+            shouldAccumulateChallengeDigest(
+                action = UpdateNotificationAction.Suppress,
+                newChapters = 3,
+                dailyDigest = false,
+                errorsOnly = false,
+            ),
+        )
+        assertFalse(
+            shouldAccumulateChallengeDigest(
+                action = UpdateNotificationAction.Suppress,
+                newChapters = 3,
+                dailyDigest = true,
+                errorsOnly = true,
+            ),
+        )
+        assertFalse(
+            shouldAccumulateChallengeDigest(
+                action = UpdateNotificationAction.Suppress,
+                newChapters = 0,
+                dailyDigest = true,
+                errorsOnly = false,
+            ),
+        )
+    }
+
+    @Test
+    fun `pending digest is rescheduled only when enabled unposted non-empty and permitted`() {
+        fun should(
+            dailyDigest: Boolean = true,
+            errorsOnly: Boolean = false,
+            pendingChapters: Int = 4,
+            lastDigestDay: String = "2026-12-24",
+            today: String = "2026-12-25",
+            canPost: Boolean = true,
+        ) = shouldSchedulePendingDigest(
+            dailyDigest = dailyDigest,
+            errorsOnly = errorsOnly,
+            pendingChapters = pendingChapters,
+            lastDigestDay = lastDigestDay,
+            today = today,
+            canPost = canPost,
+        )
+
+        assertTrue(should())
+        assertFalse(should(dailyDigest = false))
+        assertFalse(should(errorsOnly = true))
+        assertFalse(should(pendingChapters = 0))
+        assertFalse(should(lastDigestDay = "2026-12-25"))
+        assertFalse(should(canPost = false))
+    }
+
+    @Test
     fun `run history filters by updated and failed counts`() {
         val history = listOf(
             LibraryRunRecord(at = 3, checked = 5, updated = 0, failed = 2, skipped = 0),

@@ -395,8 +395,9 @@ class ReaderSettingsCopyContractTest {
             "feature-reader/src/main/java/dev/eireader/feature/reader/ui/ReaderStyleAssets.kt",
         )
         // Imports report created paths upward; settings and sheet defer deletion.
-        assertTrue(controls.contains("onFontImported?.invoke(asset.path)"))
-        assertTrue(controls.contains("onBackgroundImported?.invoke(asset.path)"))
+        assertTrue(controls.contains("importReaderAsset("))
+        assertTrue(controls.contains("onImported = { onFontImported?.invoke(it) }"))
+        assertTrue(controls.contains("onImported = { onBackgroundImported?.invoke(it) }"))
         // Settings host persists via the debounced handler, then releases old
         // and superseded draft files in one place. Reverting or leaving without
         // a pending edit hands the persisted style to onDiscard instead.
@@ -413,10 +414,11 @@ class ReaderSettingsCopyContractTest {
             ),
         )
         assertTrue(settings.contains("if (edited) commit(draft) else discard(draft)"))
-        assertTrue(settings.contains("if (draft == synced.value)"))
+        assertTrue(settings.contains("internal class DebouncedDraft<T>"))
+        assertTrue(settings.contains("if (draft == synced)"))
         assertTrue(
             "reverting inside the debounce window must release imported files",
-            settings.substringAfter("if (draft == synced.value)").substringBefore("delay(")
+            settings.substringAfter("if (draft == synced)").substringBefore("delay(")
                 .contains("discard(draft)"),
         )
         assertFalse(
@@ -427,8 +429,9 @@ class ReaderSettingsCopyContractTest {
         // replaced or cancelled import cannot leak; the sheet must defer
         // deletion rather than using the controls' default.
         assertTrue(sheet.contains("deferAssetDeletion = true"))
+        assertTrue(sheet.contains("importReaderAsset("))
         assertTrue(sheet.contains("assets.importFont(uri, previousPath = null)"))
-        assertTrue(sheet.contains("onFontImported(asset.path)"))
+        assertTrue(sheet.contains("onImported = onFontImported"))
         assertTrue(sheet.contains("onBackgroundImported = onBackgroundImported"))
         assertTrue(sheet.contains("customFontName = style.customFontName?.takeIf { it.isNotBlank() }"))
         assertFalse(sheet.contains("customFontName ?: style.customFontPath"))
@@ -443,6 +446,7 @@ class ReaderSettingsCopyContractTest {
         assertTrue(assets.contains("fun releaseUnreferenced(style: ReaderStyle, assets: ReaderAssetPort)"))
         assertTrue(assets.contains("fun discardAll(assets: ReaderAssetPort)"))
         assertTrue(assets.contains("fun releaseReplacedStyleAssets("))
+        assertTrue(assets.contains("suspend fun <T : Any> importReaderAsset("))
     }
 
     @Test

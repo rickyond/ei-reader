@@ -103,7 +103,7 @@ class LocalSourceTest {
             "OEBPS/ch2.xhtml" to """
                 <html><body>
                   <h2>Inline Heading</h2>
-                  <p>Chapter two text.</p>
+                  <p>Chapter two text with AT&amp;T <b>bold</b>.</p>
                 </body></html>
             """.trimIndent().toByteArray(),
         ),
@@ -176,12 +176,15 @@ class LocalSourceTest {
 
         val c1 = runBlocking { source.chapterContent("", chapters[0].url) }.ok()
         assertEquals(
-            "First paragraph.\n\nSecond paragraph.",
-            assertIs<ChapterContent.Text>(c1).text.trim(),
+            "<p>First paragraph.</p><p>Second paragraph.</p>",
+            assertIs<ChapterContent.Text>(c1).text,
         )
 
         val c2 = runBlocking { source.chapterContent("", chapters[1].url) }.ok()
-        assertEquals("Chapter two text.", assertIs<ChapterContent.Text>(c2).text.trim())
+        assertEquals(
+            "<p>Chapter two text with AT&amp;T <b>bold</b>.</p>",
+            assertIs<ChapterContent.Text>(c2).text,
+        )
     }
 
     @Test
@@ -275,7 +278,7 @@ class LocalSourceTest {
         assertEquals(listOf("Section One", "Section Two"), chapters.map { it.title })
 
         val c1 = runBlocking { source.chapterContent("", chapters[0].url) }.ok()
-        assertEquals("Text of section one.", assertIs<ChapterContent.Text>(c1).text.trim())
+        assertEquals("<p>Text of section one.</p>", assertIs<ChapterContent.Text>(c1).text)
 
         val book = runBlocking { source.book("$dir/fb2book.fb2") }.ok()
         assertEquals("FB2 Book", book.title)

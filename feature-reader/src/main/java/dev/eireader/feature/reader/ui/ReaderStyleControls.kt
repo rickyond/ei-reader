@@ -136,12 +136,22 @@ fun ReaderStyleControls(
     ) { uri ->
         if (uri != null) {
             scope.launch {
-                val asset = assets.importBackground(
-                    uri,
-                    previousPath = if (deferAssetDeletion) null else currentStyle.backgroundImagePath,
+                val asset = importReaderAsset(
+                    import = {
+                        assets.importBackground(
+                            uri,
+                            previousPath = if (deferAssetDeletion) {
+                                null
+                            } else {
+                                currentStyle.backgroundImagePath
+                            },
+                        )
+                    },
+                    pathOf = { it.path },
+                    onImported = { onBackgroundImported?.invoke(it) },
+                    delete = assets::deleteBackground,
                 )
                 if (asset != null) {
-                    onBackgroundImported?.invoke(asset.path)
                     currentUpdate(
                         currentStyle.copy(
                             backgroundImagePath = asset.path,
@@ -159,12 +169,22 @@ fun ReaderStyleControls(
     ) { uri ->
         if (uri != null) {
             scope.launch {
-                val asset = assets.importFont(
-                    uri,
-                    previousPath = if (deferAssetDeletion) null else currentStyle.customFontPath,
+                val asset = importReaderAsset(
+                    import = {
+                        assets.importFont(
+                            uri,
+                            previousPath = if (deferAssetDeletion) {
+                                null
+                            } else {
+                                currentStyle.customFontPath
+                            },
+                        )
+                    },
+                    pathOf = { it.path },
+                    onImported = { onFontImported?.invoke(it) },
+                    delete = assets::deleteFont,
                 )
                 if (asset != null) {
-                    onFontImported?.invoke(asset.path)
                     currentUpdate(
                         currentStyle.copy(
                             customFontPath = asset.path,

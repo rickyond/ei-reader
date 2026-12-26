@@ -1,6 +1,7 @@
 package dev.eireader.app
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -46,5 +47,27 @@ class AppRoutesTest {
         assertEquals(listOf(first, second), afterFirst)
         assertEquals(listOf(second), acknowledgeRouteQueue(afterFirst, first))
         assertEquals(afterFirst, acknowledgeRouteQueue(afterFirst, second.copy(openBookKey = "other")))
+    }
+
+    @Test
+    fun `all-default and title-only routes are not actionable and never persisted`() {
+        assertFalse(AppRouteRequest().isActionable)
+        assertFalse(AppRouteRequest(openTitle = "Title only").isActionable)
+        assertTrue(AppRouteRequest(openAppUpdate = true).isActionable)
+        assertTrue(AppRouteRequest(openBookKey = "book/1").isActionable)
+        assertTrue(decodeAppRoutes(encodeAppRoutes(listOf(AppRouteRequest()))).isEmpty())
+        assertTrue(decodeAppRoutes(encodeAppRoutes(listOf(AppRouteRequest(openTitle = "x")))).isEmpty())
+    }
+
+    @Test
+    fun `acknowledging ignores non-head requests and stale generations`() {
+        val multi = AppRouteRequest(openUrl = "https://example.test", openAppUpdate = true)
+        val next = AppRouteRequest(openBookKey = "book/2")
+        val queue = listOf(multi, next)
+
+        assertEquals(listOf(next), acknowledgeRouteQueue(queue, multi))
+        assertEquals(queue, acknowledgeRouteQueue(queue, next))
+        assertTrue(isCurrentRouteGeneration(expectedGeneration = 1, activeGeneration = 1))
+        assertFalse(isCurrentRouteGeneration(expectedGeneration = 0, activeGeneration = 1))
     }
 }

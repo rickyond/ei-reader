@@ -183,7 +183,7 @@ class LibraryUpdateService(
                                     )
                                     runAutoDownload(
                                         libraryBookKey(row.installId, row.url),
-                                        row.totalChapters,
+                                        row.bookId,
                                         result.newChapters,
                                     )
                                 }
@@ -245,7 +245,7 @@ class LibraryUpdateService(
             is UpdateResult.Updated -> {
                 runAutoDownload(
                     libraryBookKey(row.installId, row.url),
-                    row.totalChapters,
+                    row.bookId,
                     result.newChapters,
                 )
                 result.newChapters
@@ -253,10 +253,15 @@ class LibraryUpdateService(
         }
     }
 
-    private suspend fun runAutoDownload(bookUrl: String, before: Int, newChapters: Int) {
+    private suspend fun runAutoDownload(bookUrl: String, bookId: Long, newChapters: Int) {
         if (newChapters <= 0) return
         try {
-            autoDownload(bookUrl, (before + 1)..(before + newChapters))
+            // Chapter indexes can have gaps, so totalChapters is not a valid
+            // index. The refreshed tail ends at the actual highest stored index.
+            val lastIndex = library.maxChapterIndex(bookId) ?: return
+            val firstIndex = lastIndex - newChapters + 1
+            if (firstIndex < 0) return
+            autoDownload(bookUrl, firstIndex..lastIndex)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

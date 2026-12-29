@@ -927,8 +927,8 @@
     <string name="st_regex_header_desc">Replace terms and clean chapter text</string>
     <string name="st_regex_summary_fmt">%1$d of %2$d rules on</string>
     <string name="st_glossary">Glossary</string>
-    <string name="st_glossary_summary_on">On: terms sent with the prompt, new terms detected automatically</string>
-    <string name="st_glossary_summary_off">Off: no terms sent, no detection, no auto-activation</string>
+    <string name="st_glossary_summary_on">On: terms sent with the prompt, new terms collected automatically</string>
+    <string name="st_glossary_summary_off">Off: terms not sent with prompts; auto-detection still collects new terms when enabled</string>
     <string name="st_network">Network</string>
     <string name="st_network_header_desc">Requests, delays and background work</string>
     <string name="st_network_summary_on">Cloudflare bypass on</string>
@@ -2059,10 +2059,10 @@
     <string name="glossary_source">Source term</string>
     <string name="glossary_target">Translation</string>
     <string name="glossary_note">Note (optional)</string>
-    <string name="glossary_auto_enable_title">Detect terms automatically</string>
+    <string name="glossary_auto_enable_title">Collect terms automatically</string>
     <string name="glossary_master_off_title">Glossary is off</string>
     <string name="glossary_master_off_hint">Terms below are kept but ignored. Turn the glossary on in Settings → Terms &amp; text.</string>
-    <string name="glossary_auto_enable_summary">Detected terms are added to Term replacement as inactive rules. Fill in a replacement to apply one.</string>
+    <string name="glossary_auto_enable_summary">When on, detected terms are collected into each book\'s glossary. Off stops collection; the glossary switch controls whether collected terms are sent with prompts.</string>
     <string name="st_edit">Edit</string>
     <string name="glossary_manage">Manage terms</string>
     <string name="glossary_more">More actions</string>
@@ -2262,7 +2262,7 @@
     <string name="st_terms_header_desc">Glossary and term replacement</string>
     <string name="st_terms_glossary_desc">Glossary terms are sent with translation prompts, per book. Manage a book\'s terms from Book tools or the translation panel.</string>
     <string name="st_terms_glossary_switch">Enable glossary</string>
-    <string name="st_terms_glossary_books_hint">Auto-detected candidates land in a book\'s Term replacement list. Edit a book\'s glossary from Book tools or the translation panel.</string>
+    <string name="st_terms_glossary_books_hint">Auto-detected terms are collected into each book\'s glossary. Edit a book\'s glossary from Book tools or the translation panel.</string>
     <string name="st_terms_replace_desc">Find-and-replace rules run before and after translation. Global rules apply to every book; each book can also keep its own list.</string>
     <string name="st_terms_global_rules">Global rules</string>
     <string name="st_terms_global_rules_fmt">%1$d of %2$d rules on · Apply: %3$s</string>

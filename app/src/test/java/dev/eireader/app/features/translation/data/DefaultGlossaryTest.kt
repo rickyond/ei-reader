@@ -3,12 +3,27 @@ package dev.eireader.app.features.translation.data
 import dev.eireader.app.features.settings.data.AppSettings
 import dev.eireader.app.features.settings.data.GlossaryTerm
 import dev.eireader.data.library.libraryBookKey
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
 class DefaultGlossaryTest {
+    private var glossaryWas = false
+
+    @Before
+    fun enableGlossary() {
+        glossaryWas = AppSettings.glossaryEnabled
+        AppSettings.glossaryEnabled = true
+    }
+
+    @After
+    fun restoreGlossary() {
+        AppSettings.glossaryEnabled = glossaryWas
+    }
+
     @Test
     fun seedsEnglishRpgTermsOnlyForBooksWithoutAnExplicitGlossary() {
         val seededBook = "https://test.invalid/default-glossary-seed"
@@ -129,6 +144,64 @@ class DefaultGlossaryTest {
         } finally {
             AppSettings.novelGlossaries.remove(bookUrl)
             AppSettings.glossaryEditAt.remove(bookUrl)
+        }
+    }
+
+    @Test
+    fun effectiveGlossaryTopsUpHarvestedOfflineListWithoutWriting() {
+        val bookUrl = "https://test.invalid/effective-harvested-en"
+        val curatedBook = "https://test.invalid/effective-curated-en"
+        val clearedBook = "https://test.invalid/effective-cleared-en"
+        val previousEnabled = AppSettings.glossaryEnabled
+        val previousAt = AppSettings.glossaryEnabledAt
+        AppSettings.glossaryEnabled = false
+        listOf(bookUrl, curatedBook, clearedBook).forEach { key ->
+            AppSettings.novelGlossaries.remove(key)
+            AppSettings.glossaryEditAt.remove(key)
+            AppSettings.glossaryOffBooks.removeAll { it == key }
+        }
+        try {
+            harvestTerms(bookUrl, "en", listOf("He entered the Silent Moon Pavilion at dusk."))
+            val storedBefore = AppSettings.novelGlossaries.getValue(bookUrl)
+            assertEquals(listOf("Silent Moon Pavilion"), storedBefore.map { it.source })
+
+            AppSettings.glossaryEnabled = true
+            val effective = effectiveBookGlossary(bookUrl, "en")
+            assertTrue(effective.any { it.source == "Silent Moon Pavilion" })
+            assertTrue(effective.any { it.source == "mage" && it.target == "mage" })
+            // Reading effective terms does not materialize defaults or move clocks.
+            assertEquals(storedBefore, AppSettings.novelGlossaries.getValue(bookUrl))
+            assertTrue(bookUrl !in AppSettings.glossaryEditAt)
+
+            // Non-English sources keep their stored terms only (no RPG defaults).
+            val zhBook = "https://test.invalid/effective-zh"
+            AppSettings.novelGlossaries[zhBook] = listOf(
+                GlossaryTerm("Silent Moon Pavilion", "Silent Moon Pavilion", "auto active"),
+            )
+            assertEquals(
+                listOf("Silent Moon Pavilion"),
+                effectiveBookGlossary(zhBook, "zh").map { it.source },
+            )
+            AppSettings.novelGlossaries.remove(zhBook)
+
+            // Curated and explicitly cleared lists stay untouched.
+            AppSettings.novelGlossaries[curatedBook] = listOf(
+                GlossaryTerm("mage", "penyihir", "my own mapping"),
+            )
+            assertEquals(
+                listOf("mage"),
+                effectiveBookGlossary(curatedBook, "en").map { it.source },
+            )
+            AppSettings.novelGlossaries[clearedBook] = emptyList()
+            assertTrue(effectiveBookGlossary(clearedBook, "en").isEmpty())
+        } finally {
+            AppSettings.glossaryEnabled = previousEnabled
+            AppSettings.glossaryEnabledAt = previousAt
+            listOf(bookUrl, curatedBook, clearedBook).forEach { key ->
+                AppSettings.novelGlossaries.remove(key)
+                AppSettings.glossaryEditAt.remove(key)
+                AppSettings.glossaryOffBooks.removeAll { it == key }
+            }
         }
     }
 

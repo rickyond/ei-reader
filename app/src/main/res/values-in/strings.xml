@@ -904,8 +904,8 @@
     <string name="st_regex_header_desc">Ganti istilah dan bersihkan teks</string>
     <string name="st_regex_summary_fmt">%1$d dari %2$d aturan aktif</string>
     <string name="st_glossary">Glossary</string>
-    <string name="st_glossary_summary_on">Aktif: istilah ikut prompt, istilah baru dideteksi otomatis</string>
-    <string name="st_glossary_summary_off">Mati: tidak ada istilah, tidak ada deteksi, tidak ada aktivasi otomatis</string>
+    <string name="st_glossary_summary_on">Aktif: istilah ikut prompt, istilah baru dikumpulkan otomatis</string>
+    <string name="st_glossary_summary_off">Mati: istilah tidak ikut prompt; deteksi otomatis tetap mengumpulkan istilah baru bila aktif</string>
     <string name="st_network">Jaringan</string>
     <string name="st_network_header_desc">Permintaan, jeda, dan pekerjaan latar belakang</string>
     <string name="st_network_summary_on">Pemintasan Cloudflare aktif</string>
@@ -2030,10 +2030,10 @@
     <string name="glossary_source">Istilah asli</string>
     <string name="glossary_target">Terjemahan</string>
     <string name="glossary_note">Catatan (opsional)</string>
-    <string name="glossary_auto_enable_title">Deteksi istilah otomatis</string>
+    <string name="glossary_auto_enable_title">Kumpulkan istilah otomatis</string>
     <string name="glossary_master_off_title">Glossary mati</string>
     <string name="glossary_master_off_hint">Istilah di bawah tetap disimpan tapi tidak dipakai. Aktifkan glossary di Pengaturan → Istilah &amp; teks.</string>
-    <string name="glossary_auto_enable_summary">Istilah yang terdeteksi masuk ke Term replacement sebagai rule nonaktif. Isi penggantinya untuk memakai.</string>
+    <string name="glossary_auto_enable_summary">Saat aktif, istilah terdeteksi dikumpulkan ke glossary tiap buku. Mati menghentikan pengumpulan; switch glossary mengatur apakah istilah dikirim bersama prompt.</string>
     <string name="st_edit">Edit</string>
     <string name="glossary_manage">Kelola istilah</string>
     <string name="glossary_more">Aksi lain</string>
@@ -2229,7 +2229,7 @@
     <string name="st_terms_header_desc">Glossary dan penggantian istilah</string>
     <string name="st_terms_glossary_desc">Istilah glossary dikirim bersama prompt terjemahan, per buku. Kelola istilah buku lewat Alat buku atau panel terjemahan.</string>
     <string name="st_terms_glossary_switch">Aktifkan glossary</string>
-    <string name="st_terms_glossary_books_hint">Kandidat yang terdeteksi otomatis masuk ke daftar Penggantian istilah buku. Edit glossary buku lewat Alat buku atau panel terjemahan.</string>
+    <string name="st_terms_glossary_books_hint">Istilah yang terdeteksi otomatis dikumpulkan ke glossary tiap buku. Edit glossary buku lewat Alat buku atau panel terjemahan.</string>
     <string name="st_terms_replace_desc">Aturan cari-dan-ganti berjalan sebelum dan sesudah terjemahan. Aturan global berlaku untuk semua buku; tiap buku juga bisa punya daftarnya sendiri.</string>
     <string name="st_terms_global_rules">Aturan global</string>
     <string name="st_terms_global_rules_fmt">%1$d dari %2$d aturan aktif · Terapkan: %3$s</string>

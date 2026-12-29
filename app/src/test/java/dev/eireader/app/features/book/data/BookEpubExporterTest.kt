@@ -497,7 +497,9 @@ class BookEpubExporterTest {
         val bookUrl = "https://example.com/glossary-export-book"
         val chapterUrl = "$bookUrl/chapter/1"
         val html = "<p>Mage entered the chamber.</p>"
+        val glossaryWas = AppSettings.glossaryEnabled
         AppSettings.novelGlossaries.remove(bookUrl)
+        AppSettings.glossaryEnabled = true
         try {
             val mode = TranslationMode(source = "en", target = "id", provider = "GOOGLE_PA")
             val config = requireNotNull(ChapterTranslationPlanner.config(bookUrl, mode))
@@ -513,6 +515,7 @@ class BookEpubExporterTest {
             assertTrue(exportRequest.prompt?.text?.contains("\"mage\" → \"mage\"") == true)
         } finally {
             AppSettings.novelGlossaries.remove(bookUrl)
+            AppSettings.glossaryEnabled = glossaryWas
         }
     }
 

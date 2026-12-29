@@ -2027,14 +2027,14 @@
     <string name="glossary_source">Source term</string>
     <string name="glossary_target">Translation</string>
     <string name="glossary_note">Note (optional)</string>
-    <string name="glossary_auto_enable_title">Erkannte Begriffe automatisch aktivieren</string>
-    <string name="glossary_auto_enable_summary">Neue Begriffe werden sofort ins Glossar übernommen. Ausschalten, um sie zuerst zu prüfen.</string>
+    <string name="glossary_auto_enable_title">Begriffe automatisch sammeln</string>
+    <string name="glossary_auto_enable_summary">Wenn an, werden erkannte Begriffe im Glossar jedes Buchs gesammelt. Aus stoppt das Sammeln; der Glossar-Schalter steuert, ob Begriffe mit dem Prompt gesendet werden.</string>
     <string name="st_edit">Edit</string>
     <string name="glossary_manage">Manage terms</string>
     <string name="glossary_terms_count_fmt">%1$d terms</string>
     <string name="st_glossary">Glossar</string>
-    <string name="st_glossary_summary_on">An: Begriffe gehen mit dem Prompt, neue werden automatisch erkannt</string>
-    <string name="st_glossary_summary_off">Aus: keine Begriffe gesendet, keine Erkennung oder Auto-Aktivierung</string>
+    <string name="st_glossary_summary_on">An: Begriffe gehen mit dem Prompt, neue werden automatisch gesammelt</string>
+    <string name="st_glossary_summary_off">Aus: keine Begriffe im Prompt; die automatische Erkennung sammelt neue weiter, wenn sie an ist</string>
     <string name="st_tr_compatible_profiles_title">Gespeicherte Server</string>
     <string name="st_tr_compatible_profiles_desc">Mehrere OpenAI-kompatible Server speichern und den aktiven wechseln. Jeder hat eigene URL, Modell und SchlÃ¼ssel.</string>
     <string name="st_tr_compatible_empty">Kein Server gespeichert</string>
@@ -2243,7 +2243,7 @@
     <string name="st_terms_header_desc">Glossar und Begriffsersetzung</string>
     <string name="st_terms_glossary_desc">Glossarbegriffe werden pro Buch mit den Übersetzungs-Prompts gesendet. Verwalte die Begriffe eines Buchs über Buchwerkzeuge oder das Übersetzungspanel.</string>
     <string name="st_terms_glossary_switch">Glossar aktivieren</string>
-    <string name="st_terms_glossary_books_hint">Automatisch erkannte Kandidaten landen in der Begriffsersetzungsliste des Buchs. Bearbeite das Glossar eines Buchs über Buchwerkzeuge oder das Übersetzungspanel.</string>
+    <string name="st_terms_glossary_books_hint">Automatisch erkannte Begriffe werden im Glossar jedes Buchs gesammelt. Bearbeite das Glossar eines Buchs über Buchwerkzeuge oder das Übersetzungspanel.</string>
     <string name="st_terms_replace_desc">Suchen-und-Ersetzen-Regeln laufen vor und nach der Übersetzung. Globale Regeln gelten für alle Bücher; jedes Buch kann auch eine eigene Liste haben.</string>
     <string name="st_terms_global_rules">Globale Regeln</string>
     <string name="st_terms_global_rules_fmt">%1$d von %2$d Regeln aktiv · Anwenden: %3$s</string>

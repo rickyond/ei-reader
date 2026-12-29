@@ -29,6 +29,7 @@ class SettingsStoreTest {
         assertEquals("id", loaded.globalTarget)
         assertEquals("GOOGLE_PA", loaded.provider)
         assertTrue(loaded.autoEnableGlossaryTerms)
+        assertEquals(0L, loaded.glossaryEnabledAt)
         assertEquals(defaultPromptPresets, loaded.promptPresets)
         assertEquals(180, loaded.timeoutSeconds)
         assertEquals(1440, loaded.backupIntervalMinutes)
@@ -61,13 +62,34 @@ class SettingsStoreTest {
     }
 
     @Test
-    fun glossaryMasterSwitchDefaultsOnAndRoundTrips() {
+    fun glossaryMasterSwitchDefaultsOffAndRoundTrips() {
         val values = InMemoryKeyValueStore()
-        assertTrue(SettingsStore(values).load().glossaryEnabled)
-
-        SettingsStore(values).save(PersistedSettings(glossaryEnabled = false))
-
         assertFalse(SettingsStore(values).load().glossaryEnabled)
+
+        SettingsStore(values).save(PersistedSettings(glossaryEnabled = true))
+
+        assertTrue(SettingsStore(values).load().glossaryEnabled)
+    }
+
+    @Test
+    fun legacyStoreWithoutGlossaryKeyKeepsGlossaryOn() {
+        val legacy = InMemoryKeyValueStore()
+        legacy.put(mapOf("APP_LANGUAGE_CODE" to "system"))
+        assertTrue(SettingsStore(legacy).load().glossaryEnabled)
+
+        val explicitOff = InMemoryKeyValueStore()
+        explicitOff.put(mapOf("APP_LANGUAGE_CODE" to "system", "TRANSLATION_GLOSSARY_ENABLED" to false))
+        assertFalse(SettingsStore(explicitOff).load().glossaryEnabled)
+    }
+
+    @Test
+    fun glossaryMasterActivationTimestampDefaultsZeroAndRoundTrips() {
+        val values = InMemoryKeyValueStore()
+        assertEquals(0L, SettingsStore(values).load().glossaryEnabledAt)
+
+        SettingsStore(values).save(PersistedSettings(glossaryEnabledAt = 1_700_000_000_000L))
+
+        assertEquals(1_700_000_000_000L, SettingsStore(values).load().glossaryEnabledAt)
     }
 
     @Test

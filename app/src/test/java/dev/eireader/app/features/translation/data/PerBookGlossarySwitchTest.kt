@@ -3,14 +3,28 @@ package dev.eireader.app.features.translation.data
 import dev.eireader.app.features.settings.data.AppSettings
 import dev.eireader.app.features.settings.data.GlossaryTerm
 import dev.eireader.app.features.settings.data.SettingsStore
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
 class PerBookGlossarySwitchTest {
 
     private val offBook = "https://test.invalid/per-book-glossary-off"
     private val otherBook = "https://test.invalid/per-book-glossary-on"
+    private var glossaryWas = false
+
+    @Before
+    fun enableGlossary() {
+        glossaryWas = AppSettings.glossaryEnabled
+        AppSettings.glossaryEnabled = true
+    }
+
+    @After
+    fun restoreGlossary() {
+        AppSettings.glossaryEnabled = glossaryWas
+    }
 
     private fun cleanup() {
         AppSettings.novelGlossaries.remove(offBook)

@@ -138,8 +138,12 @@ data class PersistedSettings(
     // Books whose glossary switch is off; terms stay stored but are not applied.
     val glossaryOffBooks: List<String> = emptyList(),
     val autoEnableGlossaryTerms: Boolean = true,
-    // Master switch: off drops glossary injection, auto-harvest and auto-activate.
-    val glossaryEnabled: Boolean = true,
+    // Master switch for glossary injection and default seeding. Harvest is
+    // gated by autoEnableGlossaryTerms, not this switch.
+    // Starts off so fresh installs opt in.
+    val glossaryEnabled: Boolean = false,
+    // Epoch ms of the last off->on master transition; 0 = none recorded.
+    val glossaryEnabledAt: Long = 0L,
     // Per-book epoch ms of the last effective glossary change; absence means
     // "no edit recorded", so no chapter is stale by that measure.
     val glossaryEditAt: Map<String, Long> = emptyMap(),
@@ -498,8 +502,12 @@ class SettingsStore(private val values: KeyValueStore) {
                 ?: defaults.glossaryOffBooks,
             autoEnableGlossaryTerms = values.getBoolean(KEY_GLOSSARY_AUTO_ENABLE)
                 ?: defaults.autoEnableGlossaryTerms,
+            // Legacy stores predate the new off default: a store that already
+            // has settings saved but no glossary key keeps the old ON value.
             glossaryEnabled = values.getBoolean(KEY_GLOSSARY_ENABLED)
-                ?: defaults.glossaryEnabled,
+                ?: if (values.contains(KEY_APP_LANGUAGE)) true else defaults.glossaryEnabled,
+            glossaryEnabledAt = values.getLong(KEY_GLOSSARY_ENABLED_AT)
+                ?: defaults.glossaryEnabledAt,
             glossaryEditAt = values.getString(KEY_GLOSSARY_EDIT_AT)
                 ?.let(::decodeGlossaryEditAt)
                 ?: defaults.glossaryEditAt,
@@ -662,6 +670,7 @@ class SettingsStore(private val values: KeyValueStore) {
                 KEY_GLOSSARY_OFF_BOOKS to encodeStringList(settings.glossaryOffBooks),
                 KEY_GLOSSARY_AUTO_ENABLE to settings.autoEnableGlossaryTerms,
                 KEY_GLOSSARY_ENABLED to settings.glossaryEnabled,
+                KEY_GLOSSARY_ENABLED_AT to settings.glossaryEnabledAt,
                 KEY_GLOSSARY_EDIT_AT to encodeGlossaryEditAt(settings.glossaryEditAt),
                 KEY_TRANSLATION_FAVORITES to encodeStringList(settings.translationFavorites),
                 KEY_TRANSLATION_RECENT_PAIRS to encodePairs(settings.translationRecentPairs),
@@ -802,7 +811,8 @@ class SettingsStore(private val values: KeyValueStore) {
         private const val KEY_GLOSSARY_OFF_BOOKS = "TRANSLATION_BOOK_GLOSSARY_OFF"
         private const val KEY_GLOSSARY_AUTO_ENABLE = "TRANSLATION_GLOSSARY_AUTO_ENABLE_TERMS"
         private const val KEY_GLOSSARY_ENABLED = "TRANSLATION_GLOSSARY_ENABLED"
-private const val KEY_GLOSSARY_EDIT_AT = "TRANSLATION_GLOSSARY_EDIT_AT"
+        private const val KEY_GLOSSARY_ENABLED_AT = "TRANSLATION_GLOSSARY_ENABLED_AT"
+        private const val KEY_GLOSSARY_EDIT_AT = "TRANSLATION_GLOSSARY_EDIT_AT"
         private const val KEY_TRANSLATION_FAVORITES = "TRANSLATION_FAVORITE_LANGUAGES"
         private const val KEY_TRANSLATION_RECENT_PAIRS = "TRANSLATION_RECENT_PAIRS"
         private const val KEY_GLOBAL_REGEX_RULES = "USER_REGEX_CLEANUP_RULES"

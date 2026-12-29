@@ -2,6 +2,7 @@ package dev.eireader.app.features.translation.data
 
 import dev.eireader.app.features.settings.data.AppSettings
 import dev.eireader.app.features.settings.data.GlossaryTerm
+import dev.eireader.app.features.settings.data.PersistedSettings
 import dev.eireader.data.library.bookKeyUrl
 
 /** RPG classes with a stable Indonesian-reader convention of keeping the English term. */
@@ -31,15 +32,62 @@ fun glossaryStorageKey(bookUrl: String): String {
     return bookUrl
 }
 
-/** Read defaults without writing user settings from translation identity/read paths. */
+/** Read defaults/top-ups without writing user settings from translation identity/read paths. */
 fun effectiveBookGlossary(bookUrl: String, sourceLanguage: String?): List<GlossaryTerm> {
     // Master switch off: no term reaches the prompt, the panel count reads 0.
     if (!AppSettings.glossaryEnabled) return emptyList()
     // Per-book switch off: the same, but only for this book.
     if (!isBookGlossaryEnabled(bookUrl)) return emptyList()
     val key = glossaryStorageKey(bookUrl)
-    return AppSettings.novelGlossaries[key] ?: defaultGlossaryForSource(sourceLanguage)
+    val stored = AppSettings.novelGlossaries[key] ?: return defaultGlossaryForSource(sourceLanguage)
+    // A book harvested while master was off has only auto terms stored; show
+    // the missing defaults an untouched English book would get, without
+    // materializing them from this read path.
+    return stored + missingDefaults(key, stored, defaultGlossaryForSource(sourceLanguage))
 }
+
+/** Defaults an untouched stored list is still missing; curated/cleared lists get none. */
+private fun missingDefaults(
+    key: String,
+    current: List<GlossaryTerm>,
+    defaults: List<GlossaryTerm>,
+): List<GlossaryTerm> {
+    if (defaults.isEmpty() || current.isEmpty()) return emptyList()
+    if (AppSettings.glossaryEditAt[key] != null) return emptyList()
+    if (current.any { it.note != DEFAULT_NOTE && !it.note.startsWith("auto ") }) return emptyList()
+    val known = current.mapTo(HashSet()) { it.source.trim().lowercase() }
+    return defaults.filter { it.source.trim().lowercase() !in known }
+}
+
+/**
+ * Timestamp before which translated chapters predate the effective glossary.
+ * Master activation only counts while the book has effective terms, so an off
+ * switch or empty glossary flags no chapter stale.
+ */
+fun glossaryStaleBaseline(bookUrl: String, sourceLanguage: String?): Long {
+    val editedAt = AppSettings.glossaryEditAt[glossaryStorageKey(bookUrl)] ?: 0L
+    if (effectiveBookGlossary(bookUrl, sourceLanguage).none { it.enabled }) return editedAt
+    return maxOf(editedAt, AppSettings.glossaryEnabledAt)
+}
+
+/** Master switch; an off→on transition moves the stale baseline. */
+fun setMasterGlossaryEnabled(enabled: Boolean) {
+    synchronized(AppSettings) {
+        if (enabled && !AppSettings.glossaryEnabled) {
+            AppSettings.glossaryEnabledAt = System.currentTimeMillis()
+        }
+        AppSettings.glossaryEnabled = enabled
+    }
+}
+
+/**
+ * Restored backups bypass the master switch UI, so an enabled glossary with
+ * no recorded activation must start its stale baseline at restore time.
+ */
+fun PersistedSettings.withGlossaryActivationStamp(
+    now: Long = System.currentTimeMillis(),
+): PersistedSettings =
+    if (glossaryEnabled && glossaryEnabledAt == 0L) copy(glossaryEnabledAt = now) else this
 
 /** The per-book switch; the master switch is checked separately by callers. */
 fun isBookGlossaryEnabled(bookUrl: String): Boolean {
@@ -80,11 +128,7 @@ fun ensureDefaultGlossary(bookUrl: String, sourceLanguage: String?) {
         // An untouched default set (plus its harvested terms) gains the terms
         // added by a later app version; a glossary the user curated, cleared or
         // edited (including deleting a default) is left alone.
-        if (current.isEmpty()) return
-        if (AppSettings.glossaryEditAt[key] != null) return
-        if (current.any { it.note != DEFAULT_NOTE && !it.note.startsWith("auto ") }) return
-        val known = current.mapTo(HashSet()) { it.source.trim().lowercase() }
-        val missing = defaults.filter { it.source.trim().lowercase() !in known }
+        val missing = missingDefaults(key, current, defaults)
         if (missing.isNotEmpty()) AppSettings.novelGlossaries[key] = current + missing
     }
 }
@@ -93,6 +137,7 @@ fun ensureDefaultGlossary(bookUrl: String, sourceLanguage: String?) {
 fun updateBookGlossary(
     bookUrl: String,
     sourceLanguage: String?,
+    touchEditClock: Boolean = true,
     transform: (List<GlossaryTerm>) -> List<GlossaryTerm>,
 ): List<GlossaryTerm> = synchronized(AppSettings) {
     val key = glossaryStorageKey(bookUrl)
@@ -107,8 +152,9 @@ fun updateBookGlossary(
         AppSettings.novelGlossaries[key] = updated
         // Only a change in the effective (enabled) terms moves the clock:
         // saving the editor without touching a term, or cleaning up disabled
-        // harvested candidates, must not mark the whole book stale.
-        if (updated.filter { it.enabled } != current.filter { it.enabled }) {
+        // harvested candidates, must not mark the whole book stale. Harvest
+        // passes touchEditClock = false so collected terms stay stale-neutral.
+        if (touchEditClock && updated.filter { it.enabled } != current.filter { it.enabled }) {
             AppSettings.glossaryEditAt[key] = System.currentTimeMillis()
         }
     }

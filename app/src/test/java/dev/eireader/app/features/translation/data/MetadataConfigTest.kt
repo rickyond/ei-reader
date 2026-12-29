@@ -42,12 +42,18 @@ class MetadataConfigTest {
 
     @Test
     fun `metadata prompt includes the book glossary`() {
-        AppSettings.novelGlossaries[bookUrl] = listOf(GlossaryTerm("mage", "mage"))
+        val glossaryWas = AppSettings.glossaryEnabled
+        AppSettings.glossaryEnabled = true
+        try {
+            AppSettings.novelGlossaries[bookUrl] = listOf(GlossaryTerm("mage", "mage"))
 
-        val config = store("GEMINI")
+            val config = store("GEMINI")
 
-        assertNotNull(config?.prompt)
-        assertTrue(config!!.prompt!!.text.contains("\"mage\" → \"mage\""))
+            assertNotNull(config?.prompt)
+            assertTrue(config!!.prompt!!.text.contains("\"mage\" → \"mage\""))
+        } finally {
+            AppSettings.glossaryEnabled = glossaryWas
+        }
     }
 
     @Test

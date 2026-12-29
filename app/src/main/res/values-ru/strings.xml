@@ -2059,14 +2059,14 @@
     <string name="glossary_source">Source term</string>
     <string name="glossary_target">Translation</string>
     <string name="glossary_note">Note (optional)</string>
-    <string name="glossary_auto_enable_title">Автовключение найденных терминов</string>
-    <string name="glossary_auto_enable_summary">Новые термины сразу добавляются в глоссарий и используются. Отключите, чтобы сначала проверить их.</string>
+    <string name="glossary_auto_enable_title">Автоматически собирать термины</string>
+    <string name="glossary_auto_enable_summary">Вкл.: найденные термины собираются в глоссарий каждой книги. Выкл. останавливает сбор; переключатель глоссария определяет, отправляются ли термины в промпт.</string>
     <string name="st_edit">Edit</string>
     <string name="glossary_manage">Manage terms</string>
     <string name="glossary_terms_count_fmt">%1$d terms</string>
     <string name="st_glossary">Глоссарий</string>
-    <string name="st_glossary_summary_on">Вкл.: термины идут в промпт, новые термины находятся автоматически</string>
-    <string name="st_glossary_summary_off">Выкл.: термины не отправляются, поиск и автоактивация отключены</string>
+    <string name="st_glossary_summary_on">Вкл.: термины идут в промпт, новые термины собираются автоматически</string>
+    <string name="st_glossary_summary_off">Выкл.: термины не отправляются в промпт; автоопределение всё равно собирает новые, если включено</string>
     <string name="st_tr_compatible_profiles_title">Сохранённые адреса</string>
     <string name="st_tr_compatible_profiles_desc">Несколько OpenAI-совместимых серверов с переключением активного. У каждого свой URL, модель и ключ.</string>
     <string name="st_tr_compatible_empty">Нет сохранённых адресов</string>
@@ -2275,7 +2275,7 @@
     <string name="st_terms_header_desc">Глоссарий и замена терминов</string>
     <string name="st_terms_glossary_desc">Термины глоссария отправляются в промпт перевода для каждой книги. Управляйте терминами книги через Инструменты книги или панель перевода.</string>
     <string name="st_terms_glossary_switch">Включить глоссарий</string>
-    <string name="st_terms_glossary_books_hint">Найденные автоматически кандидаты попадают в список замены терминов книги. Редактируйте глоссарий книги через Инструменты книги или панель перевода.</string>
+    <string name="st_terms_glossary_books_hint">Найденные автоматически термины собираются в глоссарий каждой книги. Редактируйте глоссарий книги через Инструменты книги или панель перевода.</string>
     <string name="st_terms_replace_desc">Правила поиска и замены работают до и после перевода. Глобальные правила действуют для всех книг; у каждой книги может быть свой список.</string>
     <string name="st_terms_global_rules">Глобальные правила</string>
     <string name="st_terms_global_rules_fmt">Включено правил: %1$d из %2$d · Применение: %3$s</string>

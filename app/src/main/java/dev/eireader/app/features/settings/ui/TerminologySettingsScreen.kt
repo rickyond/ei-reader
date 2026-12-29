@@ -8,6 +8,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.eireader.app.R
 import dev.eireader.app.features.settings.data.AppSettings
+import dev.eireader.app.features.translation.data.setMasterGlossaryEnabled
 import dev.eireader.core.text.RegexRuleScope
 import dev.eireader.uikit.EiActionRow
 import dev.eireader.uikit.EiRowDivider
@@ -51,7 +52,7 @@ fun TerminologySettingsScreen(
                         },
                     ),
                     checked = s.glossaryEnabled,
-                    onChange = { s.glossaryEnabled = it },
+                    onChange = { setMasterGlossaryEnabled(it) },
                 )
                 EiRowDivider()
                 SettingsSwitchRow(

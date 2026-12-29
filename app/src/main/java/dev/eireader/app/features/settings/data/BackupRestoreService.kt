@@ -1,6 +1,7 @@
 package dev.eireader.app.features.settings.data
 
 import android.content.Context
+import dev.eireader.app.features.translation.data.withGlossaryActivationStamp
 import dev.eireader.core.log.EiLog
 import dev.eireader.data.library.LibraryDao
 import dev.eireader.data.library.restoreBookIdMap as computeRestoreBookIdMap
@@ -737,6 +738,7 @@ class BackupRestoreService(
             val settings = archivedSettings
                 ?.withDeviceLocalPathsFrom(previousSettings)
                 ?.withApiKeysFrom(previousSettings)
+                ?.withGlossaryActivationStamp()
             prepareRollback(
                 previousSettings,
                 settings,

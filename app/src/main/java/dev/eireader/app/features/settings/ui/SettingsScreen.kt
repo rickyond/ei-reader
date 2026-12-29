@@ -45,6 +45,7 @@ import dev.eireader.app.features.migration.ui.MigrationRoutes
 import dev.eireader.app.features.manga.MangaFeature
 import dev.eireader.app.features.settings.data.AppSettings
 import dev.eireader.app.features.settings.data.StorageBucket
+import dev.eireader.app.features.translation.data.setMasterGlossaryEnabled
 import java.util.Locale
 
 // Settings home: NOT a wall of switches. Every section is its own screen;
@@ -448,13 +449,13 @@ fun SettingsScreen(
                     if (showGlossary) {
                         if (!first) EiRowDivider()
                         first = false
-                        // Master glossary switch. Off also stops auto-detection and
-                        // auto-activation, so the reader translates without term hints.
+                        // Master glossary switch. Off stops terms reaching the
+                        // prompt; harvesting follows autoEnableGlossaryTerms.
                         SettingsSwitchRow(
                             title = stringResource(R.string.st_glossary),
                             subtitle = glossarySummary,
                             checked = settings.glossaryEnabled,
-                            onChange = { AppSettings.glossaryEnabled = it },
+                            onChange = { setMasterGlossaryEnabled(it) },
                             icon = Icons.Filled.Bookmarks,
                             tone = readingTone,
                         )

@@ -68,7 +68,9 @@ class ChapterTranslationPlannerTest {
     @Test
     fun `config reads default glossary without mutating persisted settings`() {
         val untouchedBook = "https://site/book-without-glossary"
+        val glossaryWas = AppSettings.glossaryEnabled
         AppSettings.novelGlossaries.remove(untouchedBook)
+        AppSettings.glossaryEnabled = true
         try {
             val config = ChapterTranslationPlanner.config(untouchedBook, mode(target = "id"))
 
@@ -77,6 +79,7 @@ class ChapterTranslationPlannerTest {
             assertTrue(untouchedBook !in AppSettings.novelGlossaries)
         } finally {
             AppSettings.novelGlossaries.remove(untouchedBook)
+            AppSettings.glossaryEnabled = glossaryWas
         }
     }
 

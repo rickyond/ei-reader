@@ -2042,14 +2042,14 @@
     <string name="glossary_source">Source term</string>
     <string name="glossary_target">Translation</string>
     <string name="glossary_note">Note (optional)</string>
-    <string name="glossary_auto_enable_title">Activer les termes détectés</string>
-    <string name="glossary_auto_enable_summary">Les nouveaux termes sont ajoutés au glossaire et utilisés aussitôt. Désactivez pour les vérifier d\'abord.</string>
+    <string name="glossary_auto_enable_title">Collecter les termes automatiquement</string>
+    <string name="glossary_auto_enable_summary">Activé, les termes détectés sont collectés dans le glossaire de chaque livre. Désactivé arrête la collecte ; le commutateur du glossaire contrôle l\'envoi des termes avec le prompt.</string>
     <string name="st_edit">Edit</string>
     <string name="glossary_manage">Manage terms</string>
     <string name="glossary_terms_count_fmt">%1$d terms</string>
     <string name="st_glossary">Glossaire</string>
-    <string name="st_glossary_summary_on">ActivÃ© : les termes partent avec le prompt, les nouveaux sont dÃ©tectÃ©s seuls</string>
-    <string name="st_glossary_summary_off">DÃ©sactivÃ© : aucun terme envoyÃ©, ni dÃ©tection ni activation automatique</string>
+    <string name="st_glossary_summary_on">Activé : les termes partent avec le prompt, les nouveaux sont collectés seuls</string>
+    <string name="st_glossary_summary_off">Désactivé : aucun terme envoyé dans le prompt ; la détection automatique collecte quand même les nouveaux si elle est activée</string>
     <string name="st_tr_compatible_profiles_title">Serveurs enregistrÃ©s</string>
     <string name="st_tr_compatible_profiles_desc">Gardez plusieurs serveurs compatibles OpenAI et changez celui qui est actif. Chacun a son URL, son modÃ¨le et sa clÃ©.</string>
     <string name="st_tr_compatible_empty">Aucun serveur enregistrÃ©</string>
@@ -2258,7 +2258,7 @@
     <string name="st_terms_header_desc">Glossaire et remplacement de termes</string>
     <string name="st_terms_glossary_desc">Les termes du glossaire sont envoyés avec les invites de traduction, par livre. Gérez les termes d\'un livre depuis Outils du livre ou le panneau de traduction.</string>
     <string name="st_terms_glossary_switch">Activer le glossaire</string>
-    <string name="st_terms_glossary_books_hint">Les candidats détectés automatiquement arrivent dans la liste Remplacement de termes du livre. Modifiez le glossaire d\'un livre depuis Outils du livre ou le panneau de traduction.</string>
+    <string name="st_terms_glossary_books_hint">Les termes détectés automatiquement sont ajoutés au glossaire de chaque livre. Modifiez le glossaire d\'un livre depuis Outils du livre ou le panneau de traduction.</string>
     <string name="st_terms_replace_desc">Les règles de recherche et remplacement s\'exécutent avant et après la traduction. Les règles globales s\'appliquent à tous les livres ; chaque livre peut aussi avoir sa propre liste.</string>
     <string name="st_terms_global_rules">Règles globales</string>
     <string name="st_terms_global_rules_fmt">%1$d sur %2$d règles actives · Appliquer : %3$s</string>

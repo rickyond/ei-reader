@@ -2012,14 +2012,14 @@
     <string name="glossary_source">Source term</string>
     <string name="glossary_target">Translation</string>
     <string name="glossary_note">Note (optional)</string>
-    <string name="glossary_auto_enable_title">Tự động bật thuật ngữ phát hiện</string>
-    <string name="glossary_auto_enable_summary">Thuật ngữ mới được thêm vào bảng thuật ngữ và dùng ngay. Tắt để xem lại trước.</string>
+    <string name="glossary_auto_enable_title">Tự động thu thập thuật ngữ</string>
+    <string name="glossary_auto_enable_summary">Khi bật, thuật ngữ phát hiện được thu thập vào bảng thuật ngữ của từng sách. Tắt sẽ dừng thu thập; công tắc bảng thuật ngữ quyết định thuật ngữ có được gửi kèm prompt không.</string>
     <string name="st_edit">Edit</string>
     <string name="glossary_manage">Manage terms</string>
     <string name="glossary_terms_count_fmt">%1$d terms</string>
     <string name="st_glossary">Thuáº­t ngá»¯</string>
-    <string name="st_glossary_summary_on">Báº­t: thuáº­t ngá»¯ Ä‘Æ°á»£c gá»­i kÃ¨m prompt, thuáº­t ngá»¯ má»›i Ä‘Æ°á»£c tá»± phÃ¡t hiá»‡n</string>
-    <string name="st_glossary_summary_off">Táº¯t: khÃ´ng gá»­i thuáº­t ngá»¯, khÃ´ng phÃ¡t hiá»‡n hay tá»± kÃ­ch hoáº¡t</string>
+    <string name="st_glossary_summary_on">Bật: thuật ngữ được gửi kèm prompt, thuật ngữ mới được tự động thu thập</string>
+    <string name="st_glossary_summary_off">Tắt: thuật ngữ không được gửi kèm prompt; tự động phát hiện vẫn thu thập thuật ngữ mới khi bật</string>
     <string name="st_tr_compatible_profiles_title">MÃ¡y chá»§ Ä‘Ã£ lÆ°u</string>
     <string name="st_tr_compatible_profiles_desc">LÆ°u nhiá»u mÃ¡y chá»§ tÆ°Æ¡ng thÃ­ch OpenAI vÃ  chuyá»ƒn mÃ¡y Ä‘ang dÃ¹ng. Má»—i mÃ¡y cÃ³ URL, model vÃ  khÃ³a riÃªng.</string>
     <string name="st_tr_compatible_empty">ChÆ°a cÃ³ mÃ¡y chá»§ nÃ o</string>
@@ -2228,7 +2228,7 @@
     <string name="st_terms_header_desc">Bảng thuật ngữ và thay thế thuật ngữ</string>
     <string name="st_terms_glossary_desc">Thuật ngữ trong bảng thuật ngữ được gửi kèm lời nhắc dịch, theo từng sách. Quản lý thuật ngữ của sách từ Công cụ sách hoặc bảng dịch.</string>
     <string name="st_terms_glossary_switch">Bật bảng thuật ngữ</string>
-    <string name="st_terms_glossary_books_hint">Ứng viên được phát hiện tự động sẽ vào danh sách Thay thế thuật ngữ của sách. Sửa bảng thuật ngữ của sách từ Công cụ sách hoặc bảng dịch.</string>
+    <string name="st_terms_glossary_books_hint">Thuật ngữ được phát hiện tự động được thu thập vào bảng thuật ngữ của từng sách. Sửa bảng thuật ngữ của sách từ Công cụ sách hoặc bảng dịch.</string>
     <string name="st_terms_replace_desc">Quy tắc tìm và thay thế chạy trước và sau khi dịch. Quy tắc chung áp dụng cho mọi sách; mỗi sách cũng có thể có danh sách riêng.</string>
     <string name="st_terms_global_rules">Quy tắc chung</string>
     <string name="st_terms_global_rules_fmt">%1$d/%2$d quy tắc đang bật · Áp dụng: %3$s</string>

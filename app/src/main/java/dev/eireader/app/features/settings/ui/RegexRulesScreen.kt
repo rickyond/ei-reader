@@ -114,7 +114,8 @@ internal enum class RegexRuleTemplate(val pattern: String, val replacement: Stri
     CollapseBlankLines("""\n{3,}""", "\n\n"),
 }
 
-// Term harvest labels auto candidates with a description starting "auto ".
+// Legacy auto rules are marked with a description starting "auto ". Term
+// harvest now writes to the glossary, never to these rules.
 internal fun isAutoRule(rule: RegexRule): Boolean = rule.description.startsWith("auto ")
 
 internal fun ruleHasError(rule: RegexRule): Boolean =
@@ -1011,8 +1012,8 @@ private fun RegexRuleLine(
                     )
                 }
                 Text(
-                    // Auto candidates come from TermHarvest with an internal
-                    // English note; show the localized hint instead.
+                    // Legacy auto rules carry an internal English note; show
+                    // the localized hint instead.
                     text = if (auto) stringResource(R.string.st_rx_auto_desc) else rule.description,
                     style = MaterialTheme.typography.bodySmall,
                     color = extra.muted,

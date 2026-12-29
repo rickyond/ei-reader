@@ -346,10 +346,14 @@ object AppSettings {
     val novelGlossaries = mutableStateMapOf<String, List<GlossaryTerm>>()
     // Books whose glossary is switched off: terms stay, prompt/harvest skip them.
     val glossaryOffBooks = mutableStateListOf<String>()
-    // Auto-activate safe harvested glossary candidates by default; users can switch to review mode.
+    // Collect detected terms into each book's glossary by default.
     var autoEnableGlossaryTerms by mutableStateOf(true)
-    // Master switch for the whole glossary path (injection, harvest, auto-activate).
-    var glossaryEnabled by mutableStateOf(true)
+    // Master switch for glossary injection and default seeding. Harvest is
+    // gated by autoEnableGlossaryTerms, not this switch.
+    // Starts off: fresh installs must opt in before terms are sent.
+    var glossaryEnabled by mutableStateOf(false)
+    // Epoch ms of the last off→on master transition; 0 = none recorded.
+    var glossaryEnabledAt by mutableLongStateOf(0L)
     // When each book's effective glossary last changed (epoch ms, key =
     // glossary storage key). A chapter translated before that time predates the
     // current terms; the prompt hash intentionally ignores the glossary, so
@@ -688,6 +692,7 @@ object AppSettings {
         glossaryOffBooks = glossaryOffBooks.toList(),
         autoEnableGlossaryTerms = autoEnableGlossaryTerms,
         glossaryEnabled = glossaryEnabled,
+        glossaryEnabledAt = glossaryEnabledAt,
         glossaryEditAt = glossaryEditAt.toMap(),
         translationFavorites = translationFavorites.toList(),
         translationRecentPairs = translationRecentPairs.toList(),
@@ -841,6 +846,7 @@ object AppSettings {
         glossaryOffBooks.addAll(settings.glossaryOffBooks)
         autoEnableGlossaryTerms = settings.autoEnableGlossaryTerms
         glossaryEnabled = settings.glossaryEnabled
+        glossaryEnabledAt = settings.glossaryEnabledAt
         glossaryEditAt.clear()
         glossaryEditAt.putAll(settings.glossaryEditAt)
         translationFavorites.clear()

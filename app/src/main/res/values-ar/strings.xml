@@ -2091,14 +2091,14 @@
     <string name="glossary_source">Source term</string>
     <string name="glossary_target">Translation</string>
     <string name="glossary_note">Note (optional)</string>
-    <string name="glossary_auto_enable_title">تفعيل المصطلحات المكتشفة تلقائيًا</string>
-    <string name="glossary_auto_enable_summary">تُضاف المصطلحات الجديدة إلى المصطلحات وتُستخدم فورًا. أوقف الخيار لمراجعتها أولًا.</string>
+    <string name="glossary_auto_enable_title">جمع المصطلحات تلقائيًا</string>
+    <string name="glossary_auto_enable_summary">عند التفعيل، تُجمع المصطلحات المكتشفة في مسرد كل كتاب. الإيقاف يوقف الجمع؛ ومفتاح المسرد يحدد ما إذا كانت المصطلحات تُرسل مع الطلب.</string>
     <string name="st_edit">Edit</string>
     <string name="glossary_manage">Manage terms</string>
     <string name="glossary_terms_count_fmt">%1$d terms</string>
     <string name="st_glossary">المصطلحات</string>
-    <string name="st_glossary_summary_on">مفعّل: تُرسل المصطلحات مع الطلب وتُكتشف الجديدة تلقائيًا</string>
-    <string name="st_glossary_summary_off">متوقف: لا تُرسل مصطلحات ولا كشف أو تفعيل تلقائي</string>
+    <string name="st_glossary_summary_on">مفعّل: تُرسل المصطلحات مع الطلب وتُجمع الجديدة تلقائيًا</string>
+    <string name="st_glossary_summary_off">متوقف: لا تُرسل المصطلحات مع الطلب؛ ما زال الكشف التلقائي يجمع الجديدة عند تفعيله</string>
     <string name="st_tr_compatible_profiles_title">الخوادم المحفوظة</string>
     <string name="st_tr_compatible_profiles_desc">احفظ عدة خوادم متوافقة مع OpenAI وبدّل النشط. لكل خادم رابطه ونموذجه ومفتاحه.</string>
     <string name="st_tr_compatible_empty">لا يوجد خادم محفوظ</string>
@@ -2307,7 +2307,7 @@
     <string name="st_terms_header_desc">المسرد واستبدال المصطلحات</string>
     <string name="st_terms_glossary_desc">تُرسل مصطلحات المسرد مع توجيهات الترجمة لكل كتاب. أدر مصطلحات الكتاب من أدوات الكتاب أو لوحة الترجمة.</string>
     <string name="st_terms_glossary_switch">تفعيل المسرد</string>
-    <string name="st_terms_glossary_books_hint">تنتقل المرشحات المكتشفة تلقائيًا إلى قائمة استبدال المصطلحات الخاصة بالكتاب. عدّل مسرد الكتاب من أدوات الكتاب أو لوحة الترجمة.</string>
+    <string name="st_terms_glossary_books_hint">تُجمع المصطلحات المكتشفة تلقائيًا في مسرد كل كتاب. عدّل مسرد الكتاب من أدوات الكتاب أو لوحة الترجمة.</string>
     <string name="st_terms_replace_desc">تعمل قواعد البحث والاستبدال قبل الترجمة وبعدها. القواعد العامة تنطبق على كل الكتب، ويمكن لكل كتاب أيضًا أن يحتفظ بقائمته.</string>
     <string name="st_terms_global_rules">القواعد العامة</string>
     <string name="st_terms_global_rules_fmt">%1$d من %2$d قاعدة مفعّلة · التطبيق: %3$s</string>

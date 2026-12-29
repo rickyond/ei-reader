@@ -91,7 +91,7 @@ import dev.eireader.app.features.translation.data.RoomTranslationQueueStore
 import dev.eireader.app.features.translation.data.TranslationUsageStore
 import dev.eireader.app.features.translation.data.WorkManagerTranslationScheduler
 import dev.eireader.app.features.translation.data.activeTranslationMode
-import dev.eireader.app.features.translation.data.glossaryStorageKey
+import dev.eireader.app.features.translation.data.glossaryStaleBaseline
 import dev.eireader.app.features.translation.data.pluginIdOf
 import dev.eireader.app.features.translation.data.staleTranslationChapters
 import dev.eireader.app.features.translation.data.translationCacheIdentity
@@ -572,7 +572,7 @@ class EiApp : Application(), SingletonImageLoader.Factory {
             val identity = translationCacheIdentity(config)
                 ?: return@withContext GlossaryCheckResult(0, emptyList())
             val rows = libraryRepository.chapterTranslationIdentityRows(bookUrl)
-            val editedAt = AppSettings.glossaryEditAt[glossaryStorageKey(bookUrl)] ?: 0L
+            val editedAt = glossaryStaleBaseline(bookUrl, config.mode.source)
             GlossaryCheckResult(
                 translatedChapters = rows.distinctBy { it.chapterIndex }.size,
                 stale = staleTranslationChapters(rows, identity, editedAt),

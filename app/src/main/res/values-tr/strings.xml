@@ -2027,14 +2027,14 @@
     <string name="glossary_source">Source term</string>
     <string name="glossary_target">Translation</string>
     <string name="glossary_note">Note (optional)</string>
-    <string name="glossary_auto_enable_title">Algılanan terimleri otomatik etkinleştir</string>
-    <string name="glossary_auto_enable_summary">Yeni terimler sözlüğe eklenir ve hemen kullanılır. Önce gözden geçirmek için kapatın.</string>
+    <string name="glossary_auto_enable_title">Terimleri otomatik topla</string>
+    <string name="glossary_auto_enable_summary">Açıkken algılanan terimler her kitabın sözlüğünde toplanır. Kapatmak toplamayı durdurur; terimlerin isteme eklenmesini sözlük anahtarı yönetir.</string>
     <string name="st_edit">Edit</string>
     <string name="glossary_manage">Manage terms</string>
     <string name="glossary_terms_count_fmt">%1$d terms</string>
     <string name="st_glossary">SÃ¶zlÃ¼k</string>
-    <string name="st_glossary_summary_on">AÃ§Ä±k: terimler isteme eklenir, yenileri otomatik bulunur</string>
-    <string name="st_glossary_summary_off">KapalÄ±: terim gÃ¶nderilmez, algÄ±lama ve otomatik etkinleÅŸtirme olmaz</string>
+    <string name="st_glossary_summary_on">Açık: terimler isteme eklenir, yenileri otomatik toplanır</string>
+    <string name="st_glossary_summary_off">Kapalı: terimler isteme eklenmez; otomatik algılama açıksa yeni terimleri yine de toplar</string>
     <string name="st_tr_compatible_profiles_title">KayÄ±tlÄ± sunucular</string>
     <string name="st_tr_compatible_profiles_desc">Birden Ã§ok OpenAI uyumlu sunucu saklayÄ±p etkin olanÄ± deÄŸiÅŸtirin. Her birinin kendi URL, model ve anahtarÄ± vardÄ±r.</string>
     <string name="st_tr_compatible_empty">KayÄ±tlÄ± sunucu yok</string>
@@ -2243,7 +2243,7 @@
     <string name="st_terms_header_desc">Sözlük ve terim değiştirme</string>
     <string name="st_terms_glossary_desc">Sözlük terimleri kitap başına çeviri istemleriyle birlikte gönderilir. Bir kitabın terimlerini Kitap araçları veya çeviri panelinden yönetin.</string>
     <string name="st_terms_glossary_switch">Sözlüğü etkinleştir</string>
-    <string name="st_terms_glossary_books_hint">Otomatik algılanan adaylar kitabın Terim değiştirme listesine eklenir. Bir kitabın sözlüğünü Kitap araçları veya çeviri panelinden düzenleyin.</string>
+    <string name="st_terms_glossary_books_hint">Otomatik algılanan terimler her kitabın sözlüğünde toplanır. Bir kitabın sözlüğünü Kitap araçları veya çeviri panelinden düzenleyin.</string>
     <string name="st_terms_replace_desc">Bul ve değiştir kuralları çeviriden önce ve sonra çalışır. Genel kurallar tüm kitaplara uygulanır; her kitap kendi listesini de tutabilir.</string>
     <string name="st_terms_global_rules">Genel kurallar</string>
     <string name="st_terms_global_rules_fmt">%1$d/%2$d kural açık · Uygulanan: %3$s</string>

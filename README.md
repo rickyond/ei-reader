@@ -24,7 +24,7 @@ Fork aktif dari MiruTime v1.0.9. Paket, modul, simbol, dan berkas data memakai n
 Update upstream diambil manual lewat `tools/upstream-sync.ps1` (lihat `CONTRIBUTING.md`);
 prosedur rilis ada di `RELEASE.md`.
 
-Rilis terbaru adalah `v1.2.16`, rilis yang memuat perbaikan audit reviewer, polish Settings > Reader, serta perubahan migrasi, library update, dan route notifikasi.
+Rilis terbaru adalah `v1.3.0`, rilis yang memuat format miring/tebal pada terjemahan, ekspor EPUB 3 mode (Original / Translated / Bilingual), tombol retranslate di bar atas reader, serta perbaikan audit reviewer.
 Fokus fork: konsistensi terjemahan per-buku (glossary), backup yang sadar kunci API, dan
 kredensial OPDS terenkripsi. Tema Material 3 "EI Atelier" (parchment, ink, aksen emas,
 Alegreya/Noto) bisa diganti ke tema lama di Settings > Appearance.
@@ -105,13 +105,11 @@ Lint per modul: `./gradlew :<module>:lintDebug`. Detail gate, QA emulator, dan p
 | `image-loader/` | Fetch/cache gambar (Coil) |
 | `manga-vision/`, `manga-engine/`, `manga-translate/` | Fitur manga flavor `manga`: inferensi on-device (JNI C++ + ncnn), OCR/engine, dan pipeline terjemahan; tidak ikut build `plain` |
 | `MangaModels/` | Model ONNX (`manga_*`, `en_rec`, `ko_rec`, `aot_folded`) + kamus OCR untuk flavor manga |
-| `docs/` | Dokumentasi kanonik: `ARCHITECTURE`, `DATA_AND_STORAGE`, `DESIGN_SYSTEM`, `FEATURES`, `PROVIDERS`, `TESTING`, `DECISIONS`, `HISTORY`; `DEVLOG.md` dan `RESEARCH.md` catatan lokal |
-| `.opencode/skills/` | 6 skill proyek `ei-reader-*` untuk agent |
 | `.github/` | Workflow `ci.yml`, `manual-build.yml`, `release.yml`; template issue dan PR |
 | `tools/upstream-sync.ps1` | Skrip PowerShell sinkronisasi manual dari upstream MiruTime |
 | `screenshots/`, `testBackgrounds/` | Aset screenshot dan background uji reader |
 | `gradle/`, `gradlew`, `gradlew.bat`, `settings.gradle.kts`, `build.gradle.kts`, `gradle.properties` | Build Gradle 9.6 / AGP 9.4 |
-| `AGENTS.md`, `CONTRIBUTING.md`, `RELEASE.md`, `ROADMAP.md`, `SECURITY.md`, `LICENSE` | Aturan agent, panduan kontribusi, checklist rilis, backlog, kebijakan keamanan, lisensi GPL-3.0 |
+| `CONTRIBUTING.md`, `RELEASE.md`, `ROADMAP.md`, `SECURITY.md`, `LICENSE` | Panduan kontribusi, checklist rilis, backlog, kebijakan keamanan, lisensi GPL-3.0 |
 
 ### Bahasa di GitHub
 

@@ -28,7 +28,7 @@ val signingProperties = Properties().apply {
 // It must stay in step with the release tag (v0.1.17 → 0.1.17): the update
 // checker compares the tag against this string, and "1.0.9" against a "v0.1.x"
 // tag is always newer, so no update was ever offered.
-val appVersionName = "1.2.16"
+val appVersionName = "1.3.0"
 
 // MAJOR*10000 + MINOR*100 + PATCH, shifted above the upstream 1.0.9 code
 // (10009) the fork replaced: a lower code cannot be installed over a build
@@ -170,6 +170,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.sqlite.bundled)
+    // FileProvider for the About support-log share sheet.
+    implementation(libs.androidx.core)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)

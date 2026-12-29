@@ -25,12 +25,14 @@ class EpubExporterTest {
         creator: String? = null,
         subjects: List<String> = emptyList(),
         imageByteLoader: suspend (String) -> ByteArray? = { null },
-        onProgress: (Int, Int) -> Unit = { _, _ -> }
+        onProgress: (Int, Int) -> Unit = { _, _ -> },
+        xhtmlBodies: Boolean = false,
     ): ByteArray = runBlocking {
         val out = ByteArrayOutputStream()
         export(
             out, title, language, chapters, coverBytes, description, creator, subjects,
-            imageByteLoader = imageByteLoader, onProgress = onProgress
+            imageByteLoader = imageByteLoader, onProgress = onProgress,
+            xhtmlBodies = xhtmlBodies,
         )
         out.toByteArray()
     }
@@ -41,12 +43,13 @@ class EpubExporterTest {
         imageByteLoader: suspend (String) -> ByteArray? = { null },
         onProgress: (Int, Int) -> Unit = { _, _ -> },
         textTransform: (String) -> String = { it },
+        xhtmlBodies: Boolean = false,
     ): ByteArray = runBlocking {
         val out = ByteArrayOutputStream()
         exportStreaming(
             out, "Test Book", "en", totalChapters, chapterLoader,
             imageByteLoader = imageByteLoader, onProgress = onProgress,
-            textTransform = textTransform,
+            textTransform = textTransform, xhtmlBodies = xhtmlBodies,
         )
         out.toByteArray()
     }
@@ -415,5 +418,84 @@ class EpubExporterTest {
         assertEquals(250, Regex("<navPoint ").findAll(entries.getValue("OEBPS/toc.ncx")).count())
         assertEquals(250, progress.size)
         assertEquals(250 to 250, progress.last())
+    }
+
+    @Test
+    fun `xhtml bodies pass through tags attributes and entities unchanged`() {
+        val body = """<p class="lead">Hello <b>bold</b> and <i>it</i> &amp; &lt;tag&gt;</p><h2 class="ei-src">Head</h2>"""
+        val chapter = unzip(
+            exportToBytes(chapters = listOf("T" to body), xhtmlBodies = true)
+        ).getValue("OEBPS/chapter-001.xhtml")
+
+        assertTrue(chapter.contains(body))
+        assertFalse(chapter.contains("&amp;amp;"))
+        assertFalse(chapter.contains("&amp;lt;"))
+    }
+
+    @Test
+    fun `xhtml body images are embedded and only src is rewritten`() {
+        val entries = unzipRaw(
+            exportStreamingToBytes(
+                totalChapters = 1,
+                chapterLoader = { _, _ ->
+                    listOf(
+                        "Img" to """<p><img src="fig.png" alt="alt text" class="pic"/></p>""",
+                    )
+                },
+                imageByteLoader = { if (it == "fig.png") jpeg else null },
+                xhtmlBodies = true,
+            )
+        )
+
+        assertTrue(entries.containsKey("OEBPS/images/chapter-001-img-0.jpg"))
+        assertEquals(jpeg.toList(), entries.getValue("OEBPS/images/chapter-001-img-0.jpg").toList())
+        val chapter = entries.getValue("OEBPS/chapter-001.xhtml").toString(Charsets.UTF_8)
+        assertTrue(chapter.contains("""<img src="images/chapter-001-img-0.jpg" alt="alt text" class="pic"/>"""))
+        assertFalse(chapter.contains("fig.png"))
+        val opf = entries.getValue("OEBPS/content.opf").toString(Charsets.UTF_8)
+        assertTrue(opf.contains("""<item id="img-0" href="images/chapter-001-img-0.jpg" media-type="image/jpeg"/>"""))
+    }
+
+    @Test
+    fun `xhtml missing image bytes keep escaped src without double escaping`() {
+        val loaderSeen = mutableListOf<String>()
+        val entries = unzipRaw(
+            exportStreamingToBytes(
+                totalChapters = 1,
+                chapterLoader = { _, _ ->
+                    listOf(
+                        "NoBytes" to """<p><img src="https://img.site/a.png?id=1&amp;token=abc" alt="x"/></p>""",
+                    )
+                },
+                imageByteLoader = { src ->
+                    loaderSeen += src
+                    null
+                },
+                xhtmlBodies = true,
+            )
+        )
+
+        assertFalse(entries.keys.any { it.startsWith("OEBPS/images/") })
+        val chapter = entries.getValue("OEBPS/chapter-001.xhtml").toString(Charsets.UTF_8)
+        assertEquals(listOf("https://img.site/a.png?id=1&token=abc"), loaderSeen)
+        assertTrue(chapter.contains("""<img src="https://img.site/a.png?id=1&amp;token=abc" alt="x"/>"""))
+        assertFalse(chapter.contains("&amp;amp;"))
+    }
+
+    @Test
+    fun `xhtml empty chapters are rejected and order is kept`() {
+        val entries = unzip(
+            exportToBytes(
+                chapters = listOf(
+                    "Empty" to "   ",
+                    "Keep" to "<p>Body</p>",
+                ),
+                xhtmlBodies = true,
+            )
+        )
+
+        assertTrue(entries.containsKey("OEBPS/chapter-001.xhtml"))
+        assertFalse(entries.containsKey("OEBPS/chapter-002.xhtml"))
+        assertTrue(entries.getValue("OEBPS/chapter-001.xhtml").contains("<p>Body</p>"))
     }
 }

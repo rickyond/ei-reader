@@ -110,6 +110,7 @@ object EiSize {
     val IconCompact = 18.dp
     val Icon = 22.dp
     val Indicator = 16.dp
+    val StorageBarHeight = 8.dp
     val Stroke = 1.dp
     val StrokeFocus = 2.dp
     val ContentMaxWidth = 600.dp

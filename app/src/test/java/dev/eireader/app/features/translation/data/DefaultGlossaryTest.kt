@@ -58,6 +58,8 @@ class DefaultGlossaryTest {
                 listOf(GlossaryTerm("mage", "mage", "Kept in English in RPG context"))
             AppSettings.novelGlossaries[curated] =
                 listOf(GlossaryTerm("mage", "penyihir", "my own mapping"))
+            AppSettings.glossaryEditAt.remove(stale)
+            AppSettings.glossaryEditAt.remove(curated)
 
             ensureDefaultGlossary(stale, "en")
             ensureDefaultGlossary(curated, "en")
@@ -72,6 +74,61 @@ class DefaultGlossaryTest {
         } finally {
             AppSettings.novelGlossaries.remove(stale)
             AppSettings.novelGlossaries.remove(curated)
+            AppSettings.glossaryEditAt.remove(stale)
+            AppSettings.glossaryEditAt.remove(curated)
+        }
+    }
+
+    @Test
+    fun aDeletedDefaultTermIsNotRestoredByLaterSeeding() {
+        val bookUrl = "https://test.invalid/default-glossary-deleted"
+        try {
+            AppSettings.novelGlossaries.remove(bookUrl)
+            AppSettings.glossaryEditAt.remove(bookUrl)
+            ensureDefaultGlossary(bookUrl, "en")
+
+            updateBookGlossary(bookUrl, "en") { terms ->
+                terms.filterNot { it.source == "mage" }
+            }
+            ensureDefaultGlossary(bookUrl, "en")
+
+            val terms = AppSettings.novelGlossaries.getValue(bookUrl)
+            assertFalse(terms.any { it.source == "mage" })
+            assertTrue(terms.any { it.source == "wizard" })
+        } finally {
+            AppSettings.novelGlossaries.remove(bookUrl)
+            AppSettings.glossaryEditAt.remove(bookUrl)
+        }
+    }
+
+    @Test
+    fun glossaryEditClockMovesOnlyWhenEnabledTermsChange() {
+        val bookUrl = "https://test.invalid/default-glossary-clock"
+        try {
+            AppSettings.novelGlossaries[bookUrl] = listOf(
+                GlossaryTerm("Mage", "Mage", "Kept in English in RPG context", enabled = true),
+                GlossaryTerm("Knight", "Knight", "auto candidate; review before enabling", enabled = false),
+            )
+            AppSettings.glossaryEditAt[bookUrl] = 42L
+
+            // Disabled-only cleanup keeps the stored list change but not the clock.
+            updateBookGlossary(bookUrl, "en") { terms -> terms.filter { it.enabled } }
+            assertEquals(42L, AppSettings.glossaryEditAt.getValue(bookUrl))
+            assertEquals(listOf("Mage"), AppSettings.novelGlossaries.getValue(bookUrl).map { it.source })
+
+            // Changing an enabled term's target moves the clock.
+            updateBookGlossary(bookUrl, "en") { terms ->
+                terms.map { it.copy(target = "Penyihir") }
+            }
+            assertTrue(AppSettings.glossaryEditAt.getValue(bookUrl) > 42L)
+
+            val beforeToggle = AppSettings.glossaryEditAt.getValue(bookUrl)
+            updateBookGlossary(bookUrl, "en") { terms -> terms.map { it.copy(enabled = false) } }
+            assertTrue(AppSettings.glossaryEditAt.getValue(bookUrl) >= beforeToggle)
+            assertTrue(AppSettings.glossaryEditAt.getValue(bookUrl) > 42L)
+        } finally {
+            AppSettings.novelGlossaries.remove(bookUrl)
+            AppSettings.glossaryEditAt.remove(bookUrl)
         }
     }
 

@@ -213,4 +213,8 @@
     <string name="rd_reset_default">Đặt lại mặc định</string>
     <string name="rd_expanded">Đã mở rộng</string>
     <string name="rd_collapsed">Đã thu gọn</string>
+    <string name="rd_chapters">Chương</string>
+    <string name="rd_chapter_current">Hiện tại</string>
+    <string name="rd_open_web_desc">Mở chương này trên trang nguồn</string>
+    <string name="rd_retranslate_desc">Dịch lại chương này từ đầu</string>
 </resources>

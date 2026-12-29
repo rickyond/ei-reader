@@ -37,25 +37,37 @@ fun EiPlateHeader(
     opaque: Boolean = false,
     subtitleFirst: Boolean = false,
     titleMaxLines: Int = 2,
+    // Drill-in routes that own a full hero header (book detail) show a short
+    // one-line title here so the page does not repeat its title twice.
+    compact: Boolean = false,
     progress: (@Composable () -> Unit)? = null,
+    // Reader chrome supplies its page palette so the bar stays readable on
+    // custom backgrounds and photo plates; null keeps the theme defaults.
+    containerColor: Color? = null,
+    contentColor: Color? = null,
+    mutedColor: Color? = null,
 ) {
-    val ink = MaterialTheme.colorScheme.onSurface
-    val soft = LocalEiExtraColors.current.muted
+    val ink = contentColor ?: MaterialTheme.colorScheme.onSurface
+    val soft = mutedColor ?: LocalEiExtraColors.current.muted
     val largeText = isLargeText()
 
     val titleBlock: @Composable (Boolean) -> Unit = { large ->
         Column {
-            if (subtitleFirst && subtitle.isNotBlank()) {
+            if (subtitleFirst && !compact && subtitle.isNotBlank()) {
                 HeaderSubtitle(subtitle, soft, large)
             }
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleLarge,
+                style = if (compact) {
+                    MaterialTheme.typography.titleMedium
+                } else {
+                    MaterialTheme.typography.titleLarge
+                },
                 color = ink,
-                maxLines = titleMaxLines,
+                maxLines = if (compact) 1 else titleMaxLines,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (!subtitleFirst && subtitle.isNotBlank()) {
+            if (!subtitleFirst && !compact && subtitle.isNotBlank()) {
                 HeaderSubtitle(subtitle, soft, large)
             }
         }
@@ -103,7 +115,7 @@ fun EiPlateHeader(
         modifier = modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.statusBars),
-        color = when {
+        color = containerColor ?: when {
             opaque -> MaterialTheme.colorScheme.surface
             LocalEiOnImage.current -> eiCardSurface().let { if (it.alpha < 1f) it.copy(alpha = 0.96f) else it }
             else -> MaterialTheme.colorScheme.background

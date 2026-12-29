@@ -91,6 +91,9 @@ data class BackupManifest(
     val schemaVersion: Int = LibrarySchemaVersion,
     val createdAt: Long,
     val settingsIncluded: Boolean,
+    // Optional metadata added after v4 shipped. Null means an old archive
+    // that predates the field (unknown); new archives always write true/false.
+    val apiKeysIncluded: Boolean? = null,
     val imagesIncluded: Boolean = true,
     val pluginsIncluded: Boolean = false,
     // Reader prefs/assets follow includeSettings: they are preferences, not
@@ -420,6 +423,7 @@ class BackupService(
                 appVersion = appVersion,
                 createdAt = clock(),
                 settingsIncluded = options.includeSettings,
+                apiKeysIncluded = options.includeSettings && options.includeApiKeys,
                 imagesIncluded = options.includeImages,
                 pluginsIncluded = options.includePlugins,
                 readerIncluded = options.includeSettings,
@@ -806,16 +810,21 @@ class BackupService(
 }
 
 /**
- * SAF tree URIs (auto-backup folder, export folder) are device-local: a tree
- * picked on another device does not resolve here. The archive never carries
- * them, and restore keeps the target device's own picks instead of blanking
- * them with the archive value.
+ * Device-local fields are never portable: SAF tree URIs (auto-backup folder,
+ * export folder) picked on another device do not resolve here, and the "Last
+ * manual/auto backup" timestamps describe this device's history, not the
+ * archive's. The archive writes them as empty/0, and restore keeps the target
+ * device's own values instead of blanking or rewinding them with the archive.
+ * With no [current] settings (archive creation) the fields fall back to
+ * empty/0.
  */
 internal fun PersistedSettings.withDeviceLocalPathsFrom(
     current: PersistedSettings?,
 ): PersistedSettings = copy(
     backupDirectory = current?.backupDirectory.orEmpty(),
     exportDirectory = current?.exportDirectory.orEmpty(),
+    backupLastTimestamp = current?.backupLastTimestamp ?: 0L,
+    autoBackupLastTimestamp = current?.autoBackupLastTimestamp ?: 0L,
 )
 
 /**
@@ -1061,8 +1070,9 @@ internal fun validateBackupArchive(file: File) {
 
 // A large novel library with covers can exceed the old 1 MB cap; the service
 // rejected its own valid archive. Manga pages are not backed up, so this is
-// headroom for many small novel/cover entries.
-private const val MAX_ARCHIVE_MANIFEST_BYTES = 16 * 1024 * 1024
+// headroom for many small novel/cover entries. Shared with restore validation
+// and the pre-restore manifest inspection so all three agree on one limit.
+internal const val MAX_ARCHIVE_MANIFEST_BYTES = 16 * 1024 * 1024
 private const val MAX_ARCHIVE_SETTINGS_BYTES = 16L * 1024 * 1024
 internal const val MAX_ARCHIVE_READER_BYTES = 4L * 1024 * 1024
 internal const val MAX_ARCHIVE_PLUGIN_KV_BYTES = 4L * 1024 * 1024

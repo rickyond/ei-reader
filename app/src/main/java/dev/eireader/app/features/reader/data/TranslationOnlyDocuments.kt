@@ -3,6 +3,7 @@ package dev.eireader.app.features.reader.data
 import dev.eireader.app.features.library.domain.ContentType
 import dev.eireader.app.features.reader.document.BlockId
 import dev.eireader.app.features.reader.document.BlockKind
+import dev.eireader.app.features.reader.document.InlineMarkup
 import dev.eireader.app.features.reader.document.ReaderBlock
 import dev.eireader.app.features.reader.document.ReaderDocument
 import dev.eireader.app.features.reader.document.SentenceSplitter
@@ -33,20 +34,22 @@ internal fun translationOnlyDocument(
     blocks: List<TranslationBlockEntity>,
 ): ReaderDocument? {
     val readable = blocks
-        .filter { it.translatedText.isNotBlank() }
         .sortedBy { it.blockIndex }
+        .map { block -> block to InlineMarkup.parse(block.translatedText) }
+        .filter { (_, parsed) -> parsed.text.isNotBlank() }
     if (readable.isEmpty()) return null
     return ReaderDocument(
         bookUrl = bookUrl,
         chapterUrl = chapterUrl,
         chapterIndex = chapterIndex,
         title = title,
-        blocks = readable.map { block ->
+        blocks = readable.map { (block, parsed) ->
             ReaderBlock(
                 id = BlockId(chapterUrl, block.blockIndex),
                 kind = BlockKind.Paragraph,
-                original = block.translatedText,
-                sentences = SentenceSplitter.spans(block.translatedText),
+                original = parsed.text,
+                sentences = SentenceSplitter.spans(parsed.text),
+                inlineSpans = parsed.spans,
             )
         },
         translationOnly = true,

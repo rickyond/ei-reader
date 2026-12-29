@@ -84,7 +84,7 @@ private suspend fun probe(
                 model,
                 headers,
             )
-            else -> errorOutcome(id, status, response.bodyAsText())
+            else -> errorOutcome(id, status)
         }
     }
 } catch (e: CancellationException) {
@@ -92,7 +92,7 @@ private suspend fun probe(
 } catch (e: TranslationFailure) {
     Outcome.Err(e.error)
 } catch (e: Throwable) {
-    Outcome.Err(TranslationError.Network(id, e.message))
+    Outcome.Err(TranslationError.Network(id, "request failed"))
 }
 
 private suspend fun chatPing(
@@ -127,15 +127,15 @@ private suspend fun chatPing(
         response.status.isSuccess() -> Outcome.Err(
             TranslationError.InvalidResponse(id, "not a chat completion response"),
         )
-        else -> errorOutcome(id, status, text)
+        else -> errorOutcome(id, status)
     }
 }
 
-private fun errorOutcome(id: ProviderId, status: Int, text: String): Outcome<String> = when {
+private fun errorOutcome(id: ProviderId, status: Int): Outcome<String> = when {
     status == 401 || status == 403 -> Outcome.Err(TranslationError.Auth(id, "HTTP $status"))
     status == 429 -> Outcome.Err(TranslationError.RateLimited(id, message = "HTTP $status"))
     status in 500..599 -> Outcome.Err(TranslationError.Server(id, status, "HTTP $status"))
     else -> Outcome.Err(
-        TranslationError.InvalidRequest(id, "HTTP $status: ${text.take(200)}"),
+        TranslationError.InvalidRequest(id, "HTTP $status"),
     )
 }

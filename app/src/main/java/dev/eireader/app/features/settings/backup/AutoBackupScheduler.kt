@@ -4,12 +4,14 @@ import android.content.Context
 import android.net.Uri
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
+import androidx.work.Data
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequest
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import androidx.work.workDataOf
 import dev.eireader.app.EiApp
 import dev.eireader.app.features.settings.data.AppSettings
 import dev.eireader.app.features.settings.data.PersistedSettings
@@ -94,32 +96,45 @@ object AutoBackupScheduler {
     fun reschedule(context: Context): AutoBackupStatus =
         sync(context, AppSettings.persistedSnapshot())
 
-    fun runNow(context: Context, settings: PersistedSettings): AutoBackupStatus {
+    fun runNow(
+        context: Context,
+        settings: PersistedSettings,
+        force: Boolean = false,
+    ): AutoBackupStatus {
         val action = AutoBackupPolicy.decide(
-            autoBackup = true,
+            autoBackup = settings.autoBackup,
             isTreeUri = SafBackupTree.isTreeUri(settings.backupDirectory),
             permissionGranted = SafBackupTree.hasPersistedPermission(
                 context,
                 settings.backupDirectory,
             ),
+            force = force,
         )
         if (action == AutoBackupAction.DisablePermissionLost) {
-            disablePermissionLost(context)
+            // Clean up stale `.part` files best-effort; only flip the stored
+            // auto-backup switch (and notify) when auto backup was on or this
+            // was not a forced one-time run.
+            settings.backupDirectory
+                .takeIf { SafBackupTree.isTreeUri(it) }
+                ?.let { raw -> runCatching { SafBackupTree.cleanupParts(context, Uri.parse(raw)) } }
+            if (AutoBackupPolicy.shouldDisableAutoBackupOnLost(force, settings.autoBackup)) {
+                disablePermissionLost(context)
+            }
             return AutoBackupStatus.PermissionLost
         }
         if (action == AutoBackupAction.Cancel) return AutoBackupStatus.Disabled
-        val request = OneTimeWorkRequestBuilder<AutoBackupWorker>()
+        val builder = OneTimeWorkRequestBuilder<AutoBackupWorker>()
             .setConstraints(constraints())
             .setBackoffCriteria(
                 BackoffPolicy.EXPONENTIAL,
                 BackupSchedule.BackoffMinutes,
                 TimeUnit.MINUTES,
             )
-            .build()
+            .setInputData(runNowRequestData(force))
         WorkManager.getInstance(context).enqueueUniqueWork(
             UniqueRunNowWork,
             ExistingWorkPolicy.REPLACE,
-            request,
+            builder.build(),
         )
         return AutoBackupStatus.Scheduled
     }
@@ -180,6 +195,10 @@ object AutoBackupScheduler {
         .setRequiresBatteryNotLow(true)
         .setRequiresCharging(false)
         .build()
+
+    /** Work input for one-time runs: only forced runs carry the bypass flag. */
+    internal fun runNowRequestData(force: Boolean): Data =
+        if (force) workDataOf(AutoBackupWorker.InputForce to true) else Data.EMPTY
 
     /**
      * Base on the in-memory snapshot so toggling auto backup never rolls back

@@ -143,6 +143,7 @@ fun EiIconButton(
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onClickLabel: String? = null,
     style: EiIconButtonStyle = EiIconButtonStyle.Bare,
     selected: Boolean? = null,
     enabled: Boolean = true,
@@ -180,7 +181,7 @@ fun EiIconButton(
                 }
             }
             .clip(shape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+            .clickable(enabled = enabled, role = Role.Button, onClickLabel = onClickLabel, onClick = onClick),
         contentAlignment = contentAlignment,
     ) {
         Box(

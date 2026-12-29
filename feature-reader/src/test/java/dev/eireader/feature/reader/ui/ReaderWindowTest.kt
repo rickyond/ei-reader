@@ -24,17 +24,23 @@ class ReaderWindowTest {
     }
 
     @Test
-    fun `back closes a sheet but leaves the reader from the menu`() {
-        assertTrue(readerBackClosesOverlay(panelOpen = true))
-        // The menu overlay is not modal: back exits instead of hiding it.
-        assertFalse(readerBackClosesOverlay(panelOpen = false))
+    fun `back closes sheet then chrome then leaves the reader`() {
+        assertEquals(ReaderBackAction.ClosePanel, readerBackAction(panelOpen = true, chromeVisible = true))
+        assertEquals(ReaderBackAction.ClosePanel, readerBackAction(panelOpen = true, chromeVisible = false))
+        assertEquals(ReaderBackAction.HideChrome, readerBackAction(panelOpen = false, chromeVisible = true))
+        assertEquals(ReaderBackAction.Exit, readerBackAction(panelOpen = false, chromeVisible = false))
     }
 
     @Test
-    fun `fullscreen padding ignores safe insets and stays stable`() {
+    fun `fullscreen padding ignores safe insets and keeps cutout clearance`() {
         assertEquals(8f, readerTopPaddingDp(fullscreen = true, safeTopDp = 28f), 0.001f)
         assertEquals(24f, readerBottomPaddingDp(fullscreen = true, safeBottomDp = 32f), 0.001f)
         assertEquals(36f, readerTopPaddingDp(fullscreen = false, safeTopDp = 28f), 0.001f)
         assertEquals(56f, readerBottomPaddingDp(fullscreen = false, safeBottomDp = 32f), 0.001f)
+
+        assertEquals(40f, readerTopPaddingDp(fullscreen = true, safeTopDp = 28f, cutoutTopDp = 40f), 0.001f)
+        assertEquals(48f, readerTopPaddingDp(fullscreen = false, safeTopDp = 28f, cutoutTopDp = 40f), 0.001f)
+        assertEquals(44f, readerBottomPaddingDp(fullscreen = true, safeBottomDp = 32f, cutoutBottomDp = 44f), 0.001f)
+        assertEquals(68f, readerBottomPaddingDp(fullscreen = false, safeBottomDp = 32f, cutoutBottomDp = 44f), 0.001f)
     }
 }

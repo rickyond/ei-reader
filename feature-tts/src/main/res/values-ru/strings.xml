@@ -121,7 +121,7 @@
     <string name="rd_tts_speed">Скорость</string>
     <string name="rd_tts_pitch">Тон</string>
     <string name="rd_tts_speed_value">%1$.2f×</string>
-    <string name="rd_tts_pitch_value">%1$.2f</string>
+    <string name="rd_tts_pitch_value">%1$.2f×</string>
     <string name="rd_tts_test">Проверить голос</string>
     <string name="rd_tts_test_text">Это проверка выбранного голоса.</string>
     <string name="rd_tts_reset">Сбросить</string>
@@ -172,4 +172,14 @@
     <string name="tts_hl_taupe">Серо-коричневый</string>
     <string name="tts_hl_violet">Фиолетовый</string>
     <string name="tts_hl_sand">Песок</string>
+    <string name="rd_tts_action_resume">Продолжить</string>
+    <string name="rd_tts_voice_same_as_original">Как в оригинале</string>
+    <string name="rd_tts_playback">Поведение воспроизведения</string>
+    <string name="rd_tts_player_display">Отображение плеера</string>
+    <string name="rd_tts_reset_confirm_title">Сбросить настройки TTS?</string>
+    <string name="rd_tts_reset_confirm_desc">Голос, скорость, тон, воспроизведение, отображение и тест вернутся к значениям по умолчанию. Сохранённые голоса и таймер сна сохранятся; текущее воспроизведение начнётся заново с настройками по умолчанию.</string>
+    <string name="rd_tts_overlay_status_allowed">Разрешено</string>
+    <string name="rd_tts_overlay_status_needed">Нужно разрешение</string>
+    <string name="rd_tts_saved_count_fmt">Сохранено: %1$d</string>
+    <string name="rd_tts_floating_tune_hint">Используйте %1$s в плавающем плеере, чтобы настроить прозрачность, ширину, свечение и текст.</string>
 </resources>

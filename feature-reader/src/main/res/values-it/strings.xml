@@ -213,4 +213,8 @@
     <string name="rd_reset_default">Ripristina predefinito</string>
     <string name="rd_expanded">Espanso</string>
     <string name="rd_collapsed">Compresso</string>
+    <string name="rd_chapters">Capitoli</string>
+    <string name="rd_chapter_current">Attuale</string>
+    <string name="rd_open_web_desc">Apre questo capitolo sul sito di origine</string>
+    <string name="rd_retranslate_desc">Traduci di nuovo questo capitolo da zero</string>
 </resources>

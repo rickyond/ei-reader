@@ -10,6 +10,7 @@ import kotlinx.serialization.json.Json
 /** The repository shown in About is also the release source. */
 object AppRelease {
     const val RepoUrl = "https://github.com/rickyond/ei-reader"
+    const val UpstreamUrl = "https://github.com/HnDK0/MiruTime"
     const val LatestReleaseApi = "https://api.github.com/repos/rickyond/ei-reader/releases/latest"
     const val ReleasesUrl = "$RepoUrl/releases"
     // Note the braces: "$AppRelease.RepoUrl" would interpolate the object only.

@@ -772,6 +772,34 @@ class BackupRestoreServiceTest {
     }
 
     @Test
+    fun `old archive without recorded apiKeysIncluded still restores its keys`() {
+        val env = environment()
+        env.settingsStore.save(PersistedSettings(openAiKeys = "live-key"))
+        val archive = archive(settings = PersistedSettings(openAiKeys = "archived-key"))
+            .withManifest { it.copy(apiKeysIncluded = null) }
+
+        val result = env.service.restoreNow(archive.inputStream())
+
+        assertTrue(result.error, result.applied)
+        assertEquals("archived-key", env.settingsStore.load().openAiKeys)
+    }
+
+    @Test
+    fun `old archive with no keys keeps the device keys`() {
+        val env = environment()
+        env.settingsStore.save(PersistedSettings(openAiKeys = "live-key", geminiKeys = "live-gemini"))
+        val archive = archive(settings = PersistedSettings(openAiKeys = "", geminiKeys = ""))
+            .withManifest { it.copy(apiKeysIncluded = null) }
+
+        val result = env.service.restoreNow(archive.inputStream())
+
+        assertTrue(result.error, result.applied)
+        val stored = env.settingsStore.load()
+        assertEquals("live-key", stored.openAiKeys)
+        assertEquals("live-gemini", stored.geminiKeys)
+    }
+
+    @Test
     fun `restore keeps the device's own backup folders`() {
         val env = environment()
         env.settingsStore.save(
@@ -795,6 +823,49 @@ class BackupRestoreServiceTest {
         assertEquals("new-key", stored.openAiKeys)
         assertEquals("content://tree/device-backup", stored.backupDirectory)
         assertEquals("content://tree/device-export", stored.exportDirectory)
+    }
+
+    @Test
+    fun `restore keeps the device's own backup timestamps`() {
+        val env = environment()
+        env.settingsStore.save(
+            PersistedSettings(
+                backupLastTimestamp = 1_700_000_200_000L,
+                autoBackupLastTimestamp = 1_700_000_300_000L,
+            ),
+        )
+        val archive = archive(
+            settings = PersistedSettings(
+                backupLastTimestamp = 100L,
+                autoBackupLastTimestamp = 200L,
+            ),
+        )
+
+        val result = env.service.restoreNow(archive.inputStream())
+
+        assertTrue(result.error, result.applied)
+        val stored = env.settingsStore.load()
+        assertEquals(1_700_000_200_000L, stored.backupLastTimestamp)
+        assertEquals(1_700_000_300_000L, stored.autoBackupLastTimestamp)
+    }
+
+    @Test
+    fun `archive without settings leaves device backup timestamps untouched`() {
+        val env = environment()
+        env.settingsStore.save(
+            PersistedSettings(
+                backupLastTimestamp = 1_700_000_200_000L,
+                autoBackupLastTimestamp = 1_700_000_300_000L,
+            ),
+        )
+        val archive = archive(includeSettings = false)
+
+        val result = env.service.restoreNow(archive.inputStream())
+
+        assertTrue(result.error, result.applied)
+        val stored = env.settingsStore.load()
+        assertEquals(1_700_000_200_000L, stored.backupLastTimestamp)
+        assertEquals(1_700_000_300_000L, stored.autoBackupLastTimestamp)
     }
 
     @Test

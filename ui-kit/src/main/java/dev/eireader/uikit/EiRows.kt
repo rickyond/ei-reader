@@ -1,7 +1,7 @@
 package dev.eireader.uikit
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,6 +46,9 @@ fun EiActionRow(
     // the reader group reads as its own voice next to App and System.
     tone: Color? = null,
     trailing: (@Composable () -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
+    onClickLabel: String? = null,
 ) {
     val extra = LocalEiExtraColors.current
     val mainTone = when {
@@ -59,7 +62,14 @@ fun EiActionRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .combinedClickable(
+                enabled = enabled,
+                onClickLabel = onClickLabel,
+                role = Role.Button,
+                onLongClickLabel = onLongClickLabel,
+                onLongClick = onLongClick,
+                onClick = onClick,
+            )
             .defaultMinSize(minHeight = EiSize.Row)
             .padding(horizontal = EiSpace.L, vertical = EiSpace.S),
         horizontalArrangement = Arrangement.spacedBy(EiSpace.M),

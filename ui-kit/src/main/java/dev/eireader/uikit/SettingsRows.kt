@@ -273,6 +273,7 @@ fun SettingsSliderRow(
     horizontalPadding: Dp = EiSpace.L,
     onReset: (() -> Unit)? = null,
     resetDescription: String? = null,
+    enabled: Boolean = true,
 ) {
     val extra = LocalEiExtraColors.current
     Column(
@@ -281,7 +282,7 @@ fun SettingsSliderRow(
             .padding(horizontal = horizontalPadding, vertical = EiSpace.S),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            RowTexts(title, subtitle, Modifier.weight(1f))
+            RowTexts(title, subtitle, Modifier.weight(1f), enabled)
             if (onReset != null) {
                 Box(
                     contentAlignment = Alignment.Center,
@@ -290,6 +291,7 @@ fun SettingsSliderRow(
                         .widthIn(min = EiSize.Touch)
                         .clip(MaterialTheme.shapes.small)
                         .clickable(
+                            enabled = enabled,
                             role = Role.Button,
                             onClickLabel = resetDescription,
                             onClick = onReset,
@@ -298,7 +300,7 @@ fun SettingsSliderRow(
                     Text(
                         text = valueText,
                         style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
-                        color = extra.accent,
+                        color = if (enabled) extra.accent else extra.muted,
                         textAlign = TextAlign.Center,
                     )
                 }
@@ -306,7 +308,7 @@ fun SettingsSliderRow(
                 Text(
                     text = valueText,
                     style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
-                    color = extra.accent,
+                    color = if (enabled) extra.accent else extra.muted,
                 )
             }
         }
@@ -315,6 +317,7 @@ fun SettingsSliderRow(
             onValueChange = onChange,
             valueRange = range,
             steps = steps,
+            enabled = enabled,
             contentDescription = title,
             stateDescription = valueText,
         )

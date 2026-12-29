@@ -749,8 +749,15 @@ fun ReaderReadingControls(
             horizontalPadding = rowPad,
         )
         EiRowDivider()
-        // The same gesture choice as the reader's More sheet, now also in
-        // Settings → Reader.
+        SettingsSwitchRow(
+            title = stringResource(R.string.rd_manual_highlight),
+            checked = style.manualHighlight,
+            onChange = { update(style.copy(manualHighlight = it)) },
+            horizontalPadding = rowPad,
+        )
+        EiRowDivider()
+        // Shared reading controls: rendered inline in the reader's More sheet
+        // and as its own card in Settings > Reader.
         Text(
             text = stringResource(R.string.rd_menu_opens_with),
             style = MaterialTheme.typography.labelSmall,

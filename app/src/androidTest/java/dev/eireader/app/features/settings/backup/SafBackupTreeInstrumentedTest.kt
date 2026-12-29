@@ -119,6 +119,27 @@ class SafBackupTreeInstrumentedTest {
         assertEquals(3, SafBackupTree.listBackups(context, tree).size)
     }
 
+    @Test
+    fun listExposesSizeDocumentUriAndDeleteTreatsMissingAsDone() {
+        val finalName = "eireader-backup-20261024-120005.zip"
+        val created = SafBackupTree.createBackupDocument(context, tree, finalName)
+        context.contentResolver.openOutputStream(created, "w")!!.use { output ->
+            output.write(ByteArray(2048) { 7 })
+        }
+
+        val listed = SafBackupTree.listBackups(context, tree).single { it.displayName == finalName }
+        assertEquals(2048L, listed.sizeBytes)
+        val listedUri = SafBackupTree.documentUri(tree, listed)
+        assertEquals(finalName, displayName(listedUri))
+        assertEquals(2048, context.contentResolver.openInputStream(listedUri)!!.use { it.readBytes().size })
+
+        assertTrue(SafBackupTree.delete(context, tree, listed))
+        assertFalse(SafBackupTree.listBackups(context, tree).any { it.displayName == finalName })
+        // The provider throws FileNotFoundException for a missing document;
+        // deleting twice must still report success.
+        assertTrue(SafBackupTree.delete(context, tree, listed))
+    }
+
     private fun displayName(uri: Uri): String? =
         context.contentResolver.query(
             uri,

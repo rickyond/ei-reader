@@ -61,6 +61,26 @@ class PromptingTest {
     }
 
     @Test
+    fun inlineFormattingPolicyIsAppendedAfterExistingPolicies() {
+        val marker = "INLINE FORMATTING"
+        val rendered = renderPrompt(
+            prompt = PromptSpec("Translate normally."),
+            source = LanguageCode.parse("en"),
+            target = LanguageCode.parse("id-ID"),
+        )
+
+        assertContains(rendered, "<i>...</i>")
+        assertContains(rendered, "<b>...</b>")
+        assertContains(rendered, "do not translate, rename, remove, duplicate, or reorder tags")
+        assertContains(rendered, "Tags must stay balanced")
+        assertEquals(1, rendered.windowed(marker.length).count { it == marker })
+        assertTrue(rendered.indexOf(marker) > rendered.indexOf("INDONESIAN NOVEL TRANSLATION POLICY"))
+        assertTrue(rendered.indexOf("NAMES AND TERMS") < rendered.indexOf(marker))
+        // Built-in template stays untouched so cache identity does not change.
+        assertFalse(DEFAULT_PROMPT.contains(marker))
+    }
+
+    @Test
     fun gameTerminologyStaysEnglishForEveryTargetLanguage() {
         val rendered = renderPrompt(
             prompt = PromptSpec("Translate normally."),

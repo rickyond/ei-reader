@@ -265,7 +265,7 @@ class BookExportService : Service() {
             val result = temp.outputStream().use { stream ->
                 app.bookEpubExporter.export(
                     bookUrl = request.bookUrl,
-                    includeTranslation = request.includeTranslation,
+                    mode = request.epubMode,
                     outputStream = stream,
                     onProgress = { done, total -> postProgress(request.kind, done, total) },
                     title = request.title,
@@ -364,7 +364,7 @@ class BookExportService : Service() {
             context: Context,
             bookUrl: String,
             uri: Uri,
-            includeTranslation: Boolean,
+            mode: EpubTranslationMode,
             title: String,
             language: String? = null,
         ) {
@@ -373,7 +373,7 @@ class BookExportService : Service() {
                     action = ActionEpub
                     putExtra(BookExportRequest.ExtraBookUrl, bookUrl)
                     putExtra(BookExportRequest.ExtraUri, uri.toString())
-                    putExtra(BookExportRequest.ExtraTranslation, includeTranslation)
+                    putExtra(BookExportRequest.ExtraMode, mode.name)
                     putExtra(BookExportRequest.ExtraTitle, title)
                     putExtra(BookExportRequest.ExtraLanguage, language)
                 },
@@ -401,11 +401,23 @@ class BookExportService : Service() {
     }
 }
 
+/**
+ * EPUB mode from an intent: the explicit mode extra wins, older intents with
+ * only the boolean `export_include_translation` map true=Translated, false=Original.
+ */
+internal fun epubTranslationModeFrom(
+    modeName: String?,
+    legacyIncludeTranslation: Boolean,
+): EpubTranslationMode = modeName
+    ?.let { name -> EpubTranslationMode.entries.firstOrNull { it.name == name } }
+    ?: if (legacyIncludeTranslation) EpubTranslationMode.Translated else EpubTranslationMode.Original
+
 private data class BookExportRequest(
     val kind: BookExportKind,
     val bookUrl: String,
     val uri: String,
     val includeTranslation: Boolean,
+    val epubMode: EpubTranslationMode = EpubTranslationMode.Translated,
     // Display title and BCP47 code for the EPUB metadata; null = from the book.
     val title: String? = null,
     val language: String? = null,
@@ -414,6 +426,7 @@ private data class BookExportRequest(
         const val ExtraBookUrl = "export_book_url"
         const val ExtraUri = "export_uri"
         const val ExtraTranslation = "export_include_translation"
+        const val ExtraMode = "export_translation_mode"
         const val ExtraTitle = "export_title"
         const val ExtraLanguage = "export_language"
 
@@ -427,11 +440,16 @@ private data class BookExportRequest(
                 ?: return null
             val uri = intent.getStringExtra(ExtraUri)?.takeIf { it.isNotBlank() }
                 ?: return null
+            val includeTranslation = intent.getBooleanExtra(ExtraTranslation, true)
             return BookExportRequest(
                 kind = kind,
                 bookUrl = bookUrl,
                 uri = uri,
-                includeTranslation = intent.getBooleanExtra(ExtraTranslation, true),
+                includeTranslation = includeTranslation,
+                epubMode = epubTranslationModeFrom(
+                    intent.getStringExtra(ExtraMode),
+                    includeTranslation,
+                ),
                 title = intent.getStringExtra(ExtraTitle)?.takeIf { it.isNotBlank() },
                 language = intent.getStringExtra(ExtraLanguage)?.takeIf { it.isNotBlank() },
             )

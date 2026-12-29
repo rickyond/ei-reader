@@ -157,6 +157,35 @@ class TermHarvestTest {
     }
 
     @Test
+    fun normalizingDisabledHarvestedCandidatesDoesNotMoveTheEditClock() {
+        val bookUrl = "https://test.invalid/normalize-clock"
+        AppSettings.novelGlossaries[bookUrl] = listOf(
+            GlossaryTerm("And Chief Oh", "And Chief Oh", "auto candidate; review before enabling", enabled = false),
+            GlossaryTerm("Heavenly Golden Thunder Body", "Heavenly Golden Thunder Body", "auto active", enabled = true),
+        )
+        AppSettings.glossaryEditAt[bookUrl] = 42L
+        try {
+            // Dropping a disabled noise candidate changes the stored list only.
+            normalizeHarvestedGlossary(bookUrl, "en")
+            assertEquals(42L, AppSettings.glossaryEditAt.getValue(bookUrl))
+            assertTrue(AppSettings.novelGlossaries.getValue(bookUrl).none { it.source == "And Chief Oh" })
+
+            // Changing an enabled term is effective and moves the clock.
+            updateBookGlossary(bookUrl, "en") { terms ->
+                terms.map { it.copy(target = "Tubuh Guntur Emas Surgawi") }
+            }
+            assertTrue(AppSettings.glossaryEditAt.getValue(bookUrl) > 42L)
+
+            val beforeDisable = AppSettings.glossaryEditAt.getValue(bookUrl)
+            updateBookGlossary(bookUrl, "en") { terms -> terms.map { it.copy(enabled = false) } }
+            assertTrue(AppSettings.glossaryEditAt.getValue(bookUrl) >= beforeDisable)
+        } finally {
+            AppSettings.novelGlossaries.remove(bookUrl)
+            AppSettings.glossaryEditAt.remove(bookUrl)
+        }
+    }
+
+    @Test
     fun repeatedHarvestOfSameChapterDoesNotGrowRulesPastItsCandidateBatch() {
         val bookUrl = "https://test.invalid/harvest-idempotence"
         val suffixes = listOf(

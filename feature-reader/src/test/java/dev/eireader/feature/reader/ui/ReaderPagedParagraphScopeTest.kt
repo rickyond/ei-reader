@@ -63,6 +63,19 @@ class ReaderPagedParagraphScopeTest {
     }
 
     @Test
+    fun `translated paragraph offsets ignore inline markup tags`() {
+        val range = pagedActiveParagraph(
+            page = page(),
+            blocks = mapOf(blockId to block),
+            translations = mapOf(blockId to "<b>One.</b> Two. Three."),
+            highlight = highlight(5, translated = true),
+            splitSentences = true,
+        )
+
+        assertEquals(5 until 9, range)
+    }
+
+    @Test
     fun `a block missing from the page document tints nothing`() {
         assertNull(
             pagedActiveParagraph(

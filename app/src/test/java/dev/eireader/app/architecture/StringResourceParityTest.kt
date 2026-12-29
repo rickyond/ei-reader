@@ -2,13 +2,15 @@ package dev.eireader.app.architecture
 
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
  * Every UI locale must carry the same resource keys as the default `values/`
  * folder. `MissingTranslation` is only a lint warning, so without this test a
- * new key silently ships as English to the nine translations.
+ * new key silently ships as English to the nine translations. Format
+ * placeholders are also compared per `<string>` and per `<plurals>` item.
  */
 class StringResourceParityTest {
 
@@ -77,6 +79,70 @@ class StringResourceParityTest {
     }
 
     @Test
+    fun `format placeholders match across locales`() {
+        val problems = mutableListOf<String>()
+        for ((module, files) in modules) {
+            for (file in files) {
+                val baseFile = File(root, "$module/src/main/res/values/$file")
+                val base = stringBodies(baseFile)
+                val basePlurals = pluralBodies(baseFile)
+                for (locale in locales) {
+                    val translated = File(root, "$module/src/main/res/values-$locale/$file")
+                    if (!translated.isFile) continue
+                    val bodies = stringBodies(translated)
+                    for ((key, body) in base) {
+                        val other = bodies[key] ?: continue
+                        val expected = placeholders(body)
+                        val actual = placeholders(other)
+                        if (expected != actual) {
+                            problems += "$locale: $module/$file \"$key\" placeholders " +
+                                "${expected.joinToString()} != ${actual.joinToString()}"
+                        }
+                    }
+                    val plurals = pluralBodies(translated)
+                    for ((plural, byQuantity) in plurals) {
+                        val baseByQuantity = basePlurals[plural] ?: continue
+                        for ((quantity, body) in byQuantity) {
+                            val reference = baseByQuantity[quantity] ?: baseByQuantity["other"]
+                                ?: continue
+                            val expected = placeholders(reference)
+                            val actual = placeholders(body)
+                            if (!placeholdersCompatible(locale, quantity, expected, actual)) {
+                                problems += "$locale: $module/$file plural \"$plural\" ($quantity) " +
+                                    "placeholders ${expected.joinToString()} != ${actual.joinToString()}"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assertEquals(problems.joinToString("\n"), emptyList<String>(), problems.toList())
+    }
+
+    @Test
+    fun `placeholder comparison allows only arabic bare-number plural forms to drop digits`() {
+        val counted = listOf("1:d")
+        // Arabic zero/one/two forms often omit the counted number.
+        assertTrue(placeholdersCompatible("ar", "zero", counted, emptyList()))
+        assertTrue(placeholdersCompatible("ar", "one", counted, emptyList()))
+        assertTrue(placeholdersCompatible("ar", "two", counted, emptyList()))
+        assertTrue(placeholdersCompatible("ar", "few", counted, counted))
+        // Other Arabic quantities and all other locales stay exact.
+        assertFalse(placeholdersCompatible("ar", "few", counted, emptyList()))
+        assertFalse(placeholdersCompatible("ar", "many", counted, emptyList()))
+        assertFalse(placeholdersCompatible("ar", "other", counted, emptyList()))
+        assertFalse(placeholdersCompatible("ru", "one", counted, emptyList()))
+        assertFalse(placeholdersCompatible("de", "two", counted, emptyList()))
+        // Non-numeric placeholders remain required and no extra args are allowed.
+        assertTrue(placeholdersCompatible("ar", "one", listOf("1:s", "2:d"), listOf("1:s")))
+        assertFalse(placeholdersCompatible("ar", "one", listOf("1:s", "2:d"), emptyList()))
+        assertFalse(placeholdersCompatible("ar", "one", listOf("1:d"), listOf("1:d", "2:d")))
+        assertFalse(placeholdersCompatible("ar", "one", listOf("1:s", "1:d"), listOf("1:s", "2:d")))
+        // `%%` is an escape, not a numeric argument that Arabic may drop.
+        assertFalse(placeholdersCompatible("ar", "one", listOf("%%"), emptyList()))
+    }
+
+    @Test
     fun `locale config lists every supported locale`() {
         val config = File(root, "app/src/main/res/xml/locales_config.xml")
         assertTrue("Missing locales_config.xml", config.isFile)
@@ -98,6 +164,75 @@ class StringResourceParityTest {
                         .map { it.groupValues[1] }
                         .toSet()
             }
+
+    /**
+     * `<plurals name=…>` → quantity → `<item>` body, skipping
+     * `translatable="false"` and `formatted="false"`.
+     */
+    private fun pluralBodies(file: File): Map<String, Map<String, String>> =
+        Regex("""<plurals\s+name="([^"]+)"([^>]*)>(.*?)</plurals>""", RegexOption.DOT_MATCHES_ALL)
+            .findAll(file.readText())
+            .filterNot { skipsFormatCheck(it.groupValues[2]) }
+            .associate { block ->
+                block.groupValues[1] to
+                    Regex("""<item\s+quantity="([^"]+)"([^>]*)>(.*?)</item>""", RegexOption.DOT_MATCHES_ALL)
+                        .findAll(block.groupValues[3])
+                        .filterNot { skipsFormatCheck(it.groupValues[2]) }
+                        .associate { it.groupValues[1] to it.groupValues[3] }
+            }
+
+    /**
+     * `<string name=…>` body per key, skipping `translatable="false"` and
+     * `formatted="false"` (e.g. `st_scale_desc` holds literal percent signs,
+     * not format arguments).
+     */
+    private fun stringBodies(file: File): Map<String, String> =
+        Regex("""<string\s+name="([^"]+)"([^>]*)>(.*?)</string>""", RegexOption.DOT_MATCHES_ALL)
+            .findAll(file.readText())
+            .filterNot { skipsFormatCheck(it.groupValues[2]) }
+            .associate { it.groupValues[1] to it.groupValues[3] }
+
+    private fun skipsFormatCheck(attributes: String): Boolean =
+        attributes.contains("translatable=\"false\"") ||
+            attributes.contains("formatted=\"false\"")
+
+    // Arabic plural forms zero/one/two often omit the counted number
+    // grammatically, so those three quantities may drop numeric format args
+    // (`%n$d`). Every non-numeric placeholder must still match and no extra
+    // token is allowed. Other Arabic quantities and other locales stay exact.
+    private val arabicBareNumberQuantities = setOf("zero", "one", "two")
+
+    private fun placeholdersCompatible(
+        locale: String,
+        quantity: String,
+        expected: List<String>,
+        actual: List<String>,
+    ): Boolean {
+        if (expected == actual) return true
+        if (locale != "ar" || quantity !in arabicBareNumberQuantities) return false
+        val expectedNonNumeric = expected.filterNot { it.endsWith(":d") }
+        val actualNonNumeric = actual.filterNot { it.endsWith(":d") }
+        if (expectedNonNumeric != actualNonNumeric) return false
+        val allowedNumeric = expected.filter { it.endsWith(":d") }.toMutableList()
+        return actual.filter { it.endsWith(":d") }.all { allowedNumeric.remove(it) }
+    }
+
+    /**
+     * Format token multiset: positional index plus conversion type (`%1$s` and
+     * `%s` stay distinct). `%%` is kept as a token so a missing escape is caught.
+     */
+    private fun placeholders(body: String): List<String> =
+        Regex("%(?:([0-9]+)\\$)?[-#+ 0,(<]*[0-9]*(?:\\.[0-9]+)?([a-zA-Z%])")
+            .findAll(body)
+            .map { match ->
+                if (match.groupValues[2] == "%") {
+                    "%%"
+                } else {
+                    "${match.groupValues[1]}:${match.groupValues[2]}"
+                }
+            }
+            .sorted()
+            .toList()
 
     /** `<string name=…>` and `<plurals name=…>`, skipping translatable="false". */
     private fun keys(file: File): Set<String> =

@@ -121,7 +121,7 @@
     <string name="rd_tts_speed">Kecepatan</string>
     <string name="rd_tts_pitch">Nada</string>
     <string name="rd_tts_speed_value">%1$.2f×</string>
-    <string name="rd_tts_pitch_value">%1$.2f</string>
+    <string name="rd_tts_pitch_value">%1$.2f×</string>
     <string name="rd_tts_test">Uji suara</string>
     <string name="rd_tts_test_text">Ini adalah uji suara yang dipilih.</string>
     <string name="rd_tts_reset">Setel ulang</string>
@@ -172,4 +172,14 @@
     <string name="tts_hl_taupe">Abu kecoklatan</string>
     <string name="tts_hl_violet">Ungu</string>
     <string name="tts_hl_sand">Pasir</string>
+    <string name="rd_tts_action_resume">Lanjutkan</string>
+    <string name="rd_tts_voice_same_as_original">Sama dengan asli</string>
+    <string name="rd_tts_playback">Perilaku pemutaran</string>
+    <string name="rd_tts_player_display">Tampilan pemutar</string>
+    <string name="rd_tts_reset_confirm_title">Setel ulang pengaturan TTS?</string>
+    <string name="rd_tts_reset_confirm_desc">Suara, kecepatan, nada, pemutaran, tampilan, dan uji kembali ke bawaan. Suara tersimpan dan timer tidur dipertahankan; pemutaran aktif dimulai ulang dengan pengaturan bawaan.</string>
+    <string name="rd_tts_overlay_status_allowed">Diizinkan</string>
+    <string name="rd_tts_overlay_status_needed">Perlu izin</string>
+    <string name="rd_tts_saved_count_fmt">%1$d tersimpan</string>
+    <string name="rd_tts_floating_tune_hint">Gunakan %1$s di pemutar mengambang untuk mengatur opasitas, lebar, cahaya, dan teks.</string>
 </resources>

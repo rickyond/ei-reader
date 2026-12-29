@@ -148,12 +148,18 @@ fun EiSplitProgress(
     total: Int?,
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
+    contentColor: Color? = null,
+    accentColor: Color? = null,
+    onAccentColor: Color? = null,
 ) {
     val state = splitProgressState(read, total)
     val extra = LocalEiExtraColors.current
-    val trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)
-    val zeroLeftColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f)
-    val zeroRightColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+    val ink = contentColor ?: MaterialTheme.colorScheme.onSurface
+    val fill = accentColor ?: extra.accent
+    val fillInk = onAccentColor ?: extra.onAccent
+    val trackColor = ink.copy(alpha = 0.16f)
+    val zeroLeftColor = ink.copy(alpha = 0.25f)
+    val zeroRightColor = ink.copy(alpha = 0.12f)
     val shape = RoundedCornerShape(EiRadius.Split)
     val unknown = state.unknown
     val hasProgress = !unknown && state.fraction > 0f
@@ -227,7 +233,7 @@ fun EiSplitProgress(
                             lineTo(startX, size.height)
                             close()
                         }
-                        drawPath(path, color = extra.accent)
+                        drawPath(path, color = fill)
                     } else {
                         val rtl = layoutDirection == LayoutDirection.Rtl
                         val startX = if (rtl) size.width else 0f
@@ -273,9 +279,9 @@ fun EiSplitProgress(
                         overflow = TextOverflow.Clip,
                         style = fit.style,
                         color = when {
-                            unknown -> extra.muted
-                            hasProgress -> extra.onAccent
-                            else -> MaterialTheme.colorScheme.onSurface
+                            unknown -> ink.copy(alpha = 0.70f)
+                            hasProgress -> fillInk
+                            else -> ink
                         },
                     )
                 }
@@ -290,7 +296,7 @@ fun EiSplitProgress(
                         maxLines = 1,
                         overflow = TextOverflow.Clip,
                         style = fit.style,
-                        color = if (unknown) extra.muted else MaterialTheme.colorScheme.onSurface,
+                        color = if (unknown) ink.copy(alpha = 0.70f) else ink,
                     )
                 }
             }

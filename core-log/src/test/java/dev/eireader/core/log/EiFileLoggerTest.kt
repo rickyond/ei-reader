@@ -159,6 +159,36 @@ class EiFileLoggerTest {
     }
 
     @Test
+    fun `redacts content file uris and storage paths`() {
+        val raw = listOf(
+            "open content://com.android.externalstorage.documents/tree/primary%3ABooks/Document/Secret.pdf",
+            "read file:///storage/emulated/0/Books/novel.txt",
+            "mkdir /storage/emulated/0/Android/data/dev.eireader.app/backup",
+            "folder=/sdcard/Books",
+        ).joinToString(" | ")
+
+        val redacted = EiFileLogger.redact(raw)
+
+        for (leak in listOf("Books", "novel.txt", "externalstorage", "emulated", "dev.eireader.app", "Secret.pdf")) {
+            assertFalse("leaked $leak", redacted.contains(leak))
+        }
+        assertTrue(redacted.contains("[REDACTED]"))
+    }
+
+    @Test
+    fun `format line redacts uris in exception messages and stack traces`() {
+        val throwable = IllegalStateException(
+            "open content://com.android.externalstorage.documents/tree/primary%3APrivate failed",
+        )
+
+        val line = EiFileLogger.formatLine("ERROR", "EIReader.settings", "export failed", throwable)
+
+        assertFalse(line.contains("externalstorage"))
+        assertFalse(line.contains("Private"))
+        assertTrue(line.contains("[REDACTED]"))
+    }
+
+    @Test
     fun `caps very long messages`() {
         install()
         EiFileLogger.write("INFO", "t", "x".repeat(10_000))

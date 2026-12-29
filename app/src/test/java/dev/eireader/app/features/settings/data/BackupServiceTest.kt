@@ -12,6 +12,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -161,6 +162,7 @@ class BackupServiceTest {
         assertEquals(LibrarySchemaVersion, manifest.schemaVersion)
         assertEquals(42L, manifest.createdAt)
         assertTrue(manifest.settingsIncluded)
+        assertEquals(true, manifest.apiKeysIncluded)
         assertTrue(manifest.readerIncluded)
         assertEquals("reader.json", manifest.reader?.name)
         assertEquals("database/eireader.db", manifest.database.name)
@@ -275,6 +277,33 @@ class BackupServiceTest {
     }
 
     @Test
+    fun `device-local fields keep live values on restore and reset in new archives`() {
+        val live = PersistedSettings(
+            backupDirectory = "content://tree/live",
+            exportDirectory = "content://tree/export",
+            backupLastTimestamp = 2_000L,
+            autoBackupLastTimestamp = 3_000L,
+        )
+        val archived = PersistedSettings(
+            backupDirectory = "content://tree/archived",
+            exportDirectory = "content://tree/archived-export",
+            backupLastTimestamp = 100L,
+            autoBackupLastTimestamp = 200L,
+        )
+
+        val restored = archived.withDeviceLocalPathsFrom(live)
+        assertEquals("content://tree/live", restored.backupDirectory)
+        assertEquals("content://tree/export", restored.exportDirectory)
+        assertEquals(2_000L, restored.backupLastTimestamp)
+        assertEquals(3_000L, restored.autoBackupLastTimestamp)
+
+        val fresh = archived.withDeviceLocalPathsFrom(current = null)
+        assertEquals("", fresh.backupDirectory)
+        assertEquals(0L, fresh.backupLastTimestamp)
+        assertEquals(0L, fresh.autoBackupLastTimestamp)
+    }
+
+    @Test
     fun `archive does not carry device-local backup folders`() = runBlocking {
         val root = tempDir()
         val filesDir = File(root, "files").apply { mkdirs() }
@@ -291,6 +320,8 @@ class BackupServiceTest {
                     openAiKeys = "key",
                     backupDirectory = "content://tree/device-backup",
                     exportDirectory = "content://tree/device-export",
+                    backupLastTimestamp = 1_700_000_000_000L,
+                    autoBackupLastTimestamp = 1_700_000_100_000L,
                 )
             },
             pluginKvSnapshot = { PluginKvBackup() },
@@ -316,6 +347,8 @@ class BackupServiceTest {
         ).jsonObject
         assertEquals("", settings.getValue("backupDirectory").jsonPrimitive.content)
         assertEquals("", settings.getValue("exportDirectory").jsonPrimitive.content)
+        assertEquals(0L, settings.getValue("backupLastTimestamp").jsonPrimitive.long)
+        assertEquals(0L, settings.getValue("autoBackupLastTimestamp").jsonPrimitive.long)
         assertEquals("key", settings.getValue("openAiKeys").jsonPrimitive.content)
     }
 
@@ -698,7 +731,12 @@ class BackupServiceTest {
 
         val result = service.createBackup(
             output,
-            BackupOptions(includeSettings = false, includeImages = false, includePlugins = false),
+            BackupOptions(
+                includeSettings = false,
+                includeApiKeys = true,
+                includeImages = false,
+                includePlugins = false,
+            ),
         )
 
         assertTrue(result.error, result.success)
@@ -724,6 +762,7 @@ class BackupServiceTest {
             entries.getValue("manifest.json").decodeToString(),
         )
         assertFalse(manifest.settingsIncluded)
+        assertEquals(false, manifest.apiKeysIncluded)
         assertFalse(manifest.imagesIncluded)
         assertFalse(manifest.pluginsIncluded)
         assertEquals(null, manifest.settings)

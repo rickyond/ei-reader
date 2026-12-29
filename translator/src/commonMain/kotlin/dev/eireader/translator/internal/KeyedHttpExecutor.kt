@@ -70,7 +70,7 @@ internal class KeyedHttpExecutor(
                 continue
             } catch (e: Throwable) {
                 // Network errors are not key-specific; back off and retry with the same key.
-                lastError = TranslationError.Network(provider, e.message)
+                lastError = TranslationError.Network(provider, "request failed")
                 attempt++
                 if (attempt < maxAttempts) delay(backoff(attempt))
                 continue
@@ -87,7 +87,7 @@ internal class KeyedHttpExecutor(
                     lastError = e.error
                 } catch (e: Throwable) {
                     throw TranslationFailure(
-                        TranslationError.InvalidResponse(provider, e.message ?: "parse failed"),
+                        TranslationError.InvalidResponse(provider, "invalid response"),
                     )
                 }
 

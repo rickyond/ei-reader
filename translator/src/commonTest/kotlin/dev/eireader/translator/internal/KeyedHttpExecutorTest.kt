@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
@@ -215,5 +216,77 @@ class KeyedHttpExecutorTest {
 
         assertEquals(3, calls)
         assertIs<TranslationError.Truncated>(failure.error)
+    }
+
+    @Test
+    fun `failure detail redacts secrets tokens and urls on one line`() {
+        val detail = failureDetail(
+            """{"error":{"message":"bad key sk-secret\n Bearer abc.def token=xyz at https://internal.example/v1?token=q"}}""",
+        )
+
+        assertTrue(detail.contains("[redacted]"), detail)
+        assertTrue(detail.contains("[url]"), detail)
+        assertFalse(detail.contains("sk-secret"), detail)
+        assertFalse(detail.contains("abc.def"), detail)
+        assertFalse(detail.contains("token=xyz"), detail)
+        assertFalse(detail.contains("internal.example"), detail)
+        assertFalse(detail.contains("\n"), detail)
+        assertTrue(detail.length <= 200, detail)
+
+        val jsonDetail = failureDetail(
+            """{"error":{"message":"bad \"api_key\":\"json-secret\""}}""",
+        )
+        assertFalse(jsonDetail.contains("json-secret"), jsonDetail)
+    }
+
+    @Test
+    fun `http error message drops secrets from the response body`() = runTest {
+        val client = HttpClient(
+            MockEngine {
+                respond(
+                    """{"error":{"message":"bad sk-secret at https://internal.example/v1"}}""",
+                    status = HttpStatusCode.BadRequest,
+                )
+            },
+        )
+        val executor = KeyedHttpExecutor(
+            keys = KeyRotator(listOf("key")),
+            provider = ProviderId.OPENAI_COMPATIBLE,
+            maxAttempts = 1,
+        )
+
+        val failure = assertFailsWith<TranslationFailure> {
+            executor.execute<Unit>(
+                request = { client.get("https://test/") },
+                parse = { },
+            )
+        }
+
+        val error = assertIs<TranslationError.InvalidRequest>(failure.error)
+        assertFalse(error.message.contains("sk-secret"), error.message)
+        assertFalse(error.message.contains("internal.example"), error.message)
+    }
+
+    @Test
+    fun `transport exception message is replaced with a fixed one`() = runTest {
+        val executor = KeyedHttpExecutor(
+            keys = KeyRotator(listOf("key")),
+            provider = ProviderId.OPENAI_COMPATIBLE,
+            maxAttempts = 1,
+        )
+
+        val failure = assertFailsWith<TranslationFailure> {
+            executor.execute<Unit>(
+                request = {
+                    throw RuntimeException("failed https://internal.example/v1 sk-secret")
+                },
+                parse = { },
+            )
+        }
+
+        val error = assertIs<TranslationError.Network>(failure.error)
+        assertEquals("request failed", error.message)
+        assertFalse(error.message.orEmpty().contains("sk-secret"))
+        assertFalse(error.message.orEmpty().contains("internal.example"))
     }
 }

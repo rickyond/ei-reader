@@ -149,6 +149,15 @@ fun resolveProviderConfig(
     )
 }
 
+/** Config for the active provider id; null when the id is unknown. */
+fun resolveActiveProviderConfig(
+    settings: TranslationSettingsSnapshot,
+    provider: String,
+): TranslationProviderConfig? {
+    val id = ProviderId.from(provider) ?: return null
+    return resolveProviderConfigs(settings).firstOrNull { it.provider == id }
+}
+
 /** Config for the OpenAI-compatible endpoint the user is testing or editing. */
 fun resolveCompatibleProfileConfig(
     settings: TranslationSettingsSnapshot,

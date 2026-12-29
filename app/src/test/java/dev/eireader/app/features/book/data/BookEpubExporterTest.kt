@@ -112,12 +112,20 @@ class BookEpubExporterTest {
     @Test
     fun `file name carries the language and the translation state`() {
         assertEquals(
+            "Shadow Slave[RU Original].epub",
+            epubFileName("Shadow Slave", languageCode = "ru", mode = EpubTranslationMode.Original),
+        )
+        assertEquals(
             "Shadow Slave[RU Translated].epub",
-            epubFileName("Shadow Slave", languageCode = "ru", translated = true),
+            epubFileName("Shadow Slave", languageCode = "ru", mode = EpubTranslationMode.Translated),
+        )
+        assertEquals(
+            "Shadow Slave[RU Bilingual].epub",
+            epubFileName("Shadow Slave", languageCode = "ru", mode = EpubTranslationMode.Bilingual),
         )
         assertEquals(
             "Shadow Slave[EN Original].epub",
-            epubFileName("Shadow Slave", languageCode = "en", translated = false),
+            epubFileName("Shadow Slave", languageCode = "en"),
         )
         // No usable language: no tag at all, never "[null Original]".
         assertEquals("Shadow Slave.epub", epubFileName("Shadow Slave", languageCode = null))
@@ -126,12 +134,16 @@ class BookEpubExporterTest {
     @Test
     fun `metadata title carries the language and translation tag`() {
         assertEquals(
-            "Shadow Slave[RU Translated]",
-            epubDisplayTitle("Shadow Slave", languageCode = "ru", translated = true),
+            "Shadow Slave[RU Original]",
+            epubDisplayTitle("Shadow Slave", languageCode = "ru", mode = EpubTranslationMode.Original),
         )
         assertEquals(
-            "Shadow Slave[EN Original]",
-            epubDisplayTitle("Shadow Slave", languageCode = "en", translated = false),
+            "Shadow Slave[RU Translated]",
+            epubDisplayTitle("Shadow Slave", languageCode = "ru", mode = EpubTranslationMode.Translated),
+        )
+        assertEquals(
+            "Shadow Slave[RU Bilingual]",
+            epubDisplayTitle("Shadow Slave", languageCode = "ru", mode = EpubTranslationMode.Bilingual),
         )
         assertEquals("Shadow Slave", epubDisplayTitle("Shadow Slave"))
     }
@@ -147,7 +159,7 @@ class BookEpubExporterTest {
         val result = runBlocking {
             BookEpubExporter(provider, chapterBodyLoader = { _, _ -> "<p>Text</p>" }).export(
                 bookUrl = "test://book",
-                includeTranslation = false,
+                mode = EpubTranslationMode.Original,
                 outputStream = out,
                 title = "Test Book[RU Translated]",
                 language = "RU",
@@ -266,7 +278,7 @@ class BookEpubExporterTest {
                 chapterBodyLoader = { _, index -> bodies[index] },
             ).export(
                 bookUrl = "test://book",
-                includeTranslation = false,
+                mode = EpubTranslationMode.Original,
                 outputStream = out,
                 onProgress = { done, total -> progress += done to total },
             )
@@ -313,7 +325,7 @@ class BookEpubExporterTest {
                     null
                 }
             },
-        ).export("test://book", includeTranslation = false, outputStream = out)
+        ).export("test://book", mode = EpubTranslationMode.Original, outputStream = out)
 
         assertTrue(result is EpubExportResult.Success)
         assertEquals(0, provider.chapterContentCalls)
@@ -342,7 +354,7 @@ class BookEpubExporterTest {
                     asked += Triple(bookUrl, chapterUrl, html)
                     mapOf(0 to "Перевод")
                 },
-            ).export("test://book", includeTranslation = true, outputStream = out)
+            ).export("test://book", mode = EpubTranslationMode.Translated, outputStream = out)
             assertTrue(result is EpubExportResult.Success)
             unzip(out.toByteArray()).getValue("OEBPS/chapter-001.xhtml").toString(Charsets.UTF_8)
         }
@@ -357,7 +369,7 @@ class BookEpubExporterTest {
         val original = runBlocking {
             val out = ByteArrayOutputStream()
             BookEpubExporter(provider, chapterBodyLoader = { _, _ -> "<p>Original</p>" })
-                .export("test://book", includeTranslation = false, outputStream = out)
+                .export("test://book", mode = EpubTranslationMode.Original, outputStream = out)
             unzip(out.toByteArray()).getValue("OEBPS/chapter-001.xhtml").toString(Charsets.UTF_8)
         }
         assertTrue(original.contains("<p>Original</p>"))
@@ -388,7 +400,7 @@ class BookEpubExporterTest {
                         null
                     }
                 },
-            ).export("test://book", includeTranslation = true, outputStream = out)
+            ).export("test://book", mode = EpubTranslationMode.Translated, outputStream = out)
         }
 
         assertTrue(result is EpubExportResult.Success)
@@ -418,7 +430,7 @@ class BookEpubExporterTest {
                     seenHtml = html
                     mapOf(0 to "Перевод")
                 },
-            ).export("test://book", includeTranslation = true, outputStream = out)
+            ).export("test://book", mode = EpubTranslationMode.Translated, outputStream = out)
         }
 
         assertTrue(result is EpubExportResult.Success)
@@ -516,7 +528,7 @@ class BookEpubExporterTest {
         val result = runBlocking {
             BookEpubExporter(provider, chapterBodyLoader = { _, index ->
                 if (index == 1) "<p>Only one</p>" else null
-            }).export("test://book", false, out)
+            }).export("test://book", EpubTranslationMode.Original, out)
         }
 
         val success = result as EpubExportResult.Success
@@ -541,7 +553,7 @@ class BookEpubExporterTest {
 
         val result = runBlocking {
             BookEpubExporter(provider, chapterBodyLoader = { _, index -> bodies[index] })
-                .export("test://book", includeTranslation = false, outputStream = out)
+                .export("test://book", mode = EpubTranslationMode.Original, outputStream = out)
         }
 
         val success = result as EpubExportResult.Success
@@ -567,7 +579,7 @@ class BookEpubExporterTest {
         val out = ByteArrayOutputStream()
 
         val result = runBlocking {
-            BookEpubExporter(provider).export("test://book", includeTranslation = false, outputStream = out)
+            BookEpubExporter(provider).export("test://book", mode = EpubTranslationMode.Original, outputStream = out)
         }
 
         assertEquals(EpubExportResult.Success(2), result)
@@ -623,7 +635,7 @@ class BookEpubExporterTest {
                 provider,
                 chapterBodyLoader = { _, _ -> html },
                 rulesFor = { rules },
-            ).export("test://book", includeTranslation = false, outputStream = out)
+            ).export("test://book", mode = EpubTranslationMode.Original, outputStream = out)
         }
 
         assertTrue(result is EpubExportResult.Success)
@@ -634,10 +646,8 @@ class BookEpubExporterTest {
         // half of "Buy now" survives.
         assertFalse(chapterHtml.contains("Buy"))
         assertFalse(chapterHtml.contains("now"))
-        // Title and body heading are cleaned.
         assertTrue(chapterHtml.contains("<title>Ad title</title>"))
         assertTrue(chapterHtml.contains("<h2>Ad title</h2>"))
-        assertTrue(chapterHtml.contains("<p>Ad title</p>"))
         // Disabled rule must not delete "Ad"; the image stays.
         assertTrue(chapterHtml.contains("pic.png"))
     }
@@ -676,7 +686,7 @@ class BookEpubExporterTest {
                 chapterBodyLoader = { _, _ -> "<p>x</p><p>x</p>" },
                 translationsFor = { _, _, _ -> mapOf(0 to "x term") },
                 rulesFor = { listOf(originalRule, translationRule) },
-            ).export("test://book", includeTranslation = true, outputStream = out)
+            ).export("test://book", mode = EpubTranslationMode.Translated, outputStream = out)
         }
 
         assertTrue(result is EpubExportResult.Success)
@@ -717,7 +727,7 @@ class BookEpubExporterTest {
                 chapterBodyLoader = { _, _ -> "<p>x</p>" },
                 translationsFor = { _, _, _ -> null },
                 rulesFor = { listOf(rule) },
-            ).export("test://book", includeTranslation = true, outputStream = out)
+            ).export("test://book", mode = EpubTranslationMode.Translated, outputStream = out)
         }
 
         assertTrue(result is EpubExportResult.Success)
@@ -741,7 +751,7 @@ class BookEpubExporterTest {
                     provider,
                     chapterBodyLoader = { _, _ -> "<p>Keep <em>this</em> text</p>" },
                     rulesFor = { rules },
-                ).export("test://book", includeTranslation = false, outputStream = out)
+                ).export("test://book", mode = EpubTranslationMode.Original, outputStream = out)
                 assertTrue(result is EpubExportResult.Success)
                 unzip(out.toByteArray()).getValue("OEBPS/chapter-001.xhtml")
                     .toString(Charsets.UTF_8)
@@ -749,7 +759,7 @@ class BookEpubExporterTest {
         }
 
         val plain = exportHtml(emptyList())
-        assertTrue(plain.contains("<p>Keep this text</p>"))
+        assertTrue(plain.contains("<p>Keep <i>this</i> text</p>"))
         // A disabled rule changes nothing either.
         val disabled = exportHtml(
             listOf(
@@ -767,11 +777,181 @@ class BookEpubExporterTest {
     }
 
     @Test
+    fun `original export keeps inline markup and never reads translations`() {
+        val provider = FakeProvider(
+            details(listOf(chapter(1))),
+            mapOf(1 to content(1, "<p>Hello <b>bold</b> and <i>ital</i></p>")),
+        )
+        val out = ByteArrayOutputStream()
+
+        val result = runBlocking {
+            BookEpubExporter(
+                provider,
+                chapterBodyLoader = { _, _ -> "<p>Hello <b>bold</b> and <i>ital</i></p>" },
+                translationsFor = { _, _, _ -> error("must not read translation cache") },
+            ).export("test://book", EpubTranslationMode.Original, out)
+        }
+
+        assertTrue(result is EpubExportResult.Success)
+        val chapter = unzip(out.toByteArray()).getValue("OEBPS/chapter-001.xhtml")
+            .toString(Charsets.UTF_8)
+        assertTrue(chapter.contains("<p>Hello <b>bold</b> and <i>ital</i></p>"))
+    }
+
+    @Test
+    fun `translated export writes inline markup from cached translation`() {
+        val provider = FakeProvider(
+            details(listOf(chapter(1))),
+            mapOf(1 to content(1, "<p>Hello <b>bold</b></p>")),
+        )
+        val out = ByteArrayOutputStream()
+
+        val result = runBlocking {
+            BookEpubExporter(
+                provider,
+                chapterBodyLoader = { _, _ -> "<p>Hello <b>bold</b></p>" },
+                translationsFor = { _, _, _ -> mapOf(0 to "Halo <i>tebal</i> dan <b>miring</b>") },
+            ).export("test://book", EpubTranslationMode.Translated, out)
+        }
+
+        assertTrue(result is EpubExportResult.Success)
+        val chapter = unzip(out.toByteArray()).getValue("OEBPS/chapter-001.xhtml")
+            .toString(Charsets.UTF_8)
+        assertTrue(chapter.contains("<p>Halo <i>tebal</i> dan <b>miring</b></p>"))
+        assertFalse(chapter.contains("Hello"))
+        assertFalse(chapter.contains("&lt;i&gt;"))
+    }
+
+    @Test
+    fun `bilingual export stacks source then translation and keeps images once`() {
+        val html = "<h2>Judul</h2><p>One <b>bold</b></p><p>Two</p><p><img src=\"pic.png\" alt=\"pic\"/></p>"
+        val provider = FakeProvider(
+            details(listOf(chapter(1))),
+            mapOf(1 to content(1, html)),
+        )
+        val out = ByteArrayOutputStream()
+
+        val result = runBlocking {
+            BookEpubExporter(
+                provider,
+                chapterBodyLoader = { _, _ -> html },
+                translationsFor = { _, _, _ ->
+                    mapOf(0 to "Judul TR", 1 to "Satu <i>tebal</i>")
+                },
+            ).export(
+                bookUrl = "test://book",
+                mode = EpubTranslationMode.Bilingual,
+                outputStream = out,
+                title = "Test Book",
+                language = "ru",
+            )
+        }
+
+        assertTrue(result is EpubExportResult.Success)
+        val chapter = unzip(out.toByteArray()).getValue("OEBPS/chapter-001.xhtml")
+            .toString(Charsets.UTF_8)
+        assertTrue(chapter.contains("""<h2 class="ei-src">Judul</h2>"""))
+        assertTrue(chapter.contains("""<h2 class="ei-tr">Judul TR</h2>"""))
+        assertTrue(chapter.contains("""<p class="ei-src" lang="en">One <b>bold</b></p>"""))
+        assertTrue(chapter.contains("""<p class="ei-tr" lang="ru">Satu <i>tebal</i></p>"""))
+        // Block 2 has no cached translation: source only, no empty ei-tr.
+        assertTrue(chapter.contains("""<p class="ei-src" lang="en">Two</p>"""))
+        assertFalse(chapter.contains("""class="ei-tr" lang="ru"></p>"""))
+        // The image appears once, after the source+translation pair.
+        assertEquals(1, Regex("<img\\b").findAll(chapter).count())
+        assertTrue(chapter.contains("""<img src="test://book/pic.png" alt="pic"/>"""))
+        val srcOne = chapter.indexOf("One <b>bold</b>")
+        val trOne = chapter.indexOf("Satu <i>tebal</i>")
+        val srcTwo = chapter.indexOf(">Two<")
+        assertTrue(srcOne in 0 until trOne)
+        assertTrue(trOne < srcTwo)
+    }
+
+    @Test
+    fun `translation rules rewrite plain text and drop markup spans`() {
+        val rule = RegexRule(
+            id = 1,
+            pattern = "dunia",
+            replacement = "bumi",
+            description = "",
+            enabled = true,
+            wholeWords = false,
+            scope = RegexRuleScope.Translation,
+        )
+        val provider = FakeProvider(
+            details(listOf(chapter(1))),
+            mapOf(1 to content(1, "<p>Hello</p>")),
+        )
+        val out = ByteArrayOutputStream()
+
+        val result = runBlocking {
+            BookEpubExporter(
+                provider,
+                chapterBodyLoader = { _, _ -> "<p>Hello</p>" },
+                translationsFor = { _, _, _ -> mapOf(0 to "<b>Halo</b> dunia") },
+                rulesFor = { listOf(rule) },
+            ).export("test://book", EpubTranslationMode.Translated, out)
+        }
+
+        assertTrue(result is EpubExportResult.Success)
+        val chapter = unzip(out.toByteArray()).getValue("OEBPS/chapter-001.xhtml")
+            .toString(Charsets.UTF_8)
+        assertTrue(chapter.contains("<p>Halo bumi</p>"))
+        assertFalse(chapter.contains("<b>"))
+    }
+
+    @Test
+    fun `original rules run on plain source text and drop spans when they rewrite`() {
+        val rule = RegexRule(
+            id = 1,
+            pattern = "bad",
+            replacement = "good",
+            description = "",
+            enabled = true,
+            wholeWords = false,
+            scope = RegexRuleScope.Original,
+        )
+        val provider = FakeProvider(
+            details(listOf(chapter(1))),
+            mapOf(1 to content(1, "<p>Hello <i>bad</i></p>")),
+        )
+        val out = ByteArrayOutputStream()
+
+        val result = runBlocking {
+            BookEpubExporter(
+                provider,
+                chapterBodyLoader = { _, _ -> "<p>Hello <i>bad</i></p>" },
+                rulesFor = { listOf(rule) },
+            ).export("test://book", EpubTranslationMode.Original, out)
+        }
+
+        assertTrue(result is EpubExportResult.Success)
+        val chapter = unzip(out.toByteArray()).getValue("OEBPS/chapter-001.xhtml")
+            .toString(Charsets.UTF_8)
+        assertTrue(chapter.contains("<p>Hello good</p>"))
+        assertFalse(chapter.contains("<i>"))
+    }
+
+    @Test
     fun `empty chapter list returns no chapters`() {
         val provider = FakeProvider(details(emptyList()), emptyMap())
         val result = runBlocking {
-            BookEpubExporter(provider).export("test://book", false, ByteArrayOutputStream())
+            BookEpubExporter(provider).export(
+                "test://book",
+                EpubTranslationMode.Original,
+                ByteArrayOutputStream(),
+            )
         }
         assertEquals(EpubExportResult.NoChapters, result)
+    }
+
+    @Test
+    fun `htmlEscape drops xml illegal control characters`() {
+        assertEquals(
+            "A B C D E F G\t\n",
+            htmlEscape("A\u0000B\u0008C\u000BD\u000CE\u001FF\uFFFEG\t\n"),
+        )
+        assertEquals("X Y", htmlEscape("X\uFFFFY"))
+        assertEquals("&amp; &lt; &gt; &quot;", htmlEscape("& < > \""))
     }
 }

@@ -121,7 +121,7 @@
     <string name="rd_tts_speed">Velocità</string>
     <string name="rd_tts_pitch">Tono</string>
     <string name="rd_tts_speed_value">%1$.2f×</string>
-    <string name="rd_tts_pitch_value">%1$.2f</string>
+    <string name="rd_tts_pitch_value">%1$.2f×</string>
     <string name="rd_tts_test">Prova la voce</string>
     <string name="rd_tts_test_text">Questa è una prova della voce selezionata.</string>
     <string name="rd_tts_reset">Reimposta</string>
@@ -172,4 +172,14 @@
     <string name="tts_hl_taupe">Talpa</string>
     <string name="tts_hl_violet">Viola</string>
     <string name="tts_hl_sand">Sabbia</string>
+    <string name="rd_tts_action_resume">Riprendi</string>
+    <string name="rd_tts_voice_same_as_original">Come l\'originale</string>
+    <string name="rd_tts_playback">Comportamento di riproduzione</string>
+    <string name="rd_tts_player_display">Visualizzazione del lettore</string>
+    <string name="rd_tts_reset_confirm_title">Reimpostare le impostazioni TTS?</string>
+    <string name="rd_tts_reset_confirm_desc">Voce, velocità, tono, riproduzione, visualizzazione e test tornano ai valori predefiniti. Le voci salvate e il timer sonno restano; la riproduzione attiva riparte con i valori predefiniti.</string>
+    <string name="rd_tts_overlay_status_allowed">Consentito</string>
+    <string name="rd_tts_overlay_status_needed">Autorizzazione necessaria</string>
+    <string name="rd_tts_saved_count_fmt">%1$d salvate</string>
+    <string name="rd_tts_floating_tune_hint">Usa %1$s nel lettore fluttuante per regolare opacità, larghezza, bagliore e testo.</string>
 </resources>

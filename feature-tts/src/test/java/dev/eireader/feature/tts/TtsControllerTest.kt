@@ -1671,6 +1671,89 @@ class TtsControllerTest {
     }
 
     @Test
+    fun `test utterance stops an active voice preview before speaking`() = runTest {
+        val engine = FakeEngine()
+        val previewer = FakeVoicePreviewer()
+        val controller = TtsController(
+            engine = engine,
+            scope = this,
+            sessions = InMemoryTtsSessionStore(),
+            voicePreviewer = previewer,
+        )
+        controller.previewVoice("voice-b", null, 1f, 1f, "sample")
+        val stopsBefore = previewer.stops
+
+        controller.testUtterance("sample")
+
+        assertEquals(stopsBefore + 1, previewer.stops)
+        assertEquals(1, previewer.previews)
+        assertEquals(listOf("sample"), engine.previews)
+    }
+
+    @Test
+    fun `preview voice stops the main engine while paused or failed`() = runTest {
+        val pausedEngine = FakeEngine()
+        val paused = TtsController(pausedEngine, this, InMemoryTtsSessionStore())
+        paused.play(document)
+        paused.pauseFromSystem()
+        pausedEngine.stops = 0
+
+        paused.previewVoice("voice-b", null, 1f, 1f, "sample")
+
+        assertTrue(pausedEngine.stops >= 1)
+        assertEquals(TtsStatus.Paused, paused.state.value.status)
+
+        val failedEngine = FakeEngine().apply { failSpeak = true }
+        val failed = TtsController(failedEngine, this, InMemoryTtsSessionStore())
+        failed.play(document)
+        assertEquals(TtsStatus.Failed, failed.state.value.status)
+        failedEngine.stops = 0
+
+        failed.previewVoice("voice-b", null, 1f, 1f, "sample")
+
+        assertTrue(failedEngine.stops >= 1)
+    }
+
+    @Test
+    fun `preview voice reports completion on natural finish and unavailability`() = runTest {
+        val previewer = FakeVoicePreviewer()
+        val controller = TtsController(
+            engine = FakeEngine(),
+            scope = this,
+            sessions = InMemoryTtsSessionStore(),
+            voicePreviewer = previewer,
+        )
+        var unavailable = 0
+        var finished = 0
+
+        controller.previewVoice(
+            "voice-b",
+            null,
+            1f,
+            1f,
+            "sample",
+            onUnavailable = { unavailable += 1 },
+            onFinished = { finished += 1 },
+        )
+        previewer.onFinished?.invoke()
+        assertEquals(1, finished)
+
+        previewer.onUnavailable?.invoke()
+        assertEquals(1, unavailable)
+        assertEquals(2, finished)
+    }
+
+    @Test
+    fun `resync overlay bumps the permission signal`() = runTest {
+        val controller = TtsController(FakeEngine(), this, InMemoryTtsSessionStore())
+        val before = controller.overlayResync.value
+
+        controller.resyncOverlay()
+
+        assertEquals(before + 1, controller.overlayResync.value)
+    }
+
+    @Test
     fun `preview voice pauses active reading`() = runTest {
         val engine = FakeEngine()
         val previewer = FakeVoicePreviewer()
@@ -2026,6 +2109,9 @@ private class FakeVoicePreviewer : TtsVoicePreviewer {
     var pitch: Float = 0f
     var text: String = ""
     var stops = 0
+    var previews = 0
+    var onUnavailable: (() -> Unit)? = null
+    var onFinished: (() -> Unit)? = null
 
     override fun preview(
         voiceId: String?,
@@ -2034,12 +2120,16 @@ private class FakeVoicePreviewer : TtsVoicePreviewer {
         pitch: Float,
         text: String,
         onUnavailable: () -> Unit,
+        onFinished: () -> Unit,
     ) {
         this.voiceId = voiceId
         this.engineId = engineId
         this.speed = speed
         this.pitch = pitch
         this.text = text
+        this.onUnavailable = onUnavailable
+        this.onFinished = onFinished
+        previews += 1
     }
 
     override fun stop() {

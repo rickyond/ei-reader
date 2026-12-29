@@ -95,6 +95,10 @@ class TtsController(
     /** Running sleep timer, or null. A tick updates only [TtsSleepTimerState.remainingSeconds]. */
     val sleepTimer: StateFlow<TtsSleepTimerState?> = _sleepTimer.asStateFlow()
 
+    private val _overlayResync = MutableStateFlow(0)
+    /** Bumped when the overlay permission may have changed while the service runs. */
+    internal val overlayResync: StateFlow<Int> = _overlayResync.asStateFlow()
+
     private val _playerText = MutableStateFlow(TtsPlayerText())
 
     /**
@@ -106,6 +110,11 @@ class TtsController(
 
     fun updatePlayerText(value: TtsPlayerText) {
         _playerText.value = value
+    }
+
+    /** Re-evaluates the overlay grant so the running service creates/drops its overlay. */
+    fun resyncOverlay() {
+        _overlayResync.value += 1
     }
 
     /** Stops playback after [minutes]. Setting a new timer replaces the old one. */
@@ -815,7 +824,7 @@ class TtsController(
     }
 
     fun resetSettings() {
-        updateSettings(TtsSettings())
+        updateSettings(ttsResetSettings(_settings.value))
     }
 
     /**
@@ -830,6 +839,7 @@ class TtsController(
 
     /** Short sample with the current voice/rate/pitch; pauses a live reading. */
     fun testUtterance(text: String) {
+        voicePreviewer.stop()
         if (!ready) {
             setState(
                 _state.value.copy(
@@ -1085,9 +1095,29 @@ class TtsController(
         pitch: Float,
         text: String,
         onUnavailable: () -> Unit = {},
+        onFinished: () -> Unit = {},
     ) {
-        if (active) pauseFromSystem()
-        voicePreviewer.preview(voiceId, engineId, speed, pitch, text, onUnavailable)
+        when {
+            active -> pauseFromSystem()
+            _state.value.status == TtsStatus.Paused || _state.value.status == TtsStatus.Failed -> {
+                // A paused/failed session may still hold queued words; stop the
+                // main engine too so the audition never overlaps it.
+                invalidateUtterances()
+                engine.stop()
+            }
+        }
+        voicePreviewer.preview(
+            voiceId = voiceId,
+            engineId = engineId,
+            speed = speed,
+            pitch = pitch,
+            text = text,
+            onUnavailable = {
+                onUnavailable()
+                onFinished()
+            },
+            onFinished = onFinished,
+        )
     }
 
     fun stopVoicePreview() = voicePreviewer.stop()

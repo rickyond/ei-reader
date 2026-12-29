@@ -38,15 +38,28 @@ enum class AutoBackupAction {
  * Pure decision used by the scheduler and Worker. A missing/lost SAF grant is
  * not a retryable error: the app disables auto backup and reports it instead
  * of failing every cycle.
+ *
+ * [force] is the one-time "Backup to folder now" path that must also run while
+ * auto backup is off; it only bypasses the `autoBackup` switch, never the SAF
+ * tree/permission check.
  */
 object AutoBackupPolicy {
     fun decide(
         autoBackup: Boolean,
         isTreeUri: Boolean,
         permissionGranted: Boolean,
+        force: Boolean = false,
     ): AutoBackupAction = when {
-        !autoBackup -> AutoBackupAction.Cancel
+        !autoBackup && !force -> AutoBackupAction.Cancel
         !isTreeUri || !permissionGranted -> AutoBackupAction.DisablePermissionLost
         else -> AutoBackupAction.Schedule
     }
+
+    /**
+     * A lost grant only flips the stored auto-backup switch when auto backup
+     * was actually on. A forced one-time run with auto off just stops after
+     * the `.part` cleanup.
+     */
+    fun shouldDisableAutoBackupOnLost(force: Boolean, autoBackup: Boolean): Boolean =
+        !force || autoBackup
 }

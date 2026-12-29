@@ -1518,6 +1518,23 @@ class LibraryRepositoryTest {
         assertEquals(1100L, usage.localBookBytes)
         assertEquals(1, usage.clearableChapterBodyCount)
         assertEquals(1, usage.clearableChapterPageCount)
+        assertEquals(1, usage.clearableCoverCount)
+        assertEquals(
+            listOf(StoredFileBytes("/tmp/remote.html", 100)),
+            usage.clearableChapterBodyFiles,
+        )
+        assertEquals(
+            listOf(ChapterPageFiles("[\"/tmp/remote/1.jpg\"]", 200)),
+            usage.clearableChapterPageFiles,
+        )
+        assertEquals(
+            listOf(StoredFileBytes("/tmp/remote-cover.jpg", 300)),
+            usage.clearableCoverFiles,
+        )
+        assertEquals(
+            listOf(StoredFileBytes("/tmp/icon.png", 400)),
+            usage.clearableSourceIconFiles,
+        )
         assertEquals(3, usage.bookCount)
         assertEquals(2, usage.chapterCount)
         assertEquals(2, usage.coverCount)
@@ -1546,6 +1563,21 @@ class LibraryRepositoryTest {
         assertNull(repository.bookCover(remoteId))
         assertNotNull(repository.bookCover(novelId))
         assertNull(repository.sourceIcon("chikari", "", "icon"))
+
+        // Clearable file lists follow the delete predicates: remote cache is
+        // empty, imported copies and covers stay counted but not clearable.
+        val cleared = repository.storageUsage()
+        assertEquals(emptyList<StoredFileBytes>(), cleared.clearableChapterBodyFiles)
+        assertEquals(emptyList<ChapterPageFiles>(), cleared.clearableChapterPageFiles)
+        assertEquals(emptyList<StoredFileBytes>(), cleared.clearableCoverFiles)
+        assertEquals(emptyList<StoredFileBytes>(), cleared.clearableSourceIconFiles)
+        assertEquals(0, cleared.clearableChapterBodyCount)
+        assertEquals(0, cleared.clearableChapterPageCount)
+        assertEquals(0, cleared.clearableCoverCount)
+        assertEquals(0, cleared.sourceIconCount)
+        assertEquals(150L, cleared.chapterBodyBytes)
+        assertEquals(250L, cleared.chapterPageBytes)
+        assertEquals(50L, cleared.coverBytes)
     }
 
     @Test

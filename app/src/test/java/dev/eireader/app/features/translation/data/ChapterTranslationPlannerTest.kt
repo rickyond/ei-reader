@@ -2,6 +2,7 @@ package dev.eireader.app.features.translation.data
 
 import dev.eireader.app.features.reader.document.BlockId
 import dev.eireader.app.features.reader.document.BlockKind
+import dev.eireader.app.features.reader.document.InlineStyleSpan
 import dev.eireader.app.features.reader.document.ReaderBlock
 import dev.eireader.app.features.reader.document.ReaderDocument
 import dev.eireader.app.features.settings.data.AppSettings
@@ -146,6 +147,59 @@ class ChapterTranslationPlannerTest {
         // The old key was List.hashCode(); enum identity made it differ per
         // process and the disk cache never hit.
         assertTrue(first?.revision?.sourceHash != doc.blocks.hashCode().toString())
+    }
+
+    @Test
+    fun `llm providers receive inline markup shifted to the trimmed text`() {
+        val block = ReaderBlock(
+            id = BlockId(chapterUrl, 0),
+            kind = BlockKind.Paragraph,
+            original = "  Hi bold  ",
+            inlineSpans = listOf(
+                InlineStyleSpan(5, 9, bold = true),
+                InlineStyleSpan(0, 2, italic = true),
+            ),
+        )
+        val config = ChapterTranslationConfig(mode = mode(provider = "GEMINI"), prompt = null)
+
+        val request = ChapterTranslationPlanner.request(
+            bookUrl = bookUrl,
+            chapterUrl = chapterUrl,
+            blocks = listOf(block),
+            config = config,
+        )
+
+        assertEquals(listOf("Hi <b>bold</b>"), request?.units?.map { it.text })
+    }
+
+    @Test
+    fun `machine providers keep plain text even when spans exist`() {
+        val block = ReaderBlock(
+            id = BlockId(chapterUrl, 0),
+            kind = BlockKind.Paragraph,
+            original = "Hi bold",
+            inlineSpans = listOf(InlineStyleSpan(3, 7, bold = true)),
+        )
+        val config = ChapterTranslationConfig(mode = mode(provider = "GOOGLE_FREE"), prompt = null)
+
+        val request = ChapterTranslationPlanner.request(
+            bookUrl = bookUrl,
+            chapterUrl = chapterUrl,
+            blocks = listOf(block),
+            config = config,
+        )
+
+        assertEquals(listOf("Hi bold"), request?.units?.map { it.text })
+    }
+
+    @Test
+    fun `blocks without spans stay plain for llm providers`() {
+        val request = ChapterTranslationPlanner.request(
+            document(BlockKind.Paragraph to "Hello"),
+            ChapterTranslationConfig(mode = mode(provider = "OPENAI"), prompt = null),
+        )
+
+        assertEquals(listOf("Hello"), request?.units?.map { it.text })
     }
 
     @Test

@@ -11,6 +11,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
+import androidx.core.app.NotificationManagerCompat
 import androidx.work.ForegroundInfo
 import dev.eireader.app.MainActivity
 import dev.eireader.app.R
@@ -61,6 +62,13 @@ object BackupNotificationContentFactory {
     }
 }
 
+/** Pure effective-notification rule, unit-tested without an Android runtime. */
+internal fun notificationDeliveryAllowed(
+    runtimeGranted: Boolean,
+    appEnabled: Boolean,
+    channelBlocked: Boolean,
+): Boolean = runtimeGranted && appEnabled && !channelBlocked
+
 /**
  * One notification channel for manual service work and auto-backup workers.
  * Notifications are best-effort: Android 13+ can deny them while the
@@ -97,6 +105,25 @@ object BackupNotifications {
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
+
+    /**
+     * Effective delivery status shown in Settings: runtime permission granted,
+     * app notifications enabled, and the backup channel not silenced.
+     */
+    fun notificationsEnabled(context: Context): Boolean {
+        val runtimeGranted = canPostNotifications(context)
+        val appEnabled = runCatching {
+            NotificationManagerCompat.from(context).areNotificationsEnabled()
+        }.getOrDefault(true)
+        val channelBlocked = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            val channel = runCatching { manager?.getNotificationChannel(ChannelId) }.getOrNull()
+            channel?.importance == NotificationManager.IMPORTANCE_NONE
+        } else {
+            false
+        }
+        return notificationDeliveryAllowed(runtimeGranted, appEnabled, channelBlocked)
+    }
 
     /** Call from an Activity when the user enables backups; denial is harmless. */
     fun requestPostNotifications(activity: Activity) {
@@ -142,16 +169,33 @@ object BackupNotifications {
         context: Context,
         content: BackupNotificationContent,
         cancelable: Boolean = true,
+    ): ForegroundInfo = foregroundInfo(ForegroundId, context, content, cancelable)
+
+    /**
+     * Auto-backup workers use the same id as their normal-notification fallback
+     * ([WorkerProgressId]), never the manual service's [ForegroundId], so a
+     * worker and the foreground service can never overwrite each other.
+     */
+    fun workerForegroundInfo(
+        context: Context,
+        content: BackupNotificationContent,
+    ): ForegroundInfo = foregroundInfo(WorkerProgressId, context, content, cancelable = false)
+
+    private fun foregroundInfo(
+        notificationId: Int,
+        context: Context,
+        content: BackupNotificationContent,
+        cancelable: Boolean,
     ): ForegroundInfo {
         val notification = progress(context, content, cancelable)
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ForegroundInfo(
-                ForegroundId,
+                notificationId,
                 notification,
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
             )
         } else {
-            ForegroundInfo(ForegroundId, notification)
+            ForegroundInfo(notificationId, notification)
         }
     }
 
@@ -194,8 +238,9 @@ object BackupNotifications {
     /**
      * Normal-notification fallback for workers that may not enter the
      * foreground (Android 12+ background start restriction). It is best-effort
-     * and uses its own id so it can never clear a manual FGS progress
-     * notification that shares the channel.
+     * and uses [WorkerProgressId], the same id as the worker's foreground
+     * notification, so clearProgress never cancels a manual service
+     * notification and a foreground fallback is replaced cleanly.
      */
     fun notifyProgress(context: Context, content: BackupNotificationContent) {
         runCatching {

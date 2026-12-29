@@ -6,10 +6,12 @@ import dev.eireader.data.library.LibraryRepository
 import dev.eireader.data.library.LibraryStorageUsage
 import dev.eireader.data.library.StoredFileBytes
 import java.io.File
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-// Real device storage as shown by Settings -> Data. Only the five buckets the
+// Real device storage as shown by Settings -> Data. Only the six buckets the
 // screen has rows for are exposed; `totalBytes` is exactly their sum.
 data class StorageUsage(
     val databaseBytes: Long = 0,
@@ -25,6 +27,12 @@ data class StorageUsage(
     val clearableNovelCount: Int = 0,
     val clearableMangaCount: Int = 0,
     val clearableImageCount: Int = 0,
+    // Disposable bytes behind the active Clear buckets: remote-clearable
+    // covers + all source icons, clearable chapter bodies, clearable pages.
+    // Coil image cache is added from `imageCacheBytes` in clearableBytesFor.
+    val clearableImageBytes: Long = 0,
+    val clearableNovelBytes: Long = 0,
+    val clearableMangaBytes: Long = 0,
     val coverCount: Int = 0,
     val bookCount: Int = 0,
     val chapterCount: Int = 0,
@@ -45,22 +53,69 @@ data class StorageUsage(
         StorageBucket.OfflineVideo -> videoBytes
     }
 
-    // False means the Data screen shows "not supported" instead of a Clear
-    // button that would silently do nothing.
+    // False means the Data screen shows "kept" instead of a Clear button that
+    // would silently do nothing. Byte-based: counts are observability only.
     fun isClearable(bucket: StorageBucket): Boolean = when (bucket) {
         StorageBucket.Database -> false
-        // Only the remote-clearable rows and the Coil cache are removable;
-        // user/imported covers keep the row non-clearable after Clear.
-        StorageBucket.Images -> clearableImageCount > 0 || imageCacheBytes > 0
-        StorageBucket.NovelCache -> clearableNovelCount > 0
-        StorageBucket.MangaCache -> clearableMangaCount > 0
+        StorageBucket.Images -> clearableBytesFor(bucket) > 0L
+        StorageBucket.NovelCache -> clearableBytesFor(bucket) > 0L
+        StorageBucket.MangaCache -> clearableBytesFor(bucket) > 0L
         StorageBucket.MangaTranslations -> mangaTxBytes > 0
         StorageBucket.OfflineVideo -> videoBytes > 0
     }
 
+    /** Bytes Clear can remove for [bucket]; never more than [bytesFor]. */
+    fun clearableBytesFor(bucket: StorageBucket): Long = when (bucket) {
+        StorageBucket.Database -> 0L
+        StorageBucket.Images -> (clearableImageBytes + imageCacheBytes).coerceIn(0L, imageBytes)
+        StorageBucket.NovelCache -> clearableNovelBytes.coerceIn(0L, novelCacheBytes)
+        StorageBucket.MangaCache -> clearableMangaBytes.coerceIn(0L, mangaCacheBytes)
+        StorageBucket.MangaTranslations -> mangaTxBytes
+        StorageBucket.OfflineVideo -> videoBytes
+    }
+
+    /** Bytes that stay after Clear (imported files, overrides, database). */
+    fun keptBytesFor(bucket: StorageBucket): Long =
+        (bytesFor(bucket) - clearableBytesFor(bucket)).coerceAtLeast(0L)
+
     companion object {
         val Empty = StorageUsage()
     }
+}
+
+/**
+ * Non-database buckets Clear all caches would empty right now, keeping the
+ * caller's order (available buckets minus Database, with bytes to free).
+ */
+fun clearAllCacheBuckets(
+    usage: StorageUsage,
+    available: List<StorageBucket> = StorageBucket.entries,
+): List<StorageBucket> = available.filter { bucket ->
+    bucket != StorageBucket.Database &&
+        usage.isClearable(bucket) &&
+        usage.clearableBytesFor(bucket) > 0L
+}
+
+/**
+ * Runs [clear] for each bucket best-effort: a failing bucket never blocks the
+ * rest. Returns the buckets that failed, in the order they were attempted.
+ */
+suspend fun clearAllCaches(
+    buckets: List<StorageBucket>,
+    clear: suspend (StorageBucket) -> Unit,
+): List<StorageBucket> {
+    val failed = mutableListOf<StorageBucket>()
+    for (bucket in buckets) {
+        if (bucket == StorageBucket.Database) continue
+        try {
+            clear(bucket)
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (_: Exception) {
+            failed += bucket
+        }
+    }
+    return failed
 }
 
 /**
@@ -88,6 +143,14 @@ internal object StorageUsageAggregator {
         val pageBytes = pageBytes(library.chapterPageFiles, library.chapterPageBytes, sizeOf)
         val localNovelBytes = fileBytes(library.localNovelFiles, library.localNovelBytes, sizeOf)
         val localMangaBytes = fileBytes(library.localMangaFiles, library.localMangaBytes, sizeOf)
+        val clearableCovers = clearableFileBytes(library.clearableCoverFiles, sizeOf)
+            .coerceIn(0L, coverBytes)
+        val clearableIcons = clearableFileBytes(library.clearableSourceIconFiles, sizeOf)
+            .coerceIn(0L, iconBytes)
+        val clearableBodies = clearableFileBytes(library.clearableChapterBodyFiles, sizeOf)
+            .coerceIn(0L, bodyBytes)
+        val clearablePages = clearablePageBytes(library.clearableChapterPageFiles, sizeOf)
+            .coerceIn(0L, pageBytes)
         return StorageUsage(
             databaseBytes = databaseBytes,
             imageBytes = coverBytes + iconBytes + imageCacheBytes,
@@ -99,6 +162,11 @@ internal object StorageUsageAggregator {
             clearableNovelCount = library.clearableChapterBodyCount,
             clearableMangaCount = library.clearableChapterPageCount,
             clearableImageCount = library.clearableImageCount,
+            // Source icons are always removed by clearImageCache(), so all of
+            // their bytes are clearable; Coil cache joins via imageCacheBytes.
+            clearableImageBytes = clearableCovers + clearableIcons,
+            clearableNovelBytes = clearableBodies,
+            clearableMangaBytes = clearablePages,
             coverCount = library.coverCount,
             bookCount = library.bookCount,
             chapterCount = library.chapterCount,
@@ -118,6 +186,11 @@ internal object StorageUsageAggregator {
         return files.sumOf { file -> sizeOf(file.path) ?: file.bytes }
     }
 
+    private fun clearableFileBytes(
+        files: List<StoredFileBytes>,
+        sizeOf: (String) -> Long?,
+    ): Long = files.sumOf { file -> sizeOf(file.path) ?: file.bytes }
+
     private fun pageBytes(
         pages: List<ChapterPageFiles>,
         fallback: Long,
@@ -129,6 +202,14 @@ internal object StorageUsageAggregator {
             if (found > 0L) found else page.totalBytes
         }
         return if (actual > 0L) actual else fallback
+    }
+
+    private fun clearablePageBytes(
+        pages: List<ChapterPageFiles>,
+        sizeOf: (String) -> Long?,
+    ): Long = pages.sumOf { page ->
+        val found = pagePaths(page.pathsJson).sumOf { sizeOf(it) ?: 0L }
+        if (found > 0L) found else page.totalBytes
     }
 }
 
@@ -150,7 +231,7 @@ class StorageUsageService(
     // DiskCache.clear(), never by deleting files under it.
     private val clearImageLoader: (() -> Unit)? = null,
     private val sizeOf: (String) -> Long? = ::fileSizeOrNull,
-    private val deleteFile: (String) -> Unit = { path -> runCatching { File(path).delete() } },
+    private val deleteFile: (String) -> Unit = ::deleteCacheFileOrThrow,
     // Video cache is owned by media3; clearing goes through its manager so
     // its database and cache index stay consistent.
     private val clearVideo: (suspend () -> Unit)? = null,
@@ -226,7 +307,7 @@ class StorageUsageService(
                     .forEach(deleteFile)
             },
             clearMangaTranslations = {
-                onClearMangaTranslations()
+                withContext(Dispatchers.Main.immediate) { onClearMangaTranslations() }
                 mangaTxDir?.listFiles()?.forEach { it.deleteRecursively() }
             },
             clearVideo = clearVideo ?: {},
@@ -258,6 +339,14 @@ internal suspend fun clearStorageBucket(
         StorageBucket.MangaTranslations -> clearMangaTranslations()
         StorageBucket.OfflineVideo -> clearVideo()
         StorageBucket.Database -> Unit
+    }
+}
+
+/** Missing cache files are a no-op; an existing file that refuses to go is an error. */
+internal fun deleteCacheFileOrThrow(path: String) {
+    val file = File(path)
+    if (file.exists() && !file.delete()) {
+        throw IOException("cache file could not be deleted")
     }
 }
 

@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
+import dev.eireader.app.features.reader.document.InlineStyleSpan
 import dev.eireader.app.features.reader.document.ReaderBlock
 import dev.eireader.app.features.reader.document.SentenceSpan
 import dev.eireader.app.features.reader.document.SentenceSplitter
@@ -43,11 +44,12 @@ internal fun GroupTtsText(
     isTranslated: Boolean,
     bleed: Dp,
     textStyle: TextStyle,
+    spans: List<InlineStyleSpan> = emptyList(),
 ) {
     val text = style.paragraphText(
         raw,
         applyFirstLetterBold = false,
-        spans = if (isTranslated) emptyList() else block.inlineSpans,
+        spans = spans,
         baseOffset = groupStart,
     )
     val wordRange = ttsHighlightRange(raw.length, block.id, highlight, isTranslated, groupStart)

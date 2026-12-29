@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
@@ -56,7 +54,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -78,6 +75,8 @@ import dev.eireader.uikit.EiCompactButton
 import dev.eireader.uikit.EiEmptyState
 import dev.eireader.uikit.EiFilterChip
 import dev.eireader.uikit.EiRowDivider
+import dev.eireader.uikit.EiStorageBar
+import dev.eireader.uikit.EiStorageSlice
 import dev.eireader.uikit.EiSearchBar
 import dev.eireader.uikit.SettingsHint
 import dev.eireader.uikit.SettingsSwitchRow
@@ -103,6 +102,7 @@ import dev.eireader.app.features.settings.data.AppSettings
 import dev.eireader.app.features.settings.data.StorageBucket
 import dev.eireader.app.features.settings.data.StorageUsage
 import dev.eireader.app.features.settings.ui.formatBytes
+import dev.eireader.app.features.settings.ui.storageBucketColor
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import dev.eireader.uikit.EiSpinner
@@ -241,20 +241,19 @@ fun DownloadsScreen(
         shown.filterRows(query, filter).sortRows(sort)
     }
 
-    val extra = LocalEiExtraColors.current
     val mangaCompiled = dev.eireader.app.features.manga.MangaFeature.compiledIn()
     val slices = listOfNotNull(
         // Reuse the Settings > Data labels so a bucket has one name everywhere.
         StorageSlice(
             R.string.st_data_manga,
             usage.bytesFor(StorageBucket.MangaCache),
-            extra.accent,
+            storageBucketColor(StorageBucket.MangaCache),
         ),
         if (mangaCompiled) {
             StorageSlice(
                 R.string.st_data_manga_translations,
                 usage.bytesFor(StorageBucket.MangaTranslations),
-                MaterialTheme.colorScheme.outline,
+                storageBucketColor(StorageBucket.MangaTranslations),
             )
         } else {
             null
@@ -262,23 +261,23 @@ fun DownloadsScreen(
         StorageSlice(
             R.string.st_data_images,
             usage.bytesFor(StorageBucket.Images),
-            MaterialTheme.colorScheme.tertiary,
+            storageBucketColor(StorageBucket.Images),
         ),
         StorageSlice(
             R.string.st_data_novels,
             usage.bytesFor(StorageBucket.NovelCache),
-            MaterialTheme.colorScheme.primary,
+            storageBucketColor(StorageBucket.NovelCache),
         ),
         StorageSlice(
             R.string.st_data_video,
             usage.bytesFor(StorageBucket.OfflineVideo),
-            MaterialTheme.colorScheme.secondary,
+            storageBucketColor(StorageBucket.OfflineVideo),
         ),
         // Database closes the legend so the total matches Settings > Data.
         StorageSlice(
             R.string.st_data_database,
             usage.bytesFor(StorageBucket.Database),
-            extra.muted,
+            storageBucketColor(StorageBucket.Database),
         ),
     )
     val nonEmptySlices = remember(usage, slices) { slices.filter { it.bytes > 0L } }
@@ -364,27 +363,16 @@ fun DownloadsScreen(
                             R.string.dl_storage_bar_cd,
                             barParts.joinToString(", "),
                         )
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(EiSpace.Xxs),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(8.dp)
-                                .clip(RoundedCornerShape(EiRadius.Split))
-                                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f))
-                                .clearAndSetSemantics {
-                                    contentDescription = barDescription
-                                },
-                        ) {
-                            nonEmptySlices.forEach { slice ->
-                                Box(
-                                    modifier = Modifier
-                                        .weight(slice.bytes.toFloat())
-                                        .fillMaxHeight()
-                                        .clip(RoundedCornerShape(EiRadius.Split))
-                                        .background(slice.color),
+                        EiStorageBar(
+                            slices = nonEmptySlices.map {
+                                EiStorageSlice(
+                                    label = stringResource(it.labelRes),
+                                    bytes = it.bytes,
+                                    color = it.color,
                                 )
-                            }
-                        }
+                            },
+                            contentDescription = barDescription,
+                        )
                     }
                     Spacer(modifier = Modifier.height(EiSpace.M))
                     when {

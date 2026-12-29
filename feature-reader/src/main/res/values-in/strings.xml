@@ -213,4 +213,8 @@
     <string name="rd_reset_default">Kembalikan ke bawaan</string>
     <string name="rd_expanded">Diperluas</string>
     <string name="rd_collapsed">Diciutkan</string>
+    <string name="rd_chapters">Bab</string>
+    <string name="rd_chapter_current">Saat ini</string>
+    <string name="rd_open_web_desc">Buka bab ini di situs sumber</string>
+    <string name="rd_retranslate_desc">Terjemahkan ulang bab ini dari awal</string>
 </resources>

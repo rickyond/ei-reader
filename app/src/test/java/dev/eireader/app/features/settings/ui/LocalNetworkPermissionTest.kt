@@ -134,4 +134,55 @@ class LocalNetworkPermissionTest {
         assertFalse(shouldOpenAppSettings(denied = true, showRationale = true))
         assertTrue(shouldOpenAppSettings(denied = true, showRationale = false))
     }
+
+    @Test
+    fun `first tap after permanent denial restored from saved state opens settings`() {
+        // Fresh composition after rotation/process restore: in-memory denied is
+        // false, but the saved requested flag proves we already asked.
+        assertTrue(
+            shouldOpenAppSettingsOnRequest(
+                granted = false,
+                denied = false,
+                requested = true,
+                showRationale = false,
+            ),
+        )
+        // A later tap in the same composition stays on the settings path too.
+        assertTrue(
+            shouldOpenAppSettingsOnRequest(
+                granted = false,
+                denied = true,
+                requested = true,
+                showRationale = false,
+            ),
+        )
+    }
+
+    @Test
+    fun `first ever request and repromptable denial still prompt`() {
+        assertFalse(
+            shouldOpenAppSettingsOnRequest(
+                granted = false,
+                denied = false,
+                requested = false,
+                showRationale = false,
+            ),
+        )
+        assertFalse(
+            shouldOpenAppSettingsOnRequest(
+                granted = false,
+                denied = true,
+                requested = true,
+                showRationale = true,
+            ),
+        )
+        assertFalse(
+            shouldOpenAppSettingsOnRequest(
+                granted = true,
+                denied = false,
+                requested = true,
+                showRationale = false,
+            ),
+        )
+    }
 }

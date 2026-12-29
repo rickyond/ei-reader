@@ -117,6 +117,7 @@ import dev.eireader.feature.reader.ReaderOpenResolver
 import dev.eireader.feature.reader.api.ReaderScreen
 import dev.eireader.app.features.settings.backup.BackupOperationKind
 import dev.eireader.app.features.settings.backup.BackupOperationMonitor
+import dev.eireader.app.features.settings.ui.AboutLicenseScreen
 import dev.eireader.app.features.settings.ui.AboutSettingsScreen
 import dev.eireader.app.features.settings.ui.AppearanceSettingsScreen
 import dev.eireader.app.features.settings.ui.BackupSettingsScreen
@@ -136,8 +137,11 @@ import dev.eireader.app.features.settings.ui.TranslationProviderOption
 import dev.eireader.app.features.settings.ui.TranslationProviderScreen
 import dev.eireader.app.features.settings.ui.uiLocale
 import dev.eireader.app.features.settings.ui.TranslationSettingsScreen
+import dev.eireader.app.features.settings.ui.TerminologySettingsScreen
 import dev.eireader.app.features.settings.ui.UpdatesSettingsScreen
 import dev.eireader.app.features.settings.ui.settingsHeaderRes
+import dev.eireader.app.features.translation.ui.GlossaryEditorRoute
+import dev.eireader.app.features.translation.ui.GlossaryEditorScreen
 import dev.eireader.app.features.translation.ui.translatedBookTitle
 import dev.eireader.app.features.video.VideoPlayerActivity
 import dev.eireader.app.features.video.data.VideoSourceRepository
@@ -372,8 +376,13 @@ fun EiShell(
             // The reader ships its own chrome so fullscreen can free the top.
             // The video route is only a hand-off to VideoPlayerActivity; the
             // shell drops its chrome while that hand-off is on screen too.
+            // The per-book glossary editor has its own flat header as well.
             val onReader = route?.startsWith("reader/") == true ||
+                route == GlossaryEditorRoute.Pattern ||
                 VideoRoutes.isVideoRoute(route)
+            // The book page's header is compact from the route itself so a
+            // cold open never flashes the full header while its title resolves.
+            val onBook = route == "book/{bookUrl}"
             val tab = Tabs.firstOrNull { it.destination.route == route }
             // The browser route carries its own source name and URL; the header
             // shows the name with the host underneath.
@@ -515,10 +524,14 @@ fun EiShell(
                         tab?.destination?.let { stringResource(it.titleRes) }
                             ?: stringResource(EiDestination.Dashboard.titleRes)
                     },
+                    // The book page repeats its title and source in the hero
+                    // card, so the shell bar stays a compact back-only title
+                    // without a second subtitle.
+                    compact = onBook,
                     description = if (onWebView) {
                         webViewHost.ifBlank { webViewDisplayUrl }
-                    } else if (bookTitle != null) {
-                        BookPageSnapshotStore.summaryFor(bookUrl).orEmpty()
+                    } else if (onBook) {
+                        ""
                     } else if (settingsHeader != null) {
                         stringResource(settingsHeader.second)
                     } else if (providerHeader != null) {
@@ -775,14 +788,14 @@ fun EiShell(
                 TranslationSettingsScreen(
                     contentPadding = padding,
                     onOpen = { route -> navController.navigate(route) },
+                    library = app.libraryRepository,
                 )
             }
             composable(SettingsRoutes.NovelPrompts) { NovelPromptsScreen(contentPadding = padding) }
             composable(SettingsRoutes.TranslationSearch) {
                 TranslationSearchScreen(
                     contentPadding = padding,
-                    library = (context.applicationContext as dev.eireader.app.EiApp)
-                        .libraryRepository,
+                    library = app.libraryRepository,
                     onOpenChapter = { bookUrl, chapterIndex ->
                         navController.navigate(
                             "reader/${Uri.encode(bookUrl)}/$chapterIndex?restore=false",
@@ -842,12 +855,58 @@ fun EiShell(
                     contentPadding = padding,
                 )
             }
-            composable(SettingsRoutes.Network) { NetworkSettingsScreen(contentPadding = padding) }
+            composable(SettingsRoutes.Terminology) {
+                TerminologySettingsScreen(
+                    contentPadding = padding,
+                    onOpen = { route -> navController.navigate(route) },
+                )
+            }
+            composable(SettingsRoutes.Network) {
+                NetworkSettingsScreen(
+                    contentPadding = padding,
+                    onOpenDownloads = { navController.navigate(SettingsRoutes.Downloads) },
+                    onOpenUpdates = { navController.navigate(SettingsRoutes.Updates) },
+                )
+            }
             composable(SettingsRoutes.Data) { DataSettingsScreen(contentPadding = padding) }
             composable(SettingsRoutes.Backup) {
                 BackupSettingsScreen(contentPadding = padding)
             }
-            composable(SettingsRoutes.About) { AboutSettingsScreen(contentPadding = padding) }
+            composable(SettingsRoutes.About) {
+                AboutSettingsScreen(
+                    contentPadding = padding,
+                    onOpenLicense = { navController.navigate(SettingsRoutes.AboutLicense) },
+                )
+            }
+            composable(SettingsRoutes.AboutLicense) {
+                AboutLicenseScreen(contentPadding = padding)
+            }
+            composable(
+                route = GlossaryEditorRoute.Pattern,
+                arguments = listOf(
+                    navArgument("novel") {
+                        type = NavType.StringType
+                        defaultValue = ""
+                    },
+                    navArgument("title") {
+                        type = NavType.StringType
+                        defaultValue = ""
+                    },
+                    navArgument("source") {
+                        type = NavType.StringType
+                        defaultValue = ""
+                    },
+                ),
+            ) { entry ->
+                GlossaryEditorScreen(
+                    bookUrl = entry.arguments?.getString("novel").orEmpty().let(Uri::decode),
+                    bookTitle = entry.arguments?.getString("title").orEmpty().let(Uri::decode),
+                    sourceLanguage = entry.arguments?.getString("source").orEmpty()
+                        .let(Uri::decode)
+                        .takeIf { it.isNotBlank() },
+                    onBack = { navController.popBackStack() },
+                )
+            }
             composable(
                 route = "finder/search?q={q}",
                 arguments = listOf(
@@ -1019,6 +1078,9 @@ fun EiShell(
                     libraryProvider = libraryProvider,
                     onOpenRegex = { novelUrl ->
                         navController.navigate("${SettingsRoutes.Regex}?novel=${Uri.encode(novelUrl)}")
+                    },
+                    onOpenGlossary = { novelUrl, title, source ->
+                        navController.navigate(GlossaryEditorRoute.build(novelUrl, title, source))
                     },
                     onOpenWebView = { url, title ->
                         navController.navigate(

@@ -31,11 +31,15 @@ internal fun shouldHideSystemBars(
  */
 internal fun readerExitKeepsSystemBarsHidden(): Boolean = false
 
-/**
- * Back closes an open sheet only. The menu overlay is not a modal: pressing
- * back while it is visible leaves the reader instead of just hiding the menu.
- */
-internal fun readerBackClosesOverlay(panelOpen: Boolean): Boolean = panelOpen
+// Back closes the nearest layer first: the open sheet, then the reader menu
+// overlay, and only then leaves the reader.
+internal enum class ReaderBackAction { ClosePanel, HideChrome, Exit }
+
+internal fun readerBackAction(panelOpen: Boolean, chromeVisible: Boolean): ReaderBackAction = when {
+    panelOpen -> ReaderBackAction.ClosePanel
+    chromeVisible -> ReaderBackAction.HideChrome
+    else -> ReaderBackAction.Exit
+}
 
 /**
  * Synchronous exit path for the reader's own back buttons: show the bars
@@ -57,16 +61,35 @@ private fun showSystemBars(window: Window) {
     }
 }
 
-fun readerTopPaddingDp(fullscreen: Boolean, safeTopDp: Float): Float =
-    if (fullscreen) ReaderTopPadDp else safeTopDp + ReaderTopPadDp
+// Fullscreen hides the status bar but not the display cutout: text never
+// draws under a notch or hole-punch. The caller passes the stable fullscreen
+// value, so the reading area keeps the same padding while the chrome opens or
+// closes and only changes when the mode changes.
+fun readerTopPaddingDp(
+    fullscreen: Boolean,
+    safeTopDp: Float,
+    cutoutTopDp: Float = 0f,
+): Float = if (fullscreen) {
+    maxOf(ReaderTopPadDp, cutoutTopDp)
+} else {
+    maxOf(safeTopDp, cutoutTopDp) + ReaderTopPadDp
+}
 
-fun readerBottomPaddingDp(fullscreen: Boolean, safeBottomDp: Float): Float =
-    if (fullscreen) ReaderBottomPadDp else safeBottomDp + ReaderBottomPadDp
+fun readerBottomPaddingDp(
+    fullscreen: Boolean,
+    safeBottomDp: Float,
+    cutoutBottomDp: Float = 0f,
+): Float = if (fullscreen) {
+    maxOf(ReaderBottomPadDp, cutoutBottomDp)
+} else {
+    maxOf(safeBottomDp, cutoutBottomDp) + ReaderBottomPadDp
+}
 
 /**
  * Applies ReaderStyle.fullscreen with the system bars controller. Bars come
- * back while the reader chrome or a sheet is open, and the previous visibility
- * is restored when the reader leaves. No Activity recreation.
+ * back while the reader chrome or a sheet is open; leaving the reader always
+ * shows the bars again instead of restoring the hidden state it found on
+ * entry. No Activity recreation.
  */
 @Composable
 fun ReaderFullscreenEffect(

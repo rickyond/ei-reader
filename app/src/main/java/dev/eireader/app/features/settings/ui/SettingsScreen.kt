@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.eireader.app.R
+import dev.eireader.app.core.relativeTimeLabel
 import dev.eireader.feature.reader.R as ReaderR
 import dev.eireader.app.design.components.cardStyleLabel
 import dev.eireader.uikit.LocalEiLocale
@@ -41,6 +42,7 @@ import dev.eireader.uikit.SettingsSwitchRow
 import dev.eireader.uikit.ThemeMode
 import dev.eireader.feature.reader.ReaderStyle
 import dev.eireader.app.features.migration.ui.MigrationRoutes
+import dev.eireader.app.features.manga.MangaFeature
 import dev.eireader.app.features.settings.data.AppSettings
 import dev.eireader.app.features.settings.data.StorageBucket
 import java.util.Locale
@@ -70,18 +72,26 @@ fun SettingsScreen(
     val storage = remember(context) {
         (context.applicationContext as dev.eireader.app.EiApp).storageUsageService
     }
-    var storageTotal by remember { mutableStateOf(0L) }
-    // "…" until storage.refresh() returns: a 0 B summary would be a lie.
-    var storageLoaded by remember { mutableStateOf(false) }
+    var storageTotal by remember { mutableStateOf<Long?>(null) }
+    var storageFailed by remember { mutableStateOf(false) }
     LaunchedEffect(storage) {
-        storageTotal = runCatching { storage.refresh().totalBytes }.getOrDefault(0L)
-        storageLoaded = true
+        try {
+            storageTotal = storage.refresh().totalBytes
+            storageFailed = false
+        } catch (cancel: kotlinx.coroutines.CancellationException) {
+            throw cancel
+        } catch (_: Exception) {
+            storageTotal = null
+            storageFailed = true
+        }
     }
-    val storageSummary = if (storageLoaded) {
-        formatBytes(storageTotal, locale)
-    } else {
-        stringResource(R.string.loading_value)
-    }
+    val storageSummary = storageSummaryText(
+        totalBytes = storageTotal,
+        failed = storageFailed,
+        format = { formatBytes(it, locale) },
+        unavailable = stringResource(R.string.st_data_unavailable),
+        loading = stringResource(R.string.loading_value),
+    )
 
     var query by remember { mutableStateOf("") }
     // Every query word must match the row's title, the page's header
@@ -123,18 +133,54 @@ fun SettingsScreen(
         settings.globalRegexRules.count { it.enabled },
         settings.globalRegexRules.size,
     )
-    val translationSummary = providerLabel(settings.provider) + " · " + stringResource(
-        if (perNovel) R.string.st_mode_per_novel else R.string.st_mode_global,
+    val enabledOverrides = settings.novelTranslation.values.count { it.enabled } +
+        settings.pluginTranslation.values.count { it.enabled }
+    val translationPair = stringResource(
+        R.string.st_pt_pair_fmt,
+        settings.globalSource.takeIf { it.isNotBlank() }?.let { uiLanguageName(it) }
+            ?: stringResource(R.string.st_tr_not_set),
+        settings.globalTarget.takeIf { it.isNotBlank() }?.let { uiLanguageName(it) }
+            ?: stringResource(R.string.st_tr_not_set),
     )
+    val translationSummary = listOfNotNull(
+        providerLabel(settings.provider),
+        stringResource(if (perNovel) R.string.st_mode_per_novel else R.string.st_mode_global),
+        translationPair,
+        enabledOverrides.takeIf { it > 0 }?.let {
+            stringResource(R.string.st_tr_overrides_count_fmt, it)
+        },
+    ).joinToString(" · ")
     val glossarySummary = stringResource(
         if (settings.glossaryEnabled) R.string.st_glossary_summary_on else R.string.st_glossary_summary_off,
     )
-    val networkSummary = stringResource(
-        if (settings.cloudflareBypass) R.string.st_network_summary_on else R.string.st_network_summary_off,
+    val termsSummary = glossarySummary + " · " + regexSummary
+    val networkDelay = stringResource(
+        R.string.st_network_delay_summary_fmt,
+        downloadDelaySeconds(settings.downloadDelayMs, locale),
     )
+    val networkSummary = formatNetworkSummary(
+        cloudflareOn = settings.cloudflareBypass,
+        delayText = networkDelay,
+        cloudflareOnLabel = stringResource(R.string.st_network_summary_on),
+        cloudflareOffLabel = stringResource(R.string.st_network_summary_off),
+        format = stringResource(R.string.st_network_summary_fmt),
+    )
+    val lastBackupAt = maxOf(settings.backupLastTimestamp, settings.autoBackupLastTimestamp)
     val backupSummary = stringResource(
         if (settings.autoBackup) R.string.st_backup_summary_on else R.string.st_backup_summary_off,
-    )
+    ).let { status ->
+        val last = lastBackupAt.takeIf { it > 0L }?.let {
+            stringResource(
+                R.string.st_backup_summary_last_fmt,
+                relativeTimeLabel(it, System.currentTimeMillis(), locale),
+            )
+        }
+        if (last != null) {
+            stringResource(R.string.st_backup_list_meta_fmt, status, last)
+        } else {
+            status
+        }
+    }
 
     val showAppearance = hit(
         q,
@@ -229,36 +275,53 @@ fun SettingsScreen(
         q,
         str(R.string.st_translation),
         str(R.string.st_translation_header_desc),
+        str(R.string.st_tr_mode),
+        str(R.string.st_tr_pair),
         str(R.string.st_tr_provider),
+        str(R.string.st_tr_display),
         str(R.string.st_tr_prompts),
         str(R.string.st_tr_novels),
         str(R.string.st_tr_plugins),
+        str(R.string.st_tr_advanced),
+        str(R.string.st_tr_timeout),
+        str(R.string.st_tr_attempts),
+        str(R.string.st_tr_concurrency),
         str(R.string.st_ts_title),
+        str(R.string.st_tr_novel_prompts),
         str(R.string.st_keys_title),
         str(R.string.st_manga_title),
         str(R.string.st_manga_desc),
+        str(R.string.st_translation_search_keywords),
         translationSummary,
     )
-    val showRegex = hit(q, str(R.string.st_regex), str(R.string.st_regex_header_desc), regexSummary)
-    val showGlossary = hit(q, str(R.string.st_glossary), glossarySummary)
-    val showNetwork = hit(
+    val showRegex = hit(
         q,
-        str(R.string.st_network),
-        str(R.string.st_network_header_desc),
-        str(R.string.st_network_ua),
-        str(R.string.st_network_download_delay),
-        str(R.string.st_network_battery),
-        networkSummary,
+        str(R.string.st_terms),
+        str(R.string.st_terms_header_desc),
+        str(R.string.st_regex),
+        str(R.string.st_regex_header_desc),
+        str(R.string.st_glossary),
+        str(R.string.glossary_title),
+        str(R.string.glossary_auto_enable_title),
+        str(R.string.glossary_auto_enable_summary),
+        regexSummary,
+        glossarySummary,
+        termsSummary,
     )
-    val showData = hit(q, str(R.string.st_data), str(R.string.st_data_header_desc), storageSummary)
+    val showGlossary = hit(q, str(R.string.st_glossary), glossarySummary)
+    val showNetwork = hit(q, *(networkSearchFields { str(it) } + networkSummary).toTypedArray())
+    val showData = hit(
+        q,
+        *(dataSearchFields({ str(it) }, MangaFeature.compiledIn()) + storageSummary).toTypedArray(),
+    )
     val showBackup = hit(
         q,
-        str(R.string.st_backup),
-        str(R.string.st_backup_header_desc),
-        str(R.string.st_backup_notifications),
-        backupSummary,
+        *(backupSearchFields { str(it) } + backupSummary).toTypedArray(),
     )
-    val showAbout = hit(q, str(R.string.st_about), str(R.string.st_about_header_desc), versionName)
+    val showAbout = hit(
+        q,
+        *(aboutSearchFields { str(it) } + versionName).toTypedArray(),
+    )
     val showAppGroup = showAppearance || showLibrary || showMigration || showUpdates || showDownloads
     val showReadingGroup = showReader || showTranslation || showRegex || showGlossary
     val showSystemGroup = showNetwork || showData || showBackup || showAbout
@@ -377,9 +440,9 @@ fun SettingsScreen(
                         EiActionRow(
                             icon = Icons.Filled.FindReplace,
                             tone = readingTone,
-                            title = stringResource(R.string.st_regex),
-                            subtitle = regexSummary,
-                            onClick = { onOpen(SettingsRoutes.Regex) },
+                            title = stringResource(R.string.st_terms),
+                            subtitle = termsSummary,
+                            onClick = { onOpen(SettingsRoutes.Terminology) },
                         )
                     }
                     if (showGlossary) {

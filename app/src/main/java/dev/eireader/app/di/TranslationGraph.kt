@@ -9,6 +9,7 @@ import dev.eireader.app.features.settings.data.AppSettings
 import dev.eireader.app.features.settings.data.CompatibleProfile
 import dev.eireader.app.features.translation.data.LocalNetworkAccess
 import dev.eireader.app.features.translation.data.TranslationSettingsSnapshot
+import dev.eireader.app.features.translation.data.resolveActiveProviderConfig
 import dev.eireader.app.features.translation.data.resolveCompatibleProfileConfig
 import dev.eireader.app.features.translation.data.resolveProviderConfigs
 import dev.eireader.app.features.translation.data.translationUrlError
@@ -19,9 +20,13 @@ import dev.eireader.core.api.SUPPORTED_PLUGIN_API
 import dev.eireader.core.network.PluginHttpClient
 import dev.eireader.core.network.cf.CfGate
 import dev.eireader.translator.CoreTranslationHttpClient
+import dev.eireader.translator.LanguageCode
+import dev.eireader.translator.ProviderId
+import dev.eireader.translator.TranslationError
 import dev.eireader.translator.TranslationManager
 import dev.eireader.translator.TranslationManagerImpl
 import dev.eireader.translator.pingOpenAiCompatible
+import dev.eireader.translator.pingProvider
 import io.ktor.client.engine.HttpClientEngine
 
 private const val SOURCE_ID = "translation"
@@ -89,6 +94,35 @@ class TranslationGraph(context: Context, gate: CfGate, engine: HttpClientEngine)
     suspend fun testCompatibleProfile(profile: CompatibleProfile): Outcome<String> =
         pingOpenAiCompatible(http, resolveCompatibleProfileConfig(settingsSnapshot(), profile))
 
+    /**
+     * Tests the active provider with one short sample translation. Never writes
+     * the translation cache and never changes the selected provider.
+     *
+     * The sample is fixed English, so the probe source is always English; only
+     * the target follows the caller/global target, falling back to Indonesian
+     * when that target is English so the pair never collides.
+     */
+    suspend fun testActiveProvider(
+        sample: String,
+        target: String? = null,
+    ): Outcome<String> {
+        val config = resolveActiveProviderConfig(settingsSnapshot(), AppSettings.provider)
+            ?: return Outcome.Err(
+                TranslationError.InvalidRequest(
+                    ProviderId.from(AppSettings.provider),
+                    "provider is not configured",
+                ),
+            )
+        val (resolvedSource, resolvedTarget) = resolveProbePair(target, AppSettings.globalTarget)
+        return pingProvider(
+            http = http,
+            config = config,
+            sample = sample,
+            source = resolvedSource,
+            target = resolvedTarget,
+        )
+    }
+
     private data class Cached(
         val snapshot: TranslationSettingsSnapshot,
         val manager: TranslationManager,
@@ -121,6 +155,29 @@ class TranslationGraph(context: Context, gate: CfGate, engine: HttpClientEngine)
                 }
             }
         }
+}
+
+private val PING_SOURCE = LanguageCode.parse("en")
+private val PING_TARGET = LanguageCode.parse("id")
+
+// The probe sample is fixed English ("Hello"), so the source is pinned to
+// English rather than the global source (whose language the sample is not in).
+// The target follows `target ?: globalTarget`; an English target would collide
+// with the sample, so it flips to Indonesian instead of changing the source.
+internal fun resolveProbePair(
+    target: String?,
+    globalTarget: String,
+): Pair<LanguageCode, LanguageCode> {
+    val parsedTarget = pingLanguage(target, globalTarget, PING_TARGET)
+    val safeTarget = if (parsedTarget == PING_SOURCE) PING_TARGET else parsedTarget
+    return PING_SOURCE to safeTarget
+}
+
+private fun pingLanguage(raw: String?, global: String, fallback: LanguageCode): LanguageCode {
+    val candidate = raw?.trim()?.takeIf { it.isNotEmpty() }
+        ?: global.trim().takeIf { it.isNotEmpty() }
+        ?: return fallback
+    return runCatching { LanguageCode.parse(candidate) }.getOrNull() ?: fallback
 }
 
 private fun settingsSnapshot() = TranslationSettingsSnapshot(

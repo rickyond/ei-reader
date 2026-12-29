@@ -31,6 +31,7 @@ import dev.eireader.uikit.AppBottomSheet
 import dev.eireader.uikit.EiChipFlow
 import dev.eireader.uikit.EiFilterChip
 import dev.eireader.uikit.SheetSection
+import dev.eireader.app.features.book.data.EpubTranslationMode
 import dev.eireader.app.features.book.domain.BookDetails
 import dev.eireader.app.features.library.domain.Shelf
 import dev.eireader.app.features.library.ui.isSystemShelf
@@ -38,6 +39,8 @@ import dev.eireader.app.features.library.ui.shelfLabel
 import dev.eireader.app.features.settings.data.AppSettings
 import dev.eireader.app.features.settings.data.TranslationConfig
 import dev.eireader.app.features.settings.ui.TranslationConfigContent
+import dev.eireader.app.features.reader.ui.existingReaderTranslation
+import dev.eireader.app.features.reader.ui.saveReaderTranslation
 import dev.eireader.app.features.settings.ui.TranslationProviderOption
 import dev.eireader.app.features.settings.ui.TranslationProviderPage
 import dev.eireader.app.features.settings.ui.isTranslationSaveEnabled
@@ -118,7 +121,9 @@ fun TranslatorSheet(
     detectSource: (suspend () -> String?)? = null,
 ) {
     val s = AppSettings
-    var config by remember { mutableStateOf(s.novelTranslation[bookUrl] ?: s.novelTranslation[dev.eireader.data.library.bookKeyUrl(bookUrl)] ?: TranslationConfig()) }
+    val existing = existingReaderTranslation(s.novelTranslation, bookUrl)
+    var config by remember { mutableStateOf(existing ?: TranslationConfig()) }
+    val dirty = config != (existing ?: TranslationConfig())
     val scope = rememberCoroutineScope()
     var detectingSource by remember { mutableStateOf(false) }
     var detectFailed by remember { mutableStateOf(false) }
@@ -136,9 +141,9 @@ fun TranslatorSheet(
         description = stringResource(R.string.tool_translator_desc),
         onClose = onClose,
         doneLabel = stringResource(R.string.st_save),
-        doneEnabled = isTranslationSaveEnabled(config),
+        doneEnabled = dirty && isTranslationSaveEnabled(config),
         onDone = {
-            s.novelTranslation[bookUrl] = config
+            saveReaderTranslation(s.novelTranslation, bookUrl, config)
             onClose()
         },
     ) {
@@ -193,28 +198,47 @@ fun TranslatorSheet(
     }
 }
 
-// EPUB export: one option (translated chapters) + the export action.
+// EPUB export: Original / Translated / Bilingual (single mode) + export action.
 @Composable
 fun EpubSheet(
     onClose: () -> Unit,
-    onRun: (includeTranslation: Boolean) -> Unit,
+    onRun: (EpubTranslationMode) -> Unit,
 ) {
-    var includeTranslation by rememberSaveable { mutableStateOf(true) }
+    // Saved as the enum name so process death behind the SAF picker keeps it.
+    var modeName by rememberSaveable { mutableStateOf(EpubTranslationMode.Translated.name) }
+    val mode = EpubTranslationMode.entries.firstOrNull { it.name == modeName }
+        ?: EpubTranslationMode.Translated
     AppBottomSheet(
         title = stringResource(R.string.tool_epub),
         description = stringResource(R.string.tool_epub_desc),
         onClose = onClose,
         doneLabel = stringResource(R.string.tool_epub_export),
-        onDone = { onRun(includeTranslation) },
+        onDone = { onRun(mode) },
     ) {
-        EiFilterChip(
-            selected = includeTranslation,
-            onClick = { includeTranslation = !includeTranslation },
-            label = stringResource(R.string.tool_epub_include_translation),
-        )
-        if (includeTranslation) {
-            Text(
+        EiChipFlow {
+            EpubTranslationMode.entries.forEach { option ->
+                EiFilterChip(
+                    selected = option == mode,
+                    onClick = { modeName = option.name },
+                    label = stringResource(
+                        when (option) {
+                            EpubTranslationMode.Original -> R.string.tool_epub_mode_original
+                            EpubTranslationMode.Translated -> R.string.tool_epub_mode_translated
+                            EpubTranslationMode.Bilingual -> R.string.tool_epub_mode_bilingual
+                        },
+                    ),
+                )
+            }
+        }
+        when (mode) {
+            EpubTranslationMode.Original -> Unit
+            EpubTranslationMode.Translated -> Text(
                 text = stringResource(R.string.tool_epub_translation_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = LocalEiExtraColors.current.muted,
+            )
+            EpubTranslationMode.Bilingual -> Text(
+                text = stringResource(R.string.tool_epub_bilingual_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = LocalEiExtraColors.current.muted,
             )

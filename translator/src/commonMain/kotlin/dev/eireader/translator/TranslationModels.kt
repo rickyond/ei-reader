@@ -61,6 +61,13 @@ enum class ProviderId {
     }
 }
 
+/** Providers that receive the rendered text prompt directly and can preserve inline markup. */
+val ProviderId.usesLlmPrompt: Boolean
+    get() = this == ProviderId.GEMINI ||
+        this == ProviderId.OPENAI ||
+        this == ProviderId.OPENAI_COMPATIBLE ||
+        this == ProviderId.ANTHROPIC
+
 enum class TranslationScope {
     STANDARD,
     FULL,

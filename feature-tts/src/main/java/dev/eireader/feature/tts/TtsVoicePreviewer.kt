@@ -15,6 +15,7 @@ interface TtsVoicePreviewer {
         pitch: Float,
         text: String,
         onUnavailable: () -> Unit,
+        onFinished: () -> Unit = {},
     )
 
     /** Stops the current sample and drops a pending pre-init request. */
@@ -31,6 +32,7 @@ object NoopTtsVoicePreviewer : TtsVoicePreviewer {
         pitch: Float,
         text: String,
         onUnavailable: () -> Unit,
+        onFinished: () -> Unit,
     ) = Unit
 
     override fun stop() = Unit
@@ -71,18 +73,19 @@ class AndroidTtsVoicePreviewer(context: Context) : TtsVoicePreviewer {
         pitch: Float,
         text: String,
         onUnavailable: () -> Unit,
+        onFinished: () -> Unit,
     ) {
         stop()
         val id = ++requestId
         if (tts != null && ready && currentEngine == engineId) {
-            speak(voiceId, speed, pitch, text, onUnavailable)
+            speak(voiceId, speed, pitch, text, onUnavailable, onFinished, id)
             return
         }
         tts?.shutdown()
         tts = null
         ready = false
         currentEngine = engineId
-        pending = { speak(voiceId, speed, pitch, text, onUnavailable) }
+        pending = { speak(voiceId, speed, pitch, text, onUnavailable, onFinished, id) }
         tts = TextToSpeech(
             appContext,
             { status ->
@@ -95,16 +98,16 @@ class AndroidTtsVoicePreviewer(context: Context) : TtsVoicePreviewer {
                             override fun onStart(utteranceId: String?) = Unit
 
                             override fun onDone(utteranceId: String?) {
-                                if (utteranceId == PREVIEW_UTTERANCE) stopInternal()
+                                if (utteranceId == PREVIEW_UTTERANCE) finish(id, onFinished)
                             }
 
                             @Deprecated("Deprecated in Java")
                             override fun onError(utteranceId: String?) {
-                                if (utteranceId == PREVIEW_UTTERANCE) stopInternal()
+                                if (utteranceId == PREVIEW_UTTERANCE) finish(id, onFinished)
                             }
 
                             override fun onError(utteranceId: String?, errorCode: Int) {
-                                if (utteranceId == PREVIEW_UTTERANCE) stopInternal()
+                                if (utteranceId == PREVIEW_UTTERANCE) finish(id, onFinished)
                             }
                         },
                     )
@@ -125,6 +128,8 @@ class AndroidTtsVoicePreviewer(context: Context) : TtsVoicePreviewer {
         pitch: Float,
         text: String,
         onUnavailable: () -> Unit,
+        onFinished: () -> Unit,
+        id: Int,
     ) {
         val service = tts ?: return onUnavailable()
         val voiceIds = service.voices?.map { it.name }.orEmpty()
@@ -151,6 +156,14 @@ class AndroidTtsVoicePreviewer(context: Context) : TtsVoicePreviewer {
         ) {
             onUnavailable()
         }
+    }
+
+    // A stale utterance callback from an older request must not clear the UI
+    // state of the preview that replaced it.
+    private fun finish(id: Int, onFinished: () -> Unit) {
+        if (id != requestId) return
+        stopInternal()
+        onFinished()
     }
 
     override fun stop() {

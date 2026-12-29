@@ -1,5 +1,6 @@
 package dev.eireader.app.features.translation.domain
 
+import dev.eireader.app.features.reader.document.InlineMarkup
 import dev.eireader.core.api.Outcome
 import dev.eireader.translator.BatchTranslationRequest
 import dev.eireader.translator.LanguageCode
@@ -85,7 +86,8 @@ class ManagerTranslationEngine(
         ) {
             is Outcome.Ok -> Outcome.Ok(
                 ChapterTranslationResult(
-                    translations = result.value.translations.toIndexTranslations(),
+                    translations = result.value.translations.toIndexTranslations()
+                        .mapValues { (_, text) -> InlineMarkup.sanitize(text) },
                     provider = result.value.provider,
                     model = result.value.model,
                     usage = result.value.usage,

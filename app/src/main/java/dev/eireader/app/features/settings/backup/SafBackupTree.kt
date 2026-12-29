@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
+import java.io.FileNotFoundException
 
 /**
  * SAF-only backup storage. Backup files are always addressed by tree/document
@@ -113,6 +114,7 @@ object SafBackupTree {
             DocumentsContract.Document.COLUMN_DOCUMENT_ID,
             DocumentsContract.Document.COLUMN_DISPLAY_NAME,
             DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+            DocumentsContract.Document.COLUMN_SIZE,
         )
         val result = mutableListOf<BackupFileInfo>()
         context.contentResolver.query(childrenUri, projection, null, null, null)?.use { cursor ->
@@ -125,6 +127,7 @@ object SafBackupTree {
             val modifiedColumn = cursor.getColumnIndex(
                 DocumentsContract.Document.COLUMN_LAST_MODIFIED,
             )
+            val sizeColumn = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_SIZE)
             while (cursor.moveToNext()) {
                 val name = cursor.getString(nameColumn) ?: continue
                 result += BackupFileInfo(
@@ -135,19 +138,33 @@ object SafBackupTree {
                     } else {
                         0L
                     },
+                    sizeBytes = if (sizeColumn >= 0 && !cursor.isNull(sizeColumn)) {
+                        cursor.getLong(sizeColumn)
+                    } else {
+                        0L
+                    },
                 )
             }
         }
         return result
     }
 
-    fun delete(context: Context, treeUri: Uri, file: BackupFileInfo): Boolean =
-        runCatching {
-            DocumentsContract.deleteDocument(
-                context.contentResolver,
-                DocumentsContract.buildDocumentUriUsingTree(treeUri, file.documentId),
-            )
-        }.getOrDefault(false)
+    /** Document URI for one listed backup inside [treeUri]. */
+    fun documentUri(treeUri: Uri, file: BackupFileInfo): Uri =
+        DocumentsContract.buildDocumentUriUsingTree(treeUri, file.documentId)
+
+    fun delete(context: Context, treeUri: Uri, file: BackupFileInfo): Boolean = try {
+        DocumentsContract.deleteDocument(
+            context.contentResolver,
+            documentUri(treeUri, file),
+        )
+    } catch (e: Exception) {
+        deleteFailureIsSuccess(e)
+    }
+
+    /** A document that is already gone counts as deleted; other errors do not. */
+    internal fun deleteFailureIsSuccess(error: Throwable): Boolean =
+        error is FileNotFoundException
 
     /** Deletes old completed app-named backups; returns the number removed. */
     fun rotate(

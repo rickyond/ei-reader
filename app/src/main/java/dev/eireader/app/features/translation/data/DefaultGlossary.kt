@@ -78,9 +78,10 @@ fun ensureDefaultGlossary(bookUrl: String, sourceLanguage: String?) {
             return
         }
         // An untouched default set (plus its harvested terms) gains the terms
-        // added by a later app version; a glossary the user curated or cleared
-        // is left alone.
+        // added by a later app version; a glossary the user curated, cleared or
+        // edited (including deleting a default) is left alone.
         if (current.isEmpty()) return
+        if (AppSettings.glossaryEditAt[key] != null) return
         if (current.any { it.note != DEFAULT_NOTE && !it.note.startsWith("auto ") }) return
         val known = current.mapTo(HashSet()) { it.source.trim().lowercase() }
         val missing = defaults.filter { it.source.trim().lowercase() !in known }
@@ -95,13 +96,21 @@ fun updateBookGlossary(
     transform: (List<GlossaryTerm>) -> List<GlossaryTerm>,
 ): List<GlossaryTerm> = synchronized(AppSettings) {
     val key = glossaryStorageKey(bookUrl)
-    val current = AppSettings.novelGlossaries[key] ?: defaultGlossaryForSource(sourceLanguage)
+    val baseline = if (AppSettings.glossaryEnabled && isBookGlossaryEnabled(bookUrl)) {
+        defaultGlossaryForSource(sourceLanguage)
+    } else {
+        emptyList()
+    }
+    val current = AppSettings.novelGlossaries[key] ?: baseline
     val updated = transform(current)
     if (updated != current) {
         AppSettings.novelGlossaries[key] = updated
-        // Only an actual change moves the clock: saving the editor without
-        // touching a term must not mark the whole book stale.
-        AppSettings.glossaryEditAt[key] = System.currentTimeMillis()
+        // Only a change in the effective (enabled) terms moves the clock:
+        // saving the editor without touching a term, or cleaning up disabled
+        // harvested candidates, must not mark the whole book stale.
+        if (updated.filter { it.enabled } != current.filter { it.enabled }) {
+            AppSettings.glossaryEditAt[key] = System.currentTimeMillis()
+        }
     }
     updated
 }

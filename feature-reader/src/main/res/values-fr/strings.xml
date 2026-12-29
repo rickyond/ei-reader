@@ -213,4 +213,8 @@
     <string name="rd_reset_default">Rétablir la valeur par défaut</string>
     <string name="rd_expanded">Développé</string>
     <string name="rd_collapsed">Réduit</string>
+    <string name="rd_chapters">Chapitres</string>
+    <string name="rd_chapter_current">Actuel</string>
+    <string name="rd_open_web_desc">Ouvre ce chapitre sur le site source</string>
+    <string name="rd_retranslate_desc">Retraduire ce chapitre depuis le début</string>
 </resources>

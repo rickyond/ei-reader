@@ -121,7 +121,7 @@
     <string name="rd_tts_speed">Tốc độ</string>
     <string name="rd_tts_pitch">Cao độ</string>
     <string name="rd_tts_speed_value">%1$.2f×</string>
-    <string name="rd_tts_pitch_value">%1$.2f</string>
+    <string name="rd_tts_pitch_value">%1$.2f×</string>
     <string name="rd_tts_test">Thử giọng đọc</string>
     <string name="rd_tts_test_text">Đây là bản thử của giọng đọc đã chọn.</string>
     <string name="rd_tts_reset">Đặt lại</string>
@@ -172,4 +172,14 @@
     <string name="tts_hl_taupe">Xám nâu</string>
     <string name="tts_hl_violet">Tím</string>
     <string name="tts_hl_sand">Cát</string>
+    <string name="rd_tts_action_resume">Tiếp tục</string>
+    <string name="rd_tts_voice_same_as_original">Giống bản gốc</string>
+    <string name="rd_tts_playback">Hành vi phát</string>
+    <string name="rd_tts_player_display">Hiển thị trình phát</string>
+    <string name="rd_tts_reset_confirm_title">Đặt lại cài đặt TTS?</string>
+    <string name="rd_tts_reset_confirm_desc">Giọng, tốc độ, cao độ, phát, hiển thị và thử giọng trở về mặc định. Giọng đã lưu và hẹn giờ ngủ được giữ lại; phát đang chạy khởi động lại với cài đặt mặc định.</string>
+    <string name="rd_tts_overlay_status_allowed">Đã cho phép</string>
+    <string name="rd_tts_overlay_status_needed">Cần quyền</string>
+    <string name="rd_tts_saved_count_fmt">Đã lưu %1$d</string>
+    <string name="rd_tts_floating_tune_hint">Dùng %1$s trong trình phát nổi để chỉnh độ mờ, chiều rộng, ánh sáng và văn bản.</string>
 </resources>

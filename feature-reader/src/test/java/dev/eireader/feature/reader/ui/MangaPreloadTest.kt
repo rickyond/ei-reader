@@ -46,4 +46,16 @@ class MangaPreloadTest {
         assertEquals(9, mangaScrubberPage(99f, pageCount = 10))
         assertEquals(0, mangaScrubberPage(5f, pageCount = 0))
     }
+
+    @Test
+    fun `scrubber position round-trips every page and clamps outside the range`() {
+        assertEquals(1f, mangaScrubberValue(page = 0, pageCount = 10), 0.001f)
+        assertEquals(10f, mangaScrubberValue(page = 9, pageCount = 10), 0.001f)
+        assertEquals(10f, mangaScrubberValue(page = 99, pageCount = 10), 0.001f)
+        assertEquals(1f, mangaScrubberValue(page = 5, pageCount = 0), 0.001f)
+        for (page in 0 until 10) {
+            val slider = mangaScrubberValue(page, pageCount = 10)
+            assertEquals(page, mangaScrubberPage(slider - 1f, pageCount = 10))
+        }
+    }
 }

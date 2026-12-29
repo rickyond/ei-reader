@@ -1,88 +1,33 @@
 package dev.eireader.app.features.book.ui
 
 import android.content.Context
-import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.BookmarkAdded
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DriveFileMove
 import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Login
 import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.RemoveDone
-import androidx.compose.material.icons.filled.Rule
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Translate
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -91,80 +36,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.withLink
-import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.eireader.app.R
-import dev.eireader.app.design.RangeSelection
-import dev.eireader.app.design.logRangeSelect
-import dev.eireader.uikit.R as UiKitR
 import dev.eireader.uikit.LocalEiExtraColors
-import dev.eireader.uikit.LocalEiLocale
-import dev.eireader.uikit.EiRadius
 import dev.eireader.uikit.EiSize
 import dev.eireader.uikit.EiSpace
-import dev.eireader.uikit.compactTouchTarget
 import dev.eireader.uikit.AppBottomSheet
 import dev.eireader.app.design.components.BookCover
-import dev.eireader.uikit.CardProgressBar
-import dev.eireader.uikit.EiCard
 import dev.eireader.uikit.EiCardType
-import dev.eireader.uikit.EiTag
-import dev.eireader.uikit.isLargeText
-import dev.eireader.uikit.EiActionRow
-import dev.eireader.uikit.EiButton
-import dev.eireader.uikit.EiButtonStyle
-import dev.eireader.uikit.EiCompactButton
-import dev.eireader.uikit.EiChipFlow
-import dev.eireader.uikit.EiFilterChip
-import dev.eireader.uikit.EiIconButton
-import dev.eireader.uikit.EiSearchBar
-import dev.eireader.uikit.EiSplitProgress
-import dev.eireader.uikit.EiSourceChip
-import dev.eireader.uikit.EiToolTile
-import dev.eireader.uikit.EiRowDivider
-import dev.eireader.uikit.EiSectionCard
-import dev.eireader.uikit.SkeletonBar
-import dev.eireader.app.core.chapterRowKey
+import dev.eireader.uikit.EiConfirmDialog
 import dev.eireader.core.log.EiLog
 import dev.eireader.app.di.MigrationGraph
 import dev.eireader.app.di.ReaderGraph
@@ -180,23 +68,15 @@ import dev.eireader.app.features.book.data.BookExportKind
 import dev.eireader.app.features.book.data.BookExportMonitor
 import dev.eireader.app.features.book.data.BookExportService
 import dev.eireader.app.features.book.data.BookCbzExporter
+import dev.eireader.app.features.book.data.EpubTranslationMode
 import dev.eireader.app.features.finder.data.isLocalFileBook
 import dev.eireader.app.features.library.data.LocalBookProvider
 import dev.eireader.app.features.book.data.epubDisplayTitle
 import dev.eireader.app.features.book.data.epubFileName
 import dev.eireader.app.features.book.data.languageTag
 import dev.eireader.app.features.book.domain.BookActionKind
-import dev.eireader.app.features.book.domain.BookChapter
-import dev.eireader.app.features.book.domain.BookDetails
-import dev.eireader.app.features.book.domain.BookDownloadOption
-import dev.eireader.app.design.rememberPersistedEnum
-import dev.eireader.app.features.book.domain.ChapterFilter
-import dev.eireader.app.features.book.domain.bookActionState
 import dev.eireader.app.features.book.domain.continueChapterTitle
-import dev.eireader.app.features.book.domain.bookChaptersCountKnown
-import dev.eireader.app.features.book.domain.inReadingOrder
-import dev.eireader.app.features.book.domain.matches
-import dev.eireader.app.features.dashboard.ui.formatDurationLocalized
+import dev.eireader.app.features.book.domain.membershipRemoveNeedsConfirm
 import dev.eireader.app.features.downloads.data.DownloadEngine
 import dev.eireader.app.features.downloads.data.DownloadState
 import dev.eireader.app.features.downloads.data.EnqueueFailure
@@ -238,7 +118,6 @@ import dev.eireader.app.features.video.data.VideoDownloadState
 import dev.eireader.app.features.video.data.VideoSourceRepository
 import dev.eireader.app.features.video.data.VideoVariantProbe
 import dev.eireader.app.features.video.data.videoDownloadsForBook
-import dev.eireader.app.features.video.data.videoDownloadActions
 import dev.eireader.app.features.video.domain.VideoDownloadDecision
 import dev.eireader.app.features.video.domain.VideoVariantStatus
 import dev.eireader.app.features.video.domain.initialVideoStreamIndex
@@ -252,9 +131,7 @@ import dev.eireader.core.api.EiError
 import dev.eireader.core.api.Outcome
 import dev.eireader.core.api.PluginError
 import dev.eireader.core.api.VideoStream
-import java.util.Locale
 import kotlin.coroutines.cancellation.CancellationException
-import kotlin.math.roundToInt
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -262,18 +139,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
-import dev.eireader.uikit.EiSpinner
-import dev.eireader.uikit.EiDropdownMenu
-import dev.eireader.uikit.EiDropdownMenuItem
 
 // The floating tab panel is hidden on drill-in routes (the shell shows it
 // only on the four main tabs), so the page keeps a small gap above the
 // system navigation bar — enough to clear the gesture handle.
 private val BottomClearance = 16.dp
-
-// Chapter list window: its own scroll viewport inside the page, capped so
-// the page stays navigable (the chapter list scrolls in its own window).
-private val ChapterWindowHeight = 310.dp
 
 // The provider keeps metadata in memory but the rendered page also holds the
 // chapter list. A tiny bounded snapshot lets a reader return paint the page
@@ -370,6 +240,8 @@ internal fun BookScreen(
     libraryProvider: LibraryDataProvider? = null,
     // Opens the per-novel regex rules screen (Settings -> Regex, novel scope).
     onOpenRegex: (bookUrl: String) -> Unit = {},
+    // Opens the per-book glossary editor from Book tools.
+    onOpenGlossary: (bookUrl: String, title: String, sourceLanguage: String?) -> Unit = { _, _, _ -> },
     // In-app WebView for source-owned flows such as login.
     onOpenWebView: (url: String, title: String) -> Unit = { _, _ -> },
     // Visible solver for a typed challenge; true = solved, reload the screen.
@@ -451,7 +323,9 @@ internal fun BookScreen(
     var migrationSheetOpen by rememberSaveable { mutableStateOf(false) }
     var epubSheetOpen by rememberSaveable { mutableStateOf(false) }
     var selectSheetOpen by rememberSaveable { mutableStateOf(false) }
-    var epubIncludeTranslation by rememberSaveable { mutableStateOf(true) }
+    var epubModeName by rememberSaveable { mutableStateOf(EpubTranslationMode.Translated.name) }
+    val epubMode = EpubTranslationMode.entries.firstOrNull { it.name == epubModeName }
+        ?: EpubTranslationMode.Translated
     var cbzSheetOpen by rememberSaveable { mutableStateOf(false) }
     var cbzIncludeTranslation by rememberSaveable { mutableStateOf(true) }
     // Export state lives in the service, not this composition, so the tiles and
@@ -739,13 +613,13 @@ internal fun BookScreen(
             "export-launch",
             "kind" to "epub",
             "book" to EiLog.idHash(targetBook.bookUrl),
-            "translated" to epubIncludeTranslation,
+            "mode" to epubMode.name,
         )
         BookExportService.startEpub(
             context = context,
             bookUrl = targetBook.bookUrl,
             uri = uri,
-            includeTranslation = epubIncludeTranslation,
+            mode = epubMode,
             title = epubDisplayName ?: targetBook.title,
             language = epubDisplayLanguage,
         )
@@ -793,6 +667,11 @@ internal fun BookScreen(
         book = book?.copy(chapters = loaded, totalChapters = loaded.size)
     }
 
+    // Members that landed in the latest successful chapter refresh, for the
+    // "New" row badge and header summary. Session state only: no schema write.
+    var newChapters by remember(bookUrl) { mutableStateOf(emptySet<Int>()) }
+    // Removing a book with local files/translations confirms first.
+    var removeConfirmOpen by remember(bookUrl) { mutableStateOf(false) }
     var hasCustomCover by remember(bookUrl) { mutableStateOf(false) }
     LaunchedEffect(bookUrl, retryTick) {
         hasCustomCover = provider.hasUserCover(bookUrl)
@@ -939,6 +818,7 @@ internal fun BookScreen(
                 val view = chapterRefreshView(current.chapters, result)
                 // A failure keeps the stored rows; only a success replaces them.
                 if (view.ok) {
+                    newChapters = newChapterIndexes(current.chapters, view.rows)
                     book = current.copy(chapters = view.rows, totalChapters = view.rows.size)
                 }
                 chaptersFailure = view.failure?.let { error -> chapterReport(error) }
@@ -1763,7 +1643,15 @@ internal fun BookScreen(
                     onOpenSearch = { onOpenSearch(current.title) },
                     onCoverRetry = retryCover,
                     onOpenSource = { sourcePanelOpen = true },
-                    onToggleLibrary = { requestMembership(!current.inLibrary) },
+                    onToggleLibrary = {
+                        if (current.inLibrary &&
+                            membershipRemoveNeedsConfirm(current, readyTranslationCount)
+                        ) {
+                            removeConfirmOpen = true
+                        } else {
+                            requestMembership(!current.inLibrary)
+                        }
+                    },
                     membershipPending = membershipPending,
                     // A catalogue entry has no shelf and no membership write:
                     // its only action is the one the feed advertises.
@@ -1962,6 +1850,9 @@ internal fun BookScreen(
                             }
                         },
                         glossaryTerms = glossaryTermCount,
+                        onOpenGlossary = {
+                            onOpenGlossary(current.bookUrl, current.title, translationMode?.source)
+                        },
                         onTranslator = { translatorSheetOpen = true },
                         onEpub = { if (!exportBusy) epubSheetOpen = true },
                         onCbz = { if (!exportBusy) cbzSheetOpen = true },
@@ -1988,17 +1879,15 @@ internal fun BookScreen(
                         translated = descriptionEntry?.description,
                         translating = descriptionEntry?.status ==
                             MetadataTranslationStatus.Loading,
-                        onTranslate = descriptionConfig
-                            ?.takeIf { metadataConfig == null }
-                            ?.let { config ->
-                                {
-                                    readerGraph.metadataTranslations.submitDescription(
-                                        current.bookUrl,
-                                        current.description,
-                                        config,
-                                    )
-                                }
-                            },
+                        onTranslate = descriptionConfig?.let { config ->
+                            {
+                                readerGraph.metadataTranslations.submitDescription(
+                                    current.bookUrl,
+                                    current.description,
+                                    config,
+                                )
+                            }
+                        },
                     )
                 }
             }
@@ -2059,7 +1948,7 @@ internal fun BookScreen(
                         newestFirst = newestFirst,
                         refreshing = chaptersRefreshing,
                         onRefresh = { refreshChapters() },
-                        onForceRefresh = { refreshChapters(forceFull = true) },
+                        newCount = current.chapters.count { it.index in newChapters },
                         onToggleOrder = {
                             newestFirst = !newestFirst
                             AppSettings.setBookChapterOrder(bookUrl, newestFirst)
@@ -2088,6 +1977,7 @@ internal fun BookScreen(
                             bulkBusy = bulkBusy,
                             isVideoBook = isVideoBook,
                             videoDownloads = videoDownloadsByIndex,
+                            newChapters = newChapters,
                             onVideoDownloadAction = ::applyVideoDownloadAction,
                             downloadRunning = downloadActive,
                             downloadQueued = downloadQueued,
@@ -2544,32 +2434,27 @@ internal fun BookScreen(
         if (epubSheetOpen) {
             EpubSheet(
                 onClose = { epubSheetOpen = false },
-                onRun = { includeTranslation ->
+                onRun = { mode ->
                     epubSheetOpen = false
-                    epubIncludeTranslation = includeTranslation
+                    epubModeName = mode.name
                     if (exporter == null) {
                         bookToast(context, resources.getString(R.string.tool_epub_unavailable))
                     } else if (!exportBusy) {
-                        // The tag keeps the original and the translated export
-                        // of the same book from overwriting each other.
-                        // "Translated" only when the file really carries translations:
-                        // the chip alone (nothing translated yet) would mislabel it.
-                        val translated = includeTranslation && translationMode != null &&
-                            current.chapters.any { it.translated }
-                        // Plugins often omit the origin language; the translation
-                        // source is the best local hint, and the tag is simply
-                        // dropped when neither is known.
-                        val languageCode = if (translated) {
+                        // The tag keeps the Original/Translated/Bilingual exports
+                        // of the same book apart. Translated/Bilingual tag with
+                        // the target language, Original with the source language;
+                        // the tag is dropped when no language is known.
+                        val languageCode = if (mode != EpubTranslationMode.Original) {
                             translationMode?.target
                         } else {
                             languageTag(current.originLanguage)
                                 ?: languageTag(translationMode?.source)
                         }
                         epubDisplayName =
-                            epubDisplayTitle(current.title, languageCode, translated)
+                            epubDisplayTitle(current.title, languageCode, mode)
                         epubDisplayLanguage = languageCode
                         epubLauncher.launch(
-                            epubFileName(current.title, languageCode, translated),
+                            epubFileName(current.title, languageCode, mode),
                         )
                     }
                 },
@@ -2769,2028 +2654,21 @@ internal fun BookScreen(
                 },
             )
         }
-    }
-}
-
-@Composable
-private fun BookErrorCard(message: String?, onRetry: () -> Unit) {
-    EiCard(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.book_load_failed),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Text(
-            text = message?.takeIf { it.isNotBlank() }
-                ?: stringResource(R.string.book_load_failed_desc),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = EiSpace.Xs),
-        )
-        Spacer(modifier = Modifier.height(EiSpace.M))
-        EiButton(
-            onClick = onRetry,
-            style = EiButtonStyle.Primary,
-        ) {
-            Text(text = stringResource(UiKitR.string.theme_presets_retry))
-        }
-    }
-}
-
-// Loading skeleton in the final geometry: the header card (cover + text +
-// tag block), the stat strip, the action rows and the about card — first
-// paint never jumps.
-@Composable
-private fun BookSkeleton() {
-    val loadingLabel = stringResource(R.string.book_loading)
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(EiSpace.M),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(EiSpace.S),
-        ) {
-            EiSpinner(
-                strokeWidth = 2.dp,
-                modifier = Modifier
-                    .size(16.dp)
-                    .semantics { contentDescription = loadingLabel },
-            )
-            Text(
-                text = loadingLabel,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        SkeletonBar(modifier = Modifier.fillMaxWidth(), height = 176.dp, corner = EiRadius.Card)
-        SkeletonBar(modifier = Modifier.fillMaxWidth(), height = 64.dp, corner = EiRadius.Card)
-        SkeletonBar(modifier = Modifier.fillMaxWidth(), height = 92.dp, corner = EiRadius.Card)
-        SkeletonBar(modifier = Modifier.fillMaxWidth(), height = 190.dp, corner = EiRadius.Card)
-    }
-}
-
-// Chapters arrive after the metadata; keep the section's slot stable with a
-// strip plate + list-shaped bars instead of flashing an empty section.
-@Composable
-private fun ChaptersSkeleton() {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(EiSpace.S),
-    ) {
-        SkeletonBar(modifier = Modifier.fillMaxWidth(), height = 44.dp, corner = EiRadius.Card)
-        repeat(4) {
-            SkeletonBar(modifier = Modifier.fillMaxWidth(), height = 40.dp, corner = EiRadius.Card)
-        }
-    }
-}
-
-// Book header card: cover left, texts right, the shelf chip pinned to the
-// bottom of the text column, then a hairline and the genre/tag pool — one
-// plate instead of three loose blocks (card + shelf row + chip strip). The
-// title is tap → global search, long-press → copy to the clipboard.
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun AnnounceCard(
-    book: BookDetails,
-    title: String,
-    translatedStatus: String? = null,
-    // Genre chips to show; FULL mode swaps in its translated list.
-    genres: List<String> = book.genres,
-    shelves: List<Shelf>,
-    shelvesLoading: Boolean,
-    onShelfClick: () -> Unit,
-    onOpenSearch: () -> Unit,
-    onCoverRetry: suspend () -> String?,
-    onOpenSource: () -> Unit,
-    onToggleLibrary: () -> Unit,
-    membershipPending: Boolean,
-    // An OPDS entry is not a library row yet: no shelf, no membership toggle,
-    // and the chip names the catalogue instead of a plugin.
-    catalogEntry: Boolean = false,
-    onOpenCatalog: () -> Unit = {},
-    hasCustomCover: Boolean = false,
-    onChangeCover: () -> Unit = {},
-    onResetCover: () -> Unit = {},
-    onReloadChapters: () -> Unit = {},
-) {
-    val extra = LocalEiExtraColors.current
-    val context = LocalContext.current
-    val clipboard = LocalClipboardManager.current
-    val resources = LocalResources.current
-    val largeText = isLargeText()
-    val fontScale = LocalDensity.current.fontScale
-    var titleExpanded by rememberSaveable(title, fontScale) { mutableStateOf(false) }
-    var titleOverflow by remember(title, fontScale) { mutableStateOf(false) }
-    val shelf = if (shelvesLoading) {
-        stringResource(R.string.book_stat_unknown)
-    } else {
-        val known = shelves.firstOrNull { it.id == book.shelfId }
-        if (known == null) shelfLabel(book.shelfId, shelves) else shelfLabel(known)
-    }
-    // Source text wins over any invented label; FULL mode swaps in its
-    // translation. No status and no update date leaves the row hidden.
-    val shownStatus = translatedStatus?.trim()?.takeIf { it.isNotEmpty() }
-        ?: book.status?.trim()?.takeIf { it.isNotEmpty() }
-    val status = listOfNotNull(
-        shownStatus,
-        book.updatedLabel.trim().takeIf { it.isNotEmpty() },
-    ).joinToString(" · ")
-    val pluginLabel = stringResource(R.string.book_plugin)
-    EiCard {
-        Row(horizontalArrangement = Arrangement.spacedBy(EiSpace.M)) {
-            BookCover(
-                title = title,
-                coverUrl = book.coverUrl,
-                hasUpdateDot = false,
-                modifier = Modifier
-                    .width(EiSize.DetailCoverWidth)
-                    .height(EiSize.DetailCoverHeight),
-                corner = EiRadius.Cover,
-                onRetry = onCoverRetry,
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    EiSourceChip(
-                        text = if (book.installId.startsWith("opds:") || book.originCatalogUrl != null) {
-                            book.source
-                        } else {
-                            "${book.source} · $pluginLabel"
-                        },
-                        onClick = if (catalogEntry) onOpenCatalog else onOpenSource,
-                        contentAlignment = Alignment.TopStart,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    var menuExpanded by remember { mutableStateOf(false) }
-                    Box(modifier = Modifier.align(Alignment.Top)) {
-                        EiIconButton(
-                            icon = Icons.Filled.Settings,
-                            contentDescription = stringResource(R.string.book_menu_more),
-                            onClick = { menuExpanded = true },
-                            // Compact plate so the gear sits level with the cover
-                            // top instead of the default 40dp circle.
-                            modifier = Modifier.size(EiSize.ButtonCompact),
-                        )
-                        EiDropdownMenu(
-                            expanded = menuExpanded,
-                            onDismissRequest = { menuExpanded = false },
-                        ) {
-                            // A catalogue entry is not a library row yet: setting a
-                            // cover would add it silently and hit the network.
-                            if (!catalogEntry) {
-                                EiDropdownMenuItem(
-                                    text = { Text(stringResource(R.string.book_action_change_cover)) },
-                                    onClick = {
-                                        menuExpanded = false
-                                        onChangeCover()
-                                    },
-                                )
-                                if (hasCustomCover) {
-                                    EiDropdownMenuItem(
-                                        text = { Text(stringResource(R.string.book_action_reset_cover)) },
-                                        onClick = {
-                                            menuExpanded = false
-                                            onResetCover()
-                                        },
-                                    )
-                                }
-                            }
-                            EiDropdownMenuItem(
-                                text = { Text(stringResource(R.string.book_action_reload_chapters)) },
-                                onClick = {
-                                    menuExpanded = false
-                                    onReloadChapters()
-                                },
-                            )
-                        }
-                    }
-                }
-                // Long-press copies the source title: with translation on, the
-                // rendered one is the translation and is useless for searching
-                // the source.
-                val originalTitle = book.title.trim()
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = if (titleExpanded) Int.MAX_VALUE else 2,
-                    overflow = TextOverflow.Ellipsis,
-                    onTextLayout = { layout ->
-                        if (!titleExpanded && layout.hasVisualOverflow) titleOverflow = true
-                    },
-                    modifier = Modifier.combinedClickable(
-                        role = Role.Button,
-                        onClick = { onOpenSearch() },
-                        onLongClick = {
-                            clipboard.setText(
-                                AnnotatedString(originalTitle.ifEmpty { title.trim() }),
-                            )
-                            bookToast(
-                                context,
-                                resources.getString(R.string.book_title_copied),
-                            )
-                        },
-                    ),
-                )
-                if (originalTitle.isNotEmpty() &&
-                    !originalTitle.equals(title.trim(), ignoreCase = true)
-                ) {
-                    // The source title under the translation, the way readers
-                    // show it when the metadata came from a translation.
-                    Text(
-                        text = originalTitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (titleOverflow || titleExpanded) {
-                    Text(
-                        text = stringResource(
-                            if (titleExpanded) {
-                                R.string.book_title_collapse
-                            } else {
-                                R.string.book_title_show_full
-                            },
-                        ),
-                        style = EiCardType.Meta,
-                        color = extra.accent,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(EiRadius.Split))
-                            .clickable(
-                                role = Role.Button,
-                                onClick = { titleExpanded = !titleExpanded },
-                            )
-                            .compactTouchTarget(EiSize.ChipCompact)
-                            .padding(vertical = EiSpace.Xxs),
-                    )
-                }
-                Spacer(modifier = Modifier.height(EiSpace.Xs))
-                val author = book.author.trim()
-                if (author.isNotEmpty() && !author.equals("Unknown", ignoreCase = true)) {
-                    Text(
-                        text = stringResource(R.string.book_by_author_fmt, author),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (status.isNotEmpty()) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(EiSpace.Xs),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(extra.accent),
-                        )
-                        Text(
-                            text = status,
-                            style = EiCardType.Meta,
-                            color = extra.muted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
-        }
-        val shownGenres = genres.distinct()
-        if (shownGenres.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(EiSpace.M))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-            Spacer(modifier = Modifier.height(EiSpace.S))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(EiSpace.S)) {
-                // Translated names can collide even when the sources differ:
-                // distinct keeps the LazyRow item keys unique.
-                items(shownGenres, key = { it }) { genre -> EiTag(label = genre) }
-            }
-        }
-        if (!catalogEntry) {
-            Spacer(modifier = Modifier.height(EiSpace.M))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-            Spacer(modifier = Modifier.height(EiSpace.S))
-            val shelfButton: @Composable (Modifier) -> Unit = { modifier ->
-                EiCompactButton(
-                    icon = Icons.Filled.DriveFileMove,
-                    label = shelf,
-                    enabled = book.inLibrary,
-                    onClick = onShelfClick,
-                    modifier = modifier,
-                    trailing = {
-                        Icon(
-                            imageVector = Icons.Filled.ArrowDropDown,
-                            contentDescription = null,
-                            tint = if (book.inLibrary) extra.accent else extra.muted,
-                            modifier = Modifier.size(EiSize.IconSmall),
-                        )
-                    },
-                )
-            }
-            val libraryButton: @Composable (Modifier) -> Unit = { modifier ->
-                EiCompactButton(
-                    icon = if (book.inLibrary) {
-                        Icons.Filled.BookmarkAdded
-                    } else {
-                        Icons.Filled.BookmarkBorder
-                    },
-                    label = stringResource(
-                        if (book.inLibrary) {
-                            R.string.book_cd_in_library
-                        } else {
-                            R.string.book_cd_add_library
-                        },
-                    ),
-                    selected = book.inLibrary,
-                    busy = membershipPending,
-                    busyDescription = stringResource(R.string.book_library_pending),
-                    onClick = onToggleLibrary,
-                    modifier = modifier,
-                )
-            }
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                if (largeText || maxWidth < EiSize.NarrowContent) {
-                    Column(verticalArrangement = Arrangement.spacedBy(EiSpace.S)) {
-                        shelfButton(Modifier.fillMaxWidth())
-                        libraryButton(Modifier.fillMaxWidth())
-                    }
-                } else {
-                    Row(horizontalArrangement = Arrangement.spacedBy(EiSpace.S)) {
-                        shelfButton(Modifier.weight(1f))
-                        libraryButton(Modifier.weight(1f))
-                    }
-                }
-            }
-        }
-
-    }
-}
-
-internal fun shelfLabel(shelfId: String, shelves: List<Shelf>): String =
-    shelves.firstOrNull { it.id == shelfId }?.label ?: shelfId
-
-// Four-compartment stat strip: rating; read/total + percent; status +
-// update time; reading time with the TTS share. The rating cell drops out
-// entirely when the plugin gives us no score.
-@Composable
-private fun StatStrip(
-    book: BookDetails,
-    chaptersLoading: Boolean,
-    downloadedOverride: Int? = null,
-) {
-    val extra = LocalEiExtraColors.current
-    val locale = LocalEiLocale.current
-    val ttsLabel = formatDurationLocalized(book.ttsMinutes * 60_000L)
-    val chaptersKnown = bookChaptersCountKnown(chaptersLoading, book.totalChapters)
-    val novelDownloaded = remember(book.chapters) { book.chapters.count { it.downloaded } }
-    val downloaded = downloadedOverride ?: novelDownloaded
-    val largeText = isLargeText()
-    val percentLabel = stringResource(
-        R.string.book_stat_read_pct_dec_fmt,
-        formatPercent(book.readCount, book.totalChapters, locale),
-    )
-
-    val ratingValue = if (book.rating > 0f) {
-        formatRating(book.rating, locale)
-    } else {
-        stringResource(R.string.book_stat_none)
-    }
-    val ratingCell: @Composable (Modifier) -> Unit = { modifier ->
-        Column(
-            modifier = modifier,
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Text(
-                text = ratingValue,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-            )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(EiSpace.Xxs),
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Star,
-                    contentDescription = null,
-                    tint = extra.accent,
-                    modifier = Modifier.size(12.dp),
-                )
-                Text(
-                    text = stringResource(R.string.book_stat_rating),
-                    style = EiCardType.Meta,
-                    color = extra.muted,
-                    maxLines = 1,
-                )
-            }
-        }
-    }
-    val progressCell: @Composable (Modifier) -> Unit = { modifier ->
-        Column(
-            modifier = modifier,
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            if (chaptersKnown) {
-                EiSplitProgress(
-                    read = book.readCount,
-                    total = book.totalChapters,
-                    modifier = Modifier.width(
-                        EiSize.SplitProgress * LocalDensity.current.fontScale.coerceIn(1f, 2f),
-                    ),
-                    contentDescription = stringResource(
-                        R.string.card_ratio_fmt,
-                        book.readCount,
-                        book.totalChapters,
-                    ),
-                )
-                Spacer(modifier = Modifier.height(EiSpace.Xxs))
-                Text(
-                    text = percentLabel,
-                    style = EiCardType.Meta,
-                    color = extra.muted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    // Audio has no downloads by design: show the track count
-                    // instead of a permanent fake "0 downloaded".
-                    text = if (book.contentType == ContentType.Audio) {
-                        stringResource(R.string.book_stat_tracks_fmt, book.totalChapters)
-                    } else {
-                        stringResource(R.string.book_stat_downloaded_fmt, downloaded)
-                    },
-                    style = EiCardType.Meta,
-                    color = if (book.contentType == ContentType.Audio) extra.muted else extra.accent,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
-                )
-            } else {
-                Text(
-                    text = stringResource(R.string.book_stat_none),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                )
-                Text(
-                    text = stringResource(R.string.book_stat_none),
-                    style = EiCardType.Meta,
-                    color = extra.muted,
-                    maxLines = 1,
-                )
-            }
-        }
-    }
-    val readTime = formatDurationLocalized(book.readMinutes * 60_000L)
-    val totalTime = formatDurationLocalized((book.readMinutes + book.ttsMinutes) * 60_000L)
-    val timeCell: @Composable (Modifier, Boolean) -> Unit = { modifier, _ ->
-        Column(
-            modifier = modifier,
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Text(
-                text = totalTime,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-            )
-            Text(
-                text = stringResource(R.string.book_stat_read_fmt, readTime),
-                style = EiCardType.Meta,
-                color = extra.muted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (book.ttsMinutes > 0) {
-                Text(
-                    text = stringResource(R.string.book_stat_tts_value_fmt, ttsLabel),
-                    style = EiCardType.Meta,
-                    color = extra.accent,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
-
-    val dividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-    EiCard(contentPadding = PaddingValues(horizontal = EiSpace.L, vertical = EiSpace.M)) {
-        if (largeText) {
-            Column(verticalArrangement = Arrangement.spacedBy(EiSpace.S)) {
-                ratingCell(Modifier.fillMaxWidth())
-                HorizontalDivider(color = dividerColor)
-                progressCell(Modifier.fillMaxWidth())
-                HorizontalDivider(color = dividerColor)
-                timeCell(Modifier.fillMaxWidth(), false)
-            }
-        } else {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = EiSize.StatStripHeight),
-            ) {
-                ratingCell(Modifier.weight(1f))
-                VerticalDivider(
-                    modifier = Modifier
-                        .height(EiSize.StatStripHeight)
-                        .padding(vertical = EiSpace.Xs),
-                    color = dividerColor,
-                )
-                progressCell(Modifier.weight(1f))
-                VerticalDivider(
-                    modifier = Modifier
-                        .height(EiSize.StatStripHeight)
-                        .padding(vertical = EiSpace.Xs),
-                    color = dividerColor,
-                )
-                timeCell(Modifier.weight(1f), true)
-            }
-        }
-    }
-}
-
-// The acquisition the CTA sends to the provider: a still-downloadable pick
-// wins, then the feed's default, then the first option the server will hand
-// over. Null leaves the choice to the provider (no options, or all of them
-// sample/buy-only — the add then fails with its own reason).
-internal fun opdsSelectedOption(
-    options: List<BookDownloadOption>,
-    selectedKey: String?,
-): BookDownloadOption? =
-    options.firstOrNull { it.key == selectedKey }?.takeIf { it.isDownloadable }
-        ?: options.firstOrNull { it.isDefault && it.isDownloadable }
-        ?: options.firstOrNull { it.isDownloadable }
-
-// OPDS: the page's only action. The feed's acquisitions sit right above it —
-// a rail of formats when there is a real choice, one plain label otherwise —
-// and an option the server will not hand over keeps its reason under it.
-@Composable
-private fun opdsReasonRes(reason: String): Int = when {
-    reason.equals("Sample", true) -> R.string.opds_reason_sample
-    reason.equals("Buy", true) -> R.string.opds_reason_buy
-    reason.equals("Borrow", true) -> R.string.opds_reason_borrow
-    reason.equals("Subscribe", true) -> R.string.opds_reason_subscribe
-    reason.equals("IndirectOnly", true) -> R.string.opds_reason_indirect
-    else -> R.string.opds_reason_unsupported
-}
-
-@Composable
-private fun OpdsActions(
-    action: BookActionKind,
-    options: List<BookDownloadOption>,
-    selected: BookDownloadOption?,
-    adding: Boolean,
-    onSelect: (BookDownloadOption) -> Unit,
-    onAdd: () -> Unit,
-    onOpenLibrary: () -> Unit,
-    onOpenCatalog: () -> Unit,
-    onCancel: () -> Unit,
-) {
-    val extra = LocalEiExtraColors.current
-    val downloadable = remember(options) { options.filter { it.isDownloadable } }
-    val label = when (action) {
-        BookActionKind.AddToLibrary -> stringResource(R.string.opds_add_to_library)
-        BookActionKind.OpenLibrary -> stringResource(R.string.opds_open)
-        // Known entry with pdf/djvu/mobi only: say so instead of bouncing back
-        // to the catalogue, which looks like an endless loop.
-        BookActionKind.NotDownloadable -> stringResource(R.string.opds_no_format)
-        else -> stringResource(R.string.opds_open_catalog)
-    }
-    val onClick = when (action) {
-        BookActionKind.AddToLibrary -> onAdd
-        BookActionKind.OpenLibrary -> onOpenLibrary
-        BookActionKind.NotDownloadable -> ({})
-        else -> onOpenCatalog
-    }
-    val leadingIcon = when (action) {
-        BookActionKind.AddToLibrary -> Icons.Filled.BookmarkBorder
-        BookActionKind.OpenLibrary -> Icons.Filled.PlayArrow
-        BookActionKind.NotDownloadable -> Icons.Filled.Block
-        else -> Icons.Filled.Public
-    }
-    Column {
-        if (options.isNotEmpty()) {
-            if (downloadable.size > 1) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(EiSpace.S),
-                ) {
-                    options.forEach { option ->
-                        EiFilterChip(
-                            selected = option.key == selected?.key,
-                            onClick = { onSelect(option) },
-                            label = option.format,
-                            enabled = option.isDownloadable,
-                        )
-                    }
-                }
-            } else {
-                // One usable file is not a choice: a plain label, no selector.
-                downloadable.firstOrNull()?.let { option ->
-                    Text(
-                        text = option.format,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-            }
-            options.forEach { option ->
-                val reason = option.unavailableReason ?: return@forEach
-                Text(
-                    text = "${option.format} · ${stringResource(opdsReasonRes(reason))}",
-                    style = EiCardType.Meta,
-                    color = extra.muted,
-                )
-            }
-            Spacer(modifier = Modifier.height(EiSpace.S))
-        }
-        // The same 48dp pill in both states keeps the page from jumping while
-        // the file is being added; Cancel sits beside it, never below it.
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(EiSpace.S),
-        ) {
-            EiButton(
-                onClick = onClick,
-                style = EiButtonStyle.Primary,
-                enabled = !adding && action != BookActionKind.NotDownloadable,
-                busy = adding,
-                busyDescription = label,
-                leadingIcon = leadingIcon,
-                modifier = Modifier.weight(1f),
-            ) {
-                Text(
-                    text = if (adding) stringResource(R.string.opds_opening_book) else label,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (adding) {
-                EiButton(onClick = onCancel, style = EiButtonStyle.Text) {
-                    Text(stringResource(R.string.st_cancel), maxLines = 1)
-                }
-            }
-        }
-    }
-}
-
-// Continue / Start / Read again as the page's loudest primary CTA. Under it a
-// pair of compact pills — download, site/login, and options (download refuses
-// with a hint until the book is in the library and shows progress in place).
-@Composable
-private fun ActionRow(
-    book: BookDetails,
-    chaptersLoading: Boolean,
-    continueTitle: String,
-    continueIndexOverride: Int? = null,
-    continueTitleOverride: String? = null,
-    hasSavedProgress: Boolean = false,
-    // A failed refresh with no stored rows is not a genuine empty list.
-    chaptersFailed: Boolean = false,
-    downloadEnabled: Boolean,
-    showDownload: Boolean = true,
-    // Audio has no tools (no translation/export/migration); the source row and
-    // the library toggle remain.
-    showTools: Boolean = true,
-    downloadRunning: Boolean = false,
-    downloadQueued: Boolean = false,
-    downloadPercent: Float? = null,
-    onStopDownload: () -> Unit = {},
-    showSource: Boolean,
-    toolCount: Int,
-    toolsExpanded: Boolean,
-    onContinue: () -> Unit,
-    onOpenDownloadPanel: () -> Unit,
-    onOpenSourcePanel: () -> Unit,
-    onToggleTools: () -> Unit,
-) {
-    val continueChapter = book.continueChapter
-    val continueIndex = continueIndexOverride ?: continueChapter?.index
-    val resolvedContinueTitle = continueTitleOverride
-        ?.takeIf { it.isNotBlank() }
-        ?: continueTitle
-    val action = bookActionState(
-        chaptersLoading = chaptersLoading,
-        totalChapters = book.totalChapters,
-        readCount = book.readCount,
-        chapterIndex = continueIndex,
-        chapterTitle = resolvedContinueTitle.takeIf { it.isNotBlank() }
-            ?: continueChapter?.title?.takeIf { it.isNotBlank() },
-        hasSavedProgress = hasSavedProgress,
-    )
-    val chapterIndex = action.chapterIndex
-    val chapterTitle = action.chapterTitle?.takeIf { it.isNotBlank() }
-    // No fallback "Ch. 1": while loading there is no chapter to name yet, and
-    // a real chapter list always answers with an index before this runs.
-    val label = when (action.kind) {
-        BookActionKind.LoadingChapters -> stringResource(R.string.book_chapters_loading)
-        BookActionKind.NoChapters -> stringResource(
-            if (chaptersFailed) {
-                R.string.book_chapters_refresh_failed
-            } else {
-                R.string.book_no_chapters
-            },
-        )
-        BookActionKind.ReadAgain -> chapterTitle?.let {
-            stringResource(R.string.book_read_again_title_fmt, it)
-        } ?: chapterIndex?.let {
-            stringResource(R.string.book_read_again_fmt, it)
-        } ?: stringResource(R.string.book_no_chapters)
-        BookActionKind.Start -> stringResource(R.string.book_start)
-        BookActionKind.Continue -> chapterTitle?.let {
-            stringResource(R.string.book_continue_title_fmt, it)
-        } ?: chapterIndex?.let {
-            stringResource(R.string.book_continue_fmt, it)
-        } ?: stringResource(R.string.book_no_chapters)
-        // Catalogue entries never reach this row (the page swaps in the OPDS
-        // action block); the labels only keep the enum mapping total.
-        BookActionKind.AddToLibrary -> stringResource(R.string.opds_add_to_library)
-        BookActionKind.OpenLibrary -> stringResource(R.string.opds_open)
-        BookActionKind.OpenCatalog -> stringResource(R.string.opds_open_catalog)
-        BookActionKind.NotDownloadable -> stringResource(R.string.opds_no_format)
-    }
-    Column {
-        EiButton(
-            onClick = onContinue,
-            enabled = action.enabled,
-            style = EiButtonStyle.Primary,
-            busy = action.kind == BookActionKind.LoadingChapters,
-            busyDescription = label,
-            leadingIcon = Icons.Filled.PlayArrow,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(
-                text = label,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Spacer(modifier = Modifier.height(EiSpace.S))
-        val largeText = isLargeText()
-        val download: @Composable (Modifier) -> Unit = { modifier ->
-            if (downloadRunning) {
-                val fraction = downloadPercent?.coerceIn(0f, 1f)
-                Row(
-                    modifier = modifier,
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(EiSpace.Xs),
-                ) {
-                    EiCompactButton(
-                        icon = Icons.Filled.Download,
-                        label = if (downloadQueued) {
-                            stringResource(R.string.book_ch_dl_queued)
-                        } else if (fraction != null) {
-                            stringResource(
-                                R.string.dl_downloading_fmt,
-                                (fraction * 100).roundToInt(),
-                            )
-                        } else {
-                            stringResource(R.string.book_action_download)
-                        },
-                        progress = if (downloadQueued) null else fraction,
-                        enabled = false,
-                        onClick = {},
-                        modifier = Modifier.weight(1f),
-                    )
-                    EiIconButton(
-                        icon = Icons.Filled.Stop,
-                        contentDescription = stringResource(R.string.dl_action_stop),
-                        tint = MaterialTheme.colorScheme.error,
-                        onClick = onStopDownload,
-                        modifier = Modifier.size(EiSize.Control),
-                    )
-                }
-            } else {
-                EiCompactButton(
-                    icon = Icons.Filled.Download,
-                    label = stringResource(R.string.book_action_download),
-                    enabled = downloadEnabled,
-                    onClick = onOpenDownloadPanel,
-                    modifier = modifier,
-                )
-            }
-        }
-        val source: @Composable (Modifier) -> Unit = { modifier ->
-            EiCompactButton(
-                icon = Icons.Filled.Public,
-                label = stringResource(R.string.book_action_source),
-                onClick = onOpenSourcePanel,
-                modifier = modifier,
-            )
-        }
-        val options: @Composable (Modifier) -> Unit = { modifier ->
-            EiCompactButton(
-                icon = Icons.Filled.Tune,
-                label = stringResource(R.string.book_action_options_fmt, toolCount),
-                selected = toolsExpanded,
-                onClick = onToggleTools,
-                modifier = modifier,
-            )
-        }
-        if (largeText) {
-            Column(verticalArrangement = Arrangement.spacedBy(EiSpace.S)) {
-                if (showDownload) download(Modifier.fillMaxWidth())
-                if (showSource) source(Modifier.fillMaxWidth())
-                if (showTools) options(Modifier.fillMaxWidth())
-            }
-        } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(EiSpace.S)) {
-                if (showDownload) download(Modifier.weight(1f))
-                if (showSource) source(Modifier.weight(1f))
-                if (showTools) options(Modifier.weight(1f))
-            }
-        }
-    }
-}
-
-// Honest book-level download block: the queue state plus the action that can
-// actually change it. No fake "downloading" while CF/login or the network is
-// blocking the source.
-@Composable
-private fun DownloadQueueNotice(
-    state: DownloadState,
-    error: String?,
-    progress: Float? = null,
-    sourceUrl: String,
-    onOpenSource: () -> Unit,
-    onRetry: () -> Unit,
-    onPause: () -> Unit,
-    onResume: () -> Unit,
-    onCancel: () -> Unit,
-) {
-    val title = when (state) {
-        DownloadState.NEEDS_SOURCE_ACTION -> R.string.dl_status_source_action
-        DownloadState.WAITING_NETWORK -> R.string.dl_status_waiting_network
-        DownloadState.PAUSED -> R.string.dl_status_paused
-        else -> R.string.dl_status_failed_fmt
-    }
-    val titleText = if (state == DownloadState.FAILED) {
-        stringResource(title, error ?: stringResource(R.string.dl_status_cancelled))
-    } else {
-        stringResource(title)
-    }
-    EiSectionCard(
-        title = titleText,
-        description = error?.takeIf { it.isNotBlank() } ?: stringResource(
-            when (state) {
-                DownloadState.NEEDS_SOURCE_ACTION -> R.string.book_dl_source_action_desc
-                DownloadState.WAITING_NETWORK -> R.string.book_dl_waiting_network_desc
-                DownloadState.PAUSED -> R.string.book_dl_paused_desc
-                else -> R.string.book_dl_failed_desc
-            },
-        ),
-        contentPadding = PaddingValues(horizontal = EiSpace.S, vertical = EiSpace.Xs),
-    ) {
-        if (progress != null) {
-            CardProgressBar(
-                fraction = progress,
-                height = 4.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = EiSpace.S, vertical = EiSpace.Xs),
-            )
-        }
-        EiChipFlow(modifier = Modifier.padding(horizontal = EiSpace.S)) {
-            if (state == DownloadState.NEEDS_SOURCE_ACTION && sourceUrl.isNotBlank()) {
-                Box(modifier = Modifier.width(IntrinsicSize.Max)) {
-                    EiCompactButton(
-                        label = stringResource(R.string.dl_action_open_source),
-                        onClick = onOpenSource,
-                    )
-                }
-            }
-            if (state != DownloadState.PAUSED) {
-                Box(modifier = Modifier.width(IntrinsicSize.Max)) {
-                    EiCompactButton(
-                        label = stringResource(R.string.dl_action_retry),
-                        onClick = onRetry,
-                    )
-                }
-            }
-            if (state == DownloadState.PAUSED) {
-                Box(modifier = Modifier.width(IntrinsicSize.Max)) {
-                    EiCompactButton(
-                        label = stringResource(R.string.dl_action_resume),
-                        onClick = onResume,
-                    )
-                }
-            }
-            if (state == DownloadState.WAITING_NETWORK) {
-                Box(modifier = Modifier.width(IntrinsicSize.Max)) {
-                    EiCompactButton(
-                        label = stringResource(R.string.dl_action_pause),
-                        onClick = onPause,
-                    )
-                }
-            }
-            Box(modifier = Modifier.width(IntrinsicSize.Max)) {
-                EiCompactButton(
-                    label = stringResource(R.string.dl_action_cancel),
-                    onClick = onCancel,
-                )
-            }
-        }
-    }
-}
-
-// Persistent Resume for video downloads. Media3 keeps STOPPED rows across
-// process death, so this block is derived from the real queue state instead of
-// a transient notification.
-@Composable
-private fun VideoDownloadPausedNotice(onResume: () -> Unit) {
-    EiSectionCard(
-        title = stringResource(R.string.dl_status_paused),
-        description = stringResource(R.string.book_dl_paused_desc),
-        contentPadding = PaddingValues(horizontal = EiSpace.S, vertical = EiSpace.Xs),
-    ) {
-        Box(
-            modifier = Modifier
-                .padding(horizontal = EiSpace.S)
-                .width(IntrinsicSize.Max),
-        ) {
-            EiCompactButton(
-                label = stringResource(R.string.dl_action_resume),
-                onClick = onResume,
-            )
-        }
-    }
-}
-
-// A failed delete is state, not a disappearing toast: the row stays above the
-// chapter list with the same retry until it succeeds or the user dismisses it.
-// The selection is untouched here; it is cleared by the action only on success.
-@Composable
-private fun ChapterDeleteErrorNotice(
-    message: String,
-    onRetry: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(EiRadius.Chip))
-            .background(MaterialTheme.colorScheme.errorContainer)
-            .padding(start = EiSpace.M, top = EiSpace.Xxs, bottom = EiSpace.Xxs),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onErrorContainer,
-            modifier = Modifier.weight(1f),
-        )
-        Box(
-            modifier = Modifier
-                .width(IntrinsicSize.Max)
-                .padding(end = EiSpace.Xs),
-        ) {
-            EiCompactButton(
-                label = stringResource(R.string.dl_action_retry),
-                onClick = onRetry,
-            )
-        }
-        EiIconButton(
-            icon = Icons.Filled.Close,
-            contentDescription = stringResource(R.string.book_delete_error_dismiss),
-            tint = MaterialTheme.colorScheme.onErrorContainer,
-            iconSize = EiSize.IconCompact,
-            onClick = onDismiss,
-        )
-    }
-}
-
-// ABOUT THIS STORY: ONE card — title + description line, hairline, then the
-// synopsis (three lines max, inline "Read more" at the end of the third line,
-// toggling in place). Same construction as the genre block of the header.
-@Composable
-private fun AboutSection(
-    description: String,
-    translated: String? = null,
-    translating: Boolean = false,
-    onTranslate: (() -> Unit)? = null,
-) {
-    if (description.isBlank()) return
-    val translation = translated?.takeIf { it.isNotBlank() }
-    // The translation owns the card once it exists; the original stays one tap
-    // away, the same deal the reader gives chapter text.
-    var originalShown by remember(translation) { mutableStateOf(false) }
-    val shown = translation?.takeIf { !originalShown } ?: description
-    var expanded by remember(shown) { mutableStateOf(false) }
-    val synopsisTitle = stringResource(R.string.book_synopsis)
-    val extra = LocalEiExtraColors.current
-    EiCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = remember(synopsisTitle) { synopsisTitle.uppercase(Locale.ROOT) },
-                style = MaterialTheme.typography.labelSmall,
-                color = extra.accent,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = stringResource(
-                    if (expanded) R.string.book_read_less else R.string.book_read_more,
-                ),
-                style = MaterialTheme.typography.labelSmall,
-                color = extra.accent,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(EiRadius.Cover))
-                    .clickable(role = Role.Button) { expanded = !expanded }
-                    .compactTouchTarget(EiSize.ChipCompact)
-                    .padding(EiSpace.Xs),
-            )
-        }
-        Spacer(modifier = Modifier.height(EiSpace.Xs))
-        Text(
-            text = shown,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = if (expanded) Int.MAX_VALUE else 3,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (translation != null || onTranslate != null) {
-            Spacer(modifier = Modifier.height(EiSpace.Xs))
-            val label = when {
-                translation == null -> R.string.book_translate_synopsis
-                originalShown -> R.string.book_synopsis_translation
-                else -> R.string.book_synopsis_original
-            }
-            val click: (() -> Unit)? = when {
-                translation == null -> onTranslate?.takeIf { !translating }
-                originalShown -> ({ originalShown = false })
-                else -> ({ originalShown = true })
-            }
-            Text(
-                text = stringResource(label),
-                style = MaterialTheme.typography.labelSmall,
-                color = if (click != null) extra.accent else extra.muted,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(EiRadius.Cover))
-                    .clickable(enabled = click != null, role = Role.Button) { click?.invoke() }
-                    .compactTouchTarget(EiSize.ChipCompact)
-                    .padding(EiSpace.Xs),
-            )
-        }
-    }
-}
-
-// Shared inline expander (About). The toggle is part of the
-// text itself, never a sibling in a Row: a sibling stole its width from the
-// paragraph, so an expanded text stopped short of the card edge and left a
-// void next to the toggle.
-//   collapsed: the text is cut so that "… Read more" ends exactly the last
-//              allowed line (measured with the real width + style, so it also
-//              holds for long words, CJK without spaces and big font scales);
-//   expanded:  the full text at the full width, "Read less" trails the last
-//              line inline.
-// A text that fits in N lines gets no toggle at all.
-@Composable
-internal fun ExpandableBody(text: String, collapsedLines: Int) {
-    val style = MaterialTheme.typography.bodyMedium
-    val ink = MaterialTheme.colorScheme.onSurface
-    val accent = LocalEiExtraColors.current.accent
-    val measurer = rememberTextMeasurer()
-    var expanded by remember(text) { mutableStateOf(false) }
-    val more = stringResource(R.string.book_read_more)
-    val less = stringResource(R.string.book_read_less)
-    val linkLook = remember(accent) {
-        TextLinkStyles(style = SpanStyle(color = accent, fontWeight = FontWeight.Medium))
-    }
-
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth().animateContentSize()) {
-        val widthPx = constraints.maxWidth
-        val shown: AnnotatedString = remember(text, expanded, widthPx, style, more, less, linkLook) {
-            val layout = measurer.measure(
-                text = AnnotatedString(text),
-                style = style,
-                constraints = Constraints(maxWidth = widthPx),
-            )
-            when {
-                layout.lineCount <= collapsedLines -> AnnotatedString(text)
-                expanded -> buildAnnotatedString {
-                    append(text.trimEnd())
-                    append("  ")
-                    withLink(
-                        LinkAnnotation.Clickable(tag = "less", styles = linkLook) {
-                            expanded = false
-                        },
-                    ) { append(less) }
-                }
-                else -> {
-                    val lastLineStart = layout.getLineStart(collapsedLines - 1)
-                    var low = lastLineStart
-                    var high = layout.getLineEnd(collapsedLines - 1, visibleEnd = true)
-                    fun candidate(end: Int) = buildAnnotatedString {
-                        append(text.substring(0, end).trimEnd())
-                        append("… ")
-                        withStyle(linkLook.style!!) { append(more) }
-                    }
-                    // Largest cut whose "… Read more" still fits the allowed lines.
-                    while (low < high) {
-                        val mid = (low + high + 1) / 2
-                        val lines = measurer.measure(
-                            text = candidate(mid),
-                            style = style,
-                            constraints = Constraints(maxWidth = widthPx),
-                        ).lineCount
-                        if (lines <= collapsedLines) low = mid else high = mid - 1
-                    }
-                    // Prefer a word boundary when the last line has one.
-                    val head = text.substring(0, low)
-                    val space = head.lastIndexOfAny(charArrayOf(' ', '\n'))
-                    val end = if (space > lastLineStart) space else low
-                    buildAnnotatedString {
-                        append(text.substring(0, end).trimEnd())
-                        append("… ")
-                        withLink(
-                            LinkAnnotation.Clickable(tag = "more", styles = linkLook) {
-                                expanded = true
-                            },
-                        ) { append(more) }
-                    }
-                }
-            }
-        }
-        Text(
-            text = shown,
-            style = style,
-            color = ink,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
-
-// BOOK-SPECIFIC TOOLS: four rows, each opens its own AppBottomSheet — the
-// sheets live in BookSheets.kt, one visual language app-wide.
-@Composable
-private fun ToolsSection(
-    translatorOn: Boolean,
-    regexCount: Int,
-    epubChapters: Int,
-    epubEnabled: Boolean,
-    epubBusy: Boolean,
-    epubProgress: String?,
-    manga: Boolean,
-    video: Boolean,
-    cbzChapters: Int,
-    cbzEnabled: Boolean,
-    cbzBusy: Boolean,
-    cbzProgress: String?,
-    migrateEnabled: Boolean,
-    translateAllActive: Boolean,
-    translateAllEnabled: Boolean,
-    onTranslateAll: () -> Unit,
-    glossaryTerms: Int,
-    onGlossaryCheck: () -> Unit,
-    onTranslator: () -> Unit,
-    onEpub: () -> Unit,
-    onCbz: () -> Unit,
-    onVideoSource: () -> Unit,
-    onRegex: () -> Unit,
-    onMigrate: () -> Unit,
-) {
-    val largeText = isLargeText()
-    val translatorTile: @Composable (Modifier) -> Unit = { modifier ->
-        EiToolTile(
-            glyph = "文A",
-            title = stringResource(if (manga) R.string.tool_translator_manga else R.string.tool_translator),
-            subtitle = stringResource(
-                if (manga) R.string.tool_translator_desc_manga else R.string.tool_translator_desc,
-            ),
-            badge = stringResource(
-                if (translatorOn) R.string.book_tool_on else R.string.book_tool_off,
-            ),
-            badgeHighlighted = translatorOn,
-            onClick = onTranslator,
-            modifier = modifier,
-        )
-    }
-    // Whole-book pass: every chapter once. The request file keeps it alive, so
-    // a kill mid-pass resumes on the next launch.
-    val translateAllTile: @Composable (Modifier) -> Unit = { modifier ->
-        EiToolTile(
-            icon = Icons.Filled.Translate,
-            title = stringResource(R.string.book_tool_translate_all),
-            subtitle = stringResource(R.string.book_tool_translate_all_desc),
-            badge = stringResource(
-                if (translateAllActive) {
-                    R.string.book_tool_translate_all_on
-                } else {
-                    R.string.book_tool_off
+        if (removeConfirmOpen) {
+            // One confirmation layer: removing a book deletes its files and
+            // translations, so say so before the optimistic membership write.
+            EiConfirmDialog(
+                title = stringResource(R.string.book_remove_confirm_title),
+                message = stringResource(R.string.book_remove_confirm_desc),
+                confirmLabel = stringResource(R.string.book_remove_confirm_action),
+                cancelLabel = stringResource(R.string.book_sel_cancel),
+                onConfirm = {
+                    removeConfirmOpen = false
+                    requestMembership(false)
                 },
-            ),
-            badgeHighlighted = translateAllActive,
-            enabled = translateAllEnabled || translateAllActive,
-            onClick = onTranslateAll,
-            modifier = modifier,
-        )
-    }
-    // Glossary compliance: stored translations built before the current terms.
-    // Enabled with translation since the check compares the two directly.
-    val glossaryCheckTile: @Composable (Modifier) -> Unit = { modifier ->
-        EiToolTile(
-            icon = Icons.Filled.CheckCircle,
-            title = stringResource(R.string.book_tool_glossary_check),
-            subtitle = stringResource(R.string.book_tool_glossary_check_desc),
-            badge = stringResource(R.string.book_gc_terms_fmt, glossaryTerms),
-            badgeHighlighted = glossaryTerms > 0,
-            enabled = translateAllEnabled,
-            onClick = onGlossaryCheck,
-            modifier = modifier,
-        )
-    }
-    val epubTile: @Composable (Modifier) -> Unit = { modifier ->
-        EiToolTile(
-            icon = Icons.Filled.Download,
-            title = stringResource(R.string.tool_epub),
-            subtitle = when {
-                epubBusy -> epubProgress ?: stringResource(R.string.loading_exporting)
-                epubChapters == 0 -> stringResource(R.string.book_tool_epub_no_chapters)
-                else -> stringResource(R.string.tool_epub_desc)
-            },
-            badge = stringResource(R.string.book_tool_chapters_fmt, epubChapters),
-            badgeHighlighted = epubChapters > 0,
-            enabled = epubEnabled && epubChapters > 0,
-            onClick = onEpub,
-            modifier = modifier,
-        )
-    }
-    val cbzTile: @Composable (Modifier) -> Unit = { modifier ->
-        EiToolTile(
-            icon = Icons.Filled.Download,
-            title = stringResource(R.string.tool_cbz),
-            subtitle = when {
-                cbzBusy -> cbzProgress ?: stringResource(R.string.loading_exporting)
-                cbzChapters == 0 -> stringResource(R.string.tool_cbz_no_chapters)
-                else -> stringResource(R.string.tool_cbz_desc)
-            },
-            badge = stringResource(R.string.book_tool_chapters_fmt, cbzChapters),
-            badgeHighlighted = cbzChapters > 0,
-            enabled = cbzEnabled && cbzChapters > 0,
-            onClick = onCbz,
-            modifier = modifier,
-        )
-    }
-    // Manga is exported as CBZ (one archive per chapter); text keeps EPUB.
-    // A video book has no export: its tool is the source picker with a probe.
-    val videoSourceTile: @Composable (Modifier) -> Unit = { modifier ->
-        EiToolTile(
-            icon = Icons.Filled.PlayArrow,
-            title = stringResource(R.string.book_tool_video_source),
-            subtitle = stringResource(R.string.book_tool_video_source_desc),
-            onClick = onVideoSource,
-            modifier = modifier,
-        )
-    }
-    val exportTile = when {
-        video -> videoSourceTile
-        manga -> cbzTile
-        else -> epubTile
-    }
-    val regexTile: @Composable (Modifier) -> Unit = { modifier ->
-        EiToolTile(
-            glyph = "=×",
-            title = stringResource(R.string.tool_regex),
-            subtitle = stringResource(R.string.tool_regex_desc),
-            badge = stringResource(R.string.book_tool_rules_fmt, regexCount),
-            badgeHighlighted = regexCount > 0,
-            onClick = onRegex,
-            modifier = modifier,
-        )
-    }
-    val migrateTile: @Composable (Modifier) -> Unit = { modifier ->
-        EiToolTile(
-            icon = Icons.Filled.DriveFileMove,
-            title = stringResource(R.string.tool_migrate),
-            subtitle = stringResource(
-                if (migrateEnabled) R.string.tool_migrate_desc else R.string.migration_needs_library,
-            ),
-            badge = stringResource(
-                if (migrateEnabled) R.string.book_tool_source else R.string.book_tool_migrate_needs_library,
-            ),
-            enabled = migrateEnabled,
-            onClick = onMigrate,
-            modifier = modifier,
-        )
-    }
-    // Translation exists for text books and (in the manga build) for manga pages, which are
-    // lettered on the device. Text cleanup stays text-only: there are no blocks to clean in an image.
-    val toolsContext = LocalContext.current
-    val mangaTranslation = manga && MangaFeature.available(toolsContext)
-    val translatorTool = !video && (!manga || mangaTranslation)
-    val textTools = !manga && !video
-    val toolsTitle = stringResource(R.string.book_section_tools)
-    EiCard(contentPadding = PaddingValues(EiSpace.M)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = remember(toolsTitle) { toolsTitle.uppercase(Locale.ROOT) },
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = stringResource(R.string.book_tools_scope),
-                style = EiCardType.Meta,
-                color = LocalEiExtraColors.current.muted,
-            )
-        }
-        Spacer(modifier = Modifier.height(EiSpace.S))
-        if (largeText) {
-            Column(verticalArrangement = Arrangement.spacedBy(EiSpace.S)) {
-                if (translatorTool) translatorTile(Modifier.fillMaxWidth())
-                if (textTools) translateAllTile(Modifier.fillMaxWidth())
-                if (textTools) glossaryCheckTile(Modifier.fillMaxWidth())
-                exportTile(Modifier.fillMaxWidth())
-                if (textTools) regexTile(Modifier.fillMaxWidth())
-                migrateTile(Modifier.fillMaxWidth())
-            }
-        } else if (!translatorTool) {
-            Row(horizontalArrangement = Arrangement.spacedBy(EiSpace.S)) {
-                exportTile(Modifier.weight(1f))
-                migrateTile(Modifier.weight(1f))
-            }
-        } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(EiSpace.S)) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(EiSpace.S),
-                ) {
-                    if (translatorTool) translatorTile(Modifier.fillMaxWidth())
-                    if (textTools) translateAllTile(Modifier.fillMaxWidth())
-                    if (textTools) glossaryCheckTile(Modifier.fillMaxWidth())
-                    if (textTools) regexTile(Modifier.fillMaxWidth())
-                }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(EiSpace.S),
-                ) {
-                    exportTile(Modifier.fillMaxWidth())
-                    migrateTile(Modifier.fillMaxWidth())
-                }
-            }
-        }
-    }
-}
-
-// Source-page block: the same one-card construction and the same row
-// language as the tools — the globe row opens the source page in the in-app
-// WebView; when the plugin advertises auth, a login row follows. A failed
-// open is silently ignored (pure UI, no Toast Leak).
-@Composable
-private fun SourcePanel(
-    book: BookDetails,
-    onClose: () -> Unit,
-    onOpenWebView: (url: String, title: String) -> Unit,
-) {
-    val host = remember(book.sourceUrl) {
-        runCatching { Uri.parse(book.sourceUrl).host }.getOrNull().orEmpty().ifBlank { book.source }
-    }
-    AppBottomSheet(
-        title = stringResource(R.string.book_source_title_fmt, book.source),
-        description = stringResource(R.string.book_source_panel_desc_fmt, host),
-        onClose = onClose,
-        compact = true,
-    ) {
-        EiActionRow(
-            icon = Icons.Filled.Public,
-            title = stringResource(R.string.book_source_open_page),
-            subtitle = host,
-            onClick = {
-                onClose()
-                if (book.sourceUrl.isNotBlank()) onOpenWebView(book.sourceUrl, book.source)
-            },
-        )
-        if (book.authUrl != null) {
-            EiRowDivider()
-            EiActionRow(
-                icon = Icons.Filled.Login,
-                title = stringResource(R.string.book_source_login_webview),
-                subtitle = stringResource(R.string.book_source_login_desc),
-                onClick = {
-                    onClose()
-                    book.authUrl?.let { onOpenWebView(it, book.source) }
-                },
+                onDismiss = { removeConfirmOpen = false },
             )
         }
     }
 }
 
-@Composable
-private fun DownloadPanel(
-    busy: Boolean,
-    onClose: () -> Unit,
-    onNext: (Int) -> Unit,
-    onAllUnread: () -> Unit,
-) {
-    // House standard: header + action rows, no compact chip grid.
-    AppBottomSheet(
-        title = stringResource(R.string.book_action_download),
-        description = stringResource(R.string.book_download_panel_desc),
-        onClose = onClose,
-    ) {
-        listOf(10, 50, 100).forEachIndexed { index, count ->
-            if (index > 0) EiRowDivider()
-            EiActionRow(
-                icon = Icons.Filled.Download,
-                title = stringResource(R.string.book_download_next_fmt, count),
-                subtitle = stringResource(R.string.book_download_next_desc),
-                enabled = !busy,
-                trailing = {},
-                onClick = { onNext(count) },
-            )
-        }
-        EiRowDivider()
-        EiActionRow(
-            icon = Icons.Filled.Download,
-            title = stringResource(R.string.book_download_all_unread),
-            subtitle = stringResource(R.string.book_download_all_unread_desc),
-            enabled = !busy,
-            trailing = {},
-            onClick = onAllUnread,
-        )
-    }
-}
-
-// Chapters an export can write: downloaded remote bodies plus every chapter of
-// a local file book (its content is already on the device, `offline`).
-private fun downloadedChapterCount(
-    book: BookDetails,
-    isVideoBook: Boolean,
-    videoCompletedCount: Int,
-): Int = if (isVideoBook) videoCompletedCount else book.chapters.count { it.downloaded || it.offline }
-
-// Chapters: count + read/downloaded summary on the left, the reading-order
-// toggle on the right of the SAME header, and the whole browser (search,
-// bulk buttons, list) on the same plate under the hairline — the order is a
-// property of the list below, so it sits where the list is named. Tap flips
-// it; the chapters follow live. Default is newest first (plugins serve
-// 1 -> last).
-@Composable
-private fun ChaptersSection(
-    book: BookDetails,
-    newestFirst: Boolean,
-    refreshing: Boolean,
-    onRefresh: () -> Unit,
-    onForceRefresh: () -> Unit,
-    onToggleOrder: () -> Unit,
-    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
-) {
-    val refreshLabel = stringResource(R.string.book_chapters_refreshing)
-    val largeText = isLargeText()
-    val actions: @Composable () -> Unit = {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(EiSpace.S),
-        ) {
-            if (refreshing) {
-                EiSpinner(
-                    strokeWidth = 2.dp,
-                    modifier = Modifier
-                        .size(16.dp)
-                        .semantics { contentDescription = refreshLabel },
-                )
-            } else {
-                val refreshCd = stringResource(R.string.book_chapters_refresh_cd)
-                Box(
-                    modifier = Modifier
-                        .size(EiSize.Touch)
-                        .clip(RoundedCornerShape(EiRadius.Cover))
-                        .combinedClickable(
-                            role = Role.Button,
-                            onClick = onRefresh,
-                            onLongClickLabel = stringResource(R.string.book_chapters_full_reparse),
-                            onLongClick = onForceRefresh,
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Refresh,
-                        contentDescription = refreshCd,
-                        tint = LocalEiExtraColors.current.accent,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
-            ChapterOrderToggle(newestFirst = newestFirst, onClick = onToggleOrder)
-        }
-    }
-    EiCard(contentPadding = PaddingValues(EiSpace.M)) {
-        if (largeText) {
-            Text(
-                text = stringResource(R.string.book_chapters_header_fmt, book.totalChapters),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Spacer(modifier = Modifier.height(EiSpace.Xs))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-            ) {
-                actions()
-            }
-        } else {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(R.string.book_chapters_header_fmt, book.totalChapters),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(modifier = Modifier.width(EiSpace.S))
-                actions()
-            }
-        }
-        Spacer(modifier = Modifier.height(EiSpace.M))
-        content()
-    }
-}
-
-@Composable
-private fun ChapterOrderToggle(newestFirst: Boolean, onClick: () -> Unit) {
-    val accent = LocalEiExtraColors.current.accent
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(EiSpace.Xxs),
-        modifier = Modifier
-            .clip(RoundedCornerShape(EiRadius.Control))
-            .clickable(
-                role = Role.Button,
-                onClickLabel = stringResource(R.string.book_order_cd),
-                onClick = onClick,
-            )
-            .defaultMinSize(minHeight = EiSize.Touch)
-            .padding(horizontal = EiSpace.S),
-    ) {
-        Icon(
-            imageVector = if (newestFirst) {
-                Icons.Filled.ArrowDownward
-            } else {
-                Icons.Filled.ArrowUpward
-            },
-            contentDescription = null,
-            tint = accent,
-            modifier = Modifier.size(EiSize.IconSmall),
-        )
-        Text(
-            text = stringResource(
-                if (newestFirst) R.string.book_order_newest else R.string.book_order_oldest,
-            ),
-            style = MaterialTheme.typography.labelMedium,
-            color = accent,
-            maxLines = 1,
-        )
-    }
-}
-
-// Window position of a node that may be clipped by its scroll viewport:
-// positionInWindow() clamps to the clip rect, so walk the parents unclipped.
-private fun LayoutCoordinates.positionInWindowUnclipped(): Offset {
-    var node: LayoutCoordinates = this
-    var position = Offset.Zero
-    while (true) {
-        position += node.positionInParent()
-        node = node.parentLayoutCoordinates ?: return position
-    }
-}
-
-// Chapter browser: search field, the Download / Select / Last read buttons and
-// filter chips, then the chapter list in its own scroll window (trails the
-// READING ORDER switch). The selection bar floats over that window's bottom.
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun ChapterBrowser(
-    book: BookDetails,
-    listState: LazyListState,
-    // The page's own scroll: the bar floats over the chapter window's bottom
-    // edge, and bringing it into view needs pixel scrolling, not item bounds.
-    pageListState: LazyListState,
-    searchFocused: Boolean,
-    onSearchFocusChanged: (Boolean) -> Unit,
-    translatedTitles: Map<Int, String>,
-    newestFirst: Boolean,
-    bulkBusy: BulkAction?,
-    isVideoBook: Boolean,
-    videoDownloads: Map<Int, VideoDownloadItem>,
-    onVideoDownloadAction: (Int, VideoDownloadAction) -> Unit,
-    translationStates: Map<String, ChapterTranslation>,
-    translationConfigured: Boolean,
-    downloadAvailable: Boolean,
-    showDownload: Boolean = true,
-    onOpenChapter: (Int) -> Unit,
-    onDownloadNext100: () -> Unit,
-    downloadRunning: Boolean,
-    downloadQueued: Boolean,
-    downloadPercent: Float?,
-    onStopDownload: () -> Unit,
-    onSelectChapters: () -> Unit,
-    onTranslate: (Set<Int>, () -> Unit) -> Unit,
-    onMarkRead: (Set<Int>, Boolean, () -> Unit) -> Unit,
-    onDeleteTranslations: (Set<Int>, () -> Unit) -> Unit,
-    onDownloadSelected: (Set<Int>) -> Unit,
-    onDeleteDownloads: (Set<Int>, () -> Unit) -> Unit,
-    onRetryTranslation: (Int) -> Unit,
-) {
-    var query by rememberSaveable { mutableStateOf("") }
-    var filter by rememberPersistedEnum("book.chapter_filter.${book.bookUrl}", ChapterFilter.All)
-    var selectionState by remember(book.bookUrl) { mutableStateOf(RangeSelection<Int>()) }
-    val selection = selectionState.selected
-    val focusManager = LocalFocusManager.current
-    // Long-press starts manual range selection; the Select toolbar button is a
-    // separate range sheet for marking a from-to span read/unread.
-    val selectionActive = selectionState.active
-    LaunchedEffect(book.chapters) {
-        selectionState = selectionState.prune(
-            validKeys = book.chapters.map { it.index }.toSet(),
-            autoDeactivateWhenEmpty = true,
-        )
-    }
-    // Chapter the "Last read" button should land on; consumed once the list
-    // (possibly un-filtered by clearing the search) contains it.
-    var jumpTo by remember { mutableStateOf<Int?>(null) }
-    val lastRead = book.lastReadIndex
-    // The rail only exists while the list actually has somewhere to go.
-    val listScrollable by remember(listState) {
-        derivedStateOf { listState.canScrollForward || listState.canScrollBackward }
-    }
-
-    val visible = remember(book, query, newestFirst, translatedTitles, filter) {
-        val needle = query.trim()
-        val matched = book.chapters.filter {
-            filter.matches(it.isRead) && (
-                needle.isBlank() ||
-                    it.title.contains(needle, ignoreCase = true) ||
-                    it.index.toString() == needle ||
-                    translatedTitles[it.index]?.contains(needle, ignoreCase = true) == true
-                )
-        }
-        matched.inReadingOrder(newestFirst)
-    }
-
-    // Truthful availability for destructive actions: only enabled when at
-    // least one selected chapter actually has a translation / download.
-    val selectedTranslated = if (selection.isEmpty()) {
-        0
-    } else {
-        remember(book, selection, translationStates) {
-            book.chapters.count { chapter ->
-                chapter.index in selection && (
-                    chapter.translated ||
-                        translationStates[chapter.url ?: chapterKey(book.bookUrl, chapter.index)]
-                            ?.status == ChapterTranslationStatus.Ready
-                    )
-            }
-        }
-    }
-    val selectedDownloaded = if (selection.isEmpty()) {
-        0
-    } else {
-        remember(book, selection, isVideoBook, videoDownloads) {
-            book.chapters.count { chapter ->
-                chapter.index in selection && if (isVideoBook) {
-                    videoDownloads[chapter.index]?.state == VideoDownloadState.Completed
-                } else {
-                    chapter.downloaded
-                }
-            }
-        }
-    }
-
-    LaunchedEffect(jumpTo, visible) {
-        val target = jumpTo ?: return@LaunchedEffect
-        val position = chapterJumpPosition(visible, target)
-        if (position >= 0) {
-            listState.animateScrollToItem(position)
-            jumpTo = null
-        }
-    }
-
-    val searchFocusRequester = remember { FocusRequester() }
-    val searchBringIntoView = remember { BringIntoViewRequester() }
-    // The bar docks to the bottom of one very tall page item, and LazyList's
-    // bring-into-view only resolves item bounds: it stops as soon as the item
-    // is visible, never reaching the bar's sub-rect at its bottom. So scroll
-    // the leftover pixels explicitly, once, on entering selection mode. Later
-    // selection changes, busy and bar-height changes never move the page.
-    val density = LocalDensity.current
-    val gapPx = with(density) { EiSpace.S.toPx() }
-    val navBarBottomPx = with(density) { WindowInsets.navigationBars.getBottom(this) }.toFloat()
-    // The chapter search field sits right above the list, so an open keyboard
-    // squeezes the usable strip exactly like the nav bar does.
-    val imeBottomPx = with(density) { LocalImeBottom.current.toPx() }
-    val windowHeightPx = LocalWindowInfo.current.containerSize.height.toFloat()
-    var selectionBarBottomPx by remember { mutableStateOf(0f) }
-    LaunchedEffect(selectionActive) {
-        if (!selectionActive) {
-            // Stale bounds must not short-circuit the next transition.
-            selectionBarBottomPx = 0f
-            return@LaunchedEffect
-        }
-        // The bar enters composition this frame; measure it after layout.
-        withFrameNanos { }
-        val barBottom = selectionBarBottomPx
-        if (barBottom <= 0f) {
-            // Nothing laid out this frame: never scroll blind.
-            EiLog.event("book", "selection-bar-reveal-skipped", "reason" to "unmeasured")
-            return@LaunchedEffect
-        }
-        val visibleBottomPx = windowHeightPx - maxOf(navBarBottomPx, imeBottomPx)
-        val overflow = barBottom + gapPx - visibleBottomPx
-        EiLog.event(
-            "book",
-            "selection-bar-reveal",
-            "barBottom" to barBottom,
-            "window" to windowHeightPx,
-            "navInset" to navBarBottomPx,
-            "ime" to imeBottomPx,
-            "overflow" to overflow,
-        )
-        // Clamps at the content end: no loop, no overscroll guesswork.
-        if (overflow > 0f) pageListState.scrollBy(overflow)
-    }
-    val resultsPeek = with(LocalDensity.current) { 320.dp.toPx() }
-    LaunchedEffect(searchFocused) {
-        if (!searchFocused) return@LaunchedEffect
-        repeat(7) {
-            // Keep the field and a slice of the results above the keyboard,
-            // not just the 40dp input row.
-            searchBringIntoView.bringIntoView(Rect(0f, 0f, 1f, resultsPeek))
-            delay(80)
-        }
-    }
-    Column {
-        EiSearchBar(
-            value = query,
-            onValueChange = { query = it },
-            placeholder = stringResource(R.string.book_ch_search_hint),
-            onClear = { query = "" },
-            modifier = Modifier
-                .fillMaxWidth()
-                .bringIntoViewRequester(searchBringIntoView),
-            focusRequester = searchFocusRequester,
-            onFocusChanged = onSearchFocusChanged,
-            plate = false,
-        )
-        Spacer(modifier = Modifier.height(EiSpace.S))
-        // Three compact plates. They are secondary tools, not page-level
-        // actions; at large text they stack so no label is clipped.
-        val largeText = isLargeText()
-        val downloadButton: @Composable (Modifier) -> Unit = { modifier ->
-            if (downloadRunning) {
-                val fraction = downloadPercent?.coerceIn(0f, 1f)
-                Row(
-                    modifier = modifier,
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(EiSpace.Xs),
-                ) {
-                    EiCompactButton(
-                        label = if (downloadQueued) {
-                            stringResource(R.string.book_ch_dl_queued)
-                        } else if (fraction != null) {
-                            stringResource(
-                                R.string.dl_downloading_fmt,
-                                (fraction * 100).roundToInt(),
-                            )
-                        } else {
-                            stringResource(R.string.book_action_download)
-                        },
-                        progress = if (downloadQueued) null else fraction,
-                        enabled = false,
-                        onClick = {},
-                        modifier = Modifier.weight(1f),
-                    )
-                    EiIconButton(
-                        icon = Icons.Filled.Stop,
-                        contentDescription = stringResource(R.string.dl_action_stop),
-                        tint = MaterialTheme.colorScheme.error,
-                        onClick = onStopDownload,
-                        modifier = Modifier.size(EiSize.Control),
-                    )
-                }
-            } else {
-                EiCompactButton(
-                    label = stringResource(
-                        if (largeText) {
-                            R.string.book_action_download
-                        } else {
-                            R.string.book_btn_download
-                        },
-                    ),
-                    onClick = onDownloadNext100,
-                    modifier = modifier,
-                )
-            }
-        }
-        val selectButton: @Composable (Modifier) -> Unit = { modifier ->
-            EiCompactButton(
-                label = stringResource(R.string.book_btn_select),
-                onClick = onSelectChapters,
-                modifier = modifier,
-            )
-        }
-        val lastReadButton: @Composable (Modifier) -> Unit = { modifier ->
-            EiCompactButton(
-                label = if (lastRead > 0) {
-                    stringResource(R.string.book_btn_last_read_fmt, lastRead)
-                } else {
-                    stringResource(R.string.book_btn_last_read)
-                },
-                enabled = lastRead > 0,
-                onClick = {
-                    focusManager.clearFocus()
-                    query = ""
-                    filter = ChapterFilter.All
-                    jumpTo = lastRead
-                },
-                modifier = modifier,
-            )
-        }
-        if (largeText) {
-            Row(horizontalArrangement = Arrangement.spacedBy(EiSpace.S)) {
-                if (showDownload) downloadButton(Modifier.weight(1f))
-                selectButton(Modifier.weight(1f))
-            }
-            Spacer(modifier = Modifier.height(EiSpace.S))
-            lastReadButton(Modifier.fillMaxWidth())
-        } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(EiSpace.S)) {
-                if (showDownload) downloadButton(Modifier.weight(1f))
-                selectButton(Modifier.weight(1f))
-                lastReadButton(Modifier.weight(1f))
-            }
-        }
-        EiChipFlow {
-            EiFilterChip(
-                selected = filter == ChapterFilter.All,
-                onClick = {
-                    focusManager.clearFocus()
-                    filter = ChapterFilter.All
-                },
-                label = stringResource(R.string.book_filter_all),
-            )
-            EiFilterChip(
-                selected = filter == ChapterFilter.Read,
-                onClick = {
-                    focusManager.clearFocus()
-                    filter = ChapterFilter.Read
-                },
-                label = stringResource(R.string.book_filter_read),
-            )
-            EiFilterChip(
-                selected = filter == ChapterFilter.Unread,
-                onClick = {
-                    focusManager.clearFocus()
-                    filter = ChapterFilter.Unread
-                },
-                label = stringResource(R.string.book_filter_unread),
-            )
-        }
-        val scrollbarDragThumbTop = remember { mutableStateOf<Float?>(null) }
-        // The selection bar floats over the window's bottom edge, so its
-        // measured height is what the list reserves below the last chapter.
-        // Measuring beats a constant: the bar grows with the font scale.
-        var selectionBarHeightPx by remember { mutableStateOf(0) }
-        val selectionBarInset = if (selectionActive) {
-            with(LocalDensity.current) { selectionBarHeightPx.toDp() } + EiSpace.S
-        } else {
-            0.dp
-        }
-        Box(modifier = Modifier.fillMaxWidth()) {
-            // Rail and its drag gesture stay on the list window alone: the
-            // bar sits above them and keeps every touch it gets.
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .chapterScrollbarDrag(listState, listScrollable) {
-                        scrollbarDragThumbTop.value = it
-                    },
-            ) {
-                if (visible.isEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = selectionBarInset)
-                            .heightIn(min = 120.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.book_ch_empty_no_match),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                } else {
-                    LazyColumn(
-                        state = listState,
-                        contentPadding = PaddingValues(bottom = selectionBarInset),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = ChapterWindowHeight),
-                    ) {
-                        items(visible, key = { chapterRowKey(it.index) }) { chapter ->
-                            val chapterUrl =
-                                chapter.url ?: chapterKey(book.bookUrl, chapter.index)
-                            ChapterRow(
-                                chapter = chapter,
-                                title = translatedTitles[chapter.index] ?: chapter.title,
-                                isLastRead = chapter.index == lastRead,
-                                translationStatus = translationStates[chapterUrl]?.status,
-                                videoDownload = videoDownloads[chapter.index],
-                                isVideoBook = isVideoBook,
-                                onVideoDownloadAction = { action ->
-                                    onVideoDownloadAction(chapter.index, action)
-                                },
-                                selectionActive = selectionActive,
-                                selected = chapter.index in selection,
-                                onClick = {
-                                    if (selectionActive) {
-                                        selectionState = selectionState.toggle(
-                                            chapter.index,
-                                            autoDeactivateWhenEmpty = true,
-                                        )
-                                    } else {
-                                        onOpenChapter(chapter.index)
-                                    }
-                                },
-                                onLongClick = {
-                                    val next = selectionState.longPress(
-                                        chapter.index,
-                                        visible.map { it.index },
-                                    )
-                                    logRangeSelect("chapters", selectionState.count, next.count)
-                                    selectionState = next
-                                },
-                                onRetryTranslation = { onRetryTranslation(chapter.index) },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                    }
-                    if (listScrollable) {
-                        ChapterScrollbar(
-                            state = listState,
-                            dragThumbTop = scrollbarDragThumbTop,
-                            modifier = Modifier.matchParentSize(),
-                        )
-                    }
-                }
-            }
-            if (selectionActive) {
-                val allSelected = remember(visible, selection) {
-                    visible.isNotEmpty() && visible.all { it.index in selection }
-                }
-                SelectionBar(
-                    selectionCount = selection.size,
-                    allSelected = allSelected,
-                    translationConfigured = translationConfigured,
-                    downloadAvailable = downloadAvailable,
-                    showDownload = showDownload,
-                    translatedCount = selectedTranslated,
-                    downloadedCount = selectedDownloaded,
-                    busy = bulkBusy,
-                    onSelectAll = {
-                        selectionState = selectionState.selectAll(
-                            visible.map { it.index },
-                            additive = true,
-                        )
-                    },
-                    onTranslate = { onTranslate(selection) { selectionState = selectionState.close() } },
-                    onMarkRead = { read ->
-                        onMarkRead(selection, read) { selectionState = selectionState.close() }
-                    },
-                    onDeleteTranslations = {
-                        onDeleteTranslations(selection) { selectionState = selectionState.close() }
-                    },
-                    onDownloadSelected = { onDownloadSelected(selection) },
-                    onDeleteDownloads = {
-                        onDeleteDownloads(selection) { selectionState = selectionState.close() }
-                    },
-                    onClear = { selectionState = selectionState.clear(keepActive = true) },
-                    onClose = { selectionState = selectionState.close() },
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        // The stock window accessors clamp to the scroll
-                        // viewport's clip rect, which is exactly the case we
-                        // must measure (bar below the fold), so ask unclipped.
-                        .onGloballyPositioned { coords ->
-                            selectionBarBottomPx =
-                                coords.positionInWindowUnclipped().y + coords.size.height
-                        }
-                        .onSizeChanged { selectionBarHeightPx = it.height },
-                )
-            }
-        }
-    }
-}

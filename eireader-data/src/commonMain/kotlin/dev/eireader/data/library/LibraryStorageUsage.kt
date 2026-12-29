@@ -126,6 +126,12 @@ data class LibraryStorageUsage(
     val clearableChapterPageCount: Int,
     val clearableCoverCount: Int,
     val sourceIconCount: Int,
+    // DB bytes behind the clearable counts above, used as fallback when a file
+    // is missing; real file sizes come from the clearable*Files lists.
+    val clearableChapterBodyFiles: List<StoredFileBytes> = emptyList(),
+    val clearableChapterPageFiles: List<ChapterPageFiles> = emptyList(),
+    val clearableCoverFiles: List<StoredFileBytes> = emptyList(),
+    val clearableSourceIconFiles: List<StoredFileBytes> = emptyList(),
 ) {
     val localBookBytes: Long get() = localNovelBytes + localMangaBytes
     val clearableImageCount: Int get() = clearableCoverCount + sourceIconCount

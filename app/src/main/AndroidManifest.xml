@@ -127,6 +127,18 @@
             android:name=".features.downloads.data.DownloadActionReceiver"
             android:exported="false" />
 
+        <!-- Exports a copy of the support log from cacheDir/logs for the share
+             sheet; the app-private filesDir/logs tree is never exposed. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
         <!-- WorkManager's foreground executor needs the same type as our
         dataSync worker; merge keeps its other manifest attributes. -->
         <service

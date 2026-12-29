@@ -1,5 +1,6 @@
 package dev.eireader.uikit
 
+import java.text.DecimalFormatSymbols
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -34,6 +35,31 @@ class EiNumbersTest {
         assertEquals("1.5", eiDecimal(1.5, 2, Locale.US))
         // Trimming must remove the separator too, whatever glyph it is.
         assertEquals(String.format(ar, "%.0f", 12.0), eiDecimal(12.0, 2, ar))
+    }
+
+    /** Download-delay style values: 0, 250, 2000 and 10000 ms in seconds. */
+    @Test
+    fun `delay values trim trailing zeros in default and arabic locales`() {
+        for (locale in listOf(Locale.US, ar)) {
+            val symbols = DecimalFormatSymbols.getInstance(locale)
+            for (ms in listOf(0, 250, 2000, 10000)) {
+                val seconds = ms / 1000.0
+                val result = eiDecimal(seconds, 2, locale)
+                if (symbols.decimalSeparator in result) {
+                    assertTrue("ends with ASCII zero: $result", !result.endsWith("0"))
+                    assertTrue(
+                        "ends with locale zero: $result",
+                        !result.endsWith(symbols.zeroDigit.toString()),
+                    )
+                }
+                val expected = if (ms == 250) {
+                    String.format(locale, "%.2f", seconds)
+                } else {
+                    String.format(locale, "%.0f", seconds)
+                }
+                assertEquals("$ms ms in $locale", expected, result)
+            }
+        }
     }
 
     /** No thousands separators: these strings sit in compact chips and rows. */

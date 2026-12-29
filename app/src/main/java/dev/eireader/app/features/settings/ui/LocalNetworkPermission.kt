@@ -16,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
@@ -62,6 +63,7 @@ class LocalNetworkGrantState(
     val granted: Boolean,
     val denied: Boolean,
     val request: () -> Unit,
+    val manage: () -> Unit,
 )
 
 class LocalNetworkPermissionState(
@@ -82,40 +84,84 @@ fun rememberLocalNetworkGrant(): LocalNetworkGrantState {
     val lifecycleOwner = LocalLifecycleOwner.current
     var granted by remember { mutableStateOf(LocalNetworkAccess.isGranted(context)) }
     var denied by remember { mutableStateOf(false) }
+    // Survives rotation/process restore so a permanently denied prompt is
+    // recognised on the first tap instead of launching an ignored request.
+    var requested by rememberSaveable { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { ok ->
         granted = ok
         denied = !ok
+        requested = true
     }
     DisposableEffect(lifecycleOwner, context) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 granted = LocalNetworkAccess.isGranted(context)
-                if (granted) denied = false
+                if (granted) {
+                    denied = false
+                    requested = false
+                }
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
+    val showRationale = context.findActivity()
+        ?.shouldShowRequestPermissionRationale(LocalNetworkAccess.Permission)
+        ?: true
+    val permanentlyDenied = isPermanentlyDenied(requested, granted, showRationale)
     return LocalNetworkGrantState(
         granted = granted,
-        denied = denied,
+        denied = denied || permanentlyDenied,
         request = {
             // After "don't ask again" the system ignores another launch, so
             // the row opens this app's settings page instead of doing nothing.
             val rationale = context.findActivity()
                 ?.shouldShowRequestPermissionRationale(LocalNetworkAccess.Permission)
                 ?: true
-            val openedSettings = shouldOpenAppSettings(denied, rationale) && openAppSettings(context)
-            if (!openedSettings) launcher.launch(LocalNetworkAccess.Permission)
+            val openedSettings = shouldOpenAppSettingsOnRequest(
+                granted = granted,
+                denied = denied,
+                requested = requested,
+                showRationale = rationale,
+            ) && openAppSettings(context)
+            if (!openedSettings) {
+                requested = true
+                launcher.launch(LocalNetworkAccess.Permission)
+            }
         },
+        // The app details page is where an existing grant can be revoked or
+        // changed after the user allowed it.
+        manage = { openAppSettings(context) },
     )
 }
 
 /** True only for a denial the system will not prompt for again. */
 internal fun shouldOpenAppSettings(denied: Boolean, showRationale: Boolean): Boolean =
     denied && !showRationale
+
+/** A prompt was launched earlier and the system now denies without a rationale. */
+internal fun isPermanentlyDenied(
+    requested: Boolean,
+    granted: Boolean,
+    showRationale: Boolean,
+): Boolean = requested && !granted && !showRationale
+
+/**
+ * Tap decision for the local-network row: open App details for any permanent
+ * denial (including one restored after rotation/process restart), otherwise
+ * prompt again.
+ */
+internal fun shouldOpenAppSettingsOnRequest(
+    granted: Boolean,
+    denied: Boolean,
+    requested: Boolean,
+    showRationale: Boolean,
+): Boolean = !granted && (
+    shouldOpenAppSettings(denied, showRationale) ||
+        isPermanentlyDenied(requested, granted, showRationale)
+    )
 
 /**
  * Runtime grant for the local translation server. Settings have no Save

@@ -556,4 +556,117 @@ class TtsSettingsTest {
         store.save(TtsSettings(skipSymbols = "#^"))
         assertEquals("#^", store.load().sanitized().skipSymbols)
     }
+
+    @Test
+    fun resetRestoresDefaultsButKeepsSavedVoices() {
+        val saved = listOf(TtsSavedVoice("Night", "v1", 1.5f, 0.8f, "engine"))
+        val reset = ttsResetSettings(
+            TtsSettings(
+                voiceId = "v1",
+                engineId = "engine",
+                speed = 2f,
+                pitch = 1.6f,
+                autoNextChapter = false,
+                floatingPlayer = true,
+                skipSymbols = "#",
+                savedVoices = saved,
+            ),
+        )
+
+        assertEquals(TtsSettings(savedVoices = saved), reset)
+        assertEquals(1f, reset.speed, 0f)
+        assertEquals(1f, reset.pitch, 0f)
+        assertTrue(reset.autoNextChapter)
+        assertFalse(reset.floatingPlayer)
+        assertEquals(TtsDefaultSkipSymbols, reset.skipSymbols)
+    }
+
+    @Test
+    fun slotVoiceLabelPrefersVoiceNameThenEngineThenFallback() {
+        val voices = listOf(
+            TtsVoice("v1", "Anna", java.util.Locale.forLanguageTag("ru-RU"), 400, "engine-a"),
+        )
+        val engineLabel: (String?) -> String = { id ->
+            when (id) {
+                "engine-a" -> "Engine A"
+                "engine-b" -> "Engine B"
+                else -> id.orEmpty()
+            }
+        }
+
+        assertEquals("Anna", ttsSlotVoiceLabel("v1", "engine-a", voices, engineLabel, "System default"))
+        assertEquals("System default", ttsSlotVoiceLabel(null, null, voices, engineLabel, "System default"))
+        assertEquals("Engine A", ttsSlotVoiceLabel("missing", "engine-a", voices, engineLabel, "System default"))
+        assertEquals(
+            "Same as original",
+            ttsSlotVoiceLabel("missing", null, voices, engineLabel, "Same as original"),
+        )
+        // A voice saved under another engine must not borrow the wrong name.
+        assertEquals("Engine B", ttsSlotVoiceLabel("v1", "engine-b", voices, engineLabel, "System default"))
+    }
+
+    @Test
+    fun skipPreviewAndTestPhraseUseVisibleTextWithFallbacks() {
+        assertEquals("Hello world", ttsSkipSymbolsPreview("*Hello* _world_", "*_"))
+        assertEquals("Hello world", ttsSkipSymbolsPreview("Hello world", ""))
+        assertEquals("Visible", ttsTestPhrase("Visible", "Terjemahan", "Sample"))
+        assertEquals("Terjemahan", ttsTestPhrase("  ", "Terjemahan", "Sample"))
+        assertEquals("Sample", ttsTestPhrase("", "", "Sample"))
+    }
+
+    @Test
+    fun slotSelectionFallsBackToOriginalForTranslatedSlot() {
+        val base = TtsSettings(voiceId = "orig", engineId = "eng-orig")
+
+        assertEquals(TtsVoiceSelection("orig", "eng-orig"), ttsSlotSelection(base, translated = false))
+        assertEquals(TtsVoiceSelection("orig", "eng-orig"), ttsSlotSelection(base, translated = true))
+
+        val translated = base.copy(
+            translatedVoiceId = "trans",
+            translatedEngineId = "eng-trans",
+        )
+        assertEquals(
+            TtsVoiceSelection("trans", "eng-trans"),
+            ttsSlotSelection(translated, translated = true),
+        )
+        assertEquals(TtsVoiceSelection("orig", "eng-orig"), ttsSlotSelection(translated, translated = false))
+    }
+
+    @Test
+    fun engineLabelHidesUnknownPackageIds() {
+        val labels = mapOf("eng-a" to "Engine A")
+
+        assertEquals("System default", ttsEngineLabel(null, labels, "System default", "Unknown engine"))
+        assertEquals("Engine A", ttsEngineLabel("eng-a", labels, "System default", "Unknown engine"))
+        assertEquals(
+            "Unknown engine",
+            ttsEngineLabel("com.unknown.tts", labels, "System default", "Unknown engine"),
+        )
+    }
+
+    @Test
+    fun savedVoiceAppliesToTheTranslatedSlotOnly() {
+        val saved = listOf(TtsSavedVoice("Night", "v1", 1.5f, 0.8f, "engine"))
+        val settings = TtsSettings(
+            voiceId = "orig",
+            engineId = "eng-orig",
+            translatedVoiceId = "trans",
+            translatedEngineId = "eng-trans",
+            savedVoices = saved,
+        )
+        val preset = TtsSavedVoice("Day", "v2", 1.2f, 1.1f, "eng-new")
+        val legacy = preset.copy(engineId = null)
+
+        val applied = settings.applySavedVoice(preset, translated = true)
+        assertEquals("orig", applied.voiceId)
+        assertEquals("eng-orig", applied.engineId)
+        assertEquals("v2", applied.translatedVoiceId)
+        assertEquals("eng-new", applied.translatedEngineId)
+        assertEquals(1.2f, applied.speed, 0.001f)
+        assertEquals(1.1f, applied.pitch, 0.001f)
+
+        val legacyApplied = settings.applySavedVoice(legacy, translated = true)
+        assertEquals("eng-trans", legacyApplied.translatedEngineId)
+        assertEquals("eng-orig", legacyApplied.engineId)
+    }
 }

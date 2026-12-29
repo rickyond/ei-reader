@@ -145,10 +145,11 @@ class ScreenPolishContractTest {
     }
 
     @Test
-    fun `reader translation panel opens the provider list directly`() {
+    fun `reader translation panel keeps provider list collapsed by default`() {
         val text = source("src/main/java/dev/eireader/app/features/reader/ui/AppReaderTranslationPanel.kt")
-        assertTrue(text.contains("providerInitiallyExpanded = true"))
+        assertTrue(text.contains("providerInitiallyExpanded = false"))
         val content = source("src/main/java/dev/eireader/app/features/settings/ui/TranslationConfigContent.kt")
+        assertTrue(content.contains("providerInitiallyExpanded: Boolean = false"))
         assertTrue(content.contains("initiallyExpanded = providerInitiallyExpanded"))
         // Endpoint management lives behind the provider Edit plate, same as
         // Settings; the sheet opens a page instead of stacking modals.
@@ -160,7 +161,7 @@ class ScreenPolishContractTest {
 
     @Test
     fun `tts saved-empty copy uses the muted token`() {
-        val text = source("../feature-tts/src/main/java/dev/eireader/feature/tts/ui/TtsSettingsPanel.kt")
+        val text = source("../feature-tts/src/main/java/dev/eireader/feature/tts/ui/TtsVoicePicker.kt")
         val at = text.indexOf("R.string.rd_tts_saved_empty")
         assertTrue("saved-empty copy missing", at >= 0)
         val window = text.substring(at, (at + 240).coerceAtMost(text.length))

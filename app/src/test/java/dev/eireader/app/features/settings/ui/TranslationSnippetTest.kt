@@ -31,6 +31,26 @@ class TranslationSnippetTest {
     }
 
     @Test
+    fun `markup is stripped before snippet and match lookup`() {
+        assertEquals(
+            "Halo dunia",
+            translationSnippet("<b>Halo</b> dunia", "halo"),
+        )
+        assertEquals(
+            "a < b",
+            translationSnippet("a &lt; b", "a"),
+        )
+    }
+
+    @Test
+    fun `decoded entities and collapsed whitespace match the normalized query`() {
+        val text = "a".repeat(200) + "He said &quot;hi&quot;\n\nworld  again" + "b".repeat(200)
+        val snippet = translationSnippet(text, "  \"hi\"\nworld ")
+
+        assertTrue(snippet.contains("\"hi\" world again"))
+    }
+
+    @Test
     fun `match is found regardless of case`() {
         val text = "x".repeat(200) + " The Dragon " + "y".repeat(200)
         assertTrue(translationSnippet(text, "dragon").contains("The Dragon"))

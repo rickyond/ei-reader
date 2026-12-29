@@ -183,6 +183,18 @@ fun bookActionState(
     else -> BookActionState(BookActionKind.Continue, chapterIndex, chapterTitle)
 }
 
+/**
+ * Removing a library book deletes its downloaded chapter files and saved
+ * translations, so the page asks once when any of them exist.
+ */
+fun membershipRemoveNeedsConfirm(book: BookDetails, savedTranslations: Int = 0): Boolean =
+    savedTranslations > 0 || book.chapters.any { chapter ->
+        chapter.downloaded ||
+            chapter.offline ||
+            chapter.translated ||
+            !chapter.translationState.isNullOrBlank()
+    }
+
 /** The read/total + percent cells only mean something once chapters exist. */
 fun bookChaptersCountKnown(chaptersLoading: Boolean, totalChapters: Int): Boolean =
     !chaptersLoading && totalChapters > 0

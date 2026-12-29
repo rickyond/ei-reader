@@ -96,16 +96,18 @@ fun EiSlider(
                     range = valueRange,
                     steps = steps,
                 )
-                setProgress { target ->
-                    currentOnValueChange(
-                        snapToStep(
-                            value = target.coerceIn(valueRange.start, valueRange.endInclusive),
-                            range = valueRange,
-                            steps = steps,
-                        ),
-                    )
-                    currentOnValueChangeFinished?.invoke()
-                    true
+                if (enabled) {
+                    setProgress { target ->
+                        currentOnValueChange(
+                            snapToStep(
+                                value = target.coerceIn(valueRange.start, valueRange.endInclusive),
+                                range = valueRange,
+                                steps = steps,
+                            ),
+                        )
+                        currentOnValueChangeFinished?.invoke()
+                        true
+                    }
                 }
             }
             .pointerInput(valueRange, steps, enabled, rtl) {

@@ -18,7 +18,8 @@ class BookTagKitContractTest {
 
     @Test
     fun `book screen uses the shared tags`() {
-        val book = source("src/main/java/dev/eireader/app/features/book/ui/BookScreen.kt")
+        val book = source("src/main/java/dev/eireader/app/features/book/ui/BookScreen.kt") +
+            source("src/main/java/dev/eireader/app/features/book/ui/BookDetailHeader.kt")
         assertFalse(book.contains("private fun GenreTag("))
         assertFalse(book.contains("private fun ShelfGenreFlow("))
         assertTrue(book.contains("EiTag("))

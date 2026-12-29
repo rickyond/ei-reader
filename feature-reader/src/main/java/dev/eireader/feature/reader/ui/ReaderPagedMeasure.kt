@@ -17,6 +17,7 @@ import dev.eireader.app.features.reader.document.ReaderSplit
 import dev.eireader.app.features.reader.document.SentenceSpan
 import dev.eireader.app.features.reader.document.SentenceSplitter
 import dev.eireader.feature.reader.ReaderStyle
+import dev.eireader.feature.reader.parseInlineMarkup
 import dev.eireader.feature.reader.paged.PageBreaker
 import dev.eireader.feature.reader.paged.PageLine
 import dev.eireader.feature.reader.paged.ReaderPage
@@ -43,6 +44,7 @@ internal fun measurePages(
     val paragraphSpacing = with(density) { style.paragraphSpacingDp.dp.toPx() }
     val paragraphStyle = style.toTextStyle()
     val headingStyle = style.headingTextStyle()
+    val markupTranslations = translations.mapValues { (_, text) -> parseInlineMarkup(text) }
     val measured = mutableListOf<PageLine>()
 
     // The chapter header is a line of its own. It is measured with the same
@@ -109,11 +111,12 @@ internal fun measurePages(
                 )
             }
             BlockKind.Heading, BlockKind.Paragraph -> {
-                val translated = translations[block.id]?.takeIf { it.isNotBlank() }
+                val translatedMarkup = markupTranslations[block.id]?.takeIf { it.text.isNotBlank() }
+                val translated = translatedMarkup?.text
                 // Parallel: every visual line of the translation is paired with
                 // the original line at the same index. Pair offsets stay
                 // original-based, so anchors restore the same page in both modes.
-                if (parallel && translated != null) {
+                if (parallel && translatedMarkup != null && translated != null) {
                     val pairs = ReaderDisplay.mergePunctuationPairs(
                         block.original,
                         parallelPairs(block, translated, style.splitSentences),
@@ -142,7 +145,12 @@ internal fun measurePages(
                         )
                         if (primary.isBlank() && secondary.isBlank()) return@forEach
                         val translatedLines = textMeasurer.measure(
-                            text = AnnotatedString(primary),
+                            text = style.paragraphText(
+                                raw = primary,
+                                applyFirstLetterBold = false,
+                                spans = translatedMarkup.spans,
+                                baseOffset = pair.translated.start,
+                            ),
                             style = translatedStyle,
                             layoutDirection = layoutDirection,
                             density = density,
@@ -193,7 +201,7 @@ internal fun measurePages(
                 groups.forEach { group ->
                     if (group.end <= group.start) return@forEach
                     val raw = source.substring(group.start, group.end)
-                    val text = if (translated == null) {
+                    val text = if (translatedMarkup == null) {
                         style.paragraphText(
                             raw = raw,
                             applyFirstLetterBold = block.kind == BlockKind.Paragraph && !split,
@@ -201,7 +209,12 @@ internal fun measurePages(
                             baseOffset = group.start,
                         )
                     } else {
-                        AnnotatedString(raw)
+                        style.paragraphText(
+                            raw = raw,
+                            applyFirstLetterBold = false,
+                            spans = translatedMarkup.spans,
+                            baseOffset = group.start,
+                        )
                     }
                     val result = textMeasurer.measure(
                         text = text,

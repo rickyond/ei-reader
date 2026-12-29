@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -56,8 +57,12 @@ import dev.eireader.uikit.EiCard
 import dev.eireader.uikit.EiFilterChip
 import dev.eireader.uikit.EiRowDivider
 import dev.eireader.uikit.EiSectionCard
+import dev.eireader.uikit.EiChipFlow
+import dev.eireader.uikit.EiConfirmDialog
+import dev.eireader.uikit.EiEmptyState
 import dev.eireader.uikit.SettingsPage
 import dev.eireader.uikit.SettingsValueRow
+import dev.eireader.uikit.SheetHeaderAction
 import dev.eireader.uikit.SheetSection
 import dev.eireader.uikit.SkeletonBar
 import dev.eireader.app.features.finder.data.FinderDataProvider
@@ -75,6 +80,55 @@ import dev.eireader.uikit.EiSearchBar
 import dev.eireader.uikit.EiTextField
 import dev.eireader.uikit.EiButton
 import dev.eireader.uikit.EiButtonStyle
+
+internal enum class OverrideFilter { All, On, Off }
+
+internal fun overrideVisible(title: String, enabled: Boolean, query: String, filter: OverrideFilter): Boolean {
+    if (filter == OverrideFilter.On && !enabled) return false
+    if (filter == OverrideFilter.Off && enabled) return false
+    val q = query.trim()
+    return q.isEmpty() || title.contains(q, ignoreCase = true)
+}
+
+@Composable
+private fun OverrideFilterChips(filter: OverrideFilter, onFilterChange: (OverrideFilter) -> Unit) {
+    EiChipFlow(modifier = Modifier.padding(top = EiSpace.S)) {
+        OverrideFilter.entries.forEach { option ->
+            EiFilterChip(
+                selected = filter == option,
+                onClick = { onFilterChange(option) },
+                label = stringResource(
+                    when (option) {
+                        OverrideFilter.All -> R.string.st_tr_override_filter_all
+                        OverrideFilter.On -> R.string.st_on
+                        OverrideFilter.Off -> R.string.st_off
+                    },
+                ),
+            )
+        }
+    }
+}
+
+@Composable
+private fun overrideSummary(config: TranslationConfig, alwaysScope: Boolean): String {
+    val s = AppSettings
+    val notSet = stringResource(R.string.st_tr_not_set)
+    val source = config.source.ifBlank { s.globalSource }
+        .takeIf { it.isNotBlank() }
+        ?.let { uiLanguageName(it) }
+        ?: notSet
+    val target = config.target.ifBlank { s.globalTarget }
+        .takeIf { it.isNotBlank() }
+        ?.let { uiLanguageName(it) }
+        ?: notSet
+    return buildList {
+        add(stringResource(R.string.st_pt_pair_fmt, source, target))
+        if (config.provider.isNotBlank()) add(providerLabel(config.provider))
+        if (alwaysScope || config.full) {
+            add(stringResource(if (config.full) R.string.st_pt_scope_full else R.string.st_pt_scope_standard))
+        }
+    }.joinToString(" · ")
+}
 
 // Novel-specific prompts (TRANSLATION_NOVEL_PROMPTS): a searchable list of
 // every novel that has its own LLM prompt. Prompts are CREATED from the book's
@@ -109,11 +163,19 @@ fun NovelPromptsScreen(contentPadding: PaddingValues) {
                 description = stringResource(R.string.st_np_desc),
                 contentPadding = PaddingValues(0.dp),
             ) {
-                if (shown.isEmpty()) {
+                if (s.novelPrompts.isEmpty()) {
                     Text(
                         text = stringResource(R.string.st_np_empty),
                         style = MaterialTheme.typography.bodyMedium,
                         color = LocalEiExtraColors.current.muted,
+                        modifier = Modifier.padding(EiSpace.L),
+                    )
+                } else if (shown.isEmpty()) {
+                    EiEmptyState(
+                        title = stringResource(R.string.st_tr_overrides_no_results_title),
+                        description = stringResource(R.string.st_tr_overrides_no_results_desc),
+                        actionLabel = stringResource(R.string.st_ts_clear_search),
+                        onAction = { query = "" },
                         modifier = Modifier.padding(EiSpace.L),
                     )
                 }
@@ -165,54 +227,118 @@ fun NovelPromptsScreen(contentPadding: PaddingValues) {
     }
 
     editing?.let { item ->
-        var text by remember(item.bookUrl) { mutableStateOf(item.prompt) }
-        var append by remember(item.bookUrl) { mutableStateOf(item.append) }
-        AppBottomSheet(
-            title = item.title,
-            description = stringResource(R.string.st_np_sheet_desc),
-            onClose = { editing = null },
-            doneLabel = stringResource(R.string.st_save),
-            onDone = {
-                val index = s.novelPrompts.indexOfFirst { it.bookUrl == item.bookUrl }
-                if (index >= 0) s.novelPrompts[index] = item.copy(prompt = text, append = append)
-                editing = null
-            },
-        ) {
-            EiTextField(
-                value = text,
-                onValueChange = { text = it },
-                label = stringResource(R.string.st_tr_prompt_label),
-                singleLine = false,
-                minLines = 4,
-                maxLines = 10,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(EiSpace.S),
-                modifier = Modifier.padding(top = EiSpace.M),
-            ) {
-                EiFilterChip(
-                    selected = append,
-                    onClick = { append = true },
-                    label = stringResource(R.string.st_np_mode_append),
-                )
-                EiFilterChip(
-                    selected = !append,
-                    onClick = { append = false },
-                    label = stringResource(R.string.st_np_mode_replace),
+        NovelPromptSheet(item = item, onClose = { editing = null })
+    }
+}
+
+// Dirty detection for the novel prompt editor: either the prompt text or the
+// append/replace mode changed from the saved entry.
+internal fun novelPromptDirty(prompt: String, append: Boolean, item: NovelPrompt): Boolean =
+    prompt != item.prompt || append != item.append
+
+// One novel prompt editor. Unsaved edits are guarded like the global prompt
+// sheet: Back/scrim/Close keep the sheet open and raise the inline discard
+// panel until Apply, Discard or Delete closes it explicitly.
+@Composable
+private fun NovelPromptSheet(item: NovelPrompt, onClose: () -> Unit) {
+    val s = AppSettings
+    var text by remember(item.bookUrl) { mutableStateOf(item.prompt) }
+    var append by remember(item.bookUrl) { mutableStateOf(item.append) }
+    var pendingDiscard by remember(item.bookUrl) { mutableStateOf(false) }
+    var pendingDelete by remember(item.bookUrl) { mutableStateOf(false) }
+    val dirty = novelPromptDirty(text, append, item)
+    // A saved/no-longer-dirty editor must not surface a stale discard panel
+    // the next time it becomes dirty again.
+    LaunchedEffect(dirty) { if (!dirty) pendingDiscard = false }
+    AppBottomSheet(
+        title = item.title,
+        description = stringResource(R.string.st_np_sheet_desc),
+        onClose = {
+            val decision = promptDismissDecision(dirty)
+            if (decision.showDiscard) pendingDiscard = true else onClose()
+        },
+        onDismissAttempt = {
+            val decision = promptDismissDecision(dirty)
+            if (decision.showDiscard) pendingDiscard = true
+            decision.blocked
+        },
+        doneLabel = stringResource(R.string.st_save),
+        onDone = {
+            val index = s.novelPrompts.indexOfFirst { it.bookUrl == item.bookUrl }
+            if (index >= 0) s.novelPrompts[index] = item.copy(prompt = text, append = append)
+            onClose()
+        },
+        stickyHeader = if (dirty && pendingDiscard) {
+            {
+                DiscardChangesInline(
+                    descriptionRes = R.string.st_np_discard_desc,
+                    onDiscard = onClose,
+                    onKeepEditing = { pendingDiscard = false },
                 )
             }
-            Text(
-                text = stringResource(R.string.st_np_mode_desc),
-                style = MaterialTheme.typography.bodySmall,
-                color = LocalEiExtraColors.current.muted,
-                modifier = Modifier.padding(top = EiSpace.S),
+        } else {
+            null
+        },
+    ) {
+        EiTextField(
+            value = text,
+            onValueChange = { text = it },
+            label = stringResource(R.string.st_tr_prompt_label),
+            singleLine = false,
+            minLines = 4,
+            maxLines = 10,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(EiSpace.S),
+            modifier = Modifier.padding(top = EiSpace.M),
+        ) {
+            EiFilterChip(
+                selected = append,
+                onClick = { append = true },
+                label = stringResource(R.string.st_np_mode_append),
             )
-            EiButton(style = EiButtonStyle.Destructive, onClick = {
-                    s.novelPrompts.removeAll { it.bookUrl == item.bookUrl }
-                    editing = null
-                }) {
+            EiFilterChip(
+                selected = !append,
+                onClick = { append = false },
+                label = stringResource(R.string.st_np_mode_replace),
+            )
+        }
+        Text(
+            text = stringResource(R.string.st_np_mode_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = LocalEiExtraColors.current.muted,
+            modifier = Modifier.padding(top = EiSpace.S),
+        )
+        if (!pendingDelete) {
+            EiButton(style = EiButtonStyle.Destructive, onClick = { pendingDelete = true }) {
                 Text(text = stringResource(R.string.st_delete))
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(EiSpace.Xs)) {
+                Text(
+                    text = stringResource(R.string.st_np_delete_confirm_title),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.error,
+                )
+                Text(
+                    text = stringResource(R.string.st_np_delete_confirm_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = LocalEiExtraColors.current.muted,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(EiSpace.S)) {
+                    EiButton(
+                        style = EiButtonStyle.Text,
+                        onClick = { pendingDelete = false },
+                    ) { Text(stringResource(R.string.st_cancel)) }
+                    EiButton(
+                        style = EiButtonStyle.Destructive,
+                        onClick = {
+                            s.novelPrompts.removeAll { it.bookUrl == item.bookUrl }
+                            onClose()
+                        },
+                    ) { Text(stringResource(R.string.st_delete)) }
+                }
             }
         }
     }
@@ -245,43 +371,104 @@ fun PluginTranslationScreen(
     val s = AppSettings
     var sources by remember { mutableStateOf<List<CatalogSource>?>(null) }
     var editing by remember { mutableStateOf<CatalogSource?>(null) }
+    var query by remember { mutableStateOf("") }
+    var filter by remember { mutableStateOf(OverrideFilter.All) }
+    var confirmResetAll by remember { mutableStateOf(false) }
     LaunchedEffect(provider) {
         sources = provider.sources().filter { !it.local && !it.broken }
     }
+    val hasOverrides = s.pluginTranslation.isNotEmpty()
+    val resetLabel = if (hasOverrides) stringResource(R.string.st_tr_overrides_reset) else null
 
     SettingsPage(contentPadding) {
+        item(key = "controls") {
+            EiCard(contentPadding = PaddingValues(EiSpace.S)) {
+                EiSearchBar(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = stringResource(R.string.st_tr_override_search_plugin),
+                    onClear = { query = "" },
+                    modifier = Modifier.fillMaxWidth(),
+                    plate = false,
+                )
+                OverrideFilterChips(filter = filter, onFilterChange = { filter = it })
+            }
+        }
         item(key = "list") {
             EiSectionCard(
                 title = stringResource(R.string.st_tr_plugins),
                 description = stringResource(R.string.st_pt_desc),
+                actionLabel = resetLabel,
+                onAction = if (hasOverrides) {
+                    { confirmResetAll = true }
+                } else {
+                    null
+                },
                 contentPadding = PaddingValues(0.dp),
             ) {
                 val list = sources
                 if (list == null) {
                     TranslationListSkeleton()
+                } else if (list.isEmpty()) {
+                    EiEmptyState(
+                        title = stringResource(R.string.st_tr_overrides_empty_plugin),
+                        modifier = Modifier.padding(EiSpace.L),
+                    )
                 } else {
-                    list.forEachIndexed { index, source ->
-                        if (index > 0) EiRowDivider()
-                        val config = s.pluginTranslation[source.id] ?: PluginTranslation()
-                        SettingsValueRow(
-                            title = source.name,
-                            subtitle = if (config.enabled) {
-                                stringResource(
-                                    R.string.st_pt_summary_fmt,
-                                    config.source.ifBlank { "·" },
-                                    config.target.ifBlank { "·" },
-                                    stringResource(if (config.full) R.string.st_pt_scope_full else R.string.st_pt_scope_standard),
-                                )
-                            } else {
-                                stringResource(R.string.st_pt_off)
-                            },
-                            value = stringResource(if (config.enabled) R.string.st_on else R.string.st_off),
-                            onClick = { editing = source },
+                    val shown = list
+                        .filter {
+                            val config = s.pluginTranslation[it.id] ?: PluginTranslation()
+                            overrideVisible(it.name, config.enabled, query, filter)
+                        }
+                        .sortedWith(
+                            compareByDescending<CatalogSource> {
+                                (s.pluginTranslation[it.id] ?: PluginTranslation()).enabled
+                            }.thenBy { it.name.lowercase() },
                         )
+                    if (shown.isEmpty()) {
+                        EiEmptyState(
+                            title = stringResource(R.string.st_tr_overrides_no_results_title),
+                            description = stringResource(R.string.st_tr_overrides_no_results_desc),
+                            actionLabel = stringResource(R.string.st_tr_overrides_clear_filters),
+                            onAction = {
+                                query = ""
+                                filter = OverrideFilter.All
+                            },
+                            modifier = Modifier.padding(EiSpace.L),
+                        )
+                    } else {
+                        shown.forEachIndexed { index, source ->
+                            if (index > 0) EiRowDivider()
+                            val config = s.pluginTranslation[source.id] ?: PluginTranslation()
+                            SettingsValueRow(
+                                title = source.name,
+                                subtitle = if (config.enabled) {
+                                    overrideSummary(config, alwaysScope = true)
+                                } else {
+                                    stringResource(R.string.st_pt_off)
+                                },
+                                value = stringResource(if (config.enabled) R.string.st_on else R.string.st_off),
+                                onClick = { editing = source },
+                            )
+                        }
                     }
                 }
             }
         }
+    }
+
+    if (confirmResetAll) {
+        EiConfirmDialog(
+            title = stringResource(R.string.st_tr_overrides_reset_title),
+            message = stringResource(R.string.st_tr_overrides_reset_desc),
+            confirmLabel = stringResource(R.string.st_reset),
+            cancelLabel = stringResource(R.string.st_cancel),
+            onConfirm = {
+                s.pluginTranslation.clear()
+                confirmResetAll = false
+            },
+            onDismiss = { confirmResetAll = false },
+        )
     }
 
     editing?.let { source ->
@@ -305,48 +492,114 @@ fun NovelTranslationScreen(
     val s = AppSettings
     var books by remember { mutableStateOf<List<LibraryBook>?>(null) }
     var editing by remember { mutableStateOf<LibraryBook?>(null) }
+    var query by remember { mutableStateOf("") }
+    var filter by remember { mutableStateOf(OverrideFilter.All) }
+    var confirmResetAll by remember { mutableStateOf(false) }
     LaunchedEffect(provider) {
         books = provider.books()
     }
+    val hasOverrides = s.novelTranslation.isNotEmpty()
+    val resetLabel = if (hasOverrides) stringResource(R.string.st_tr_overrides_reset) else null
 
     SettingsPage(contentPadding) {
+        item(key = "controls") {
+            EiCard(contentPadding = PaddingValues(EiSpace.S)) {
+                EiSearchBar(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = stringResource(R.string.st_tr_override_search_novel),
+                    onClear = { query = "" },
+                    modifier = Modifier.fillMaxWidth(),
+                    plate = false,
+                )
+                OverrideFilterChips(filter = filter, onFilterChange = { filter = it })
+            }
+        }
         item(key = "list") {
             EiSectionCard(
                 title = stringResource(R.string.st_tr_novels),
                 description = stringResource(R.string.st_tr_novels_desc),
+                actionLabel = resetLabel,
+                onAction = if (hasOverrides) {
+                    { confirmResetAll = true }
+                } else {
+                    null
+                },
                 contentPadding = PaddingValues(0.dp),
             ) {
                 val list = books
                 if (list == null) {
                     TranslationListSkeleton()
+                } else if (list.isEmpty()) {
+                    EiEmptyState(
+                        title = stringResource(R.string.st_tr_overrides_empty_novel),
+                        modifier = Modifier.padding(EiSpace.L),
+                    )
                 } else {
-                    list.forEachIndexed { index, book ->
-                        if (index > 0) EiRowDivider()
-                        // Key is the book's URL (AppSettings contract); keep
-                        // reading the opaque library key as a legacy fallback.
-                        val config = s.novelTranslation[book.bookUrl]
-                            ?: s.novelTranslation[book.bookKey]
-                            ?: NovelTranslation()
-                        SettingsValueRow(
-                            title = book.title,
-                            // Enabled rows preview the effective pair: an
-                            // empty side shows the global value it inherits.
-                            subtitle = if (config.enabled) {
-                                stringResource(
-                                    R.string.st_pt_pair_fmt,
-                                    config.source.ifBlank { s.globalSource.ifBlank { "·" } },
-                                    config.target.ifBlank { s.globalTarget.ifBlank { "·" } },
-                                )
-                            } else {
-                                stringResource(R.string.st_pt_off)
-                            },
-                            value = stringResource(if (config.enabled) R.string.st_on else R.string.st_off),
-                            onClick = { editing = book },
+                    val shown = list
+                        .filter { book ->
+                            val config = s.novelTranslation[book.bookUrl]
+                                ?: s.novelTranslation[book.bookKey]
+                                ?: NovelTranslation()
+                            overrideVisible(book.title, config.enabled, query, filter)
+                        }
+                        .sortedWith(
+                            compareByDescending<LibraryBook> { book ->
+                                (s.novelTranslation[book.bookUrl]
+                                    ?: s.novelTranslation[book.bookKey]
+                                    ?: NovelTranslation()).enabled
+                            }.thenBy { it.title.lowercase() },
                         )
+                    if (shown.isEmpty()) {
+                        EiEmptyState(
+                            title = stringResource(R.string.st_tr_overrides_no_results_title),
+                            description = stringResource(R.string.st_tr_overrides_no_results_desc),
+                            actionLabel = stringResource(R.string.st_tr_overrides_clear_filters),
+                            onAction = {
+                                query = ""
+                                filter = OverrideFilter.All
+                            },
+                            modifier = Modifier.padding(EiSpace.L),
+                        )
+                    } else {
+                        shown.forEachIndexed { index, book ->
+                            if (index > 0) EiRowDivider()
+                            // Key is the book's URL (AppSettings contract); keep
+                            // reading the opaque library key as a legacy fallback.
+                            val config = s.novelTranslation[book.bookUrl]
+                                ?: s.novelTranslation[book.bookKey]
+                                ?: NovelTranslation()
+                            SettingsValueRow(
+                                title = book.title,
+                                // Enabled rows preview the effective pair: an
+                                // empty side shows the global value it inherits.
+                                subtitle = if (config.enabled) {
+                                    overrideSummary(config, alwaysScope = false)
+                                } else {
+                                    stringResource(R.string.st_pt_off)
+                                },
+                                value = stringResource(if (config.enabled) R.string.st_on else R.string.st_off),
+                                onClick = { editing = book },
+                            )
+                        }
                     }
                 }
             }
         }
+    }
+
+    if (confirmResetAll) {
+        EiConfirmDialog(
+            title = stringResource(R.string.st_tr_overrides_reset_title),
+            message = stringResource(R.string.st_tr_overrides_reset_desc),
+            confirmLabel = stringResource(R.string.st_reset),
+            cancelLabel = stringResource(R.string.st_cancel),
+            onConfirm = {
+                s.novelTranslation.clear()
+                confirmResetAll = false
+            },
+            onDismiss = { confirmResetAll = false },
+        )
     }
 
     editing?.let { book ->
@@ -366,13 +619,20 @@ private enum class PluginPick { Source, Target }
 @Composable
 fun PluginTranslationSheet(pluginId: String, name: String, onClose: () -> Unit) {
     val s = AppSettings
-    var config by remember { mutableStateOf(s.pluginTranslation[pluginId] ?: TranslationConfig()) }
-    var editingProvider by remember { mutableStateOf<TranslationProviderOption?>(null) }
-    val providerToEdit = editingProvider
-    if (providerToEdit != null) {
+    val existing = s.pluginTranslation[pluginId]
+    var config by rememberSaveable(pluginId, stateSaver = TranslationConfigSaver) {
+        mutableStateOf(existing ?: TranslationConfig())
+    }
+    var editingProviderKey by rememberSaveable(pluginId) { mutableStateOf<String?>(null) }
+    var confirmReset by rememberSaveable(pluginId) { mutableStateOf(false) }
+    var pendingDiscard by rememberSaveable(pluginId) { mutableStateOf(false) }
+    val dirty = config != (existing ?: TranslationConfig())
+    LaunchedEffect(dirty) { if (!dirty) pendingDiscard = false }
+    val providerToEditKey = editingProviderKey
+    if (providerToEditKey != null) {
         TranslationProviderPage(
-            providerKey = providerToEdit.key,
-            onBack = { editingProvider = null },
+            providerKey = providerToEditKey,
+            onBack = { editingProviderKey = null },
         )
         return
     }
@@ -380,14 +640,53 @@ fun PluginTranslationSheet(pluginId: String, name: String, onClose: () -> Unit) 
     AppBottomSheet(
         title = name,
         description = stringResource(R.string.st_pt_sheet_desc),
-        onClose = onClose,
+        onClose = {
+            val decision = promptDismissDecision(dirty)
+            if (decision.showDiscard) pendingDiscard = true else onClose()
+        },
+        onDismissAttempt = {
+            val decision = promptDismissDecision(dirty)
+            if (decision.showDiscard) pendingDiscard = true
+            decision.blocked
+        },
         doneLabel = stringResource(R.string.st_save),
         // A resolved pair is required and source must differ from target; the
         // helper under the pair says which side is missing or why it clashes.
-        doneEnabled = isTranslationSaveEnabled(config),
+        // A clean sheet must not write an override either.
+        doneEnabled = overrideTranslationSaveEnabled(existing, config),
         onDone = {
             s.pluginTranslation[pluginId] = config
             onClose()
+        },
+        headerAction = {
+            SheetHeaderAction(
+                label = stringResource(R.string.st_reset),
+                enabled = existing != null,
+                onClick = { confirmReset = true },
+            )
+        },
+        stickyHeader = when {
+            confirmReset -> {
+                {
+                    ResetOverrideInline(
+                        onCancel = { confirmReset = false },
+                        onConfirm = {
+                            s.pluginTranslation.remove(pluginId)
+                            onClose()
+                        },
+                    )
+                }
+            }
+            dirty && pendingDiscard -> {
+                {
+                    DiscardChangesInline(
+                        descriptionRes = R.string.st_tr_override_discard_desc,
+                        onDiscard = onClose,
+                        onKeepEditing = { pendingDiscard = false },
+                    )
+                }
+            }
+            else -> null
         },
     ) {
         TranslationConfigContent(
@@ -400,7 +699,7 @@ fun PluginTranslationSheet(pluginId: String, name: String, onClose: () -> Unit) 
                     MangaTranslationSection(showPerformance = true)
                 }
             },
-            onEditProvider = { editingProvider = it },
+            onEditProvider = { editingProviderKey = it.key },
         ) { config = it }
     }
 }
@@ -420,13 +719,19 @@ private fun NovelTranslationSheet(
     val existing = s.novelTranslation[bookUrl]
         ?: s.novelTranslation[dev.eireader.data.library.bookKeyUrl(bookUrl)]
         ?: (if (legacyKey != bookUrl) s.novelTranslation[legacyKey] else null)
-    var config by remember { mutableStateOf(existing ?: TranslationConfig()) }
-    var editingProvider by remember { mutableStateOf<TranslationProviderOption?>(null) }
-    val providerToEdit = editingProvider
-    if (providerToEdit != null) {
+    var config by rememberSaveable(bookUrl, legacyKey, stateSaver = TranslationConfigSaver) {
+        mutableStateOf(existing ?: TranslationConfig())
+    }
+    var editingProviderKey by rememberSaveable(bookUrl, legacyKey) { mutableStateOf<String?>(null) }
+    var confirmReset by rememberSaveable(bookUrl, legacyKey) { mutableStateOf(false) }
+    var pendingDiscard by rememberSaveable(bookUrl, legacyKey) { mutableStateOf(false) }
+    val dirty = config != (existing ?: TranslationConfig())
+    LaunchedEffect(dirty) { if (!dirty) pendingDiscard = false }
+    val providerToEditKey = editingProviderKey
+    if (providerToEditKey != null) {
         TranslationProviderPage(
-            providerKey = providerToEdit.key,
-            onBack = { editingProvider = null },
+            providerKey = providerToEditKey,
+            onBack = { editingProviderKey = null },
         )
         return
     }
@@ -434,19 +739,89 @@ private fun NovelTranslationSheet(
     AppBottomSheet(
         title = name,
         description = stringResource(R.string.st_tr_novel_sheet_desc),
-        onClose = onClose,
+        onClose = {
+            val decision = promptDismissDecision(dirty)
+            if (decision.showDiscard) pendingDiscard = true else onClose()
+        },
+        onDismissAttempt = {
+            val decision = promptDismissDecision(dirty)
+            if (decision.showDiscard) pendingDiscard = true
+            decision.blocked
+        },
         doneLabel = stringResource(R.string.st_save),
-        doneEnabled = isTranslationSaveEnabled(config),
+        doneEnabled = overrideTranslationSaveEnabled(existing, config),
         onDone = {
             s.novelTranslation[bookUrl] = config
             if (legacyKey != bookUrl) s.novelTranslation.remove(legacyKey)
             onClose()
         },
+        headerAction = {
+            SheetHeaderAction(
+                label = stringResource(R.string.st_reset),
+                enabled = existing != null,
+                onClick = { confirmReset = true },
+            )
+        },
+        stickyHeader = when {
+            confirmReset -> {
+                {
+                    ResetOverrideInline(
+                        onCancel = { confirmReset = false },
+                        onConfirm = {
+                            s.novelTranslation.remove(bookUrl)
+                            s.novelTranslation.remove(dev.eireader.data.library.bookKeyUrl(bookUrl))
+                            if (legacyKey != bookUrl) s.novelTranslation.remove(legacyKey)
+                            onClose()
+                        },
+                    )
+                }
+            }
+            dirty && pendingDiscard -> {
+                {
+                    DiscardChangesInline(
+                        descriptionRes = R.string.st_tr_override_discard_desc,
+                        onDiscard = onClose,
+                        onKeepEditing = { pendingDiscard = false },
+                    )
+                }
+            }
+            else -> null
+        },
     ) {
         TranslationConfigContent(
             config = config,
-            onEditProvider = { editingProvider = it },
+            onEditProvider = { editingProviderKey = it.key },
         ) { config = it }
+    }
+}
+
+@Composable
+internal fun ResetOverrideInline(onCancel: () -> Unit, onConfirm: () -> Unit) {
+    val extra = LocalEiExtraColors.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = EiSpace.S),
+        verticalArrangement = Arrangement.spacedBy(EiSpace.Xs),
+    ) {
+        Text(
+            text = stringResource(R.string.st_tr_override_reset_item_title),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.error,
+        )
+        Text(
+            text = stringResource(R.string.st_tr_override_reset_item_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = extra.muted,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(EiSpace.S)) {
+            EiButton(style = EiButtonStyle.Text, onClick = onCancel) {
+                Text(text = stringResource(R.string.st_cancel))
+            }
+            EiButton(style = EiButtonStyle.Destructive, onClick = onConfirm) {
+                Text(text = stringResource(R.string.st_reset))
+            }
+        }
     }
 }
 
@@ -661,6 +1036,7 @@ private fun LanguagePickerSheet(
         title = title,
         description = "",
         onClose = onClose,
+        contentScrollable = false,
     ) {
         EiSearchBar(
             value = query,
@@ -670,70 +1046,106 @@ private fun LanguagePickerSheet(
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(EiSpace.S))
-        EiPickerHeader(
-            stringResource(R.string.st_pt_recents),
-            modifier = Modifier.padding(top = EiSpace.S, bottom = EiSpace.Xxs),
-        )
-        if (recentPairs.isEmpty()) {
-            Text(
-                text = stringResource(R.string.st_pt_recents_empty),
-                style = MaterialTheme.typography.bodySmall,
-                color = extra.muted,
-                modifier = Modifier.padding(vertical = EiSpace.Xs),
-            )
-        }
-        recentPairs.forEach { pair ->
-            RecentPairRow(
-                from = uiLanguageName(pair.source),
-                to = uiLanguageName(pair.target),
-                onApply = { onApplyPair(pair) },
-                onRemove = { s.removeTranslationPair(pair) },
-            )
-            Spacer(Modifier.height(EiSpace.Xs))
-        }
-        Column(Modifier.padding(vertical = EiSpace.Xs)) { EiRowDivider() }
-        if (favoriteLanguages.isNotEmpty()) {
-            EiPickerHeader(
-                stringResource(R.string.st_pt_favorites),
-                modifier = Modifier.padding(top = EiSpace.S, bottom = EiSpace.Xxs),
-            )
-            favoriteLanguages.forEach { code ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+        ) {
+            item(key = "recents_header") {
+                EiPickerHeader(
+                    stringResource(R.string.st_pt_recents),
+                    modifier = Modifier.padding(top = EiSpace.S, bottom = EiSpace.Xxs),
+                )
+            }
+            if (recentPairs.isEmpty()) {
+                item(key = "recents_empty") {
+                    Text(
+                        text = stringResource(R.string.st_pt_recents_empty),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = extra.muted,
+                        modifier = Modifier.padding(vertical = EiSpace.Xs),
+                    )
+                }
+            }
+            items(
+                count = recentPairs.size,
+                key = { index ->
+                    "recent_${index}_${recentPairs[index].source}_${recentPairs[index].target}"
+                },
+            ) { index ->
+                val pair = recentPairs[index]
+                RecentPairRow(
+                    from = uiLanguageName(pair.source),
+                    to = uiLanguageName(pair.target),
+                    onApply = { onApplyPair(pair) },
+                    onRemove = { s.removeTranslationPair(pair) },
+                )
+                Spacer(Modifier.height(EiSpace.Xs))
+            }
+            item(key = "recents_divider") {
+                Column(Modifier.padding(vertical = EiSpace.Xs)) { EiRowDivider() }
+            }
+            if (favoriteLanguages.isNotEmpty()) {
+                item(key = "favorites_header") {
+                    EiPickerHeader(
+                        stringResource(R.string.st_pt_favorites),
+                        modifier = Modifier.padding(top = EiSpace.S, bottom = EiSpace.Xxs),
+                    )
+                }
+                items(
+                    count = favoriteLanguages.size,
+                    key = { index -> "fav_${favoriteLanguages[index]}" },
+                ) { index ->
+                    val code = favoriteLanguages[index]
+                    LanguageRow(
+                        code = code,
+                        selected = code == selected,
+                        favorite = true,
+                        onClick = { onPick(code) },
+                        onToggleFavorite = { s.toggleTranslationFavorite(code) },
+                    )
+                }
+                item(key = "favorites_divider") {
+                    Column(Modifier.padding(vertical = EiSpace.Xs)) { EiRowDivider() }
+                }
+            }
+            item(key = "all_header") {
+                EiPickerHeader(
+                    stringResource(R.string.st_pt_all_languages),
+                    modifier = Modifier.padding(top = EiSpace.S, bottom = EiSpace.Xxs),
+                )
+            }
+            val others = languages.filter { it !in favorites }
+            items(
+                count = others.size,
+                key = { index -> "lang_${others[index]}" },
+            ) { index ->
+                val code = others[index]
                 LanguageRow(
                     code = code,
                     selected = code == selected,
-                    favorite = true,
+                    favorite = false,
                     onClick = { onPick(code) },
                     onToggleFavorite = { s.toggleTranslationFavorite(code) },
                 )
             }
-            Column(Modifier.padding(vertical = EiSpace.Xs)) { EiRowDivider() }
-        }
-        EiPickerHeader(
-            stringResource(R.string.st_pt_all_languages),
-            modifier = Modifier.padding(top = EiSpace.S, bottom = EiSpace.Xxs),
-        )
-        languages.filter { it !in favorites }.forEach { code ->
-            LanguageRow(
-                code = code,
-                selected = code == selected,
-                favorite = false,
-                onClick = { onPick(code) },
-                onToggleFavorite = { s.toggleTranslationFavorite(code) },
-            )
-        }
-        if (languages.isEmpty()) {
-            Text(
-                text = stringResource(R.string.st_pt_no_results),
-                style = MaterialTheme.typography.bodyMedium,
-                color = extra.muted,
-                modifier = Modifier.padding(vertical = EiSpace.M),
-            )
+            if (languages.isEmpty()) {
+                item(key = "no_results") {
+                    Text(
+                        text = stringResource(R.string.st_pt_no_results),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = extra.muted,
+                        modifier = Modifier.padding(vertical = EiSpace.M),
+                    )
+                }
+            }
         }
     }
 }
 
-// A recent pair is a tonal card with an explicit swap icon and "Apply" label:
-// the whole card applies the pair, the trash deletes it.
+// A recent pair is a tonal card that applies the pair on tap; the delete plate
+// removes it. One apply affordance only (the whole card), so TalkBack hears
+// "Apply: from → to" once and delete as its own button.
 @Composable
 private fun RecentPairRow(
     from: String,
@@ -742,6 +1154,8 @@ private fun RecentPairRow(
     onRemove: () -> Unit,
 ) {
     val extra = LocalEiExtraColors.current
+    val pairLabel = stringResource(R.string.st_pt_pair_fmt, from, to)
+    val applyDescription = stringResource(R.string.st_pt_pair_apply_cd, pairLabel)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -749,7 +1163,11 @@ private fun RecentPairRow(
             .heightIn(min = EiSize.Row)
             .clip(RoundedCornerShape(EiRadius.Chip))
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .clickable(role = Role.Button, onClick = onApply)
+            .clickable(
+                role = Role.Button,
+                onClickLabel = applyDescription,
+                onClick = onApply,
+            )
             .padding(start = EiSpace.M, end = EiSpace.Xs),
     ) {
         Icon(
@@ -760,22 +1178,18 @@ private fun RecentPairRow(
         )
         Spacer(Modifier.width(EiSpace.S))
         Text(
-            text = "$from → $to",
+            text = pairLabel,
             style = MaterialTheme.typography.bodyMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        EiButton(style = EiButtonStyle.Secondary, onClick = onApply) {
-            Text(stringResource(R.string.st_apply))
-        }
         EiIconButton(
             icon = Icons.Outlined.Delete,
             contentDescription = stringResource(R.string.st_delete),
             onClick = onRemove,
             style = EiIconButtonStyle.Plate,
             tint = MaterialTheme.colorScheme.error,
-            modifier = Modifier.padding(start = EiSpace.Xs),
             iconSize = EiSize.IconSlot,
         )
     }
@@ -791,7 +1205,7 @@ private fun LanguageRow(
 ) {
     val extra = LocalEiExtraColors.current
     EiPickerRow(
-        title = "${uiLanguageName(code)} ($code)",
+        title = stringResource(R.string.st_pt_language_code_fmt, uiLanguageName(code), code),
         selected = selected,
         onClick = onClick,
         trailing = {

@@ -213,4 +213,8 @@
     <string name="rd_reset_default">Сбросить по умолчанию</string>
     <string name="rd_expanded">Развёрнуто</string>
     <string name="rd_collapsed">Свёрнуто</string>
+    <string name="rd_chapters">Главы</string>
+    <string name="rd_chapter_current">Текущая</string>
+    <string name="rd_open_web_desc">Открывает эту главу на сайте источника</string>
+    <string name="rd_retranslate_desc">Перевести эту главу заново с нуля</string>
 </resources>

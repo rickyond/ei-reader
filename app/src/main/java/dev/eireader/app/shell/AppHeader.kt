@@ -33,6 +33,7 @@ fun AppHeader(
     isMainScreen: Boolean,
     onBack: () -> Unit,
     opaque: Boolean = false,
+    compact: Boolean = false,
     // One screen-owned action (a catalogue refresh); nothing shows when absent.
     action: (@Composable () -> Unit)? = null,
 ) {
@@ -68,5 +69,6 @@ fun AppHeader(
         navigation = navigation,
         actions = actions,
         opaque = opaque,
+        compact = compact,
     )
 }

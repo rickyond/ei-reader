@@ -478,22 +478,24 @@ class TranslationController(
                     "chapter-result",
                     "ok" to false,
                     "chapter" to chapterHash(request.chapterUrl),
-                    "error" to "timeout ${budget.inWholeMilliseconds}ms",
+                    "error" to "timeout",
                 )
                 handleFailure(
                     entry = entry,
                     key = key,
                     error = null,
-                    detail = "timeout ${budget.inWholeMilliseconds}ms",
+                    detail = "timeout",
                 )
                 return
             } catch (cancellation: CancellationException) {
                 handleInnerCancellation(cancellation)
                 return
             } catch (error: Exception) {
-                EiLog.e("translation", "chapter translation failed", error)
-                exceptionReason =
-                    "exception ${error::class.simpleName.orEmpty()} ${error.message.orEmpty().take(160)}"
+                // Never log the raw exception: its message can carry response
+                // bodies, keys or internal URLs. The class name is enough.
+                val kind = error::class.simpleName.orEmpty()
+                EiLog.e("translation", "chapter translation failed $kind")
+                exceptionReason = "exception $kind"
                 null
             }
             when (outcome) {
@@ -530,8 +532,7 @@ class TranslationController(
                             entry = entry,
                             key = key,
                             error = null,
-                            detail = "still in source language; " +
-                                "${quality.untranslated} of ${quality.total} blocks untranslated",
+                            detail = "untranslated ${quality.untranslated}/${quality.total}",
                         )
                         return
                     }

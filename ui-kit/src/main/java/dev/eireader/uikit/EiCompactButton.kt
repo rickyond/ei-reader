@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -57,6 +58,8 @@ fun EiCompactButton(
     selected: Boolean = false,
     muted: Boolean = false,
     ink: Color? = null,
+    contentDescription: String? = null,
+    onClickLabel: String? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val extra = LocalEiExtraColors.current
@@ -77,6 +80,7 @@ fun EiCompactButton(
             .alpha(if (enabled || hasProgress) 1f else 0.55f)
             .clip(shape)
             .semantics(mergeDescendants = true) {
+                contentDescription?.let { this.contentDescription = it }
                 when {
                     progress != null -> progressBarRangeInfo =
                         ProgressBarRangeInfo(progress, 0f..1f)
@@ -86,7 +90,12 @@ fun EiCompactButton(
                     }
                 }
             }
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+            .clickable(
+                enabled = enabled,
+                role = Role.Button,
+                onClickLabel = onClickLabel,
+                onClick = onClick,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Row(

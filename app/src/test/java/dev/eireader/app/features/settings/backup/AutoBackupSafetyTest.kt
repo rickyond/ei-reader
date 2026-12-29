@@ -31,8 +31,11 @@ class AutoBackupSafetyTest {
     }
 
     @Test
-    fun `pre-rename backup names are still rotated`() {
+    fun `pre-rename backup names are still recognised`() {
         assertTrue(BackupRotation.isAppBackup("mirutime-backup-20261024-120003.zip"))
+        assertTrue(BackupRotation.isAppBackup("mirutime-auto-20261024-120000.zip"))
+        assertTrue(BackupRotation.isAutoBackup("mirutime-auto-20261024-120000.zip"))
+        assertFalse(BackupRotation.isAutoBackup("mirutime-backup-20261024-120003.zip"))
         assertTrue(BackupRotation.isAppPart("mirutime-auto-20261024-120000.zip.part"))
         assertTrue(BackupRotation.fileName(0L, auto = false).startsWith("eireader-backup-"))
     }
@@ -48,10 +51,12 @@ class AutoBackupSafetyTest {
             BackupFileInfo("4", "eireader-auto-20260104-000000.zip.part", old),
             BackupFileInfo("5", "holiday.zip", 1),
             BackupFileInfo("6", "eireader-backup-20251231-000000.zip", old - 1),
+            BackupFileInfo("7", "eireader-auto-20251230-000000.zip", old - 2),
         )
         val justCreated = files[1].displayName
 
-        // #2 is protected, #3 is too recent, #4 is a part, #5 is not ours.
+        // #2 is protected, #3 is too recent, #4 is a part, #5 is not ours,
+        // #6 is a manual backup. Only old auto #7 is eligible when #1 stays.
         assertTrue(
             BackupRotation.selectForDeletion(
                 files,
@@ -68,7 +73,7 @@ class AutoBackupSafetyTest {
             now = now,
         )
         assertEquals(
-            listOf("eireader-backup-20251231-000000.zip"),
+            listOf("eireader-auto-20251230-000000.zip"),
             stale.map { it.displayName },
         )
     }

@@ -52,9 +52,9 @@ CHANGES*.md
 /feature-reader/.kotlin/
 tools/device-ui-qa.sh
 /.context
-/.opencode/*
-!/.opencode/skills/
-!/.opencode/skills/**
+/.opencode/
+/AGENTS.md
+/docs/*.md
 /plan
 /image-loader/build
 # Local test script

@@ -8,6 +8,7 @@ Hanya berisi pekerjaan terbuka. Riwayat perubahan dan keputusan ada di `docs/HIS
 - [ ] **Build manga belum diuji runtime di device.** APK flavor `manga` (ONNX/NCNN) belum pernah dijalankan di device/emulator fork ini; jadwalkan QA setelah build stabil.
 - [ ] **Tes layar Provider API keys** baru sebatas unit test vault/editor; tambahkan instrumented/UI test alur buka layar, import/export, dan hapus semua kunci.
 - [ ] **Audit dokumen berkala** setiap rilis: pastikan `AGENTS.md` + `docs/*` masih cocok dengan kode; update di commit yang sama bila ada aturan/komponen/route/key baru.
+- [ ] **Restore: "Back up current state first" (snapshot otomatis sebelum restore).** Sempat direncanakan di Backup wave 2B tetapi di-skip; saat ini restore hanya bisa dibatalkan sebelum mulai dan tidak membuat backup pra-restore otomatis. Pertimbangkan snapshot `.part`/auto sebelum `BackupRestoreService` mengganti data bila user belum punya backup terbaru.
 
 ## Catatan
 

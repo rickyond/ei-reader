@@ -1,6 +1,7 @@
 package dev.eireader.feature.reader.ui
 
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
@@ -19,6 +20,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -83,13 +85,17 @@ internal fun ReaderAutoscrollPill(
     onSpeedChange: (Int) -> Unit,
     onDragChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    containerColor: Color? = null,
+    contentColor: Color? = null,
+    borderColor: Color? = null,
 ) {
+    val ink = contentColor ?: MaterialTheme.colorScheme.onSurface
     Surface(
         shape = RoundedCornerShape(EiRadius.Plate),
-        color = eiCardSurface(),
-        border = eiPlateBorder(),
+        color = containerColor ?: eiCardSurface(),
+        border = borderColor?.let { BorderStroke(1.dp, it) } ?: eiPlateBorder(),
         tonalElevation = 0.dp,
-        shadowElevation = eiCardElevation(),
+        shadowElevation = if (containerColor != null) 0.dp else eiCardElevation(),
         modifier = modifier,
     ) {
         Row(
@@ -103,7 +109,7 @@ internal fun ReaderAutoscrollPill(
             Text(
                 text = stringResource(R.string.rd_autoscroll_speed_value, speed),
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.widthIn(min = EiSize.SliderValueWidth),

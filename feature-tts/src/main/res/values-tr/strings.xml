@@ -121,7 +121,7 @@
     <string name="rd_tts_speed">Hız</string>
     <string name="rd_tts_pitch">Perde</string>
     <string name="rd_tts_speed_value">%1$.2f×</string>
-    <string name="rd_tts_pitch_value">%1$.2f</string>
+    <string name="rd_tts_pitch_value">%1$.2f×</string>
     <string name="rd_tts_test">Sesi test et</string>
     <string name="rd_tts_test_text">Bu, seçili sesin bir testidir.</string>
     <string name="rd_tts_reset">Sıfırla</string>
@@ -172,4 +172,14 @@
     <string name="tts_hl_taupe">Boz</string>
     <string name="tts_hl_violet">Menekşe</string>
     <string name="tts_hl_sand">Kum</string>
+    <string name="rd_tts_action_resume">Devam et</string>
+    <string name="rd_tts_voice_same_as_original">Orijinalle ayni</string>
+    <string name="rd_tts_playback">Oynatma davranisi</string>
+    <string name="rd_tts_player_display">Oynatici gorunumu</string>
+    <string name="rd_tts_reset_confirm_title">TTS ayarlari sifirlansin mi?</string>
+    <string name="rd_tts_reset_confirm_desc">Ses, hiz, perde, oynatma, gorunum ve test varsayilanlara doner. Kayitli sesler ve uyku zamanlayicisi korunur; etkin oynatma varsayilan ayarlarla yeniden baslar.</string>
+    <string name="rd_tts_overlay_status_allowed">Izin verildi</string>
+    <string name="rd_tts_overlay_status_needed">Izin gerekli</string>
+    <string name="rd_tts_saved_count_fmt">%1$d kayitli</string>
+    <string name="rd_tts_floating_tune_hint">Opaklik, genislik, isima ve metni ayarlamak icin yuzucu oynaticida %1$s kullanin.</string>
 </resources>

@@ -29,6 +29,12 @@ data class RepairReport(
     val changed: Int get() = rewrittenInPlace + deletedEmpty
 }
 
+/** Cached translation rows/blocks for chapters still present in the library. */
+data class TranslationCacheStats(
+    val chapters: Int,
+    val blocks: Int,
+)
+
 /**
  * Repository over the v2 library schema. Identity is [BookEntity.bookId] and
  * [ChapterEntity.chapterId]; URL-based overloads exist only while app screens
@@ -1663,9 +1669,9 @@ class LibraryRepository(
         query: String,
         limit: Int = 100,
     ): List<TranslationSearchHit> {
-        val trimmed = query.trim()
-        if (trimmed.isEmpty() || limit <= 0) return emptyList()
-        return dao.searchTranslationBlocks(translationSearchPattern(trimmed), limit)
+        val normalized = normalizeTranslationSearchQuery(query)
+        if (normalized.isEmpty() || limit <= 0) return emptyList()
+        return dao.searchTranslationBlocks(translationSearchPattern(normalized), limit)
             .distinctBy { it.chapterId to it.translatedText }
     }
 
@@ -1686,6 +1692,17 @@ class LibraryRepository(
         }
         return deleted
     }
+
+    /** COMPLETE translation rows and blocks cached for non-removed chapters. */
+    suspend fun translationCacheStats(): TranslationCacheStats =
+        dao.translationCacheStats().let { TranslationCacheStats(it.chapters, it.blocks) }
+
+    /**
+     * Deletes cached COMPLETE translation rows of non-removed chapters; blocks
+     * of those rows go through the FK cascade. PENDING/FAILED queue rows stay.
+     * Returns the number of chapter_translations rows deleted.
+     */
+    suspend fun clearTranslationCache(): Int = dao.clearTranslationCache()
 
     suspend fun saveBookTranslation(translation: BookTranslationEntity): Long {
         val existing = dao.bookTranslation(
@@ -1763,32 +1780,21 @@ class LibraryRepository(
             clearableChapterPageCount = totals.clearableChapterPageCount,
             clearableCoverCount = totals.clearableCoverCount,
             sourceIconCount = totals.sourceIconCount,
+            clearableChapterBodyFiles = dao.clearableChapterBodyFiles(),
+            clearableChapterPageFiles = dao.clearableChapterPageFiles(),
+            clearableCoverFiles = dao.clearableCoverFiles(),
+            clearableSourceIconFiles = dao.clearableSourceIconFiles(),
         )
     }
 
     /** Deletes only re-downloadable chapter text rows; returns their paths. */
-    suspend fun clearRemovableChapterBodies(): List<String> {
-        val paths = dao.removableChapterBodyPaths()
-        dao.deleteRemovableChapterBodies()
-        dao.resetOrphanedDownloadedFlags()
-        return paths
-    }
+    suspend fun clearRemovableChapterBodies(): List<String> = dao.clearRemovableChapterBodies()
 
     /** Deletes only re-downloadable manga page rows; returns their path JSON. */
-    suspend fun clearRemovableChapterPages(): List<String> {
-        val paths = dao.removableChapterPagePathsJson()
-        dao.deleteRemovableChapterPages()
-        dao.resetOrphanedDownloadedFlags()
-        return paths
-    }
+    suspend fun clearRemovableChapterPages(): List<String> = dao.clearRemovableChapterPages()
 
     /** Deletes remote covers (not overrides/imported ones) and source icons. */
-    suspend fun clearImageCache(): List<String> {
-        val paths = dao.removableCoverPaths() + dao.removableSourceIconPaths()
-        dao.deleteRemovableCovers()
-        dao.deleteSourceIconsCache()
-        return paths
-    }
+    suspend fun clearImageCache(): List<String> = dao.clearImageCache()
 
     /**
      * Repairs rows created by the identity regression, where `books.url` holds
@@ -1961,11 +1967,21 @@ val DefaultShelves: List<ShelfEntity> = listOf(
 private val SystemShelfIds = DefaultShelves.map { it.id }.toSet()
 
 /**
+ * Whitespace rule shared by the LIKE normalization in
+ * [LibraryDao.searchTranslationBlocks] and the translation-search snippet:
+ * runs of whitespace become one space, the ends are trimmed. Callers must
+ * normalize the query with this before escaping it for LIKE.
+ */
+fun normalizeTranslationSearchQuery(query: String): String =
+    query.trim().replace(Regex("\\s+"), " ")
+
+/**
  * LIKE pattern for one user query: `%`/`_`/`\` in the text are literals, so a
- * search for "100%" does not match every block.
+ * search for "100%" does not match every block. Whitespace is normalized first
+ * so the escaped pattern matches the SQL-normalized text.
  */
 internal fun translationSearchPattern(query: String): String =
-    "%" + query
+    "%" + normalizeTranslationSearchQuery(query)
         .replace("\\", "\\\\")
         .replace("%", "\\%")
         .replace("_", "\\_") + "%"

@@ -1,5 +1,6 @@
 package dev.eireader.app.features.translation.data
 
+import dev.eireader.app.di.resolveProbePair
 import dev.eireader.app.features.settings.data.CompatibleProfile
 import dev.eireader.app.features.settings.data.TranslationConfig
 import dev.eireader.app.features.settings.data.TranslationPair
@@ -438,6 +439,25 @@ class TranslationConfigResolverTest {
     }
 
     @Test
+    fun `active provider config resolves from the settings snapshot`() {
+        val snapshot = TranslationSettingsSnapshot(
+            geminiKeys = "gem-key",
+            geminiModel = "gemini-test",
+        )
+
+        val gemini = resolveActiveProviderConfig(snapshot, "gemini")
+        assertEquals(ProviderId.GEMINI, gemini?.provider)
+        assertEquals("gemini-test", gemini?.model)
+        assertEquals(1, gemini?.apiKeys?.size)
+        assertNull(resolveActiveProviderConfig(snapshot, "NOT_A_PROVIDER"))
+    }
+
+    @Test
+    fun `active provider config rejects blank id`() {
+        assertNull(resolveActiveProviderConfig(TranslationSettingsSnapshot(), ""))
+    }
+
+    @Test
     fun `provider falls back to global`() {
         val provider = resolveTranslationProvider(
             novel = TranslationConfig(enabled = true),
@@ -446,5 +466,21 @@ class TranslationConfigResolverTest {
         )
 
         assertEquals("GOOGLE_PA", provider)
+    }
+
+    @Test
+    fun `probe source is pinned english and english target flips to indonesian`() {
+        fun pair(target: String?, global: String): Pair<String, String> =
+            resolveProbePair(target, global).let { it.first.value to it.second.value }
+
+        // Global pair ja->ko must still probe "Hello" as en->ko, never ja->ko.
+        assertEquals("en" to "ko", pair(null, "ko"))
+        assertEquals("en" to "ru", pair(null, "ru"))
+        // Target en cannot share source en, so only the target flips to id.
+        assertEquals("en" to "id", pair(null, "en"))
+        assertEquals("en" to "id", pair("en", "ko"))
+        // Caller target wins over global target.
+        assertEquals("en" to "ja", pair("ja", "ko"))
+        assertEquals("en" to "id", pair("", ""))
     }
 }

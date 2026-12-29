@@ -1,5 +1,6 @@
 package dev.eireader.app.features.reader.data
 
+import dev.eireader.app.features.reader.document.InlineMarkup
 import dev.eireader.app.features.reader.document.ReaderDocument
 import dev.eireader.app.features.settings.data.AppSettings
 import dev.eireader.core.text.RegexRule
@@ -47,6 +48,51 @@ class ReaderPortAdaptersTest {
 
         assertEquals(" text", cleaned[0])
     }
+
+    @Test
+    fun `translation rules run on plain text and keep markup when unchanged`() =
+        withRules(
+            rule(RegexRuleScope.Translation, pattern = "zzz"),
+            applyTo = RegexRuleScope.Translation,
+        ) {
+            val cleaned = cleanTranslatedBlocks("book", mapOf(0 to "<b>Halo</b> dunia"))
+
+            assertEquals("<b>Halo</b> dunia", cleaned[0])
+        }
+
+    @Test
+    fun `translation rules can match across tags and drop spans on rewrite`() =
+        withRules(
+            rule(RegexRuleScope.Translation, pattern = "Halo dunia").copy(replacement = "Halo bumi"),
+            applyTo = RegexRuleScope.Translation,
+        ) {
+            val cleaned = cleanTranslatedBlocks("book", mapOf(0 to "<b>Halo</b> dunia"))
+
+            assertEquals("Halo bumi", cleaned[0])
+        }
+
+    @Test
+    fun `translation rules never match markup tags`() =
+        withRules(
+            rule(RegexRuleScope.Translation, pattern = "<b>"),
+            applyTo = RegexRuleScope.Translation,
+        ) {
+            val cleaned = cleanTranslatedBlocks("book", mapOf(0 to "<b>Halo</b> a &lt; b"))
+
+            assertEquals("<b>Halo</b> a &lt; b", cleaned[0])
+        }
+
+    @Test
+    fun `rewritten translation text escapes literal markup characters`() =
+        withRules(
+            rule(RegexRuleScope.Translation, pattern = "Halo").copy(replacement = "A & B < C"),
+            applyTo = RegexRuleScope.Translation,
+        ) {
+            val cleaned = cleanTranslatedBlocks("book", mapOf(0 to "<b>Halo</b>"))
+
+            assertEquals("A &amp; B &lt; C", cleaned[0])
+            assertEquals("A & B < C", InlineMarkup.parse(cleaned[0]!!).text)
+        }
 
     @Test
     fun `original rules do not touch translated text`() = withRules(rule(RegexRuleScope.Original), applyTo = RegexRuleScope.Original) {

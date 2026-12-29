@@ -121,7 +121,7 @@
     <string name="rd_tts_speed">Geschwindigkeit</string>
     <string name="rd_tts_pitch">Tonhöhe</string>
     <string name="rd_tts_speed_value">%1$.2f×</string>
-    <string name="rd_tts_pitch_value">%1$.2f</string>
+    <string name="rd_tts_pitch_value">%1$.2f×</string>
     <string name="rd_tts_test">Stimme testen</string>
     <string name="rd_tts_test_text">Dies ist ein Test der ausgewählten Stimme.</string>
     <string name="rd_tts_reset">Zurücksetzen</string>
@@ -172,4 +172,14 @@
     <string name="tts_hl_taupe">Taupe</string>
     <string name="tts_hl_violet">Violett</string>
     <string name="tts_hl_sand">Sand</string>
+    <string name="rd_tts_action_resume">Fortsetzen</string>
+    <string name="rd_tts_voice_same_as_original">Wie Original</string>
+    <string name="rd_tts_playback">Wiedergabeverhalten</string>
+    <string name="rd_tts_player_display">Player-Anzeige</string>
+    <string name="rd_tts_reset_confirm_title">TTS-Einstellungen zurücksetzen?</string>
+    <string name="rd_tts_reset_confirm_desc">Stimme, Tempo, Tonhöhe, Wiedergabe, Anzeige und Test werden auf die Standardwerte zurückgesetzt. Gespeicherte Stimmen und der Sleep-Timer bleiben erhalten; die laufende Wiedergabe startet mit den Standardwerten neu.</string>
+    <string name="rd_tts_overlay_status_allowed">Erlaubt</string>
+    <string name="rd_tts_overlay_status_needed">Berechtigung erforderlich</string>
+    <string name="rd_tts_saved_count_fmt">%1$d gespeichert</string>
+    <string name="rd_tts_floating_tune_hint">Nutze %1$s im schwebenden Player, um Deckkraft, Breite, Leuchten und Text anzupassen.</string>
 </resources>

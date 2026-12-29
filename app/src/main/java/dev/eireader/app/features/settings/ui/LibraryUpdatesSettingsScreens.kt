@@ -1,19 +1,14 @@
 package dev.eireader.app.features.settings.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
@@ -25,14 +20,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.annotation.StringRes
@@ -87,10 +80,7 @@ import dev.eireader.uikit.EiBookCard
 import dev.eireader.uikit.EiContentKind
 import dev.eireader.uikit.EiSpace
 import dev.eireader.app.features.settings.data.AppSettings
-import dev.eireader.app.features.updates.data.AppReleaseFetch
-import dev.eireader.app.features.updates.data.AppUpdateChecker
 import dev.eireader.app.features.updates.data.AppUpdateResult
-import dev.eireader.uikit.EiSpinner
 
 // Library: how the library and catalogues lay out their books. These keys are
 // shared by the library and the catalogue grids (BOOKS_GRID_COLUMNS applies to
@@ -510,11 +500,7 @@ fun UpdatesSettingsScreen(
         notificationsAllowed = granted || BackupNotifications.canPostNotifications(context)
         if (notificationsAllowed) LibraryUpdateNotifications.reschedulePendingDigest(context)
     }
-    val appUpdateFetch = remember(context) {
-        AppReleaseFetch { url, headers, timeoutMs ->
-            app.pluginGraph.fetchRemote(url, headers, timeoutMs, followRedirects = true)
-        }
-    }
+    val appUpdateFetch = remember(context) { appReleaseFetch(context) }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -971,121 +957,11 @@ fun UpdatesSettingsScreen(
         )
     }
     if (checkOpen) {
-        var attempt by remember { mutableIntStateOf(0) }
-        var checking by remember { mutableStateOf(true) }
-        var result by remember { mutableStateOf<AppUpdateResult?>(null) }
-        val uriHandler = LocalUriHandler.current
-        LaunchedEffect(attempt) {
-            checking = true
-            val checked = AppUpdateChecker(appUpdateFetch).check(BuildConfig.VERSION_NAME)
-            s.appUpdateLastCheckedAt = System.currentTimeMillis()
-            now = s.appUpdateLastCheckedAt
-            result = checked
-            checking = false
-        }
-        AppBottomSheet(
-            title = stringResource(R.string.st_updates_check_now),
-            description = stringResource(R.string.st_updates_check_desc),
+        AppUpdateSheet(
+            fetch = appUpdateFetch,
             onClose = { checkOpen = false },
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val message = if (checking) {
-                    stringResource(R.string.st_updates_checking)
-                } else {
-                    when (val current = result) {
-                        is AppUpdateResult.Available -> stringResource(
-                            R.string.st_updates_available_fmt,
-                            current.version,
-                            BuildConfig.VERSION_NAME,
-                        )
-                        is AppUpdateResult.UpToDate -> stringResource(
-                            R.string.st_updates_latest_fmt,
-                            BuildConfig.VERSION_NAME,
-                        )
-                        AppUpdateResult.NoReleases -> stringResource(R.string.st_updates_no_releases)
-                        // The raw transport message carries the full API URL:
-                        // never render it. The detail goes to EiLog instead.
-                        is AppUpdateResult.Error -> stringResource(
-                            updateResultMessageRes(current),
-                        )
-                        null -> stringResource(R.string.st_updates_checking)
-                    }
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    // Real indeterminate spinner next to the status text; the
-                    // check is a network round-trip, not instant.
-                    if (checking) {
-                        EiSpinner(
-                            strokeWidth = 2.dp,
-                            color = LocalEiExtraColors.current.accent,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                    }
-                    Text(
-                        text = message,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = if (checking) {
-                            LocalEiExtraColors.current.muted
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        },
-                    )
-                }
-                when (val current = result) {
-                    is AppUpdateResult.Available -> if (!current.body.isNullOrBlank()) {
-                        Text(
-                            text = stringResource(R.string.st_updates_release_notes),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = LocalEiExtraColors.current.muted,
-                            modifier = Modifier.padding(top = EiSpace.S),
-                        )
-                        Text(
-                            text = current.body.trim(),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                    else -> Unit
-                }
-                when (val current = result) {
-                    is AppUpdateResult.Available -> {
-                        EiButton(
-                            onClick = { uriHandler.openUri(current.url) },
-                            style = EiButtonStyle.Text,
-                        ) {
-                            Text(stringResource(R.string.st_updates_open_release))
-                        }
-                        EiButton(
-                            onClick = {
-                                s.appUpdateRemindAt =
-                                    System.currentTimeMillis() + AppUpdateScheduler.RemindLaterMs
-                                checkOpen = false
-                            },
-                            style = EiButtonStyle.Text,
-                        ) {
-                            Text(stringResource(R.string.st_updates_remind_later))
-                        }
-                        EiButton(
-                            onClick = {
-                                s.appUpdateSkippedVersion = current.version
-                                checkOpen = false
-                            },
-                            style = EiButtonStyle.Text,
-                        ) {
-                            Text(stringResource(R.string.st_updates_skip_version))
-                        }
-                    }
-                    is AppUpdateResult.Error -> EiButton(
-                        onClick = { attempt++ },
-                        style = EiButtonStyle.Text,
-                    ) {
-                        Text(stringResource(R.string.st_updates_retry))
-                    }
-                    else -> Unit
-                }
-            }
-        }
+            onChecked = { now = it },
+        )
     }
 }
 

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shared support logs live in cacheDir/logs; FileProvider hands only that
+     folder to the share sheet with a temporary read grant. -->
+<paths>
+    <cache-path name="support_logs" path="logs/" />
+</paths>

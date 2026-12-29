@@ -36,6 +36,7 @@ import kotlinx.coroutines.launch
 class BackupOperationService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val running = AtomicBoolean(false)
+    private val monitorOwned = AtomicBoolean(false)
     private var job: Job? = null
     private var lastPercent = -1
     private var lastText = -1
@@ -55,11 +56,12 @@ class BackupOperationService : Service() {
         when (intent.action) {
             BackupOperationRequest.ActionCancel -> {
                 val current = BackupOperationMonitor.state.value
-                if (current.running) {
+                if (monitorOwned.get() && current.running) {
                     BackupOperationMonitor.finish(
                         kind = current.kind ?: BackupOperationKind.Backup,
                         success = false,
                         message = getString(R.string.backup_notification_cancelled),
+                        owner = MonitorOwner,
                     )
                 }
                 job?.cancel()
@@ -86,7 +88,23 @@ class BackupOperationService : Service() {
                     )
                     return START_NOT_STICKY
                 }
-                BackupOperationMonitor.begin(request.kind.monitorKind())
+                // The auto worker may own the monitor while a manual start
+                // arrives; never run two backups or steal its status.
+                if (!BackupOperationMonitor.beginIfIdle(
+                        request.kind.monitorKind(),
+                        MonitorOwner,
+                        cancellable = true,
+                    )
+                ) {
+                    running.set(false)
+                    BackupNotifications.notifyBusy(
+                        this,
+                        restore = request.kind == BackupOperationRequest.Kind.Restore,
+                    )
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
+                monitorOwned.set(true)
                 startForegroundNotification(request)
                 job = scope.launch { execute(request) }
             }
@@ -95,16 +113,19 @@ class BackupOperationService : Service() {
     }
 
     override fun onDestroy() {
-        val current = BackupOperationMonitor.state.value
-        if (current.running) {
-            BackupOperationMonitor.finish(
-                kind = current.kind ?: BackupOperationKind.Backup,
-                success = false,
-                message = getString(R.string.backup_notification_cancelled),
-            )
-        }
         job?.cancel()
         scope.cancel()
+        if (monitorOwned.getAndSet(false)) {
+            val current = BackupOperationMonitor.state.value
+            if (current.running) {
+                BackupOperationMonitor.finish(
+                    kind = current.kind ?: BackupOperationKind.Backup,
+                    success = false,
+                    message = getString(R.string.backup_notification_cancelled),
+                    owner = MonitorOwner,
+                )
+            }
+        }
         runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
         super.onDestroy()
     }
@@ -145,7 +166,15 @@ class BackupOperationService : Service() {
                 BackupOperationRequest.Kind.Backup -> {
                     val result = runBackup(request)
                     success = result.success
-                    message = result.error ?: buildBackupMessage(result)
+                    message = if (result.success) {
+                        buildBackupMessage(result)
+                    } else {
+                        BackupErrorMessages.localize(
+                            this,
+                            result.error,
+                            R.string.backup_notification_failed_title,
+                        )
+                    }
                     EiLog.event(
                         "backup",
                         "result",
@@ -162,7 +191,15 @@ class BackupOperationService : Service() {
                 BackupOperationRequest.Kind.Restore -> {
                     val result = runRestore(request)
                     success = result.applied
-                    message = result.error ?: getString(R.string.backup_notification_restore_done_title)
+                    message = if (result.applied) {
+                        getString(R.string.backup_notification_restore_done_title)
+                    } else {
+                        BackupErrorMessages.localize(
+                            this,
+                            result.error,
+                            R.string.backup_notification_restore_failed_title,
+                        )
+                    }
                     EiLog.event(
                         "backup",
                         "result",
@@ -184,16 +221,34 @@ class BackupOperationService : Service() {
                 "ok" to false,
                 "error" to (e::class.simpleName ?: "error"),
             )
-            message = e.message ?: e::class.simpleName ?: "Operation failed"
+            val restore = request.kind == BackupOperationRequest.Kind.Restore
+            message = BackupErrorMessages.localize(
+                this,
+                e.message,
+                if (restore) {
+                    R.string.backup_notification_restore_failed_title
+                } else {
+                    R.string.backup_notification_failed_title
+                },
+            )
         } finally {
             if (!success && message.isBlank()) {
-                message = getString(R.string.backup_notification_failed_title)
+                message = getString(
+                    if (request.kind == BackupOperationRequest.Kind.Restore) {
+                        R.string.backup_notification_restore_failed_title
+                    } else {
+                        R.string.backup_notification_failed_title
+                    },
+                )
             }
-            BackupOperationMonitor.finish(
-                kind = request.kind.monitorKind(),
-                success = success,
-                message = message,
-            )
+            if (monitorOwned.compareAndSet(true, false)) {
+                BackupOperationMonitor.finish(
+                    kind = request.kind.monitorKind(),
+                    success = success,
+                    message = message,
+                    owner = MonitorOwner,
+                )
+            }
             BackupNotifications.notifyResult(
                 this,
                 success = success,
@@ -209,16 +264,19 @@ class BackupOperationService : Service() {
     private suspend fun runBackup(request: BackupOperationRequest): BackupResult {
         val app = application as EiApp
         val requestedUri = Uri.parse(request.uri)
+        val isTree = SafBackupTree.isTreeUri(request.uri)
         // A killed manual backup into a tree folder can leave a stale `.part`.
         // The auto worker already does this; manual tree backups did not.
-        if (SafBackupTree.isTreeUri(request.uri)) {
+        if (isTree) {
             runCatching { SafBackupTree.cleanupParts(this, requestedUri) }
         }
         var createdDocument: Uri? = null
         var finalName: String? = null
-        val destination = if (request.source == BackupOperationRequest.Source.Auto ||
-            SafBackupTree.isTreeUri(request.uri)
-        ) {
+        val usesTree = request.source == BackupOperationRequest.Source.Auto || isTree
+        // A manual CreateDocument URI is a fresh output file owned by this run
+        // until backup succeeds; a failure must not leave an empty/broken file.
+        val pickerDocument: Uri? = if (usesTree) null else requestedUri
+        val destination = if (usesTree) {
             val name = BackupRotation.fileName(
                 System.currentTimeMillis(),
                 auto = request.source == BackupOperationRequest.Source.Auto,
@@ -232,15 +290,15 @@ class BackupOperationService : Service() {
         val result = try {
             contentResolver.openOutputStream(destination, "w")?.use { output ->
                 app.backupService.createBackup(output, request.options) { fraction ->
-                    BackupOperationMonitor.backupProgress(fraction)
+                    BackupOperationMonitor.backupProgress(fraction, MonitorOwner)
                     postProgress(BackupNotificationContentFactory.backup((fraction * 100).toInt()))
                 }
             } ?: BackupResult(success = false, error = "Cannot open backup destination")
         } catch (e: CancellationException) {
-            createdDocument?.let { deleteDocument(it) }
+            deleteOutputs(createdDocument, pickerDocument)
             throw e
         } catch (e: Exception) {
-            createdDocument?.let { deleteDocument(it) }
+            deleteOutputs(createdDocument, pickerDocument)
             throw e
         }
         if (result.success) {
@@ -250,6 +308,7 @@ class BackupOperationService : Service() {
                 runCatching { SafBackupTree.finalizeBackup(this, part, name) }
                     .onFailure { error ->
                         deleteDocument(part)
+                        createdDocument = null
                         return BackupResult(
                             success = false,
                             error = error.message ?: "Cannot finalize the backup document",
@@ -259,9 +318,18 @@ class BackupOperationService : Service() {
             }
             persistManualTimestamp(request.source == BackupOperationRequest.Source.Auto)
         } else {
-            createdDocument?.let { deleteDocument(it) }
+            deleteOutputs(createdDocument, pickerDocument)
+            createdDocument = null
         }
         return result
+    }
+
+    private fun deleteOutputs(treeDocument: Uri?, pickerDocument: Uri?) {
+        BackupOutputCleanup.targets(
+            success = false,
+            treeDocument = treeDocument,
+            pickerDocument = pickerDocument,
+        ).forEach { deleteDocument(it) }
     }
 
     private fun deleteDocument(document: Uri) {
@@ -286,7 +354,7 @@ class BackupOperationService : Service() {
                             "total" to progress.total,
                         )
                     }
-                    BackupOperationMonitor.restoreProgress(progress)
+                    BackupOperationMonitor.restoreProgress(progress, MonitorOwner)
                     postProgress(BackupNotificationContentFactory.restore(progress))
                 },
             )
@@ -342,6 +410,8 @@ class BackupOperationService : Service() {
         }
 
     companion object {
+        private const val MonitorOwner = "backup-operation-service"
+
         fun backupIntent(
             context: Context,
             uri: Uri,
@@ -441,5 +511,85 @@ data class BackupOperationRequest(
                 source = source,
             )
         }
+    }
+}
+
+/**
+ * Pure decision for which output documents a backup run must delete. Failures
+ * remove both a tree `.part` document and a fresh CreateDocument output; a
+ * successful backup keeps its output.
+ */
+internal object BackupOutputCleanup {
+    fun <T> targets(success: Boolean, treeDocument: T?, pickerDocument: T?): List<T> =
+        if (success) emptyList() else listOfNotNull(treeDocument, pickerDocument)
+}
+
+/**
+ * Maps the raw English error codes thrown by the backup/restore services onto
+ * localized user-facing messages. Unknown messages fall back to the generic
+ * failure title, never the raw text, so internal details, paths or URIs never
+ * become UI strings.
+ */
+internal object BackupErrorMessages {
+    fun resourceFor(raw: String?): Int? {
+        val message = raw?.trim().orEmpty()
+        if (message.isEmpty()) return null
+        return when {
+            message.contains("already running", ignoreCase = true) ||
+                message.contains("Another backup", ignoreCase = true) ->
+                R.string.backup_notification_busy
+            message.contains("Not enough free space", ignoreCase = true) ||
+                message.contains("insufficient storage", ignoreCase = true) ->
+                R.string.st_backup_error_no_space
+            message.contains("too large", ignoreCase = true) ||
+                message.contains("larger than its manifest", ignoreCase = true) ||
+                message.contains("Too many reader assets", ignoreCase = true) ||
+                message.contains("exceeds the size limit", ignoreCase = true) ||
+                message.contains("too many entries", ignoreCase = true) ->
+                R.string.st_backup_error_too_large
+            message.contains("Unsupported backup format", ignoreCase = true) ||
+                message.contains("Unsupported reader preferences version", ignoreCase = true) ->
+                R.string.st_backup_error_unsupported_format
+            message.contains("Cannot create a backup document", ignoreCase = true) ||
+                message.contains("Cannot create staging directory", ignoreCase = true) ||
+                message.contains("Cannot clear a stale restore directory", ignoreCase = true) ->
+                R.string.st_backup_error_create_failed
+            message.contains("Cannot finalize the backup document", ignoreCase = true) ->
+                R.string.st_backup_error_finalize_failed
+            message.contains("Cannot open backup", ignoreCase = true) ||
+                message.contains("Cannot open the selected", ignoreCase = true) ->
+                R.string.st_backup_error_open_failed
+            isInvalidArchiveMessage(message) -> R.string.st_backup_error_invalid_archive
+            else -> null
+        }
+    }
+
+    /** Resource actually shown: mapped localized error or the generic title. */
+    fun localizedResFor(raw: String?, fallbackRes: Int): Int =
+        resourceFor(raw) ?: fallbackRes
+
+    fun localize(context: Context, raw: String?, fallbackRes: Int): String =
+        context.getString(localizedResFor(raw, fallbackRes))
+
+    private fun isInvalidArchiveMessage(message: String): Boolean {
+        val markers = listOf(
+            "empty",
+            "corrupt",
+            "truncated",
+            "escaping",
+            "escapes its destination",
+            "manifest",
+            "checksum",
+            "does not match",
+            "is missing",
+            "missing ",
+            "duplicate",
+            "unexpected entry",
+            "not a valid",
+            "invalid",
+            "no leading",
+            "validation failed",
+        )
+        return markers.any { message.contains(it, ignoreCase = true) }
     }
 }

@@ -1,6 +1,8 @@
 package dev.eireader.feature.reader.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -20,12 +22,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.outlined.Autorenew
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.FormatSize
 import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.Tune
@@ -33,20 +33,24 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import dev.eireader.app.features.reader.document.ReaderChapter
 import dev.eireader.uikit.EiDockAction
 import dev.eireader.uikit.EiIconButton
 import dev.eireader.uikit.EiPlateHeader
@@ -55,9 +59,6 @@ import dev.eireader.uikit.EiSize
 import dev.eireader.uikit.EiSlider
 import dev.eireader.uikit.EiSpace
 import dev.eireader.uikit.EiSplitProgress
-import dev.eireader.uikit.eiCardElevation
-import dev.eireader.uikit.eiCardSurface
-import dev.eireader.uikit.eiPlateBorder
 import dev.eireader.feature.reader.Autoscroll
 import dev.eireader.feature.reader.R
 import dev.eireader.feature.tts.R as TtsR
@@ -67,11 +68,82 @@ import dev.eireader.feature.tts.ui.ttsSleepTimerDescription
 import dev.eireader.feature.tts.ui.ttsSleepTimerLabel
 import kotlinx.coroutines.flow.StateFlow
 
+internal const val ReaderChromeMutedAlpha = 0.70f
+internal const val ReaderChromeBorderAlpha = 0.16f
+
+/**
+ * Solid reader chrome palette: the bars take the page background and ink, so
+ * page text never bleeds through the menu regardless of the app theme and the
+ * custom photo plates in :ui-kit.
+ */
+@Immutable
+internal data class ReaderChromeColors(
+    val surface: Color,
+    val content: Color,
+    val muted: Color,
+    val border: Color,
+) {
+    companion object {
+        fun from(surface: Color, content: Color): ReaderChromeColors = ReaderChromeColors(
+            surface = surface,
+            content = content,
+            muted = content.copy(alpha = ReaderChromeMutedAlpha),
+            border = content.copy(alpha = ReaderChromeBorderAlpha),
+        )
+    }
+}
+
+internal data class ReaderChapterJumpItem(
+    val index: Int,
+    val ordinal: Int,
+    val title: String,
+    val selected: Boolean,
+)
+
+// Chapter indices can have holes after edits; jump rows map by stored index,
+// show the ordinal position, and fall back to the localized "Chapter n / N".
+internal fun chapterJumpItems(
+    chapters: List<ReaderChapter>,
+    activeChapterIndex: Int,
+    fallbackTitle: (ordinal: Int, total: Int) -> String,
+): List<ReaderChapterJumpItem> = chapters.mapIndexed { position, chapter ->
+    ReaderChapterJumpItem(
+        index = chapter.index,
+        ordinal = position + 1,
+        title = chapter.title.trim().ifBlank { fallbackTitle(position + 1, chapters.size) },
+        selected = chapter.index == activeChapterIndex,
+    )
+}
+
+// The caption under the chapter pill names the chapter percent; a running
+// sleep timer replaces it. TalkBack gets both: the timer plus chapter/percent.
+internal fun readerProgressCaptionText(timerLabel: String?, percentLabel: String): String =
+    timerLabel ?: percentLabel
+
+internal fun readerProgressDescription(
+    timerDescription: String?,
+    chapterLabel: String,
+    percentLabel: String,
+): String {
+    val chapter = "$chapterLabel · $percentLabel"
+    return if (timerDescription == null) chapter else "$timerDescription · $chapter"
+}
+
+internal fun shouldShowTtsMiniPlayer(
+    ttsSessionActive: Boolean,
+    miniPlayerAlways: Boolean,
+    isManga: Boolean,
+): Boolean = (ttsSessionActive || miniPlayerAlways) && !isManga
+
+internal fun shouldShowDockTtsAction(ttsEnabled: Boolean, hasMiniPlayer: Boolean): Boolean =
+    ttsEnabled && !hasMiniPlayer
+
 @Composable
 internal fun ReaderChrome(
     title: String,
     bookTitle: String,
-    chapterIndex: Int,
+    // 1-based ordinal position in the chapter list, not the stored index.
+    chapterOrdinal: Int,
     chapterCount: Int,
     chapterPercent: Int,
     canPrev: Boolean,
@@ -79,7 +151,6 @@ internal fun ReaderChrome(
     /** A prev/next chapter load is running: the arrows report it instead of a spinner. */
     busyPrev: Boolean = false,
     busyNext: Boolean = false,
-    canOpenWebView: Boolean,
     ttsStatus: TtsStatus,
     sleepTimer: StateFlow<TtsSleepTimerState?>,
     ttsEnabled: Boolean = true,
@@ -91,14 +162,14 @@ internal fun ReaderChrome(
     onBack: () -> Unit,
     onPrev: () -> Unit,
     onNext: () -> Unit,
-    onOpenWebView: () -> Unit,
-    // Force a fresh translation of the active chapter; hidden without a pair.
+    // Translation state: shown as a subtitle suffix and dock action state
+    // instead of a header button.
+    translationOn: Boolean = false,
+    translationStatus: String? = null,
     showRetranslate: Boolean = false,
-    retranslateEnabled: Boolean = false,
+    retranslateEnabled: Boolean = true,
     retranslateBusy: Boolean = false,
     onRetranslate: () -> Unit = {},
-    // Session autoscroll switch in the header; its speed pill sits right under
-    // the plate and only while this chrome is open.
     autoScrollEnabled: Boolean = false,
     autoScrollSupported: Boolean = true,
     autoScrollUnsupportedHint: String? = null,
@@ -108,21 +179,22 @@ internal fun ReaderChrome(
     onAutoScrollSpeedDragChange: (Boolean) -> Unit = {},
     onTts: () -> Unit,
     onTranslation: () -> Unit,
+    onJumpToChapters: () -> Unit = {},
     // Manga lettering is optional at the build level; the action appears only where it exists.
     translationAvailable: Boolean = false,
     onStyle: () -> Unit,
     onMore: () -> Unit,
     onDismiss: () -> Unit,
+    colors: ReaderChromeColors,
     modifier: Modifier = Modifier,
     ttsMiniPlayer: (@Composable () -> Unit)? = null,
 ) {
     val ttsActive = ttsStatus == TtsStatus.Playing || ttsStatus == TtsStatus.Loading
     val ttsSession = ttsActive || ttsStatus == TtsStatus.Paused
-    val ttsLabel = when {
-        ttsStatus == TtsStatus.Loading -> stringResource(TtsR.string.rd_tts_loading)
-        ttsActive -> stringResource(TtsR.string.rd_tts_playing)
-        ttsStatus == TtsStatus.Paused -> stringResource(TtsR.string.rd_tts_paused)
-        else -> stringResource(R.string.rd_tts)
+    val headerSubtitle = if (translationStatus.isNullOrBlank()) {
+        bookTitle
+    } else {
+        "$bookTitle · $translationStatus"
     }
     Box(modifier = modifier.fillMaxSize()) {
         // A tap outside the bars closes the menu. This layer lives inside the
@@ -146,52 +218,44 @@ internal fun ReaderChrome(
         ) {
             EiPlateHeader(
                 title = title,
-                subtitle = bookTitle,
+                subtitle = headerSubtitle,
                 subtitleFirst = true,
                 titleMaxLines = 1,
+                containerColor = colors.surface,
+                contentColor = colors.content,
+                mutedColor = colors.muted,
                 navigation = {
                     ReaderIconButton(
                         icon = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = stringResource(R.string.header_back),
-                        tint = MaterialTheme.colorScheme.onSurface,
+                        tint = colors.content,
                         onClick = onBack,
                     )
                 },
                 actions = {
-                    ReaderIconButton(
-                        icon = if (autoScrollEnabled) Icons.Filled.Pause else Icons.Filled.ArrowDownward,
-                        contentDescription = when {
-                            !autoScrollSupported -> autoScrollUnsupportedHint
-                                ?: stringResource(R.string.rd_autoscroll)
-                            autoScrollEnabled -> stringResource(R.string.rd_autoscroll_stop)
-                            else -> stringResource(R.string.rd_autoscroll)
-                        },
-                        tint = if (autoScrollEnabled) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        selected = autoScrollEnabled,
-                        enabled = autoScrollSupported,
-                        onClick = onAutoScrollToggle,
-                    )
                     if (showRetranslate) {
                         ReaderIconButton(
-                            icon = Icons.Outlined.Autorenew,
+                            icon = Icons.Outlined.Translate,
                             contentDescription = stringResource(R.string.rd_retranslate),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            enabled = retranslateEnabled && !retranslateBusy,
+                            tint = if (retranslateEnabled) colors.content else colors.muted,
+                            enabled = retranslateEnabled,
                             busy = retranslateBusy,
                             busyDescription = stringResource(R.string.rd_translation_loading),
                             onClick = onRetranslate,
                         )
                     }
                     ReaderIconButton(
-                        icon = Icons.Outlined.Public,
-                        contentDescription = stringResource(R.string.rd_open_web),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        enabled = canOpenWebView,
-                        onClick = onOpenWebView,
+                        icon = if (autoScrollEnabled) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                        contentDescription = when {
+                            !autoScrollSupported -> autoScrollUnsupportedHint
+                                ?: stringResource(R.string.rd_autoscroll)
+                            autoScrollEnabled -> stringResource(R.string.rd_autoscroll_stop)
+                            else -> stringResource(R.string.rd_autoscroll)
+                        },
+                        tint = if (autoScrollEnabled) colors.content else colors.muted,
+                        selected = autoScrollEnabled,
+                        enabled = autoScrollSupported,
+                        onClick = onAutoScrollToggle,
                     )
                 },
                 progress = {
@@ -199,13 +263,13 @@ internal fun ReaderChrome(
                         Modifier
                             .fillMaxWidth()
                             .height(2.dp)
-                            .background(MaterialTheme.colorScheme.outlineVariant),
+                            .background(colors.border),
                     ) {
                         Box(
                             Modifier
                                 .fillMaxWidth((chapterPercent / 100f).coerceIn(0f, 1f))
                                 .height(2.dp)
-                                .background(MaterialTheme.colorScheme.primary),
+                                .background(colors.content),
                         )
                     }
                 },
@@ -217,6 +281,9 @@ internal fun ReaderChrome(
                     speed = autoScrollSpeed,
                     onSpeedChange = onAutoScrollSpeedChange,
                     onDragChange = onAutoScrollSpeedDragChange,
+                    containerColor = colors.surface,
+                    contentColor = colors.content,
+                    borderColor = colors.border,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = EiSize.ScreenPad),
@@ -229,18 +296,18 @@ internal fun ReaderChrome(
                 .zIndex(1f)
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(horizontal = EiSize.ScreenPad, vertical = 6.dp)
+                .padding(horizontal = EiSize.ScreenPad, vertical = EiSpace.Xs)
                 .fillMaxWidth(),
             shape = RoundedCornerShape(EiRadius.Sheet),
-            color = eiCardSurface().let { if (it.alpha < 1f) it.copy(alpha = 0.96f) else it },
-            border = eiPlateBorder(),
+            color = colors.surface,
+            border = BorderStroke(1.dp, colors.border),
             tonalElevation = 0.dp,
-            shadowElevation = eiCardElevation(),
+            shadowElevation = 0.dp,
         ) {
-            Column(Modifier.padding(12.dp)) {
+            Column(Modifier.padding(horizontal = EiSpace.M, vertical = EiSpace.S)) {
                 if (ttsMiniPlayer != null) {
                     ttsMiniPlayer()
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(EiSpace.Xs))
                 }
                 if (manga && mangaPageCount > 1) {
                     MangaPageScrubber(
@@ -248,8 +315,9 @@ internal fun ReaderChrome(
                         pageCount = mangaPageCount,
                         onPageChange = onMangaPageChange,
                         onPageChangeFinished = onMangaPageChangeFinished,
+                        colors = colors,
                     )
-                    Spacer(Modifier.height(EiSpace.S))
+                    Spacer(Modifier.height(EiSpace.Xs))
                 }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -259,42 +327,46 @@ internal fun ReaderChrome(
                     ReaderIconButton(
                         icon = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = stringResource(R.string.rd_prev_chapter),
-                        tint = MaterialTheme.colorScheme.onSurface,
+                        tint = colors.content,
                         enabled = canPrev && !busyPrev,
                         busy = busyPrev,
                         busyDescription = stringResource(R.string.rd_chapter_loading),
                         onClick = onPrev,
                     )
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        ReaderChapterProgress(
-                            chapterIndex = chapterIndex,
-                            chapterCount = chapterCount,
-                            chapterPercent = chapterPercent,
-                            sleepTimer = sleepTimer,
-                        )
-                    }
+                    ReaderChapterProgress(
+                        chapterOrdinal = chapterOrdinal,
+                        chapterCount = chapterCount,
+                        chapterPercent = chapterPercent,
+                        sleepTimer = sleepTimer,
+                        colors = colors,
+                        onJumpToChapters = onJumpToChapters,
+                    )
                     ReaderIconButton(
                         icon = Icons.AutoMirrored.Filled.ArrowForward,
                         contentDescription = stringResource(R.string.rd_next_chapter),
-                        tint = MaterialTheme.colorScheme.onSurface,
+                        tint = colors.content,
                         enabled = canNext && !busyNext,
                         busy = busyNext,
                         busyDescription = stringResource(R.string.rd_chapter_loading),
                         onClick = onNext,
                     )
                 }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(EiSpace.Xs))
                 Row(
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    if (ttsEnabled) {
-                        // One entry for idle and live sessions alike: it opens
-                        // the player sheet, and the label/tint carry the state.
+                    // While the mini player shows transport and status it owns
+                    // the TTS controls, including its settings entry; the dock
+                    // keeps only one TTS affordance.
+                    if (shouldShowDockTtsAction(ttsEnabled, ttsMiniPlayer != null)) {
                         EiDockAction(
                             icon = Icons.Outlined.RecordVoiceOver,
-                            label = ttsLabel,
+                            label = ttsLabel(ttsStatus),
                             active = ttsSession,
+                            contentColor = colors.content,
+                            labelColor = colors.muted,
+                            activeColor = colors.content,
                             onClick = onTts,
                         )
                     }
@@ -302,6 +374,11 @@ internal fun ReaderChrome(
                         EiDockAction(
                             icon = Icons.Outlined.Translate,
                             label = stringResource(R.string.rd_translation),
+                            active = translationOn,
+                            stateDescription = translationStatus,
+                            contentColor = colors.content,
+                            labelColor = colors.muted,
+                            activeColor = colors.content,
                             onClick = onTranslation,
                         )
                     }
@@ -312,18 +389,35 @@ internal fun ReaderChrome(
                         } else {
                             stringResource(R.string.rd_style)
                         },
+                        contentColor = colors.content,
+                        labelColor = colors.muted,
+                        activeColor = colors.content,
                         onClick = onStyle,
                     )
                     if (!manga) {
                         EiDockAction(
                             icon = Icons.Outlined.MoreVert,
                             label = stringResource(R.string.rd_more),
+                            contentColor = colors.content,
+                            labelColor = colors.muted,
+                            activeColor = colors.content,
                             onClick = onMore,
                         )
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ttsLabel(status: TtsStatus): String {
+    val active = status == TtsStatus.Playing || status == TtsStatus.Loading
+    return when {
+        status == TtsStatus.Loading -> stringResource(TtsR.string.rd_tts_loading)
+        active -> stringResource(TtsR.string.rd_tts_playing)
+        status == TtsStatus.Paused -> stringResource(TtsR.string.rd_tts_paused)
+        else -> stringResource(R.string.rd_tts)
     }
 }
 
@@ -336,12 +430,14 @@ private fun MangaPageScrubber(
     pageCount: Int,
     onPageChange: (Int) -> Unit,
     onPageChangeFinished: () -> Unit,
+    colors: ReaderChromeColors,
 ) {
     val label = stringResource(R.string.rd_manga_page_fmt, page + 1, pageCount)
     Surface(
         shape = RoundedCornerShape(EiRadius.Plate),
-        color = eiCardSurface(),
-        border = eiPlateBorder(),
+        color = colors.surface,
+        border = BorderStroke(1.dp, colors.border),
+        tonalElevation = 0.dp,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -353,12 +449,12 @@ private fun MangaPageScrubber(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = colors.content,
                 maxLines = 1,
             )
             Spacer(Modifier.width(EiSpace.M))
             EiSlider(
-                value = (page + 1).toFloat(),
+                value = mangaScrubberValue(page, pageCount),
                 onValueChange = { value ->
                     onPageChange(mangaScrubberPage(value - 1f, pageCount))
                 },
@@ -397,65 +493,61 @@ internal fun ReaderIconButton(
 
 /**
  * Chapter progress in the bottom dock: a card-style split pill (chapters X/Y)
- * with the percent under it. While a sleep timer runs the caption shows its
- * countdown instead of the percent. Width follows the font scale, exactly like
- * the book cards, or the split numbers clip at 200% text.
+ * with the chapter percent under it. Tapping the block opens the chapter jump
+ * sheet. While a sleep timer runs the caption shows its countdown instead of
+ * the percent. Width follows the font scale, exactly like the book cards, or
+ * the split numbers clip at 200% text.
  */
 @Composable
 private fun ReaderChapterProgress(
-    chapterIndex: Int,
+    chapterOrdinal: Int,
     chapterCount: Int,
     chapterPercent: Int,
     sleepTimer: StateFlow<TtsSleepTimerState?>,
+    colors: ReaderChromeColors,
+    onJumpToChapters: () -> Unit,
 ) {
     val fontScale = LocalDensity.current.fontScale.coerceIn(1f, 2f)
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        EiSplitProgress(
-            read = chapterIndex,
-            total = chapterCount,
-            modifier = Modifier
-                .width(EiSize.SplitProgress * fontScale)
-                .height(EiSize.SplitProgressHeight * fontScale),
-            contentDescription = stringResource(
-                R.string.rd_chapter_fmt,
-                chapterIndex,
-                chapterCount,
-            ),
-        )
-        ReaderProgressCaption(
-            sleepTimer = sleepTimer,
-            chapterPercent = chapterPercent,
-        )
-    }
-}
-
-@Composable
-private fun ReaderProgressCaption(
-    sleepTimer: StateFlow<TtsSleepTimerState?>,
-    chapterPercent: Int,
-) {
     val timer by sleepTimer.collectAsState()
     val timerState = timer
-    val text = if (timerState != null) {
-        ttsSleepTimerLabel(timerState)
-    } else {
-        stringResource(R.string.rd_percent_fmt, chapterPercent)
+    val timerLabel = timerState?.let { ttsSleepTimerLabel(it) }
+    val timerDescription = timerState?.let { ttsSleepTimerDescription(it) }
+    val percentLabel = stringResource(R.string.rd_percent_fmt, chapterPercent)
+    val chapterLabel = stringResource(R.string.rd_chapter_fmt, chapterOrdinal, chapterCount)
+    val caption = readerProgressCaptionText(timerLabel, percentLabel)
+    val description = readerProgressDescription(timerDescription, chapterLabel, percentLabel)
+    val jumpLabel = stringResource(R.string.rd_chapters)
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .heightIn(min = EiSize.Touch)
+            .clip(RoundedCornerShape(EiRadius.Large))
+            .clickable(role = Role.Button, onClickLabel = jumpLabel, onClick = onJumpToChapters),
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .padding(horizontal = EiSpace.S)
+                .clearAndSetSemantics { contentDescription = description },
+        ) {
+            EiSplitProgress(
+                read = chapterOrdinal,
+                total = chapterCount,
+                modifier = Modifier
+                    .width(EiSize.SplitProgress * fontScale)
+                    .height(EiSize.SplitProgressHeight * fontScale),
+                contentDescription = null,
+                contentColor = colors.content,
+                accentColor = colors.content,
+                onAccentColor = colors.surface,
+            )
+            Text(
+                text = caption,
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
-    val description = if (timerState != null) {
-        ttsSleepTimerDescription(timerState)
-    } else {
-        null
-    }
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = if (description != null) {
-            Modifier.clearAndSetSemantics { contentDescription = description }
-        } else {
-            Modifier
-        },
-    )
 }

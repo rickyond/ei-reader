@@ -37,9 +37,11 @@ fun AppMangaTranslationPanel(
             MangaFeature.supportedSources(context).toSet()
         }
     }
+    val existing = existingReaderTranslation(s.novelTranslation, bookUrl)
     var config by remember(bookUrl) {
-        mutableStateOf(s.novelTranslation[bookUrl] ?: s.novelTranslation[dev.eireader.data.library.bookKeyUrl(bookUrl)] ?: TranslationConfig())
+        mutableStateOf(existing ?: TranslationConfig())
     }
+    val dirty = config != (existing ?: TranslationConfig())
     var editingProvider by remember { mutableStateOf<TranslationProviderOption?>(null) }
 
     val providerToEdit = editingProvider
@@ -56,9 +58,9 @@ fun AppMangaTranslationPanel(
         description = stringResource(R.string.st_manga_desc),
         onClose = onDismiss,
         doneLabel = stringResource(R.string.st_save),
-        doneEnabled = isTranslationSaveEnabled(config),
+        doneEnabled = dirty && isTranslationSaveEnabled(config),
         onDone = {
-            s.novelTranslation[bookUrl] = config
+            saveReaderTranslation(s.novelTranslation, bookUrl, config)
             onDismiss()
         },
     ) {

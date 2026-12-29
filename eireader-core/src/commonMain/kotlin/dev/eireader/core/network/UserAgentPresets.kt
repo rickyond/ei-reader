@@ -56,6 +56,10 @@ object UserAgentPresets {
 // preset NAME; the engine (separate lane) registers it here keyed by source-id
 // and baseUrl host. Lookups resolve name -> UA and never return a bare name:
 // resolve() falls back to UserAgentPresets.DEFAULT.
+// Single validator for the Settings UA field and the request path: blank is
+// fine (it means default once trimmed), anything else must be printable ASCII.
+fun isValidScraperUserAgent(value: String): Boolean =
+    value.all { it.code in 0x20..0x7E }
 // ceiling: plain maps, last-writer-wins, registration is expected to be
 // serialized (plugin-management path, not the per-request hot path) — the same
 // ceiling as HostOptionsRegistry.
@@ -116,7 +120,7 @@ object PluginUserAgentRegistry {
     // printable ASCII so a backup/legacy value cannot inject a header line.
     private fun safeAppUserAgent(): String? =
         appUserAgentProvider?.invoke()?.trim()
-            ?.takeIf { ua -> ua.isNotEmpty() && ua.all { it.code in 0x20..0x7E } }
+            ?.takeIf { ua -> ua.isNotEmpty() && isValidScraperUserAgent(ua) }
 
     fun clear(): Unit = platformSynchronized(lock) {
         sourcePresets.clear()

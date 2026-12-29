@@ -37,7 +37,7 @@ class DownloadsStorageContractTest {
     @Test
     fun `data screen surfaces a failed bucket clear`() {
         val data = source("src/main/java/dev/eireader/app/features/settings/ui/NetworkDataSettingsScreens.kt")
-        assertTrue(data.contains("val result = runCatching { storage.clear(bucket) }"))
+        assertTrue(data.contains("val result = runCancellable { storage.clear(bucket) }"))
         assertTrue(data.contains("if (result.isFailure)"))
         assertTrue(data.contains("R.string.st_data_clear_failed"))
     }
@@ -67,9 +67,18 @@ class DownloadsStorageContractTest {
         }
         assertTrue(downloads.contains("slices.filter { it.bytes > 0L }"))
         assertTrue(downloads.contains("R.string.dl_storage_empty"))
-        assertTrue(downloads.contains("clearAndSetSemantics"))
+        assertTrue(downloads.contains("EiStorageBar("))
         assertTrue(downloads.contains("R.string.dl_storage_bar_cd"))
         assertTrue(downloads.contains("semantics(mergeDescendants = true)"))
+        // The proportional bar itself lives in :ui-kit and keeps the
+        // clearAndSetSemantics summary for TalkBack.
+        val bar = source("ui-kit/src/main/java/dev/eireader/uikit/EiStorageBar.kt")
+        assertTrue(bar.contains("clearAndSetSemantics"))
+        assertTrue(bar.contains("contentDescription"))
+        assertTrue(bar.contains("weight(slice.bytes.toFloat())"))
+        assertTrue(bar.contains("this.contentDescription = contentDescription"))
+        assertTrue(bar.contains("EiRadius.Split"))
+        assertTrue(bar.contains("EiSpace.Xxs"))
     }
 
     @Test

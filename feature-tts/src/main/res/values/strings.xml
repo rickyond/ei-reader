@@ -121,7 +121,7 @@
     <string name="rd_tts_speed">Speed</string>
     <string name="rd_tts_pitch">Pitch</string>
     <string name="rd_tts_speed_value">%1$.2f×</string>
-    <string name="rd_tts_pitch_value">%1$.2f</string>
+    <string name="rd_tts_pitch_value">%1$.2f×</string>
     <string name="rd_tts_test">Test voice</string>
     <string name="rd_tts_test_text">This is a test of the selected voice.</string>
     <string name="rd_tts_reset">Reset</string>
@@ -172,4 +172,14 @@
     <string name="tts_hl_taupe">Taupe</string>
     <string name="tts_hl_violet">Violet</string>
     <string name="tts_hl_sand">Sand</string>
+    <string name="rd_tts_action_resume">Resume</string>
+    <string name="rd_tts_voice_same_as_original">Same as original</string>
+    <string name="rd_tts_playback">Playback behavior</string>
+    <string name="rd_tts_player_display">Player display</string>
+    <string name="rd_tts_reset_confirm_title">Reset TTS settings?</string>
+    <string name="rd_tts_reset_confirm_desc">Voice, speed, pitch, playback, display and test settings return to defaults. Saved voices and the sleep timer are kept; active playback restarts with the default settings.</string>
+    <string name="rd_tts_overlay_status_allowed">Allowed</string>
+    <string name="rd_tts_overlay_status_needed">Needs permission</string>
+    <string name="rd_tts_saved_count_fmt">%1$d saved</string>
+    <string name="rd_tts_floating_tune_hint">Use %1$s in the floating player to adjust opacity, width, glow and text.</string>
 </resources>

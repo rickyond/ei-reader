@@ -55,6 +55,21 @@ class SettingsDesignContractTest {
     }
 
     @Test
+    fun `slider disabled state removes setProgress semantics and forwards enabled`() {
+        val slider = source("EiSlider")
+        assertTrue(slider.contains("if (!enabled) disabled()"))
+        val guarded = Regex("""if \(enabled\)\s*\{\s*setProgress""").containsMatchIn(slider)
+        assertTrue("disabled slider must not register setProgress", guarded)
+        val rows = source("SettingsRows").substringAfter("fun SettingsSliderRow(")
+        assertTrue(rows.contains("enabled = enabled,"))
+        assertTrue(
+            Regex("""clickable\(\s*enabled = enabled,""").containsMatchIn(rows),
+        )
+        val sliderCall = rows.substringAfter("EiSlider(")
+        assertTrue(Regex("""enabled = enabled,\s*contentDescription = title,""").containsMatchIn(sliderCall))
+    }
+
+    @Test
     fun `stepper and header actions keep a 48dp touch target`() {
         val stepper = source("SettingsRows")
             .substringAfter("fun SettingsStepperRow(")

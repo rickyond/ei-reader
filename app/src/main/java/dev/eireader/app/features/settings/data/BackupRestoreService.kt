@@ -1648,7 +1648,9 @@ class BackupRestoreService(
         private const val FILE_JOURNAL = "files.journal"
         private const val FILE_JOURNAL_VERSION = "v1"
         private const val RESTORE_CHUNK_BYTES = 64 * 1024
-        private const val MAX_RESTORE_MANIFEST_BYTES = 16L * 1024 * 1024
+        // Shared with BackupService so writer, restore validator and inspector
+        // cannot drift apart.
+        private const val MAX_RESTORE_MANIFEST_BYTES: Long = MAX_ARCHIVE_MANIFEST_BYTES.toLong()
         private const val MAX_RESTORE_SETTINGS_BYTES = 16L * 1024 * 1024
         private const val MAX_RESTORE_READER_BYTES = 4L * 1024 * 1024
         private const val MAX_RESTORE_PLUGIN_KV_BYTES = 4L * 1024 * 1024

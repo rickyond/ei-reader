@@ -94,6 +94,13 @@ private const val INDONESIAN_TRANSLATION_POLICY =
         "rendering. Do not invent, expand, or localize a name. Enabled glossary mappings take precedence and their " +
         "target spelling is mandatory."
 
+private const val INLINE_FORMATTING_POLICY =
+    "--- INLINE FORMATTING ---\n" +
+        "Text may contain inline tags <i>...</i> (italic) and <b>...</b> (bold).\n" +
+        "- Keep every tag exactly as written: do not translate, rename, remove, duplicate, or reorder tags.\n" +
+        "- Tags must stay balanced: close every opened tag in the translated text around the corresponding phrase.\n" +
+        "- Do not add new tags, and plain text without tags must stay plain."
+
 internal fun renderPrompt(
     prompt: PromptSpec?,
     source: LanguageCode?,
@@ -108,11 +115,12 @@ internal fun renderPrompt(
         .replace("{source_language}", resolvedSource)
         .replace("{target_language}", target.value)
     val withEntities = "$rendered\n\n$ENTITY_PRESERVATION_POLICY"
-    return if (target.value.substringBefore('-').equals("id", ignoreCase = true)) {
+    val withLocale = if (target.value.substringBefore('-').equals("id", ignoreCase = true)) {
         "$withEntities\n\n$INDONESIAN_TRANSLATION_POLICY"
     } else {
         withEntities
     }
+    return "$withLocale\n\n$INLINE_FORMATTING_POLICY"
 }
 
 internal fun jsonInput(units: List<TranslationUnit>): String = buildJsonArray {

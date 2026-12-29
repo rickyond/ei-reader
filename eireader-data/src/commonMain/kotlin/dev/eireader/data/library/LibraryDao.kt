@@ -12,6 +12,8 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 
+data class TranslationCacheStatsRow(val chapters: Int, val blocks: Int)
+
 /** Minimal projection for URL-based book lookups (never a full row). */
 data class BookUrlRow(val bookId: Long, val url: String)
 
@@ -1754,6 +1756,33 @@ interface LibraryDao {
     )
     suspend fun deleteChapterTranslations(bookUrl: String, indexes: List<Int>): Int
 
+    // Translation cache stats/clear cover chapters still in the library;
+    // soft-removed chapters keep their rows untouched. Both counts come from
+    // one query so they read the same snapshot; a chapter can own several
+    // COMPLETE rows (one per target/prompt), so chapters are counted DISTINCT.
+    @Query(
+        """
+        SELECT
+            (SELECT COUNT(DISTINCT t.chapterId) FROM chapter_translations t
+             INNER JOIN chapters c ON c.chapterId = t.chapterId
+             WHERE c.removedAt IS NULL AND UPPER(t.status) = 'COMPLETE') AS chapters,
+            (SELECT COUNT(*) FROM translation_blocks tb
+             INNER JOIN chapter_translations t ON t.translationId = tb.translationId
+             INNER JOIN chapters c ON c.chapterId = t.chapterId
+             WHERE c.removedAt IS NULL AND UPPER(t.status) = 'COMPLETE') AS blocks
+        """,
+    )
+    suspend fun translationCacheStats(): TranslationCacheStatsRow
+
+    @Query(
+        """
+        DELETE FROM chapter_translations
+        WHERE UPPER(status) = 'COMPLETE'
+          AND chapterId IN (SELECT chapterId FROM chapters WHERE removedAt IS NULL)
+        """,
+    )
+    suspend fun clearTranslationCache(): Int
+
     @Upsert
     suspend fun upsertTranslationBlock(block: TranslationBlockEntity)
 
@@ -1766,9 +1795,13 @@ interface LibraryDao {
     /**
      * Full-text scan of the stored translated blocks, joined to the chapter and
      * book that own them. The caller supplies the LIKE pattern (wildcards in the
-     * user query are escaped), so `%` here only matches what the caller meant.
-     * DISTINCT runs before LIMIT: the same block text is cached once per
-     * provider/target pair, and those duplicates must not eat the quota.
+     * user query are escaped, whitespace collapsed), so `%` here only matches
+     * what the caller meant. Text is normalized to match what the reader shows:
+     * newlines/tabs become spaces, repeated spaces collapse, canonical (and
+     * alias/case-variant) bold/italic tags are stripped, and the same entity set
+     * as `InlineMarkup.parse` is decoded one pass (&lt;/&gt;/&quot;/&apos;/&amp;,
+     * `&amp;` last). DISTINCT runs before LIMIT: the same block text is cached
+     * once per provider/target pair, and those duplicates must not eat the quota.
      */
     @Query(
         """
@@ -1780,7 +1813,22 @@ interface LibraryDao {
             INNER JOIN chapter_translations t ON t.translationId = tb.translationId
             INNER JOIN chapters c ON c.chapterId = t.chapterId
             INNER JOIN books b ON b.bookId = c.bookId
-            WHERE c.removedAt IS NULL AND tb.translatedText LIKE :pattern ESCAPE '\'
+            WHERE c.removedAt IS NULL AND
+                REPLACE(REPLACE(REPLACE(REPLACE(
+                    REPLACE(REPLACE(REPLACE(REPLACE(
+                        REPLACE(REPLACE(REPLACE(REPLACE(
+                            REPLACE(REPLACE(REPLACE(REPLACE(
+                                REPLACE(REPLACE(REPLACE(REPLACE(
+                                    REPLACE(REPLACE(REPLACE(REPLACE(
+                                        REPLACE(REPLACE(tb.translatedText,
+                                            char(10), ' '), char(13), ' '),
+                                        char(9), ' '), '<b>', ''), '</b>', ''), '<i>', ''),
+                                    '</i>', ''), '<em>', ''), '</em>', ''), '<strong>', ''),
+                                '</strong>', ''), '<B>', ''), '</B>', ''), '<I>', ''),
+                            '</I>', ''), '&lt;', '<'), '&gt;', '>'), '&quot;', '"'),
+                        '&apos;', ''''), '&amp;', '&'), '  ', ' '), '  ', ' '),
+                    '  ', ' '), '  ', ' '), '  ', ' '), '  ', ' ')
+                LIKE :pattern ESCAPE '\'
         )
         ORDER BY bookTitle, chapterIndex, translatedText
         LIMIT :limit
@@ -2159,6 +2207,32 @@ interface LibraryDao {
     @Query("SELECT localPath AS path, bytes FROM source_icons WHERE localPath IS NOT NULL")
     suspend fun sourceIconFiles(): List<StoredFileBytes>
 
+    // Clearable file lists use the exact predicates of the delete queries
+    // below, so the bytes the screen can free match what Clear removes.
+    @Query(
+        "SELECT path, bytes FROM chapter_bodies WHERE chapterId IN " +
+            "(SELECT c.chapterId FROM chapters c " +
+            "LEFT JOIN local_book_files l ON l.bookId = c.bookId WHERE l.bookId IS NULL)",
+    )
+    suspend fun clearableChapterBodyFiles(): List<StoredFileBytes>
+
+    @Query(
+        "SELECT pagePathsJson AS pathsJson, totalBytes FROM chapter_pages WHERE chapterId IN " +
+            "(SELECT c.chapterId FROM chapters c " +
+            "LEFT JOIN local_book_files l ON l.bookId = c.bookId WHERE l.bookId IS NULL)",
+    )
+    suspend fun clearableChapterPageFiles(): List<ChapterPageFiles>
+
+    @Query(
+        "SELECT localPath AS path, bytes FROM book_covers WHERE isUserOverride = 0 " +
+            "AND bookId NOT IN (SELECT bookId FROM local_book_files) " +
+            "AND localPath IS NOT NULL",
+    )
+    suspend fun clearableCoverFiles(): List<StoredFileBytes>
+
+    @Query("SELECT localPath AS path, bytes FROM source_icons WHERE localPath IS NOT NULL")
+    suspend fun clearableSourceIconFiles(): List<StoredFileBytes>
+
     @Query(
         "SELECT copyPath AS path, sizeBytes AS bytes FROM local_book_files " +
             "WHERE copyPath IS NOT NULL AND UPPER(format) != 'CBZ'",
@@ -2235,6 +2309,30 @@ interface LibraryDao {
 
     @Query("DELETE FROM source_icons")
     suspend fun deleteSourceIconsCache()
+
+    @Transaction
+    suspend fun clearRemovableChapterBodies(): List<String> {
+        val paths = removableChapterBodyPaths()
+        deleteRemovableChapterBodies()
+        resetOrphanedDownloadedFlags()
+        return paths
+    }
+
+    @Transaction
+    suspend fun clearRemovableChapterPages(): List<String> {
+        val paths = removableChapterPagePathsJson()
+        deleteRemovableChapterPages()
+        resetOrphanedDownloadedFlags()
+        return paths
+    }
+
+    @Transaction
+    suspend fun clearImageCache(): List<String> {
+        val paths = removableCoverPaths() + removableSourceIconPaths()
+        deleteRemovableCovers()
+        deleteSourceIconsCache()
+        return paths
+    }
 }
 
 data class DirectBookWrite(val bookId: Long, val created: Boolean)

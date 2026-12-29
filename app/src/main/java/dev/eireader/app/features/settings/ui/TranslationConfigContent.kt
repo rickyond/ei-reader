@@ -1,9 +1,16 @@
 package dev.eireader.app.features.settings.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -13,8 +20,10 @@ import dev.eireader.app.features.settings.data.TranslationConfig
 import dev.eireader.app.features.settings.data.activeCompatibleProfile
 import dev.eireader.uikit.EiIconButton
 import dev.eireader.uikit.EiIconButtonStyle
+import dev.eireader.uikit.EiPickerHeader
 import dev.eireader.uikit.EiRowDivider
 import dev.eireader.uikit.EiSpace
+import dev.eireader.uikit.EiTag
 import dev.eireader.uikit.LocalEiExtraColors
 import dev.eireader.uikit.SettingsRadioRow
 import dev.eireader.uikit.SettingsSwitchRow
@@ -23,15 +32,15 @@ import dev.eireader.uikit.SheetSection
 
 // The one translation editor shared by the per-plugin sheet, the per-novel
 // sheet and the book page's translator tool:
-// enabled switch, service (inheriting the global one, named outright),
-// language pair, scope, FULL-only title switches and the LLM prompt.
+// enabled switch, language pair, service (inheriting the global one, named
+// outright), scope, FULL-only title switches and the LLM prompt.
 @Composable
 internal fun TranslationConfigContent(
     config: TranslationConfig,
     // Hosts that already own the service can hide this section.
     showProvider: Boolean = true,
-    // Reader opens the provider list directly so a chapter's service can be
-    // switched without hunting in a folded section; other hosts keep it folded.
+    // The service list starts folded so the pair and scope stay reachable;
+    // hosts can open it directly when the service is the main task.
     providerInitiallyExpanded: Boolean = false,
     showScope: Boolean = true,
     // Reader inserts its global parallel control where scope sits elsewhere.
@@ -62,53 +71,6 @@ internal fun TranslationConfigContent(
         onChange = { onChange(config.copy(enabled = it)) },
         horizontalPadding = 0.dp,
     )
-    if (showProvider) {
-        // Ten radio rows would fill the whole sheet; keep the section folded so
-        // the pair and scope stay reachable without scrolling.
-        SheetSection(
-            title = stringResource(R.string.st_tr_provider),
-            initiallyExpanded = providerInitiallyExpanded,
-            // Collapsed or expanded, the header states the service in effect.
-            summary = listOfNotNull(stringResource(provider.label), compatibleEndpoint)
-                .joinToString(" · "),
-        ) {
-            SettingsRadioRow(
-                // Inheriting resolves to the global provider, so the row names it
-                // outright instead of an abstract "from global".
-                title = stringResource(R.string.st_pt_inherit_fmt, providerLabel(s.provider)),
-                selected = config.provider.isBlank(),
-                modifier = Modifier.padding(horizontal = EiSpace.S),
-                onClick = { onChange(config.copy(provider = "")) },
-            )
-            TranslationProviderOption.entries.forEach { option ->
-                EiRowDivider()
-                // Same row as Settings > Provider: description under the name,
-                // inset selection pill, and the Edit plate only for services
-                // that actually have settings.
-                SettingsRadioRow(
-                    title = stringResource(option.label),
-                    subtitle = stringResource(option.description),
-                    selected = config.provider == option.key,
-                    modifier = Modifier.padding(horizontal = EiSpace.S),
-                    onClick = { onChange(config.copy(provider = option.key)) },
-                    trailing = if (option.hasSettings) {
-                        {
-                            EiIconButton(
-                                icon = Icons.Filled.Edit,
-                                contentDescription = stringResource(R.string.st_edit),
-                                style = EiIconButtonStyle.Plate,
-                                tint = extra.accent,
-                                modifier = Modifier.padding(end = EiSpace.S),
-                                onClick = { onEditProvider(option) },
-                            )
-                        }
-                    } else {
-                        null
-                    },
-                )
-            }
-        }
-    }
     TranslationPairControls(
         source = config.source,
         target = config.target,
@@ -117,6 +79,73 @@ internal fun TranslationConfigContent(
         onDetectSource = onDetectSource,
         detectingSource = detectingSource,
     )
+    if (showProvider) {
+        // Ten radio rows would fill the whole sheet; keep the section folded so
+        // the pair and scope stay reachable without scrolling.
+        val effectiveLabel = stringResource(provider.label)
+        val inheritedLabel = stringResource(R.string.st_pt_inherit_fmt, effectiveLabel)
+        val inheritSelected = config.provider.isBlank()
+        val effectiveMissingKey = provider.keyMissing()
+        val inheritKeyMissing = inheritRowKeyMissing(inheritSelected, effectiveMissingKey)
+        SheetSection(
+            title = stringResource(R.string.st_tr_provider),
+            initiallyExpanded = providerInitiallyExpanded,
+            // Collapsed or expanded, the header names the active or inherited service.
+            summary = providerSummary(
+                configuredProvider = config.provider,
+                activeLabel = effectiveLabel,
+                inheritedLabel = inheritedLabel,
+                compatibleEndpoint = compatibleEndpoint,
+            ),
+        ) {
+            SettingsRadioRow(
+                // Inheriting resolves to the global provider, so the row names it
+                // outright instead of an abstract "from global".
+                title = stringResource(R.string.st_pt_inherit_fmt, providerLabel(s.provider)),
+                selected = inheritSelected,
+                modifier = Modifier.padding(horizontal = EiSpace.S),
+                onClick = { onChange(config.copy(provider = "")) },
+                trailing = if (inheritSelected) {
+                    {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(EiSpace.Xs),
+                        ) {
+                            EiTag(label = stringResource(R.string.st_tr_provider_inherited))
+                            if (inheritKeyMissing) {
+                                EiTag(
+                                    label = stringResource(R.string.st_tr_provider_key_missing),
+                                    emphasized = true,
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    null
+                },
+            )
+            ProviderOptionGroup(
+                title = stringResource(R.string.st_tr_provider_group_ai),
+                options = TranslationProviderOption.entries.filter { it.isLlm },
+                selectedKey = config.provider,
+                onSelect = { option -> onChange(config.copy(provider = option.key)) },
+                onEditProvider = onEditProvider,
+            )
+            ProviderOptionGroup(
+                title = stringResource(R.string.st_tr_provider_group_machine),
+                options = TranslationProviderOption.entries.filterNot { it.isLlm },
+                selectedKey = config.provider,
+                onSelect = { option -> onChange(config.copy(provider = option.key)) },
+                onEditProvider = onEditProvider,
+            )
+            Text(
+                text = stringResource(R.string.st_tr_provider_edit_global_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = extra.muted,
+                modifier = Modifier.padding(horizontal = EiSpace.S, vertical = EiSpace.Xs),
+            )
+        }
+    }
     afterPair?.invoke()
     if (showScope) {
         SheetSection(title = stringResource(R.string.st_pt_scope)) {
@@ -190,6 +219,124 @@ internal fun TranslationConfigContent(
     }
 }
 
+// Missing-key badge belongs to the inherit row only while it is the selected
+// row; an explicit provider row carries its own keyMissing() badge.
+internal fun inheritRowKeyMissing(
+    inheritSelected: Boolean,
+    effectiveProviderMissingKey: Boolean,
+): Boolean = inheritSelected && effectiveProviderMissingKey
+
+internal fun translationConfigSaveableRow(config: TranslationConfig): List<Any> = listOf(
+    config.enabled,
+    config.source,
+    config.target,
+    config.provider,
+    config.full,
+    config.prompt,
+    config.hideLibrary,
+    config.hideHistory,
+    config.hideCatalog,
+    config.hideSearch,
+    config.chapterTitles,
+)
+
+internal fun translationConfigFromSaveableRow(row: List<Any>): TranslationConfig = TranslationConfig(
+    enabled = row[0] as Boolean,
+    source = row[1] as String,
+    target = row[2] as String,
+    provider = row[3] as String,
+    full = row[4] as Boolean,
+    prompt = row[5] as String,
+    hideLibrary = row[6] as Boolean,
+    hideHistory = row[7] as Boolean,
+    hideCatalog = row[8] as Boolean,
+    hideSearch = row[9] as Boolean,
+    chapterTitles = row[10] as Boolean,
+)
+
+internal val TranslationConfigSaver: Saver<TranslationConfig, Any> = listSaver(
+    save = { translationConfigSaveableRow(it) },
+    restore = { translationConfigFromSaveableRow(it) },
+)
+
+// Summary of the service section: an inherited setting names the global
+// service ("Global — X"), an explicit one carries the active service label.
+internal fun providerSummary(
+    configuredProvider: String,
+    activeLabel: String,
+    inheritedLabel: String,
+    compatibleEndpoint: String?,
+): String = listOfNotNull(
+    if (configuredProvider.isBlank()) inheritedLabel else activeLabel,
+    compatibleEndpoint?.takeIf { it.isNotBlank() },
+).joinToString(" · ")
+
+@Composable
+private fun ProviderOptionGroup(
+    title: String,
+    options: List<TranslationProviderOption>,
+    selectedKey: String,
+    onSelect: (TranslationProviderOption) -> Unit,
+    onEditProvider: (TranslationProviderOption) -> Unit,
+) {
+    if (options.isEmpty()) return
+    val extra = LocalEiExtraColors.current
+    EiPickerHeader(
+        text = title,
+        modifier = Modifier.padding(top = EiSpace.M, bottom = EiSpace.Xxs),
+    )
+    options.forEachIndexed { index, option ->
+        if (index > 0) EiRowDivider()
+        val selected = option.key == selectedKey
+        val experimental = option.isExperimental()
+        val missingKey = option.keyMissing()
+        val hasBadge = selected || experimental || missingKey
+        // Same row as Settings > Provider: description under the name, inset
+        // selection pill, badges, and the Edit plate only for services that
+        // actually have settings.
+        SettingsRadioRow(
+            title = stringResource(option.label),
+            subtitle = stringResource(option.description),
+            selected = selected,
+            modifier = Modifier.padding(horizontal = EiSpace.S),
+            onClick = { onSelect(option) },
+            trailing = if (hasBadge || option.hasSettings) {
+                {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(EiSpace.Xs),
+                    ) {
+                        if (selected) {
+                            EiTag(label = stringResource(R.string.st_tr_compatible_active))
+                        }
+                        if (experimental) {
+                            EiTag(label = stringResource(R.string.st_tr_provider_experimental))
+                        }
+                        if (missingKey) {
+                            EiTag(
+                                label = stringResource(R.string.st_tr_provider_key_missing),
+                                emphasized = true,
+                            )
+                        }
+                        if (option.hasSettings) {
+                            EiIconButton(
+                                icon = Icons.Filled.Edit,
+                                contentDescription = stringResource(R.string.st_tr_edit_provider_cd, stringResource(option.label)),
+                                style = EiIconButtonStyle.Plate,
+                                tint = extra.accent,
+                                modifier = Modifier.padding(end = EiSpace.S),
+                                onClick = { onEditProvider(option) },
+                            )
+                        }
+                    }
+                }
+            } else {
+                null
+            },
+        )
+    }
+}
+
 // Pair gate: an inherited side resolves to the global value, and only a
 // resolved, non-identical pair can translate.
 internal fun isTranslationPairValid(config: TranslationConfig): Boolean {
@@ -204,3 +351,10 @@ internal fun isTranslationPairValid(config: TranslationConfig): Boolean {
 // pair first. An enabled config still needs a usable pair.
 internal fun isTranslationSaveEnabled(config: TranslationConfig): Boolean =
     !config.enabled || isTranslationPairValid(config)
+
+// Override sheets also treat a clean draft as non-savable so Save never writes
+// an override the user did not change.
+internal fun overrideTranslationSaveEnabled(
+    existing: TranslationConfig?,
+    draft: TranslationConfig,
+): Boolean = draft != (existing ?: TranslationConfig()) && isTranslationSaveEnabled(draft)

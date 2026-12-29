@@ -124,6 +124,44 @@ class CompatiblePingTest {
 
         assertIs<TranslationError.InvalidResponse>(assertIs<Outcome.Err>(outcome).error)
     }
+
+    @Test
+    fun pingRedactsBodyFromBadRequest() = pingTest {
+        val engine = MockEngine {
+            respond(
+                """{"error":"bad request sk-secret at https://internal.example/v1?token=abc"}""",
+                HttpStatusCode.BadRequest,
+                json,
+            )
+        }
+
+        val outcome = pingOpenAiCompatible(
+            KtorTranslationHttpClient(HttpClient(engine)),
+            config("sk-one"),
+        )
+
+        val error = assertIs<TranslationError.InvalidRequest>(assertIs<Outcome.Err>(outcome).error)
+        assertEquals("HTTP 400", error.message)
+        assertFalse(error.message.contains("sk-secret"))
+        assertFalse(error.message.contains("internal.example"))
+    }
+
+    @Test
+    fun pingRedactsExceptionMessageFromTransportFailure() = pingTest {
+        val engine = MockEngine {
+            throw RuntimeException("connect sk-secret https://internal.example/v1?token=abc failed")
+        }
+
+        val outcome = pingOpenAiCompatible(
+            KtorTranslationHttpClient(HttpClient(engine)),
+            config("sk-one"),
+        )
+
+        val error = assertIs<TranslationError.Network>(assertIs<Outcome.Err>(outcome).error)
+        assertEquals("request failed", error.message)
+        assertFalse(error.message.orEmpty().contains("sk-secret"))
+        assertFalse(error.message.orEmpty().contains("internal.example"))
+    }
 }
 
 private fun pingTest(block: suspend CoroutineScope.() -> Unit) = runTest {

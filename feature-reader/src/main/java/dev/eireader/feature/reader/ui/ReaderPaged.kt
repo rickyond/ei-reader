@@ -69,8 +69,11 @@ import dev.eireader.app.features.reader.document.ReaderSplit
 import dev.eireader.app.features.reader.document.SentenceSplitter
 import dev.eireader.app.features.reader.document.ReaderDocument
 import dev.eireader.app.features.reader.document.ReadingAnchor
+import dev.eireader.app.features.reader.document.MarkupText
 import dev.eireader.feature.reader.ChapterLoadStatus
 import dev.eireader.feature.reader.ReaderStyle
+import dev.eireader.feature.reader.inlinePlainText
+import dev.eireader.feature.reader.parseInlineMarkup
 import dev.eireader.feature.reader.paged.PageAlt
 import dev.eireader.feature.reader.paged.PageBreaker
 import dev.eireader.feature.reader.paged.PageLine
@@ -476,6 +479,9 @@ private fun ReaderPageContent(
     val paragraphStyle = style.toTextStyle()
     val headingStyle = style.headingTextStyle()
     val selectionLabels = rememberSelectionMenuLabels()
+    val markupTranslations = remember(translations) {
+        translations.mapValues { (_, text) -> parseInlineMarkup(text) }
+    }
     val activeParagraph = remember(page, blocks, translations, ttsHighlight, style.splitSentences) {
         pagedActiveParagraph(page, blocks, translations, ttsHighlight, style.splitSentences)
     }
@@ -545,7 +551,9 @@ private fun ReaderPageContent(
                             }
                             BlockKind.Heading, BlockKind.Paragraph -> {
                                 val block = blocks[line.blockId]
-                                val translated = translations[line.blockId]?.takeIf { it.isNotBlank() }
+                                val translatedMarkup = markupTranslations[line.blockId]
+                                    ?.takeIf { it.text.isNotBlank() }
+                                val translated = translatedMarkup?.text
                                 Box(
                                     Modifier
                                         .fillMaxWidth()
@@ -568,7 +576,7 @@ private fun ReaderPageContent(
                                             line = line,
                                             alt = paired,
                                             block = block,
-                                            translated = translated,
+                                            translated = translatedMarkup,
                                             style = style,
                                             density = density,
                                             translationFirst = translationFirst,
@@ -583,7 +591,7 @@ private fun ReaderPageContent(
                                         }
                                         val indent = line.start == 0 || line.isSegmentStart
                                         PagedTextLine(
-                                            text = if (translated == null) {
+                                            text = if (translatedMarkup == null) {
                                                 style.paragraphText(
                                                     raw = raw,
                                                     applyFirstLetterBold = line.kind == BlockKind.Paragraph &&
@@ -593,7 +601,12 @@ private fun ReaderPageContent(
                                                     baseOffset = line.start,
                                                 )
                                             } else {
-                                                AnnotatedString(raw)
+                                                style.paragraphText(
+                                                    raw = raw,
+                                                    applyFirstLetterBold = false,
+                                                    spans = translatedMarkup.spans,
+                                                    baseOffset = line.start,
+                                                )
                                             },
                                             style = baseStyle.copy(
                                                 textIndent = if (indent) baseStyle.textIndent else null,
@@ -604,7 +617,7 @@ private fun ReaderPageContent(
                                                 textLength = raw.length,
                                                 blockId = line.blockId,
                                                 highlight = ttsHighlight,
-                                                isTranslated = translated != null,
+                                                isTranslated = translatedMarkup != null,
                                                 baseOffset = line.start,
                                             ),
                                             wordColor = ttsHighlight?.let {
@@ -633,13 +646,13 @@ private fun PairedText(
     line: PageLine,
     alt: PageAlt,
     block: ReaderBlock?,
-    translated: String?,
+    translated: MarkupText?,
     style: ReaderStyle,
     density: Density,
     translationFirst: Boolean,
     ttsHighlight: TtsHighlight?,
 ) {
-    val primary = slice(translated.orEmpty(), alt.start, alt.end)
+    val primary = slice(translated?.text.orEmpty(), alt.start, alt.end)
     val secondary = slice(block?.original.orEmpty(), line.start, line.end)
     val gapPx = with(density) { PagedAltGap.toPx() }
     // An empty translated span marks an original-only row from pairedRows.
@@ -678,7 +691,12 @@ private fun PairedText(
     val wordColor = ttsHighlight?.let { Color(it.colorArgb).copy(alpha = WordTintAlpha) }
     val translatedText: @Composable () -> Unit = {
         PagedTextLine(
-            text = AnnotatedString(primary),
+            text = style.paragraphText(
+                raw = primary,
+                applyFirstLetterBold = false,
+                spans = translated?.spans.orEmpty(),
+                baseOffset = alt.start,
+            ),
             style = translatedStyle,
             heightPx = translatedHeightPx,
             density = density,
@@ -906,7 +924,10 @@ internal fun pagedActiveParagraph(
     if (highlight == null || page.lines.none { it.blockId == highlight.blockId }) return null
     val block = blocks[highlight.blockId] ?: return null
     val text = if (highlight.translated) {
-        translations[highlight.blockId]?.takeIf { it.isNotBlank() } ?: return null
+        translations[highlight.blockId]
+            ?.takeIf { it.isNotBlank() }
+            ?.let(::inlinePlainText)
+            ?: return null
     } else {
         block.original
     }

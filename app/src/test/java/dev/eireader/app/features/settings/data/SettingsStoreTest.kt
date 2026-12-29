@@ -227,6 +227,16 @@ class SettingsStoreTest {
             assertTrue(AppSettings.catalogCoverBackfill)
             assertEquals("", AppSettings.userAgent)
             assertEquals(2000, AppSettings.downloadDelayMs)
+            // Download/update limits belong to their own screens and survive a network reset.
+            AppSettings.downloadWifiOnly = true
+            AppSettings.downloadChargingOnly = true
+            AppSettings.updateWifiOnly = true
+            AppSettings.updateWhileCharging = false
+            AppSettings.resetNetworkDefaults()
+            assertTrue(AppSettings.downloadWifiOnly)
+            assertTrue(AppSettings.downloadChargingOnly)
+            assertTrue(AppSettings.updateWifiOnly)
+            assertFalse(AppSettings.updateWhileCharging)
         } finally {
             AppSettings.applyPersisted(previous)
         }

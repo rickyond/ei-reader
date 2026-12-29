@@ -72,12 +72,14 @@ import dev.eireader.app.features.reader.document.BlockId
 import dev.eireader.app.features.reader.document.BlockKind
 import dev.eireader.app.features.reader.document.DisplayGroup
 import dev.eireader.app.features.reader.document.InlineStyleSpan
+import dev.eireader.app.features.reader.document.MarkupText
 import dev.eireader.app.features.reader.document.ReaderBlock
 import dev.eireader.app.features.reader.document.ReaderDisplay
 import dev.eireader.app.features.reader.document.ReaderSplit
 import dev.eireader.app.features.reader.document.SentenceSpan
 import dev.eireader.app.features.reader.document.SentenceSplitter
 import dev.eireader.feature.reader.ReaderStyle
+import dev.eireader.feature.reader.parseInlineMarkup
 import dev.eireader.feature.reader.paged.parallelPairs
 import dev.eireader.feature.tts.api.TtsHighlight
 import dev.eireader.uikit.EiRadius
@@ -100,12 +102,13 @@ fun ReaderBlockView(
     val searchable = SelectionSearch.isSearchable(block.kind)
     val selectionState = rememberSelectionState()
     val selectionLabels = rememberSelectionMenuLabels()
+    val translatedMarkup = remember(translated) { translated?.let(::parseInlineMarkup) }
     val body: @Composable () -> Unit = {
         when {
-            translated != null && searchable && parallel ->
-                ParallelTranslation(block, translated, style, translationFirst, ttsHighlight, bleed)
-            translated != null && searchable ->
-                TranslatedText(block.kind, translated, style, block, ttsHighlight, bleed)
+            translatedMarkup != null && searchable && parallel ->
+                ParallelTranslation(block, translatedMarkup, style, translationFirst, ttsHighlight, bleed)
+            translatedMarkup != null && searchable ->
+                TranslatedText(block.kind, translatedMarkup, style, block, ttsHighlight, bleed)
             else -> OriginalText(block, style, ttsHighlight, bleed)
         }
     }
@@ -287,6 +290,7 @@ private fun OriginalText(
                                 isTranslated = false,
                                 bleed = bleed,
                                 textStyle = style.toTextStyle(),
+                                spans = block.inlineSpans,
                             )
                         }
                     }
@@ -315,12 +319,13 @@ private fun OriginalText(
 @Composable
 private fun TranslatedText(
     kind: BlockKind,
-    text: String,
+    markup: MarkupText,
     style: ReaderStyle,
     block: ReaderBlock? = null,
     highlight: TtsHighlight? = null,
     bleed: Dp = 0.dp,
 ) {
+    val text = markup.text
     val textStyle = if (kind == BlockKind.Heading) style.headingTextStyle() else style.toTextStyle()
     val cursorParagraph = block?.let { cursorParagraphRange(highlight, it.id, text, isTranslated = true) }
     // Split paragraphs tint each sentence box; the tint spans the paragraph and
@@ -358,6 +363,7 @@ private fun TranslatedText(
                             isTranslated = true,
                             baseOffset = span.start,
                             textStyle = textStyle,
+                            spans = markup.spans,
                         )
                     }
                 } else {
@@ -371,6 +377,7 @@ private fun TranslatedText(
                         isTranslated = true,
                         bleed = bleed,
                         textStyle = textStyle,
+                        spans = markup.spans,
                     )
                 }
             }
@@ -386,10 +393,11 @@ private fun TranslatedText(
             paragraphTint = cursorParagraph,
             bleed = bleed,
             textStyle = textStyle,
+            spans = markup.spans,
         )
     } else {
         Text(
-            text = style.paragraphText(text, applyFirstLetterBold = false),
+            text = style.paragraphText(text, applyFirstLetterBold = false, spans = markup.spans),
             style = textStyle,
         )
     }
@@ -440,12 +448,13 @@ private fun String.sliceSpan(start: Int, end: Int): String {
 @Composable
 private fun ParallelTranslation(
     block: ReaderBlock,
-    translated: String,
+    translated: MarkupText,
     style: ReaderStyle,
     translationFirst: Boolean,
     highlight: TtsHighlight? = null,
     bleed: Dp = 0.dp,
 ) {
+    val translatedText = translated.text
     val primaryStyle = if (block.kind == BlockKind.Heading) {
         style.headingTextStyle()
     } else {
@@ -462,8 +471,8 @@ private fun ParallelTranslation(
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         if (pairMode) {
-            val pairPlan = remember(block.sentences, translated, style.splitSentences) {
-                feedPairPlan(block, translated, style.splitSentences)
+            val pairPlan = remember(block.sentences, translatedText, style.splitSentences) {
+                feedPairPlan(block, translatedText, style.splitSentences)
             }
             // Pairs inside one display group flow together; only a group start
             // gets the paragraph gap. Pair identity/highlight is unchanged.
@@ -476,12 +485,16 @@ private fun ParallelTranslation(
             val spokenGroups = remember(
                 block.sentences,
                 block.original,
-                translated,
+                translatedText,
                 style.splitSentences,
                 spokenTranslated,
             ) {
                 if (spokenTranslated) {
-                    ReaderDisplay.groupsForText(translated, SentenceSplitter.spans(translated), splitEnabled = true)
+                    ReaderDisplay.groupsForText(
+                        translatedText,
+                        SentenceSplitter.spans(translatedText),
+                        splitEnabled = true,
+                    )
                 } else {
                     ReaderDisplay.groupsForBlock(block, splitEnabled = true)
                 }
@@ -514,6 +527,7 @@ private fun ParallelTranslation(
                             translationFirst = translationFirst,
                             highlight = highlight,
                             startsGroup = startsGroup,
+                            translatedSpans = translated.spans,
                         )
                     }
                 }
@@ -522,13 +536,14 @@ private fun ParallelTranslation(
             Column(verticalArrangement = Arrangement.spacedBy(copyGap)) {
                 val translatedBlock: @Composable () -> Unit = {
                     SplitTtsText(
-                        text = translated,
+                        text = translatedText,
                         block = block,
                         style = style,
                         textStyle = translatedStyle,
                         highlight = highlight,
                         isTranslated = true,
                         bleed = bleed,
+                        spans = translated.spans,
                     )
                 }
                 val originalBlock: @Composable () -> Unit = {
@@ -540,6 +555,7 @@ private fun ParallelTranslation(
                         highlight = highlight,
                         isTranslated = false,
                         bleed = bleed,
+                        spans = block.inlineSpans,
                     )
                 }
                 if (translationFirst) {
@@ -564,6 +580,7 @@ private fun ParallelPairCopy(
     translationFirst: Boolean,
     highlight: TtsHighlight?,
     startsGroup: Boolean = true,
+    translatedSpans: List<InlineStyleSpan> = emptyList(),
 ) {
     // A pair inside a merged group flows on from the previous one: only the
     // group start gets the first-line indent, so a quoted paragraph does not
@@ -581,6 +598,7 @@ private fun ParallelPairCopy(
                 isTranslated = true,
                 baseOffset = copy.translatedStart,
                 textStyle = translatedTextStyle,
+                spans = translatedSpans,
             )
         }
     }
@@ -844,6 +862,7 @@ private fun SplitTtsText(
     highlight: TtsHighlight?,
     isTranslated: Boolean,
     bleed: Dp = 0.dp,
+    spans: List<InlineStyleSpan> = emptyList(),
 ) {
     // Reached only when the block is not split (its callers already decided),
     // so one paragraph tint covers the whole copy.
@@ -857,7 +876,7 @@ private fun SplitTtsText(
         paragraphTint = cursorParagraphRange(highlight, block.id, text, isTranslated),
         bleed = bleed,
         textStyle = textStyle,
-        spans = if (isTranslated) emptyList() else block.inlineSpans,
+        spans = spans,
     )
 }
 

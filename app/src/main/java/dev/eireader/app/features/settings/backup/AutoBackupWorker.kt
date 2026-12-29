@@ -23,6 +23,8 @@ import kotlinx.coroutines.sync.withLock
 /** Terminal attempt mapping: never retry a transient failure forever. */
 internal enum class AutoBackupAttemptDecision { Retry, GiveUp }
 
+private const val WorkerMonitorOwner = "auto-backup-worker"
+
 internal object AutoBackupRetryPolicy {
     const val MaxAttempts = 3
 
@@ -59,6 +61,10 @@ class AutoBackupWorker(
     appContext: Context,
     params: WorkerParameters,
 ) : CoroutineWorker(appContext, params) {
+    companion object {
+        /** Input flag for the one-time "Backup to folder now" even while auto is off. */
+        internal const val InputForce = "force_one_time"
+    }
 
     override suspend fun doWork(): Result {
         val app = applicationContext as? EiApp ?: return Result.failure()
@@ -66,6 +72,7 @@ class AutoBackupWorker(
         // Persisted snapshot, not the store: scheduling options must not roll
         // back edits that are still inside the 300 ms save debounce.
         val settings = AppSettings.persistedSnapshot()
+        val force = inputData.getBoolean(InputForce, false)
         val action = AutoBackupPolicy.decide(
             autoBackup = settings.autoBackup,
             isTreeUri = SafBackupTree.isTreeUri(settings.backupDirectory),
@@ -73,6 +80,7 @@ class AutoBackupWorker(
                 app,
                 settings.backupDirectory,
             ),
+            force = force,
         )
         val treeUri = settings.backupDirectory
             .takeIf { SafBackupTree.isTreeUri(it) }
@@ -84,30 +92,64 @@ class AutoBackupWorker(
                 // rejects the query, but the stale `.part` cleanup must not be
                 // skipped when it is only partially revoked.
                 treeUri?.let { uri -> runCatching { SafBackupTree.cleanupParts(app, uri) } }
-                AutoBackupScheduler.disablePermissionLost(app)
+                if (AutoBackupPolicy.shouldDisableAutoBackupOnLost(force, settings.autoBackup)) {
+                    AutoBackupScheduler.disablePermissionLost(app)
+                }
                 return Result.success()
             }
             AutoBackupAction.Schedule -> Unit
         }
         if (treeUri == null) return Result.success()
 
-        return AutoBackupRunGate.withLock { runScheduledBackup(app, treeUri, settings) }
+        return AutoBackupRunGate.withLock { runScheduledBackup(app, treeUri, settings, force) }
     }
 
     private suspend fun runScheduledBackup(
         app: EiApp,
         treeUri: Uri,
         settings: PersistedSettings,
+        force: Boolean,
     ): Result {
         runCatching { SafBackupTree.cleanupParts(app, treeUri) }
 
         val finalName = BackupRotation.fileName(System.currentTimeMillis(), auto = true)
         val initial = BackupNotificationContentFactory.backup(0)
-        val foreground = setForegroundProgress(initial)
-        if (!foreground) BackupNotifications.notifyProgress(app, initial)
-
+        var foreground = false
+        var ownsMonitor = false
         var partDocument: Uri? = null
         try {
+            foreground = setForegroundProgress(initial)
+            if (!foreground) BackupNotifications.notifyProgress(app, initial)
+
+            // Never hijack the monitor from a manual backup/restore already
+            // running. Claimed only after the foreground/initial notification
+            // succeeded so a cancellation here cannot leave the monitor running.
+            ownsMonitor = BackupOperationMonitor.beginIfIdle(
+                BackupOperationKind.Backup,
+                WorkerMonitorOwner,
+                cancellable = false,
+            )
+            if (!ownsMonitor) {
+                // A manual backup/restore already owns the monitor. Periodic
+                // runs skip this cycle. A forced one-time run waits under the
+                // same bounded retry policy (never touches the manual owner's
+                // monitor); once attempts are exhausted it fails visibly.
+                if (!force) return Result.success()
+                return when (AutoBackupRetryPolicy.decide(runAttemptCount)) {
+                    AutoBackupAttemptDecision.Retry -> Result.retry()
+                    AutoBackupAttemptDecision.GiveUp -> {
+                        EiLog.event("backup", "auto-result", "ok" to false, "busy" to true)
+                        BackupNotifications.notifyResult(
+                            app,
+                            success = false,
+                            restore = false,
+                            message = app.getString(R.string.backup_notification_busy),
+                        )
+                        Result.failure()
+                    }
+                }
+            }
+
             val part = SafBackupTree.createBackupPart(app, treeUri, finalName)
             partDocument = part
             val percent = MutableStateFlow(0)
@@ -134,6 +176,12 @@ class AutoBackupWorker(
                                 includeApiKeys = settings.backupIncludeApiKeys,
                             ),
                         ) { fraction ->
+                            if (ownsMonitor) {
+                                BackupOperationMonitor.backupProgress(
+                                    fraction,
+                                    WorkerMonitorOwner,
+                                )
+                            }
                             percent.value = (fraction * 100).toInt().coerceIn(0, 100)
                         }
                     } ?: BackupResult(
@@ -150,7 +198,12 @@ class AutoBackupWorker(
                 partDocument = null
                 return failureResult(
                     app,
-                    result.error ?: app.getString(R.string.backup_notification_failed_title),
+                    BackupErrorMessages.localize(
+                        app,
+                        result.error,
+                        R.string.backup_notification_failed_title,
+                    ),
+                    ownsMonitor,
                 )
             }
 
@@ -163,8 +216,12 @@ class AutoBackupWorker(
                     partDocument = null
                     return failureResult(
                         app,
-                        error.message
-                            ?: app.getString(R.string.backup_notification_failed_title),
+                        BackupErrorMessages.localize(
+                            app,
+                            error.message,
+                            R.string.backup_notification_failed_title,
+                        ),
+                        ownsMonitor,
                     )
                 }
             partDocument = null
@@ -186,37 +243,87 @@ class AutoBackupWorker(
                 "bytes" to result.bytes,
                 "entries" to result.entryCount,
             )
+            val doneMessage = app.getString(
+                R.string.backup_notification_auto_done_fmt,
+                rotated,
+            )
+            if (ownsMonitor) {
+                BackupOperationMonitor.finish(
+                    kind = BackupOperationKind.Backup,
+                    success = true,
+                    message = doneMessage,
+                    owner = WorkerMonitorOwner,
+                )
+            }
             BackupNotifications.notifyResult(
                 app,
                 success = true,
                 restore = false,
-                message = app.getString(
-                    R.string.backup_notification_auto_done_fmt,
-                    rotated,
-                ),
+                message = doneMessage,
             )
             return Result.success()
         } catch (e: CancellationException) {
             partDocument?.let { deleteQuietly(app, it) }
+            if (ownsMonitor) {
+                BackupOperationMonitor.finish(
+                    kind = BackupOperationKind.Backup,
+                    success = false,
+                    message = app.getString(R.string.backup_notification_cancelled),
+                    owner = WorkerMonitorOwner,
+                )
+            }
             throw e
         } catch (e: Exception) {
             partDocument?.let { deleteQuietly(app, it) }
             return failureResult(
                 app,
-                e.message ?: app.getString(R.string.backup_notification_failed_title),
+                BackupErrorMessages.localize(
+                    app,
+                    e.message,
+                    R.string.backup_notification_failed_title,
+                ),
+                ownsMonitor,
             )
         } finally {
+            // Last-resort guard for non-Exception Throwables or early exits
+            // after the claim: finish is a no-op once success/failure already
+            // finished the monitor, so a completed result is never overwritten.
+            if (ownsMonitor) {
+                BackupOperationMonitor.finish(
+                    kind = BackupOperationKind.Backup,
+                    success = false,
+                    message = app.getString(R.string.backup_notification_failed_title),
+                    owner = WorkerMonitorOwner,
+                )
+            }
             if (!foreground) BackupNotifications.clearProgress(app)
         }
     }
 
-    private fun failureResult(app: EiApp, message: String): Result =
+    private fun failureResult(app: EiApp, message: String, ownsMonitor: Boolean): Result =
         when (AutoBackupRetryPolicy.decide(runAttemptCount)) {
             AutoBackupAttemptDecision.Retry -> {
+                // Surface the failed attempt in the UI instead of staying "running".
+                if (ownsMonitor) {
+                    BackupOperationMonitor.finish(
+                        kind = BackupOperationKind.Backup,
+                        success = false,
+                        message = message,
+                        owner = WorkerMonitorOwner,
+                    )
+                }
                 EiLog.event("backup", "auto-result", "ok" to false, "retry" to true)
                 Result.retry()
             }
             AutoBackupAttemptDecision.GiveUp -> {
+                if (ownsMonitor) {
+                    BackupOperationMonitor.finish(
+                        kind = BackupOperationKind.Backup,
+                        success = false,
+                        message = message,
+                        owner = WorkerMonitorOwner,
+                    )
+                }
                 EiLog.event("backup", "auto-result", "ok" to false, "retry" to false)
                 BackupNotifications.notifyResult(
                     app,
@@ -231,11 +338,7 @@ class AutoBackupWorker(
     private suspend fun setForegroundProgress(content: BackupNotificationContent): Boolean =
         try {
             setForeground(
-                BackupNotifications.foregroundInfo(
-                    applicationContext,
-                    content,
-                    cancelable = false,
-                ),
+                BackupNotifications.workerForegroundInfo(applicationContext, content),
             )
             true
         } catch (e: CancellationException) {

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -82,7 +83,9 @@ import dev.eireader.feature.reader.session.ReaderSessionStore
 import dev.eireader.feature.reader.session.RestorePhase
 import dev.eireader.feature.reader.session.TtsChapterCoordinator
 import dev.eireader.feature.reader.ui.ReaderAutoscrollEffect
+import dev.eireader.feature.reader.ui.ReaderBackAction
 import dev.eireader.feature.reader.ui.ReaderChrome
+import dev.eireader.feature.reader.ui.ReaderChromeColors
 import dev.eireader.feature.reader.ui.ReaderFeed
 import dev.eireader.feature.reader.ui.ReaderFullscreenEffect
 import dev.eireader.feature.reader.ui.MangaScrubberState
@@ -95,7 +98,7 @@ import dev.eireader.feature.reader.ui.ReaderStylePreviewState
 import dev.eireader.feature.reader.ui.releaseReplacedStyleAssets
 import dev.eireader.feature.reader.ui.ReaderTap
 import dev.eireader.feature.reader.ui.SelectionActions
-import dev.eireader.feature.reader.ui.readerBackClosesOverlay
+import dev.eireader.feature.reader.ui.readerBackAction
 import dev.eireader.feature.reader.ui.awaitReaderTap
 import dev.eireader.feature.reader.ui.menuTapToggles
 import dev.eireader.feature.reader.ui.canProcessText
@@ -105,6 +108,7 @@ import dev.eireader.feature.reader.ui.openWebSearch
 import dev.eireader.feature.reader.ui.readerBottomPaddingDp
 import dev.eireader.feature.reader.ui.readerTopPaddingDp
 import dev.eireader.feature.reader.ui.restoreReaderBarsNow
+import dev.eireader.feature.reader.ui.shouldShowTtsMiniPlayer
 import dev.eireader.feature.tts.R as TtsR
 import dev.eireader.feature.tts.TtsLanguage
 import dev.eireader.feature.tts.TtsPlayerText
@@ -151,7 +155,7 @@ fun ReaderScreen(
     val state by store.state.collectAsState()
     val config by graph.config.config.collectAsState()
     val translations by graph.translation.state.collectAsState()
-    var retranslatingChapters by remember { mutableStateOf(emptySet<Int>()) }
+    val retranslatingChapters = remember { mutableStateOf(emptySet<Int>()) }
     val metadata by graph.translation.metadata.collectAsState()
     val ttsState by graph.tts.state.collectAsState()
     val ttsSettings by graph.tts.settings.collectAsState()
@@ -216,6 +220,9 @@ fun ReaderScreen(
         style.backgroundImagePath?.let(::File)?.takeIf { it.isFile }
     }
     val textColor = Color(displayStyle.effectiveTextColor())
+    val chromeColors = remember(pageBackground, textColor) {
+        ReaderChromeColors.from(pageBackground, textColor)
+    }
     val scope = rememberCoroutineScope()
     // The app owns the solver; the reader only retries the chapter that failed.
     val solveChallenge: ((Int, String?, String?) -> Unit)? = onSolveChallenge?.let { solve ->
@@ -271,9 +278,6 @@ fun ReaderScreen(
     // A speed drag holds the chrome open: hiding it would dispose the slider
     // under the finger and leave the page moving.
     var autoScrollPillDragging by remember { mutableStateOf(false) }
-    var readerResumed by remember(lifecycleOwner) {
-        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
-    }
     val ttsSessionActive = ttsState.status == TtsStatus.Playing ||
         ttsState.status == TtsStatus.Loading ||
         ttsState.status == TtsStatus.Paused
@@ -366,34 +370,7 @@ fun ReaderScreen(
         )
     }
 
-    // Original-stage cleanup rules changed: re-parse the open chapter so the
-    // screen and TTS do not keep showing/speaking the old text. Translation
-    // rules need no reload — the translation port recomputes on its revision.
-    val rulesOriginalRevision by graph.rules.originalRevision.collectAsState()
-    var seenRulesRevision by remember(bookUrl) { mutableStateOf(rulesOriginalRevision) }
-    LaunchedEffect(rulesOriginalRevision) {
-        if (rulesOriginalRevision == seenRulesRevision) return@LaunchedEffect
-        seenRulesRevision = rulesOriginalRevision
-        if (ttsActive) graph.tts.stop()
-        // The re-parse changes the chapter's config key, so the cached entry no
-        // longer matches and stays hidden; queue the translation here or it is
-        // never requested again for this document.
-        reloadActiveChapterForRules(store, graph.translation, bookUrl)
-    }
-    // Translation-only text is built from translated blocks, so translation
-    // cleanup rules need a rebuild too: the port cannot recompute a document
-    // that no longer has its original blocks.
-    val rulesTranslationRevision by graph.rules.revision.collectAsState()
-    var seenTranslationRulesRevision by remember(bookUrl) {
-        mutableStateOf(rulesTranslationRevision)
-    }
-    LaunchedEffect(rulesTranslationRevision) {
-        if (rulesTranslationRevision == seenTranslationRulesRevision) return@LaunchedEffect
-        seenTranslationRulesRevision = rulesTranslationRevision
-        if (state.documents[state.activeChapterIndex]?.translationOnly == true) {
-            store.reloadActiveChapter(allowTranslationOnly = true)
-        }
-    }
+    ReaderRulesReloadEffects(graph, store, bookUrl, ttsActive)
 
     // A drag can end by the chrome closing under the finger (an outside tap
     // with a second finger), where no change-finished callback arrives. Never
@@ -401,53 +378,25 @@ fun ReaderScreen(
     LaunchedEffect(chromeVisible) {
         if (!chromeVisible) autoScrollPillDragging = false
     }
-    LaunchedEffect(
-        chromeVisible,
-        panel,
-        ttsState.status,
-        ttsSessionActive,
-        mangaScrubber.dragging,
-        autoScrollPillDragging,
-        retranslatingChapters,
-    ) {
-        // A failed speaker keeps its retry affordance visible instead of
-        // disappearing with the rest of the auto-hidden chrome. Otherwise the
-        // menu always auto-hides, independent of the floating-player option.
-        // A scrub or a speed-slider drag holds it open; hiding would dispose
-        // the slider and leave the reader thinking a drag is still active. A
-        // running re-translation keeps its busy icon reachable: the request can
-        // take minutes and the page shows no other progress.
-        if (chromeVisible && panel == null && ttsState.status != TtsStatus.Failed &&
-            !mangaScrubber.dragging && !autoScrollPillDragging &&
-            state.activeChapterIndex !in retranslatingChapters
-        ) {
-            delay(3500)
-            chromeVisible = false
-        }
-    }
+    ReaderChromeAutoHideEffect(
+        chromeVisible = chromeVisible,
+        panelOpen = panel != null,
+        ttsStatus = ttsState.status,
+        ttsSessionActive = ttsSessionActive,
+        mangaDragging = mangaScrubber.dragging,
+        autoScrollPillDragging = autoScrollPillDragging,
+        retranslatingChapters = retranslatingChapters.value,
+        activeChapterIndex = state.activeChapterIndex,
+        onHideChrome = { chromeVisible = false },
+    )
 
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_STOP -> {
-                    readerResumed = false
-                    store.pauseSession()
-                }
-                Lifecycle.Event.ON_START -> {
-                    readerResumed = true
-                    if (!currentTtsActive) store.resumeSession()
-                }
-                else -> Unit
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-            // Activity recreation must not kill playback; explicit Back and the
-            // manga switch call the coordinator instead.
-            store.flush()
-        }
-    }
+    val readerResumed = rememberReaderResumed(
+        lifecycleOwner = lifecycleOwner,
+        ttsActive = ttsActive,
+        onStopped = { store.pauseSession() },
+        onStarted = { store.resumeSession() },
+        onDisposed = { store.flush() },
+    )
 
     // Bars come back before the pop, not after it: the shell's Scaffold must
     // already see the real insets while the reader is leaving. The fullscreen
@@ -465,14 +414,15 @@ fun ReaderScreen(
         onBack()
     }
 
-    // Sheets are modal and consume back first; the reader menu is an overlay,
-    // so with no sheet open back always leaves the reader.
+    // Back peels the nearest layer first: sheet, then reader menu, then exit.
     BackHandler {
-        if (readerBackClosesOverlay(panel != null)) {
-            panel = null
-        } else {
-            store.flush()
-            exitReader()
+        when (readerBackAction(panelOpen = panel != null, chromeVisible = chromeVisible)) {
+            ReaderBackAction.ClosePanel -> panel = null
+            ReaderBackAction.HideChrome -> chromeVisible = false
+            ReaderBackAction.Exit -> {
+                store.flush()
+                exitReader()
+            }
         }
     }
 
@@ -539,35 +489,18 @@ fun ReaderScreen(
     } else {
         ""
     }
-    LaunchedEffect(
-        isManga,
-        state.restorePhase,
-        mangaScrubber.dragging,
-        mangaPage,
-        activeChapter?.chapterUrl,
-        mangaPages,
-        mangaSettingsKey,
-        nextChapterIndex,
-        nextMangaPages,
-    ) {
-        if (!isManga || state.restorePhase != RestorePhase.Ready || mangaScrubber.dragging) {
-            return@LaunchedEffect
-        }
-        val chapterUrl = activeChapter?.chapterUrl ?: return@LaunchedEffect
-        val bookUrl = state.book?.bookUrl.orEmpty()
-        // Prefetch needs the next chapter's identity even before its document is loaded.
-        val next = nextChapterIndex?.let { idx -> state.chapters.firstOrNull { it.index == idx } }
-        graph.onMangaPageVisible(
-            bookUrl = bookUrl,
-            chapterIndex = state.activeChapterIndex,
-            chapterUrl = chapterUrl,
-            pageUrls = mangaPages.map { it.imageRef.orEmpty() },
-            index = mangaPage,
-            nextChapterIndex = next?.index,
-            nextChapterUrl = next?.chapterUrl,
-            nextPageUrls = nextMangaPages.map { it.imageRef.orEmpty() },
-        )
-    }
+    ReaderMangaPrefetchEffect(
+        graph = graph,
+        state = state,
+        isManga = isManga,
+        mangaDragging = mangaScrubber.dragging,
+        mangaPage = mangaPage,
+        activeChapterUrl = activeChapter?.chapterUrl,
+        mangaPages = mangaPages,
+        mangaSettingsKey = mangaSettingsKey,
+        nextChapterIndex = nextChapterIndex,
+        nextMangaPages = nextMangaPages,
+    )
     val view = LocalView.current
     val keepScreenOn = style.keepScreenOn || isManga
     ReaderFullscreenEffect(
@@ -580,21 +513,15 @@ fun ReaderScreen(
         view.keepScreenOn = keepScreenOn
         onDispose { view.keepScreenOn = previous }
     }
-    LaunchedEffect(isManga) {
-        if (isManga) {
-            graph.ttsCoordinator.stop()
-            graph.stopTtsSession()
-        }
-    }
-    LaunchedEffect(ttsActive, state.activeChapterIndex) {
-        if (ttsActive) {
-            store.pauseSession()
-            graph.ttsSessionTracker?.start(bookUrl, state.activeChapterIndex)
-        } else {
-            graph.ttsSessionTracker?.stop()
-            if (state.restorePhase == RestorePhase.Ready) store.resumeSession()
-        }
-    }
+    ReaderMangaStopsTtsEffect(graph, isManga)
+    ReaderTtsSessionTrackerEffect(
+        graph = graph,
+        store = store,
+        bookUrl = bookUrl,
+        ttsActive = ttsActive,
+        activeChapterIndex = state.activeChapterIndex,
+        restorePhase = state.restorePhase,
+    )
     val chapterPosition = state.chapters.indexOfFirst { it.index == state.activeChapterIndex }
     val chapterCount = state.chapters.size
     val blockIndex = state.anchor?.blockId?.index ?: 0
@@ -614,26 +541,15 @@ fun ReaderScreen(
         ?: state.chapters.firstOrNull { it.index == state.activeChapterIndex }?.chapterUrl.orEmpty()
     val metadataConfig = graph.translation.metadataConfigKey(bookUrl)
     val mode = graph.translation.activeMode(bookUrl)
-    // In FULL mode the reader warms the book's chapter titles itself, so the
-    // chrome and the in-content header read translated even when the reader was
-    // entered straight from "continue reading" without visiting the book page.
-    LaunchedEffect(
-        bookUrl,
-        metadataConfig,
-        state.book?.title,
-        state.chapters.size,
-        mode?.chapterTitles,
-    ) {
-        if (metadataConfig == null) return@LaunchedEffect
-        val title = state.book?.title.orEmpty()
-        if (title.isBlank()) return@LaunchedEffect
-        graph.translation.hydrateMetadata(bookUrl)
-        graph.translation.submitChapterTitles(
-            bookUrl = bookUrl,
-            title = title,
-            chapters = state.chapters.map { it.index to it.title },
-        )
-    }
+    ReaderMetadataWarmEffect(
+        graph = graph,
+        bookUrl = bookUrl,
+        metadataConfig = metadataConfig,
+        bookTitle = state.book?.title,
+        chapterCount = state.chapters.size,
+        chapters = state.chapters,
+        chapterTitlesEnabled = mode?.chapterTitles,
+    )
     val metadataEntry = metadata[bookUrl]?.takeIf { it.configKey == metadataConfig }
     // Full scope can switch chapter titles off while keeping the book metadata.
     val chapterTitle = metadataEntry?.chapterTitles
@@ -671,160 +587,33 @@ fun ReaderScreen(
             translations = visibleTranslations[document.chapterUrl]?.translations,
         )
 
-    LaunchedEffect(
-        state.activeChapterIndex,
-        state.documents[state.activeChapterIndex]?.chapterUrl,
-        state.restorePhase,
-        sessionCaptured,
-        handoffInProgress,
-        // Pause after the reader moved on: the chapter keys did not change, so
-        // without the status the paused cursor never catches up.
-        ttsState.status,
-    ) {
-        // Wait for the restore candidate to be copied into memory: stop()
-        // clears the persisted slot, and must not erase it before that.
-        if (!sessionCaptured) return@LaunchedEffect
-        // A recreate reopens the session and briefly has no document for the
-        // active index; that is not a manual chapter change.
-        if (state.restorePhase != RestorePhase.Ready) return@LaunchedEffect
-        val document = state.documents[state.activeChapterIndex] ?: return@LaunchedEffect
-        // The coordinator owns the hand-off; a chapter change it caused must
-        // not stop the speech it is about to restart. The key re-runs when the
-        // hand-off finishes, so a manual change during it is still caught.
-        if (handoffInProgress) return@LaunchedEffect
-        val status = graph.tts.state.value.status
-        val spokenUrl = graph.tts.state.value.blockId?.chapterUrl
-        val follow = pausedFollowAction(
-            status = status,
-            spokenChapterUrl = spokenUrl,
-            visibleChapterUrl = document.chapterUrl,
-            bookChapterUrls = state.chapters.map { it.chapterUrl },
-        )
-        EiLog.event(
-            "tts",
-            "paused-follow",
-            "action" to follow.name.lowercase(),
-            "status" to status.name.lowercase(),
-            "visible" to document.chapterIndex,
-            "spoken" to (state.chapters.firstOrNull { it.chapterUrl == spokenUrl }?.index ?: -1),
-            "active" to state.activeChapterIndex,
-        )
-        if (follow == PausedFollow.Seek) {
-            // shortcut: block-level blank check; the chunker can still refuse
-            // exotic documents. Nothing speakable would turn the pause into a
-            // Failed session, so the old cursor stays.
-            if (document.blocks.none { it.original.isNotBlank() }) {
-                EiLog.event("tts", "paused-follow-skip", "reason" to "no-speakable-block")
-                return@LaunchedEffect
-            }
-            // A paused session follows the user's chapter instead of dying
-            // there: move only the cursor, keep Paused and start no speech.
-            // The cursor lands on the block the reader sees, not on block 0:
-            // the feed follows the highlight, so block 0 would yank the page.
-            val visible = state.anchor?.takeIf { it.chapterUrl == document.chapterUrl }
-            val source = ttsSource(document)
-            EiLog.event(
-                "tts",
-                "follow-paused-chapter",
-                "chapter" to document.chapterIndex,
-                "block" to (visible?.blockId?.index ?: 0),
-            )
-            graph.tts.seekToBlock(
-                document = document,
-                translations = source.translations,
-                blockIndex = visible?.blockId?.index ?: 0,
-                charOffset = visible?.charOffset ?: 0,
-                language = source.language,
-            )
-        } else if (follow == PausedFollow.Stop) {
-            graph.tts.stop()
-        }
-    }
+    ReaderTtsFollowEffect(
+        graph = graph,
+        state = state,
+        sessionCaptured = sessionCaptured,
+        handoffInProgress = handoffInProgress,
+        ttsStatus = ttsState.status,
+        ttsSource = { document -> ttsSource(document) },
+    )
 
-    // Enabling translation (or changing the pair) must translate everything the
-    // feed can show now, not on the next navigation. A chapter scrolled into
-    // view is loaded by ensureNext/ensurePrevious without becoming active, so
-    // keying on activeDocument alone leaves it untranslated until reopened.
-    // Submits dedupe, so the chapter load path stays the only request owner on
-    // a plain open.
-    LaunchedEffect(mode, bookUrl, state.documents, state.activeChapterIndex, nextChapterIndex) {
-        if (mode?.hasPair != true) return@LaunchedEffect
-        translationEnsureTargets(
-            activeChapterIndex = state.activeChapterIndex,
-            loadedChapterIndices = state.documents.keys,
-            nextChapterIndex = nextChapterIndex,
-        ).forEach { index ->
-            val document = state.documents[index] ?: return@forEach
-            val expected = expectedConfigKeys[document.chapterUrl]
-            val entry = translations[document.chapterUrl]
-            // Already requested for this exact parse: don't re-hash the whole
-            // chapter on every document-map change. Failed stays put until an
-            // explicit retranslate, and Loading is already in the queue.
-            val settled = entry != null && expected != null &&
-                entry.configKey == expected &&
-                (entry.status == ReaderTranslationStatus.Ready ||
-                    entry.status == ReaderTranslationStatus.Loading ||
-                    (entry.status == ReaderTranslationStatus.Failed &&
-                        index != state.activeChapterIndex))
-            if (!settled) {
-                graph.translation.ensureChapter(bookUrl, index, document)
-            }
-        }
-    }
+    ReaderTranslationEnsureEffect(
+        graph = graph,
+        mode = mode,
+        bookUrl = bookUrl,
+        state = state,
+        nextChapterIndex = nextChapterIndex,
+        expectedConfigKeys = expectedConfigKeys,
+        translations = translations,
+    )
 
-    // The player only shows text it can point at; during a chapter hand-off or
-    // before restore lands the preview stays null and the sheet says so.
-    // Translations live in the chapter cache, not in ReaderBlock.translation.
-    val ttsPreviewTranslation = if (ttsState.translated) {
-        ttsState.blockId?.let { blockId ->
-            visibleTranslations[blockId.chapterUrl]?.translations?.get(blockId.index)
-        }
-    } else {
-        null
-    }
-    val ttsPreviewInfo = ttsSentencePreviewInfo(activeDocument, ttsState, ttsPreviewTranslation)
-    val previewBlock = activeDocument?.blocks?.firstOrNull {
-        it.kind == BlockKind.Paragraph && it.original.isNotBlank()
-    }
-    val ttsPreviewText = previewBlock?.original?.trim()?.take(240)
-        ?.takeIf { it.isNotBlank() }
-        ?: stringResource(TtsR.string.rd_tts_test_text)
-    val ttsPreviewTranslatedText = previewBlock?.let { block ->
-        visibleTranslations[block.id.chapterUrl]?.translations?.get(block.id.index)
-            ?.trim()
-            ?.take(240)
-            ?.takeIf { it.isNotBlank() }
-    } ?: ttsPreviewText
-    val ttsPreview = ttsPreviewInfo?.text
-    // The floating player can show the whole spoken block plus the other
-    // language, matching NoveLA's spoken/both/translation paragraph modes.
-    val ttsBlock = ttsState.blockId?.let { activeDocument?.blockAt(it) }
-    val ttsBlockTranslation = ttsState.blockId?.let { blockId ->
-        visibleTranslations[blockId.chapterUrl]?.translations?.get(blockId.index)
-    }
-    val ttsParagraph = if (ttsState.translated) {
-        ttsPreviewTranslation ?: ttsBlock?.translation
-    } else {
-        ttsBlock?.original
-    }
-    val ttsCounterpart = if (ttsState.translated) ttsBlock?.original else ttsBlockTranslation
-    val ttsSentenceNumber = if (ttsState.blockId != null) ttsState.currentChunk + 1 else 0
-    val ttsChunkCount = ttsState.chunkCount
-    // The system overlay has no document: publish the rich player's text here so
-    // it can render the same plate the in-app player shows.
-    LaunchedEffect(ttsPreview, ttsParagraph, ttsCounterpart, chapterPercent, style.highlightColor) {
-        graph.tts.updatePlayerText(
-            TtsPlayerText(
-                sentence = ttsPreview,
-                paragraph = ttsParagraph,
-                counterpart = ttsCounterpart,
-                sentenceHighlightStart = ttsPreviewInfo?.start ?: 0,
-                sentenceHighlightEnd = ttsPreviewInfo?.end ?: 0,
-                chapterPercent = chapterPercent,
-                glowColorArgb = style.highlightColor,
-            ),
-        )
-    }
+    val ttsPreview = rememberReaderTtsPreview(
+        graph = graph,
+        activeDocument = activeDocument,
+        ttsState = ttsState,
+        visibleTranslations = visibleTranslations,
+        chapterPercent = chapterPercent,
+        highlightColorArgb = style.highlightColor,
+    )
 
     // One-shot: a process-death session only restores after the chapter is
     // ready, and only when it points at the chapter the reader actually opened.
@@ -864,137 +653,31 @@ fun ReaderScreen(
         }
     }
 
-    // The coordinator owns the chapter hand-off; the screen only reports its
-    // user-visible outcomes.
-    LaunchedEffect(graph.ttsCoordinator) {
-        graph.ttsCoordinator.events.collect { event ->
-            when (event) {
-                TtsChapterCoordinator.Event.EndOfBook ->
-                    Toast.makeText(
-                        context,
-                        R.string.rd_tts_end_of_book,
-                        Toast.LENGTH_SHORT,
-                    ).show()
-                is TtsChapterCoordinator.Event.Failed ->
-                    Toast.makeText(context, TtsR.string.rd_tts_failed, Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
+    ReaderTtsCoordinatorEventsEffect(graph)
 
-    // TTS follows spoken units, not every word range, so saving stays debounced.
-    LaunchedEffect(ttsState.status, ttsState.currentChunk, ttsState.blockId) {
-        if (ttsState.status != TtsStatus.Playing && ttsState.status != TtsStatus.Paused) {
-            return@LaunchedEffect
-        }
-        val blockId = ttsState.blockId ?: return@LaunchedEffect
-        if (state.chapters.none { it.chapterUrl == blockId.chapterUrl }) return@LaunchedEffect
-        store.adoptAnchor(
-            ReadingAnchor(
-                chapterUrl = blockId.chapterUrl,
-                blockId = blockId,
-                charOffset = ttsState.rangeStart,
-                sentenceIndex = ttsState.sentenceIndex,
-            ),
-        )
-    }
-    // The badge states the configured mode plus the live status of the
-    // chapter it sits above.
-    val translationLabel = mode?.let { activeMode ->
-        if (!activeMode.hasPair) {
-            stringResource(R.string.rd_translation_on)
-        } else {
-            val pair = stringResource(
-                R.string.st_pt_pair_fmt,
-                activeMode.source.uppercase(Locale.ROOT),
-                activeMode.target.uppercase(Locale.ROOT),
-            )
-            pair + " · " + graph.translation.providerLabel(activeMode.provider)
-        }
-    }
-    val loadingSuffix = stringResource(R.string.rd_translation_loading)
-    val activeChapterUrl = state.documents[state.activeChapterIndex]?.chapterUrl.orEmpty()
-    val hasPair = mode?.hasPair == true
-    val chapterReady = state.statuses[state.activeChapterIndex] is ChapterLoadStatus.Ready
-    // Raw state, not the painted map: a running request with a config key the
-    // page currently hides still blocks the retry, or the tap would cancel it.
-    val activeTranslating =
-        translations[activeChapterUrl]?.status == ReaderTranslationStatus.Loading
-    val failedSuffix = stringResource(R.string.rd_translation_failed)
-    val localNetworkSuffix = stringResource(R.string.rd_translation_local_network)
-    val cleartextSuffix = stringResource(R.string.rd_translation_cleartext)
-    val originalUnavailable = stringResource(R.string.rd_original_unavailable)
-    val labelFor: (Int) -> String? = remember(
-        translationLabel,
-        state.documents,
-        visibleTranslations,
-        retranslatingChapters,
-        loadingSuffix,
-        failedSuffix,
-        localNetworkSuffix,
-        cleartextSuffix,
-        originalUnavailable,
-    ) {
-        { chapterIndex ->
-            translationLabel?.let { base ->
-                val translation = state.documents[chapterIndex]?.chapterUrl
-                    ?.let { visibleTranslations[it] }
-                val status = when (translation?.status) {
-                    ReaderTranslationStatus.Loading -> " · $loadingSuffix"
-                    ReaderTranslationStatus.Failed -> " · " + when (translation.failure) {
-                        ReaderTranslationFailure.LocalNetworkRequired -> localNetworkSuffix
-                        ReaderTranslationFailure.CleartextNotAllowed -> cleartextSuffix
-                        null -> failedSuffix
-                    }
-                    ReaderTranslationStatus.Ready, null -> ""
-                }
-                // A forced retry keeps the old text visible, so the status stays
-                // Ready; the busy suffix is the only progress cue once the chrome
-                // hides. A Loading status already shows it.
-                val busy = if (chapterIndex in retranslatingChapters &&
-                    translation?.status != ReaderTranslationStatus.Loading
-                ) {
-                    " · $loadingSuffix"
-                } else {
-                    ""
-                }
-                val notice = if (state.documents[chapterIndex]?.translationOnly == true) {
-                    " · $originalUnavailable"
-                } else {
-                    ""
-                }
-                base + status + busy + notice
-            }
-        }
-    }
-    // A failed chapter explains itself once. The badge stays a short label, so
-    // an auth/quota/timeout cause would otherwise live only in the exported log.
-    var failureToastShown by remember { mutableStateOf(emptyMap<String, String>()) }
+    ReaderTtsAnchorSaveEffect(store, state, ttsState)
+
+    val translationLabels = rememberReaderTranslationLabels(
+        mode = mode,
+        activeChapterIndex = state.activeChapterIndex,
+        documents = state.documents,
+        statuses = state.statuses,
+        translations = translations,
+        visibleTranslations = visibleTranslations,
+        retranslatingChapters = retranslatingChapters.value,
+        providerLabel = { provider -> graph.translation.providerLabel(provider) },
+    )
+    val translationLabel = translationLabels.translationLabel
+    val loadingSuffix = translationLabels.loadingSuffix
+    val failedSuffix = translationLabels.failedSuffix
+    val hasPair = translationLabels.hasPair
+    val activeChapterUrl = translationLabels.activeChapterUrl
+    val activeTranslating = translationLabels.activeTranslating
+    val chapterReady = translationLabels.chapterReady
+    val labelFor = translationLabels.labelFor
+
     val activeTranslation = visibleTranslations[activeChapterUrl]
-    LaunchedEffect(activeChapterUrl, activeTranslation?.status, activeTranslation?.failureDetail) {
-        val detail = activeTranslation
-            ?.takeIf { it.status == ReaderTranslationStatus.Failed }
-            ?.failureDetail
-            ?: return@LaunchedEffect
-        if (failureToastShown[activeChapterUrl] == detail) return@LaunchedEffect
-        failureToastShown = failureToastShown + (activeChapterUrl to detail)
-        Toast.makeText(context, "$failedSuffix: $detail", Toast.LENGTH_LONG).show()
-    }
-    // Glossary drift is silent otherwise: the prompt asked for these terms, so
-    // one warning per chapter is enough to act on. Keyed by the term list, so a
-    // retranslation with the same result does not repeat it.
-    val glossaryDriftFormat = LocalResources.current.getString(R.string.rd_glossary_drift_toast)
-    var driftToastShown by remember { mutableStateOf(emptyMap<String, String>()) }
-    LaunchedEffect(activeChapterUrl, activeTranslation?.status, activeTranslation?.glossaryDrift) {
-        val drift = activeTranslation
-            ?.takeIf { it.status == ReaderTranslationStatus.Ready }
-            ?.glossaryDrift
-            ?.takeIf { it.isNotEmpty() }
-            ?: return@LaunchedEffect
-        val key = drift.joinToString(", ")
-        if (driftToastShown[activeChapterUrl] == key) return@LaunchedEffect
-        driftToastShown = driftToastShown + (activeChapterUrl to key)
-        Toast.makeText(context, glossaryDriftFormat.format(key), Toast.LENGTH_LONG).show()
-    }
+    ReaderTranslationToastEffects(activeChapterUrl, activeTranslation, failedSuffix)
     val pagedTranslations: Map<BlockId, String> = remember(activeDocument, visibleTranslations) {
         activeDocument?.let { document ->
             visibleTranslations[document.chapterUrl]?.translations
@@ -1002,69 +685,18 @@ fun ReaderScreen(
         }.orEmpty()
     }
     val bookTitle = metadataEntry?.title ?: state.book?.title.orEmpty()
-    var notificationDenied by rememberSaveable { mutableStateOf(false) }
-    // API 33+ needs a runtime grant before the ongoing playback notification is
-    // visible. Playback itself stays in-app either way.
-    val notificationPermission = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        if (granted) {
-            if (ttsActive) graph.ttsCoordinator.ensurePlayback()
-        } else {
-            notificationDenied = true
-            Toast.makeText(context, R.string.tts_notifications_off, Toast.LENGTH_LONG).show()
-        }
-    }
-    // Start / pause / resume all go through the existing toggle. Permission
-    // asks only on the first start; a denied grant leaves in-app playback on.
-    val ensureTtsNotificationPermission: () -> Unit = {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            !notificationDenied &&
-            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
-            PackageManager.PERMISSION_GRANTED
-        ) {
-            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-    }
-    // One start path for "start"/"start here": begin at the visible anchor, not
-    // the chapter top, so a restarted TTS (including after a sleep-timer stop)
-    // continues where the reader is. The anchor is written by the feed/pager.
-    fun startTtsAtAnchor() {
-        val document = activeDocument ?: return
-        val anchor = store.state.value.anchor?.takeIf { it.chapterUrl == document.chapterUrl }
-        val source = ttsSource(document)
-        dev.eireader.core.log.EiLog.event(
-            "reader",
-            "tts-start",
-            "parallel" to graph.settings.parallelEnabled,
-            "order" to graph.settings.parallelOrder,
-            "translations" to source.translations.size,
-            "chapter" to document.chapterIndex,
-        )
-        graph.tts.playFrom(
-            document = document,
-            translations = source.translations,
-            blockIndex = anchor?.blockId?.index,
-            charOffset = anchor?.charOffset ?: 0,
-            language = source.language,
-        )
-    }
-    val toggleTts: () -> Unit = {
-        ensureTtsNotificationPermission()
-        val document = activeDocument
-        if (document != null) {
-            val status = graph.tts.state.value.status
-            if (status == TtsStatus.Idle || status == TtsStatus.Failed) {
-                startTtsAtAnchor()
-            } else {
-                val source = ttsSource(document)
-                graph.tts.toggle(document, source.translations, source.language)
-            }
-        }
-    }
-    val stopTts: () -> Unit = {
-        graph.ttsCoordinator.stop()
-    }
+    val ttsActions = rememberReaderTtsActions(
+        graph = graph,
+        store = store,
+        activeDocument = activeDocument,
+        ttsSource = { document -> ttsSource(document) },
+        scope = scope,
+        ttsActive = ttsActive,
+        chromeVisible = chromeVisible,
+        onDismissPanel = { panel = null },
+        onHideChrome = { chromeVisible = false },
+        onFocusToken = { ttsFocusToken += 1 },
+    )
     // "Listen" entry: fire once per open, after the chapter is restored. An
     // explicit tap takes over any paused/playing session instead of being
     // skipped as a "live" session.
@@ -1078,71 +710,49 @@ fun ReaderScreen(
             )
         ) {
             autoTtsStarted = true
-            ensureTtsNotificationPermission()
-            startTtsAtAnchor()
+            ttsActions.ensureNotificationPermission()
+            ttsActions.startAtAnchor()
         }
     }
-    // "Start here" uses the reader's own visible anchor.
-    val startTtsHere: () -> Unit = {
-        ensureTtsNotificationPermission()
-        startTtsAtAnchor()
-    }
-    // Focus closes the sheet first: scrolling behind an open sheet would not
-    // let the user see the paragraph that was just brought into view.
-    val focusTtsBlock: () -> Unit = {
-        if (panel != null) panel = null
-        // The tap that triggered Focus can still reach the page gesture layer
-        // for this frame; hide the chrome after the gesture settles so it is
-        // not immediately reopened by the same tap.
-        scope.launch {
-            delay(600)
-            chromeVisible = false
-        }
-        ttsFocusToken += 1
-    }
-    // Move speech to the neighbouring spoken paragraph (a blank-line paragraph,
-    // several sentences long). A paused session only moves its cursor; a playing
-    // one continues from the new paragraph. At the chapter edge the cursor stays.
-    val ttsAdjacentParagraph: (Int) -> Unit = { delta ->
-        if (delta < 0) graph.tts.skipPreviousParagraph() else graph.tts.skipNextParagraph()
-    }
-    // The persistent player belongs to the bottom reader menu, above the dock.
-    // With "mini player always" it stays there even when TTS is stopped, so the
-    // menu can start a new session without opening the settings sheet.
-    val ttsDockMini: (@Composable () -> Unit)? =
-        if ((ttsSessionActive || ttsSettings.miniPlayerAlways) && !isManga) {
-            {
-                TtsMiniPlayer(
-                    status = ttsState.status,
-                    onToggle = toggleTts,
-                    onStop = stopTts,
-                    onStartHere = startTtsHere,
-                    onFocus = focusTtsBlock,
-                    onPrevParagraph = { ttsAdjacentParagraph(-1) },
-                    onNextParagraph = { ttsAdjacentParagraph(1) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        } else {
-            null
-        }
+    // "Start here" and the other TTS actions live in ttsActions.
+    val ttsDockMini = readerTtsMiniPlayerContent(
+        visible = shouldShowTtsMiniPlayer(
+            ttsSessionActive = ttsSessionActive,
+            miniPlayerAlways = ttsSettings.miniPlayerAlways,
+            isManga = isManga,
+        ),
+        status = ttsState.status,
+        onToggle = ttsActions.toggle,
+        onStop = ttsActions.stop,
+        onStartHere = ttsActions.startHere,
+        onPrevParagraph = { ttsActions.adjacentParagraph(-1) },
+        onNextParagraph = { ttsActions.adjacentParagraph(1) },
+        onOpenSettings = {
+            chromeVisible = true
+            panel = ReaderPanel.Tts
+        },
+    )
     LaunchedEffect(ttsState.status) {
         if (ttsState.status == TtsStatus.Failed) chromeVisible = true
     }
     val safeInsets = WindowInsets.safeDrawing.asPaddingValues()
+    val cutoutInsets = WindowInsets.displayCutout.asPaddingValues()
     // Chrome floats over the page: the reading area never changes when a menu
     // opens, so Feed does not scroll and Paged does not repaginate. Fullscreen
     // drops the safe insets entirely; showing the bars back does not reflow.
+    // The display cutout stays avoided in both modes.
     val contentPadding = PaddingValues(
         start = style.marginStartDp.dp,
         end = style.marginEndDp.dp,
         top = readerTopPaddingDp(
             fullscreen = style.fullscreen,
             safeTopDp = safeInsets.calculateTopPadding().value,
+            cutoutTopDp = cutoutInsets.calculateTopPadding().value,
         ).dp,
         bottom = readerBottomPaddingDp(
             fullscreen = style.fullscreen,
             safeBottomDp = safeInsets.calculateBottomPadding().value,
+            cutoutBottomDp = cutoutInsets.calculateBottomPadding().value,
         ).dp,
     )
     val mangaWebtoon = isManga && mangaStyle.mode == MangaReadingMode.Webtoon
@@ -1178,6 +788,28 @@ fun ReaderScreen(
             onReachedEnd = onAutoScrollEnd,
         )
     }
+
+    val retranslateFailedMessage = stringResource(R.string.rd_retranslate_failed)
+    val originalReloadFailedMessage = stringResource(R.string.rd_original_reload_failed)
+    val canRetranslate = retranslateAvailability(
+        hasPair = hasPair,
+        chapterReady = chapterReady,
+        translationLoading = activeTranslating,
+    ) && state.activeChapterIndex !in retranslatingChapters.value
+    val retranslateChapter: () -> Unit = retranslateChapterAction(
+        scope = scope,
+        context = context,
+        graph = graph,
+        store = store,
+        bookUrl = bookUrl,
+        isManga = isManga,
+        activeIsTranslationOnly = activeIsTranslationOnly,
+        chapterUrl = chapterUrl,
+        mangaPages = mangaPages,
+        retranslatingChapters = retranslatingChapters,
+        retranslateFailedMessage = retranslateFailedMessage,
+        originalReloadFailedMessage = originalReloadFailedMessage,
+    )
 
     Box(
         modifier = Modifier
@@ -1312,7 +944,9 @@ fun ReaderScreen(
                 onSolveChallenge = solveChallenge,
                 selectionActions = selectionActions,
                 onUserScrollChange = { autoScrollTouching = it },
-                onBack = onBack,
+                // The error state's Back button shares the full exit path:
+                // system bars, TTS session and manga preload are restored.
+                onExitReader = exitReader,
                 onRetryOpen = {
                     scope.launch {
                         store.open(
@@ -1325,14 +959,20 @@ fun ReaderScreen(
                 },
             )
         }
-
         if (chromeVisible && state.restorePhase == RestorePhase.Ready) {
-            val retranslateFailedMessage = stringResource(R.string.rd_retranslate_failed)
-            val originalReloadFailedMessage = stringResource(R.string.rd_original_reload_failed)
+            val translationStatus = translationLabel?.let { base ->
+                when {
+                    activeTranslating || state.activeChapterIndex in retranslatingChapters.value ->
+                        "$base · $loadingSuffix"
+                    activeTranslation?.status == ReaderTranslationStatus.Failed ->
+                        "$base · $failedSuffix"
+                    else -> base
+                }
+            }
             ReaderChrome(
                 title = chapterTitle,
                 bookTitle = bookTitle,
-                chapterIndex = state.activeChapterIndex,
+                chapterOrdinal = (chapterPosition + 1).coerceAtLeast(1),
                 chapterCount = chapterCount,
                 chapterPercent = chapterPercent,
                 canPrev = chapterPosition > 0,
@@ -1341,7 +981,12 @@ fun ReaderScreen(
                     state.navigatingTo == state.chapters.getOrNull(chapterPosition - 1)?.index,
                 busyNext = state.navigatingTo != null &&
                     state.navigatingTo == state.chapters.getOrNull(chapterPosition + 1)?.index,
-                canOpenWebView = chapterUrl.isNotBlank(),
+                translationOn = mode != null,
+                translationStatus = translationStatus,
+                showRetranslate = chapterReady && hasPair,
+                retranslateEnabled = canRetranslate,
+                retranslateBusy = state.activeChapterIndex in retranslatingChapters.value,
+                onRetranslate = retranslateChapter,
                 ttsStatus = ttsState.status,
                 sleepTimer = graph.tts.sleepTimer,
                 ttsEnabled = !isManga,
@@ -1375,77 +1020,9 @@ fun ReaderScreen(
                         }
                     }
                 },
-                onOpenWebView = {
-                    if (chapterUrl.isNotBlank()) onOpenWebView(chapterUrl, chapterTitle)
-                },
-                // Manga letters only with a resolved pair too, so an unpaired button would just sit
-                // disabled; novels already hide it in that case.
-                showRetranslate = chapterReady && hasPair,
-                retranslateEnabled = retranslateAvailability(
-                    hasPair = hasPair,
-                    chapterReady = chapterReady,
-                    translationLoading = activeTranslating,
-                ) && state.activeChapterIndex !in retranslatingChapters,
-                retranslateBusy = state.activeChapterIndex in retranslatingChapters,
-                onRetranslate = {
-                    val index = state.activeChapterIndex
-                    // Set synchronously so a second tap in the same frame sees
-                    // the button disabled, before any coroutine runs.
-                    if (index !in retranslatingChapters) {
-                        retranslatingChapters = retranslatingChapters + index
-                        dev.eireader.core.log.EiLog.event(
-                            "reader",
-                            "retranslate-start",
-                            "chapter" to index,
-                        )
-                        val job = scope.launch {
-                            val failure = try {
-                                if (isManga) {
-                                    if (graph.retranslateMangaChapter(bookUrl, index, chapterUrl, mangaPages.map { it.imageRef.orEmpty() })) {
-                                        null
-                                    } else {
-                                        retranslateFailedMessage
-                                    }
-                                } else {
-                                    // Cached-only chapter: the original has to be
-                                    // recovered first, and that failure is not a
-                                    // translation failure.
-                                    val originalReady = !activeIsTranslationOnly ||
-                                        store.reloadActiveChapter(allowTranslationOnly = false)
-                                    if (!originalReady) {
-                                        originalReloadFailedMessage
-                                    } else if (!graph.translation.retranslateChapter(bookUrl, index)) {
-                                        retranslateFailedMessage
-                                    } else {
-                                        null
-                                    }
-                                }
-                            } catch (cancelled: CancellationException) {
-                                throw cancelled
-                            } catch (error: Exception) {
-                                dev.eireader.core.log.EiLog.w(
-                                    "reader",
-                                    "retranslate failed chapter=$index " +
-                                        "error=${error::class.simpleName}",
-                                )
-                                retranslateFailedMessage
-                            }
-                            dev.eireader.core.log.EiLog.event(
-                                "reader",
-                                "retranslate-done",
-                                "chapter" to index,
-                                "ok" to (failure == null),
-                            )
-                            failure?.let {
-                                Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
-                            }
-                        }
-                        // Covers normal completion and cancellation before the
-                        // body is first dispatched; the old code could stick.
-                        job.invokeOnCompletion {
-                            retranslatingChapters = retranslatingChapters - index
-                        }
-                    }
+                onJumpToChapters = {
+                    chromeVisible = true
+                    panel = ReaderPanel.Chapters
                 },
                 onTts = {
                     chromeVisible = true
@@ -1465,6 +1042,7 @@ fun ReaderScreen(
                     panel = ReaderPanel.More
                 },
                 onDismiss = { chromeVisible = false },
+                colors = chromeColors,
                 ttsMiniPlayer = ttsDockMini,
                 autoScrollEnabled = autoScrollEnabled,
                 autoScrollSupported = autoScrollSupported,
@@ -1500,49 +1078,40 @@ fun ReaderScreen(
         // to the background, so the two never show the same session at once.
         // Hidden while the chrome or a sheet is open so it never duplicates the
         // bottom-menu player or sits under a modal scrim.
-        if (ttsSessionActive &&
-            ttsSettings.floatingPlayer &&
-            panel == null &&
-            !chromeVisible
-        ) {
-            TtsFloatingPlayer(
-                status = ttsState.status,
-                chapterTitle = chapterTitle,
-                sentencePreview = ttsPreview,
-                paragraphText = ttsParagraph,
-                counterpartText = ttsCounterpart,
-                spokenIsTranslation = ttsState.translated,
-                ttsHighlight = ttsHighlight,
-                sentenceHighlightStart = ttsPreviewInfo?.start ?: 0,
-                sentenceHighlightEnd = ttsPreviewInfo?.end ?: 0,
-                sentenceNumber = ttsSentenceNumber,
-                chunkCount = ttsChunkCount,
-                chapterNumber = state.activeChapterIndex,
-                chapterCount = chapterCount,
-                chapterPercent = chapterPercent,
-                remainingSeconds = ttsState.estimatedRemainingSeconds,
-                sleepTimer = graph.tts.sleepTimer,
-                onSleepTimerClick = { chromeVisible = true; panel = ReaderPanel.Tts },
-                atEnd = ttsState.atEnd,
-                glowColorArgb = style.highlightColor,
-                settings = ttsSettings,
-                onSettingsChange = graph.tts::updateSettings,
-                onToggle = toggleTts,
-                onStop = stopTts,
-                onStartHere = startTtsHere,
-                onFocus = focusTtsBlock,
-                onPreviousChunk = graph.tts::skipPreviousChunk,
-                onNextChunk = graph.tts::skipNextChunk,
-                onOpenSettings = { panel = ReaderPanel.Tts },
-            )
-        }
+        ReaderTtsFloatingLayer(
+            visible = ttsSessionActive &&
+                ttsSettings.floatingPlayer &&
+                panel == null &&
+                !chromeVisible,
+            ttsState = ttsState,
+            chapterTitle = chapterTitle,
+            preview = ttsPreview,
+            ttsHighlight = ttsHighlight,
+            chapterNumber = floatingChapterOrdinal(chapterPosition, chapterCount),
+            chapterCount = chapterCount,
+            chapterPercent = chapterPercent,
+            sleepTimer = graph.tts.sleepTimer,
+            onSleepTimerClick = { chromeVisible = true; panel = ReaderPanel.Tts },
+            glowColorArgb = style.highlightColor,
+            settings = ttsSettings,
+            onSettingsChange = graph.tts::updateSettings,
+            onToggle = ttsActions.toggle,
+            onStop = ttsActions.stop,
+            onStartHere = ttsActions.startHere,
+            onFocus = ttsActions.focusBlock,
+            onPreviousChunk = graph.tts::skipPreviousChunk,
+            onNextChunk = graph.tts::skipNextChunk,
+            onOpenSettings = { panel = ReaderPanel.Tts },
+        )
     }
 
-    ReaderPanelHost(
+    ReaderPanelsLayer(
         panel = panel,
-        style = committedStyle,
+        graph = graph,
+        state = state,
+        mangaStyle = mangaStyle,
+        committedStyle = committedStyle,
         previewStyle = style,
-        onStyleChange = graph.config::setStyle,
         onStylePreview = {
             // An asset import can finish after the sheet closed; never revive
             // a preview outside the Style panel.
@@ -1573,457 +1142,33 @@ fun ReaderScreen(
         onDismiss = { panel = null },
         bookUrl = bookUrl,
         onOpenRegex = onOpenRegex,
-        mode = state.mode,
-        onModeChange = store::setMode,
-        assets = graph.assets,
         translationPanel = translationPanel,
-        showMode = !isManga,
-        manga = isManga,
-        mangaStyle = mangaStyle,
-        onMangaStyleChange = graph.config::setMangaStyle,
+        chapterUrl = chapterUrl,
+        chapterTitle = chapterTitle,
+        onOpenWebView = onOpenWebView,
+        onSelectChapter = { index ->
+            chromeVisible = false
+            scope.launch { store.goToChapter(index) }
+        },
+        // Manga letters only with a resolved pair too; novels already hide it.
+        showRetranslate = chapterReady && hasPair,
+        retranslateEnabled = canRetranslate,
+        retranslateBusy = state.activeChapterIndex in retranslatingChapters.value,
+        onRetranslate = retranslateChapter,
         ttsSettings = ttsSettings,
         ttsCapabilities = ttsCapabilities,
         ttsStatus = ttsState.status,
         ttsMessage = ttsErrorMessage,
-        ttsPreviewText = ttsPreviewText,
-        ttsPreviewTranslatedText = ttsPreviewTranslatedText,
-        ttsHighlight = style.ttsHighlight,
+        ttsPreviewText = ttsPreview.previewText,
+        ttsPreviewTranslatedText = ttsPreview.previewTranslatedText,
+        ttsHighlightSelected = style.ttsHighlight,
         highlightColor = style.highlightColor,
         paragraphHighlightColor = style.paragraphHighlightColor,
-        onTtsSettingsChange = graph.tts::updateSettings,
-        onTtsTest = graph.tts::testUtterance,
-        onTtsReset = graph.tts::resetSettings,
-        onTtsDiscoverVoices = graph.tts::refreshEngines,
-        onTtsPreviewVoice = { voiceId, engineId, speed, pitch, text ->
-            graph.tts.previewVoice(voiceId, engineId, speed, pitch, text) {
-                Toast.makeText(
-                    context,
-                    TtsR.string.rd_tts_voice_preview_failed,
-                    Toast.LENGTH_SHORT,
-                ).show()
-            }
-        },
-        onTtsPreviewStop = graph.tts::stopVoicePreview,
-        sleepTimer = graph.tts.sleepTimer,
-        onSleepTimerMinutes = graph.tts::setSleepTimer,
-        onSleepTimerChapters = graph.tts::setSleepTimerChapters,
-        onSleepTimerCancel = graph.tts::cancelSleepTimer,
-        onTtsRetry = graph.tts::retry,
-        onTtsToggle = toggleTts,
-        onTtsHighlightChange = { enabled ->
-            graph.config.setStyle(committedStyle.copy(ttsHighlight = enabled).sanitized())
-        },
-        onHighlightColorChange = { color ->
-            graph.config.setStyle(committedStyle.copy(highlightColor = color).sanitized())
-        },
-        onParagraphColorChange = { color ->
-            graph.config.setStyle(committedStyle.copy(paragraphHighlightColor = color).sanitized())
-        },
+        toggleTts = ttsActions.toggle,
+        stopTts = ttsActions.stop,
+        focusTts = ttsActions.focusBlock,
     )
 }
-
-/**
- * The reading surface: restore states, the manga viewer and both text
- * readers. It is an extension of the caller's Box so a restore spinner can
- * centre itself. Split out of [ReaderScreen]: a single composable above the
- * ART method limit (16384 code units) is never JIT-compiled.
- */
-@Composable
-private fun BoxScope.ReaderContent(
-    state: ReaderSessionState,
-    activeDocument: ReaderDocument?,
-    mangaPages: List<ReaderBlock>,
-    mangaStyle: MangaReaderStyle,
-    chapterPosition: Int,
-    chapterCount: Int,
-    chromeVisible: Boolean,
-    chapterTitle: String,
-    displayStyle: ReaderStyle,
-    contentPadding: PaddingValues,
-    listState: LazyListState,
-    labelFor: (Int) -> String?,
-    pagedTranslations: Map<BlockId, String>,
-    visibleTranslations: Map<String, ReaderChapterTranslation>,
-    chapterTitles: Map<Int, String>,
-    parallel: Boolean,
-    translationFirst: Boolean,
-    doubleTapMenu: Boolean,
-    ttsHighlight: TtsHighlight?,
-    focusToken: Int,
-    textColor: Color,
-    mangaScrubber: MangaScrubberState,
-    nextChapterFirstPage: String?,
-    mangaFeed: List<MangaFeedPage>,
-    mangaPageFile: suspend (String) -> File?,
-    mangaInvalidatePageFile: suspend (String) -> Unit,
-    mangaTranslatedPages: Set<String>,
-    mangaPageRevisions: Map<String, Int>,
-    mangaProgressLabel: String?,
-    mangaOnCancel: () -> Unit,
-    mangaPreloadAhead: Int,
-    autoScrollRunning: Boolean,
-    autoScrollSpeed: Int,
-    onAutoScrollEnd: () -> Unit,
-    onAnchor: (ReadingAnchor, Int) -> Unit,
-    onPrevChapter: () -> Unit,
-    onNextChapter: () -> Unit,
-    onChapterFinished: (Int) -> Unit,
-    onToggleChrome: () -> Unit,
-    onVisiblePage: (Int) -> Unit,
-    onVisibleChapter: (Int, ReadingAnchor?, Int) -> Unit,
-    onNearStart: (Int) -> Unit,
-    onNearEnd: () -> Unit,
-    onRefreshPages: () -> Unit,
-    onRefreshChapter: (Int) -> Unit,
-    onRetry: (Int) -> Unit,
-    onLoadPrevious: (Int) -> Unit,
-    onLoadNext: (Int) -> Unit,
-    onStartOver: () -> Unit,
-    onOpenAuth: (String) -> Unit,
-    onSolveChallenge: ((Int, String?, String?) -> Unit)?,
-    selectionActions: SelectionActions?,
-    onUserScrollChange: (Boolean) -> Unit,
-    onBack: () -> Unit,
-    onRetryOpen: () -> Unit,
-) {
-    when {
-        state.restorePhase == RestorePhase.Restoring -> {
-            EiSpinner(Modifier.align(Alignment.Center), color = textColor)
-        }
-        state.restorePhase == RestorePhase.Failed -> {
-            val errorText = when (state.error) {
-                "Book not found" -> stringResource(R.string.rd_book_not_found)
-                "No chapters" -> stringResource(R.string.rd_no_chapters)
-                "Could not load chapter", null, "" -> stringResource(R.string.rd_chapter_error)
-                else -> state.error ?: stringResource(R.string.rd_chapter_error)
-            }
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.padding(EiSpace.Xl),
-                ) {
-                    Text(
-                        text = errorText,
-                        color = textColor,
-                    )
-                    Spacer(Modifier.height(EiSpace.M))
-                    Row(horizontalArrangement = Arrangement.spacedBy(EiSpace.S)) {
-                        EiButton(
-                            onClick = onBack,
-                            style = EiButtonStyle.Secondary,
-                        ) {
-                            Text(stringResource(R.string.header_back))
-                        }
-                        EiButton(
-                            onClick = onRetryOpen,
-                            style = EiButtonStyle.Primary,
-                        ) {
-                            Text(stringResource(R.string.rd_retry))
-                        }
-                    }
-                }
-            }
-        }
-        activeDocument != null && mangaPages.isNotEmpty() -> ReaderMangaPager(
-            document = activeDocument,
-            pages = mangaPages,
-            chapterIndex = state.activeChapterIndex,
-            anchor = state.anchor,
-            offsetPx = state.offsetPx,
-            scrollToken = state.scrollToken,
-            style = mangaStyle,
-            chromeVisible = chromeVisible,
-            canPrevChapter = chapterPosition > 0,
-            canNextChapter = chapterPosition >= 0 && chapterPosition < chapterCount - 1,
-            onPrevChapter = onPrevChapter,
-            onNextChapter = onNextChapter,
-            onAnchor = onAnchor,
-            onChapterFinished = onChapterFinished,
-            onToggleChrome = onToggleChrome,
-            scrubber = mangaScrubber,
-            onVisiblePage = onVisiblePage,
-            nextChapterFirstPage = nextChapterFirstPage,
-            onNearEnd = onNearEnd,
-            pageFile = mangaPageFile,
-            onInvalidatePageFile = mangaInvalidatePageFile,
-            isTranslated = { url -> url in mangaTranslatedPages },
-            pageRevision = { url -> mangaPageRevisions[url] ?: 0 },
-            translationProgress = mangaProgressLabel,
-            onCancelTranslation = mangaOnCancel,
-            preloadAhead = mangaPreloadAhead,
-            feed = mangaFeed,
-            onVisibleChapter = onVisibleChapter,
-            onNearStart = onNearStart,
-            // A page that still fails after 2x/1s means the chapter's CDN
-            // tokens rotated: reuse the session retry, no second data path.
-            onRefreshPages = onRefreshPages,
-            onRefreshChapter = onRefreshChapter,
-            autoScroll = autoScrollRunning,
-            autoScrollSpeed = autoScrollSpeed,
-            onAutoScrollEnd = onAutoScrollEnd,
-        )
-        state.mode == ReaderMode.Paged -> ReaderPaged(
-            document = activeDocument,
-            status = state.statuses[state.activeChapterIndex],
-            style = displayStyle,
-            contentPadding = contentPadding,
-            chapterIndex = state.activeChapterIndex,
-            chapterTitle = chapterTitle,
-            translationLabel = labelFor(state.activeChapterIndex),
-            translations = pagedTranslations,
-            parallel = parallel,
-            translationFirst = translationFirst,
-            ttsHighlight = ttsHighlight,
-            focusToken = focusToken,
-            doubleTapMenu = doubleTapMenu,
-            anchor = state.anchor,
-            scrollToken = state.scrollToken,
-            canPrevChapter = chapterPosition > 0,
-            canNextChapter = chapterPosition >= 0 && chapterPosition < chapterCount - 1,
-            onPrevChapter = onPrevChapter,
-            onNextChapter = onNextChapter,
-            onRetry = onRetry,
-            onOpenAuth = onOpenAuth,
-            onSolveChallenge = onSolveChallenge,
-            onAnchor = onAnchor,
-            onChapterFinished = onChapterFinished,
-            onToggleChrome = onToggleChrome,
-            selectionActions = selectionActions,
-        )
-        else -> ReaderFeed(
-            state = state,
-            style = displayStyle,
-            listState = listState,
-            contentPadding = contentPadding,
-            translationLabelFor = labelFor,
-            translations = visibleTranslations,
-            chapterTitles = chapterTitles,
-            parallel = parallel,
-            translationFirst = translationFirst,
-            ttsHighlight = ttsHighlight,
-            focusToken = focusToken,
-            selectionActions = selectionActions,
-            onAnchor = onAnchor,
-            onRetry = onRetry,
-            onLoadPrevious = onLoadPrevious,
-            onLoadNext = onLoadNext,
-            onOpenAuth = onOpenAuth,
-            onSolveChallenge = onSolveChallenge,
-            onChapterFinished = onChapterFinished,
-            onStartOver = onStartOver,
-            onUserScrollChange = onUserScrollChange,
-        )
-    }
-}
-
-/**
- * Chapters the feed can show and therefore needs translated: the active one
- * first, then the prefetch window, then every previous chapter loaded behind
- * the anchor (nearest first). Translation state is per chapter, so submitting
- * the backlog cannot overwrite the active chapter.
- */
-internal fun translationEnsureTargets(
-    activeChapterIndex: Int,
-    loadedChapterIndices: Collection<Int>,
-    nextChapterIndex: Int? = activeChapterIndex + 1,
-): List<Int> = buildList {
-    add(activeChapterIndex)
-    nextChapterIndex?.let(::add)
-    addAll(loadedChapterIndices.filter { it < activeChapterIndex }.sortedDescending())
-}.distinct()
 
 /** A key no real translation can carry: hides cached entries for synthetic documents. */
 private const val TRANSLATION_ONLY_CONFIG_KEY = "\u0000translation-only"
-
-/**
- * Re-parses the active chapter after original-rule edits and re-requests its
- * translation: the new parse changes the config key, so the cached entry is
- * hidden and nothing else queues the new request.
- */
-internal suspend fun reloadActiveChapterForRules(
-    store: ReaderSessionStore,
-    translation: ReaderTranslationPort,
-    bookUrl: String,
-): Boolean {
-    if (!store.reloadActiveChapter()) return false
-    val state = store.state.value
-    val document = state.documents[state.activeChapterIndex] ?: return true
-    translation.ensureChapter(bookUrl, state.activeChapterIndex, document)
-    return true
-}
-
-/**
- * Memoizes [ReaderTranslationPort.chapterConfigKey] per chapter URL. The key
- * hashes the whole block text, so recomputing every loaded chapter whenever
- * the document map changed was O(everything read so far). A different document
- * instance, mode or prompt invalidates the entry.
- */
-internal class ChapterConfigKeyCache {
-    private data class Entry(
-        val document: ReaderDocument,
-        val mode: ReaderTranslationMode?,
-        val promptKey: String,
-        val key: String?,
-    )
-
-    private val entries = HashMap<String, Entry>()
-
-    fun keyFor(
-        document: ReaderDocument,
-        mode: ReaderTranslationMode?,
-        promptKey: String,
-        compute: (ReaderDocument) -> String?,
-    ): String? {
-        val cached = entries[document.chapterUrl]
-        if (cached != null && cached.document === document &&
-            cached.mode == mode && cached.promptKey == promptKey
-        ) {
-            return cached.key
-        }
-        val key = compute(document)
-        entries[document.chapterUrl] = Entry(document, mode, promptKey, key)
-        return key
-    }
-
-    /** Drops chapters that are no longer loaded. */
-    fun retain(chapterUrls: Set<String>) {
-        entries.keys.retainAll(chapterUrls)
-    }
-}
-
-/**
- * Translations stay hidden unless the active mode has a complete pair.
- * Disabling translation leaves the controller cache intact, so the reader must
- * filter it out instead of showing translated text after the switch is off.
- */
-/**
- * Text the TTS should speak for a parallel layout. ORIGINAL_FIRST reads the
- * original, so translations must be withheld; TRANSLATION_FIRST reads the
- * translation when the chapter has one and falls back to the original (text and
- * voice) when it does not. Without the parallel layout the language follows the
- * translation map. Either way the voice follows the text that is spoken.
- */
-internal data class TtsTextSource(val translations: Map<Int, String>, val language: TtsLanguage)
-
-internal fun ttsTextSource(
-    parallelEnabled: Boolean,
-    parallelOrder: String,
-    translations: Map<Int, String>?,
-): TtsTextSource {
-    val map = translations.orEmpty()
-    // The voice follows the text that is actually spoken: a language with no
-    // translated text (translation off, no pair, this chapter not translated)
-    // is spoken as the original, whatever the parallel layout asks for.
-    val language = when {
-        parallelEnabled && parallelOrder == "ORIGINAL_FIRST" -> TtsLanguage.Original
-        parallelEnabled && map.isEmpty() -> TtsLanguage.Original
-        parallelEnabled -> TtsLanguage.Translation
-        else -> TtsLanguage.from(map)
-    }
-    return TtsTextSource(if (language == TtsLanguage.Original) emptyMap() else map, language)
-}
-
-fun visibleTranslations(
-    mode: ReaderTranslationMode?,
-    bookUrl: String,
-    translations: Map<String, ReaderChapterTranslation>,
-    expectedConfigKeys: Map<String, String> = emptyMap(),
-): Map<String, ReaderChapterTranslation> {
-    if (mode?.hasPair != true) return emptyMap()
-    // Entries carry their owning book now; an entry from another book (or a
-    // stale one with no owner) is never painted.
-    return translations.filter { (chapterUrl, value) ->
-        value.bookUrl == bookUrl &&
-            (expectedConfigKeys[chapterUrl]?.let { it == value.configKey } ?: true)
-    }
-}
-
-/**
- * A TTS session older than manual reading is stale. Same-spot sessions win
- * regardless of timestamp because TTS itself saves the reading anchor, so the
- * debounced position write is normally a few hundred ms newer than the cursor.
- */
-internal fun isFreshTtsSession(session: TtsSession, progress: SavedReading?): Boolean {
-    val anchor = progress?.anchor ?: return true
-    val sameSpot = anchor.chapterUrl == session.chapterUrl &&
-        anchor.blockId.index == session.blockIndex &&
-        (anchor.sentenceIndex ?: session.sentenceIndex) == session.sentenceIndex
-    return sameSpot || session.updatedAt >= progress.updatedAt
-}
-
-/** True while a chapter hand-off still targets the chapter the reader shows. */
-internal fun ttsHandoffApplies(activeChapterIndex: Int, target: Int): Boolean =
-    activeChapterIndex == target
-
-/**
- * While TTS owns a cursor, a feed anchor from another chapter is a stale scroll
- * position (the list has not reached the spoken chapter yet) and must not pull
- * the session back. Within-chapter offsets always apply.
- */
-internal fun shouldApplyReaderAnchor(
-    ttsOwnsCursor: Boolean,
-    handoffInProgress: Boolean,
-    spokenChapterUrl: String?,
-    anchorChapterUrl: String,
-): Boolean = !handoffInProgress &&
-    (!ttsOwnsCursor || spokenChapterUrl == null || anchorChapterUrl == spokenChapterUrl)
-
-/**
- * Only speech that is actually moving owns the cursor. A paused session follows
- * the reader instead, so its anchor must be applied: dropping it froze the
- * active chapter, which in turn stopped the translation of the visible chapter.
- */
-internal fun ttsGuardsReaderAnchor(status: TtsStatus): Boolean =
-    status == TtsStatus.Playing || status == TtsStatus.Loading
-
-/**
- * What a chapter change does to the TTS session: [Seek] moves a paused cursor
- * into the newly visible chapter, [Stop] ends running speech, [None] leaves
- * the session alone.
- */
-internal enum class PausedFollow { None, Seek, Stop }
-
-/**
- * A paused session follows the reader inside its own book. A session that
- * belongs to another book is left untouched: the controller is app-scoped and
- * outlives Back, so opening another book must not move its cursor.
- */
-internal fun pausedFollowAction(
-    status: TtsStatus,
-    spokenChapterUrl: String?,
-    visibleChapterUrl: String?,
-    bookChapterUrls: Collection<String>,
-): PausedFollow = when {
-    spokenChapterUrl == null || visibleChapterUrl == null -> PausedFollow.None
-    spokenChapterUrl == visibleChapterUrl -> PausedFollow.None
-    status == TtsStatus.Paused -> {
-        if (spokenChapterUrl in bookChapterUrls) PausedFollow.Seek else PausedFollow.None
-    }
-    else -> PausedFollow.Stop
-}
-
-/** Leaving the reader keeps a paused session alive; running audio must stop. */
-internal fun shouldStopTtsOnExit(status: TtsStatus): Boolean = status != TtsStatus.Paused
-
-/**
- * A "Listen" open starts TTS once the restored chapter is on screen. The
- * current status is deliberately not consulted: a previous paused or running
- * session must be taken over, not silently kept paused.
- */
-internal fun shouldAutoStartTts(
-    startTtsOnOpen: Boolean,
-    alreadyStarted: Boolean,
-    hasDocument: Boolean,
-    restorePhase: RestorePhase,
-): Boolean = startTtsOnOpen && !alreadyStarted && hasDocument && restorePhase == RestorePhase.Ready
-
-/**
- * The button is available with an active language pair on a loaded chapter,
- * and stays disabled while that chapter's translation is already running, so
- * a second tap can never queue a duplicate request.
- */
-internal fun retranslateAvailability(
-    hasPair: Boolean,
-    chapterReady: Boolean,
-    translationLoading: Boolean,
-): Boolean = hasPair && chapterReady && !translationLoading

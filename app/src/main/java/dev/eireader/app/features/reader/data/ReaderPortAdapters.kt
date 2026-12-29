@@ -26,6 +26,7 @@ import dev.eireader.feature.reader.api.ReaderTranslationFailure
 import dev.eireader.feature.reader.api.ReaderTranslationMode
 import dev.eireader.feature.reader.api.ReaderTranslationStatus
 import dev.eireader.feature.reader.api.ReaderTranslationPort
+import dev.eireader.app.features.reader.document.InlineMarkup
 import dev.eireader.app.features.reader.document.ReaderDocument
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
@@ -234,7 +235,19 @@ internal fun cleanTranslatedBlocks(
     if (translations.isEmpty()) return translations
     val rules = AppSettings.effectiveRules(bookUrl.takeIf { it.isNotBlank() })
     if (rules.isEmpty()) return translations
-    return translations.mapValues { (_, text) ->
-        applyRulesFor(rules, text, RegexRuleTarget.Translation)
+    return translations.mapValues { (_, text) -> cleanTranslatedText(rules, text) }
+}
+
+/**
+ * Rules see plain text, never markup tags or entities. Unchanged text keeps
+ * its spans; a rewrite drops them, re-escaped as markup without spans.
+ */
+private fun cleanTranslatedText(rules: List<dev.eireader.core.text.RegexRule>, raw: String): String {
+    val parsed = InlineMarkup.parse(raw)
+    val text = applyRulesFor(rules, parsed.text, RegexRuleTarget.Translation)
+    return if (text == parsed.text) {
+        InlineMarkup.wrap(text, parsed.spans)
+    } else {
+        InlineMarkup.wrap(text, emptyList())
     }
 }

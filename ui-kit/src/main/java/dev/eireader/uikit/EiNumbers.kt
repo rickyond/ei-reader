@@ -26,8 +26,10 @@ val LocalEiLocale = staticCompositionLocalOf { Locale.getDefault() }
  */
 fun eiDecimal(value: Number, decimals: Int, locale: Locale): String {
     val raw = String.format(locale, "%.${decimals}f", value.toDouble())
-    val separator = DecimalFormatSymbols.getInstance(locale).decimalSeparator
+    val digits = DecimalFormatSymbols.getInstance(locale)
+    val separator = digits.decimalSeparator
     if (separator !in raw) return raw
-    val trimmed = raw.trimEnd('0')
+    // Arabic-Indic locales print their own zero digit instead of ASCII '0'.
+    val trimmed = raw.trimEnd('0', digits.zeroDigit)
     return if (trimmed.endsWith(separator)) trimmed.dropLast(separator.toString().length) else trimmed
 }

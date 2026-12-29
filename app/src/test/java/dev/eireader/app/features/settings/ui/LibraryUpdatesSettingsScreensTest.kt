@@ -36,8 +36,9 @@ class LibraryUpdatesSettingsScreensTest {
     @Test
     fun `updates page explains release notes and notification permission`() {
         val page = updatesCard
-        assertTrue(page.contains("R.string.st_updates_release_notes"))
-        assertTrue(page.contains("current.body.trim()"))
+        val sheet = source("src/main/java/dev/eireader/app/features/settings/ui/AppUpdateSheet.kt")
+        assertTrue(sheet.contains("R.string.st_updates_release_notes"))
+        assertTrue(sheet.contains("current.body.trim()"))
         assertTrue(page.contains("R.string.st_updates_notifications"))
         assertTrue(page.contains("BackupNotifications.canPostNotifications(context)"))
         assertTrue(page.contains("openNotificationSettings(context)"))
@@ -74,13 +75,19 @@ class LibraryUpdatesSettingsScreensTest {
     @Test
     fun `app update check records last check and offers remind or skip`() {
         val page = updatesCard
+        val sheet = source("src/main/java/dev/eireader/app/features/settings/ui/AppUpdateSheet.kt")
         assertTrue(page.contains("R.string.st_updates_app_last_check_fmt"))
-        assertTrue(page.contains("s.appUpdateLastCheckedAt = System.currentTimeMillis()"))
-        assertTrue(page.contains("R.string.st_updates_remind_later"))
-        assertTrue(page.contains("AppUpdateScheduler.RemindLaterMs"))
-        assertTrue(page.contains("s.appUpdateRemindAt"))
-        assertTrue(page.contains("R.string.st_updates_skip_version"))
-        assertTrue(page.contains("s.appUpdateSkippedVersion = current.version"))
+        assertTrue(page.contains("AppUpdateSheet("))
+        assertTrue(page.contains("onChecked = { now = it }"))
+        assertTrue(sheet.contains("s.appUpdateLastCheckedAt = now"))
+        assertTrue(sheet.contains("onChecked(now)"))
+        assertTrue(sheet.contains("AppUpdateChecker(fetch).check(BuildConfig.VERSION_NAME)"))
+        assertTrue(sheet.contains("R.string.st_updates_remind_later"))
+        assertTrue(sheet.contains("AppUpdateScheduler.RemindLaterMs"))
+        assertTrue(sheet.contains("s.appUpdateRemindAt"))
+        assertTrue(sheet.contains("R.string.st_updates_skip_version"))
+        assertTrue(sheet.contains("s.appUpdateSkippedVersion = current.version"))
+        assertTrue(sheet.contains("R.string.st_updates_retry"))
         val worker = source("src/main/java/dev/eireader/app/features/updates/data/AppUpdateWorker.kt")
         assertTrue(worker.contains("AppUpdateScheduler.shouldNotify("))
         assertTrue(worker.contains("AppSettings.appUpdateLastCheckedAt = now"))

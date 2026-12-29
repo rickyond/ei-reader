@@ -15,7 +15,28 @@ class PerBookGlossarySwitchTest {
     private fun cleanup() {
         AppSettings.novelGlossaries.remove(offBook)
         AppSettings.novelGlossaries.remove(otherBook)
+        AppSettings.glossaryEditAt.remove(offBook)
+        AppSettings.glossaryEditAt.remove(otherBook)
         AppSettings.glossaryOffBooks.clear()
+    }
+
+    @Test
+    fun `adding a term while the switch is off does not materialize defaults`() {
+        cleanup()
+        val masterWas = AppSettings.glossaryEnabled
+        try {
+            setBookGlossaryEnabled(offBook, false)
+            updateBookGlossary(offBook, "en") { it + GlossaryTerm("guild", "Guild") }
+            assertEquals(listOf("guild"), AppSettings.novelGlossaries.getValue(offBook).map { it.source })
+
+            AppSettings.novelGlossaries.remove(otherBook)
+            AppSettings.glossaryEnabled = false
+            updateBookGlossary(otherBook, "en") { it + GlossaryTerm("guild", "Guild") }
+            assertEquals(listOf("guild"), AppSettings.novelGlossaries.getValue(otherBook).map { it.source })
+        } finally {
+            AppSettings.glossaryEnabled = masterWas
+            cleanup()
+        }
     }
 
     @Test

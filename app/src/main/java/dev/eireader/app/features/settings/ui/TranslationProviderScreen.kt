@@ -94,6 +94,7 @@ internal fun TranslationProviderSettings(providerKey: String? = null) {
     val option = TranslationProviderOption.from(
         providerKey?.takeIf { it.isNotBlank() } ?: s.provider,
     )
+    val activeProviderKey = TranslationProviderOption.from(s.provider).key
     // Both editable OpenAI base URLs carry the key and chapter text, so the
     // shared endpoint policy guards them alike: a LAN host needs Android 17's
     // local-network grant, a public http host is rejected.
@@ -225,6 +226,16 @@ internal fun TranslationProviderSettings(providerKey: String? = null) {
                         TranslationProviderOption.GoogleFree,
                         TranslationProviderOption.YandexFree,
                         TranslationProviderOption.YandexPa -> Unit
+                }
+                // The probe runs the active provider, so only show it on that
+                // provider's page. OpenAI-compatible already tests its active
+                // profile inside CompatibleProfilesSection.
+                if (
+                    option.key == activeProviderKey &&
+                    option != TranslationProviderOption.OpenAiCompatible
+                ) {
+                    if (option.hasSettings) EiRowDivider()
+                    TranslationTestRow(providerKey = option.key)
                 }
             }
         }

@@ -267,6 +267,69 @@ fun roundTtsStep(value: Float, step: Float = TtsSpeedStep): Float =
 /** Two-decimal display for rate/pitch; storage stays a two-decimal float. */
 fun formatTtsRate(value: Float): String = String.format(Locale.US, "%.2f", value)
 
+/**
+ * Reset returns everything to product defaults but keeps the user's saved
+ * voices (presets are content, not a preference toggle).
+ */
+fun ttsResetSettings(current: TtsSettings): TtsSettings =
+    TtsSettings(savedVoices = current.savedVoices)
+
+/**
+ * Voice-slot row label: the chosen voice's name, else its engine label, else
+ * the slot's fallback wording ("System default" / "Same as original").
+ */
+fun ttsSlotVoiceLabel(
+    voiceId: String?,
+    engineId: String?,
+    voices: List<TtsVoice>,
+    engineLabel: (String?) -> String,
+    fallback: String,
+): String {
+    val voice = voiceId?.let { id ->
+        voices.firstOrNull { it.id == id && (engineId == null || it.engineId == engineId) }
+    }
+    if (voice != null) return ttsVoiceLabel(voice)
+    return engineId?.let(engineLabel)?.takeIf { it.isNotBlank() } ?: fallback
+}
+
+/** Sample of the preview sentence as it will be spoken after symbol skipping. */
+fun ttsSkipSymbolsPreview(text: String, skipSymbols: String): String {
+    val skipped = sanitizeTtsSkipSymbols(skipSymbols).toSet()
+    return text.filterNot { it in skipped }
+}
+
+/**
+ * Voice/engine a slot edits or previews. An unset translated slot falls back
+ * to the original slot's ids instead of the engine default.
+ */
+fun ttsSlotSelection(settings: TtsSettings, translated: Boolean): TtsVoiceSelection =
+    if (translated) {
+        TtsVoiceSelection(
+            voiceId = settings.translatedVoiceId ?: settings.voiceId,
+            engineId = settings.translatedEngineId ?: settings.engineId,
+        )
+    } else {
+        TtsVoiceSelection(settings.voiceId, settings.engineId)
+    }
+
+/** Display label for an engine id; unknown ids never leak the raw package id. */
+fun ttsEngineLabel(
+    engineId: String?,
+    engineLabels: Map<String, String>,
+    systemLabel: String,
+    unknownLabel: String,
+): String = when {
+    engineId == null -> systemLabel
+    else -> engineLabels[engineId] ?: unknownLabel
+}
+
+/** Test voice picks the first non-blank of visible preview, translation, sample. */
+fun ttsTestPhrase(
+    previewText: String,
+    previewTranslatedText: String,
+    fallback: String,
+): String = previewText.ifBlank { previewTranslatedText }.ifBlank { fallback }
+
 /** Number of intermediate stops for a Compose/EI slider over [range]. */
 fun ttsSliderSteps(
     range: ClosedFloatingPointRange<Float>,

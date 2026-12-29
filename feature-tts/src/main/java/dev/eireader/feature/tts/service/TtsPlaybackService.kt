@@ -62,6 +62,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -355,21 +356,24 @@ class TtsPlaybackService : Service() {
      */
     private fun observeOverlay() {
         serviceScope.launch {
-            ttsController.settings.collect { settings ->
-                // Re-check on every emission: the user may grant the overlay
-                // permission from the settings sheet while this service runs.
-                val allowed = settings.floatingPlayer &&
-                    Settings.canDrawOverlays(this@TtsPlaybackService)
-                if (!allowed) {
-                    overlay?.destroy()
-                    overlay = null
-                } else if (overlay == null) {
-                    overlay = TtsOverlayController(this@TtsPlaybackService, ttsController).also {
-                        it.updateChapter(overlayChapter())
-                        it.start()
+            // Settings changes and explicit permission resyncs both re-check the
+            // grant: returning from system Settings must create the overlay even
+            // when no settings field changed.
+            ttsController.settings
+                .combine(ttsController.overlayResync) { settings, _ -> settings }
+                .collect { settings ->
+                    val allowed = settings.floatingPlayer &&
+                        Settings.canDrawOverlays(this@TtsPlaybackService)
+                    if (!allowed) {
+                        overlay?.destroy()
+                        overlay = null
+                    } else if (overlay == null) {
+                        overlay = TtsOverlayController(this@TtsPlaybackService, ttsController).also {
+                            it.updateChapter(overlayChapter())
+                            it.start()
+                        }
                     }
                 }
-            }
         }
     }
 

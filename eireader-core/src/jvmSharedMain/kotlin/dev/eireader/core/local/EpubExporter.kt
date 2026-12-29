@@ -29,6 +29,9 @@ private val BR_TAG_BREAK = Regex("(?i)<br\\s*/?>")
 // src of an <img ...> tag (tag and attribute names are case-insensitive).
 private val IMG_SRC_REGEX = Regex("""<img\b[^>]*?\bsrc\s*=\s*["']([^"']*)["'][^>]*>""", RegexOption.IGNORE_CASE)
 
+// src attribute inside a ready XHTML fragment: groups are (prefix, value, quote).
+private val XHTML_IMG_SRC = Regex("""(<img\b[^>]*?\bsrc\s*=\s*["'])([^"']*)(["'])""", RegexOption.IGNORE_CASE)
+
 // Port of NoveLA STRIP_HTML_TAGS (core/utils/extensions.kt): a regex is enough
 // here because the body is only reduced to paragraphs afterwards.
 private val STRIP_HTML_TAGS = Regex("</?\\w+(?:\\s+\\w+=(?:\"[^\"]*\"|\\S+))*\\s*/?>")
@@ -133,6 +136,7 @@ suspend fun export(
     imageByteLoader: suspend (src: String) -> ByteArray? = { null },
     onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
     textTransform: (String) -> String = { it },
+    xhtmlBodies: Boolean = false,
 ) = exportStreaming(
     outputStream,
     bookTitle,
@@ -146,6 +150,7 @@ suspend fun export(
     imageByteLoader,
     onProgress,
     textTransform,
+    xhtmlBodies,
 )
 
 /**
@@ -167,6 +172,11 @@ suspend fun export(
  * [textTransform] runs on every paragraph after tag stripping and entity
  * decoding, so a book-specific cleanup (regex rules) sees the same text the
  * reader does; a paragraph transformed to an empty string is dropped.
+ *
+ * [xhtmlBodies] treats each chapter body as a ready, already-escaped XHTML
+ * fragment: tags/attributes/entities are written as-is (no stripping, paragraph
+ * splitting or [textTransform]), while <img src> values are still scanned and
+ * embedded through [imageByteLoader].
  */
 suspend fun exportStreaming(
     outputStream: OutputStream,
@@ -181,6 +191,7 @@ suspend fun exportStreaming(
     imageByteLoader: suspend (src: String) -> ByteArray? = { null },
     onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
     textTransform: (String) -> String = { it },
+    xhtmlBodies: Boolean = false,
 ) = withContext(Dispatchers.IO) {
     require(totalChapters > 0) { "Chapter list is empty — an EPUB without content is not allowed" }
 
@@ -240,52 +251,65 @@ suspend fun exportStreaming(
                 val trimmedBody = body.trim()
                 if (trimmedBody.isEmpty()) return@forEach
 
-                // Image srcs of the body BEFORE tag stripping: image-only
-                // chapters produce no text after stripping but must be kept.
-                val imgSrcList = IMG_SRC_REGEX.findAll(trimmedBody).map { it.groupValues[1] }.toList()
-                // Untransformed: the transform runs exactly once, in bodyXml.
-                val paragraphs = textToParagraphs(trimmedBody)
-                if (paragraphs.isEmpty() && imgSrcList.isEmpty()) return@forEach
-                val name = chapterFileName(validTitles.size)
-                val imageBaseName = name.removeSuffix(".xhtml")
-                var imageIndex = 0
-                // Text and images in source order: text between <img> tags is
-                // split into paragraphs; images are embedded when bytes are
-                // available and rewritten to a local src.
-                val bodyXml = buildString {
-                    var lastEnd = 0
-                    IMG_SRC_REGEX.findAll(trimmedBody).forEach { m ->
-                        val textPart = trimmedBody.substring(lastEnd, m.range.first)
-                        textToParagraphs(textPart, textTransform).forEach { p ->
+                val bodyXml: String
+                val name: String
+                if (xhtmlBodies) {
+                    name = chapterFileName(validTitles.size)
+                    bodyXml = embedXhtmlImages(
+                        trimmedBody,
+                        name.removeSuffix(".xhtml"),
+                        zip,
+                        chapterImages,
+                        imageByteLoader,
+                    )
+                } else {
+                    // Image srcs of the body BEFORE tag stripping: image-only
+                    // chapters produce no text after stripping but must be kept.
+                    val imgSrcList = IMG_SRC_REGEX.findAll(trimmedBody).map { it.groupValues[1] }.toList()
+                    // Untransformed: the transform runs exactly once, in bodyXml.
+                    val paragraphs = textToParagraphs(trimmedBody)
+                    if (paragraphs.isEmpty() && imgSrcList.isEmpty()) return@forEach
+                    name = chapterFileName(validTitles.size)
+                    val imageBaseName = name.removeSuffix(".xhtml")
+                    var imageIndex = 0
+                    // Text and images in source order: text between <img> tags is
+                    // split into paragraphs; images are embedded when bytes are
+                    // available and rewritten to a local src.
+                    bodyXml = buildString {
+                        var lastEnd = 0
+                        IMG_SRC_REGEX.findAll(trimmedBody).forEach { m ->
+                            val textPart = trimmedBody.substring(lastEnd, m.range.first)
+                            textToParagraphs(textPart, textTransform).forEach { p ->
+                                if (isNotEmpty()) appendLine()
+                                append("""    <p>${paragraphXml(p)}</p>""")
+                            }
+                            appendLine()
+                            // Decode HTML entities in the raw src (&amp; in URLs is
+                            // normal in scraped HTML): downloaders must see a real
+                            // &, and the fallback must not double-escape.
+                            val src = Parser.unescapeEntities(m.groupValues[1], false)
+                            val bytes = imageByteLoader(src)
+                                ?.takeIf { it.size <= MAX_EMBEDDED_IMAGE_BYTES }
+                            if (bytes != null && bytes.isNotEmpty()) {
+                                val mime = detectImageMime(bytes)
+                                val fileName = "images/$imageBaseName-img-$imageIndex.${imageExtension(mime)}"
+                                zip.writeEntryBytes("OEBPS/$fileName", bytes)
+                                chapterImages += fileName to mime
+                                append("""    <img src="$fileName" alt=""/>""")
+                            } else {
+                                // No bytes — keep the original src untouched.
+                                append("""    <img src="${xmlEscape(src)}" alt=""/>""")
+                            }
+                            imageIndex++
+                            lastEnd = m.range.last + 1
+                        }
+                        textToParagraphs(trimmedBody.substring(lastEnd), textTransform).forEach { p ->
                             if (isNotEmpty()) appendLine()
                             append("""    <p>${paragraphXml(p)}</p>""")
                         }
-                        appendLine()
-                        // Decode HTML entities in the raw src (&amp; in URLs is
-                        // normal in scraped HTML): downloaders must see a real
-                        // &, and the fallback must not double-escape.
-                        val src = Parser.unescapeEntities(m.groupValues[1], false)
-                        val bytes = imageByteLoader(src)
-                            ?.takeIf { it.size <= MAX_EMBEDDED_IMAGE_BYTES }
-                        if (bytes != null && bytes.isNotEmpty()) {
-                            val mime = detectImageMime(bytes)
-                            val fileName = "images/$imageBaseName-img-$imageIndex.${imageExtension(mime)}"
-                            zip.writeEntryBytes("OEBPS/$fileName", bytes)
-                            chapterImages += fileName to mime
-                            append("""    <img src="$fileName" alt=""/>""")
-                        } else {
-                            // No bytes — keep the original src untouched.
-                            append("""    <img src="${xmlEscape(src)}" alt=""/>""")
-                        }
-                        imageIndex++
-                        lastEnd = m.range.last + 1
-                    }
-                    textToParagraphs(trimmedBody.substring(lastEnd), textTransform).forEach { p ->
-                        if (isNotEmpty()) appendLine()
-                        append("""    <p>${paragraphXml(p)}</p>""")
                     }
                 }
-                // The transform may have removed every paragraph: nothing to
+                // The transform (or an empty fragment) may have left nothing to
                 // write, nothing to count.
                 if (bodyXml.isBlank()) return@forEach
                 zip.writeEntry(
@@ -439,6 +463,41 @@ $navMap
 /** Chapter file name, zero-padded to three digits: chapter-001.xhtml. */
 private fun chapterFileName(index: Int): String =
     "chapter-${(index + 1).toString().padStart(3, '0')}.xhtml"
+
+/**
+ * Ready XHTML fragment: only <img src> is touched. With bytes the src is
+ * replaced by the embedded file name; without bytes the original escaped
+ * attribute is kept untouched (never re-escaped).
+ */
+private suspend fun embedXhtmlImages(
+    body: String,
+    imageBaseName: String,
+    zip: ZipOutputStream,
+    chapterImages: MutableList<Pair<String, String>>,
+    imageByteLoader: suspend (src: String) -> ByteArray?,
+): String {
+    var imageIndex = 0
+    val out = StringBuilder(body.length)
+    var last = 0
+    for (match in XHTML_IMG_SRC.findAll(body)) {
+        out.append(body, last, match.range.first)
+        val src = Parser.unescapeEntities(match.groupValues[2], false)
+        val bytes = imageByteLoader(src)?.takeIf { it.size <= MAX_EMBEDDED_IMAGE_BYTES }
+        if (bytes != null && bytes.isNotEmpty()) {
+            val mime = detectImageMime(bytes)
+            val fileName = "images/$imageBaseName-img-$imageIndex.${imageExtension(mime)}"
+            zip.writeEntryBytes("OEBPS/$fileName", bytes)
+            chapterImages += fileName to mime
+            out.append(match.groupValues[1]).append(fileName).append(match.groupValues[3])
+        } else {
+            out.append(match.value)
+        }
+        imageIndex++
+        last = match.range.last + 1
+    }
+    out.append(body, last, body.length)
+    return out.toString()
+}
 
 private fun ZipOutputStream.writeEntry(name: String, content: String) {
     putNextEntry(ZipEntry(name).apply { method = ZipEntry.DEFLATED })

@@ -5,14 +5,8 @@ package dev.eireader.app.features.settings.ui
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.Canvas
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,30 +16,32 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -53,26 +49,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import dev.eireader.app.R
 import dev.eireader.app.features.settings.data.AppSettings
+import dev.eireader.app.features.settings.data.GlossaryTerm
 import dev.eireader.app.features.settings.data.MaxRegexRulesFileChars
 import dev.eireader.app.features.settings.data.exportRegexRules
 import dev.eireader.app.features.settings.data.importRegexRules
+import dev.eireader.app.features.translation.data.readUtf8Text
+import dev.eireader.app.features.translation.data.glossaryRuleConflicts
+import dev.eireader.app.features.translation.data.glossaryStorageKey
+import dev.eireader.app.features.translation.data.glossaryTermForRule
 import dev.eireader.app.shell.LocalImeBottom
 import dev.eireader.core.text.RegexRule
 import dev.eireader.core.text.RegexRuleScope
@@ -82,35 +79,127 @@ import dev.eireader.core.text.literalPattern
 import dev.eireader.core.text.regexError
 import dev.eireader.core.text.termSeedRule
 import dev.eireader.uikit.AppBottomSheet
-import dev.eireader.uikit.LocalEiExtraColors
+import dev.eireader.uikit.EiButton
+import dev.eireader.uikit.EiButtonStyle
 import dev.eireader.uikit.EiCard
+import dev.eireader.uikit.EiChipFlow
 import dev.eireader.uikit.EiCompactButton
+import dev.eireader.uikit.EiConfirmDialog
+import dev.eireader.uikit.EiDropdownMenu
+import dev.eireader.uikit.EiDropdownMenuItem
+import dev.eireader.uikit.EiEmptyState
 import dev.eireader.uikit.EiFilterChip
+import dev.eireader.uikit.EiIconButton
 import dev.eireader.uikit.EiInlineField
 import dev.eireader.uikit.EiMonoType
 import dev.eireader.uikit.EiRadius
 import dev.eireader.uikit.EiSearchBar
 import dev.eireader.uikit.EiSize
 import dev.eireader.uikit.EiSpace
+import dev.eireader.uikit.EiSwitch
+import dev.eireader.uikit.EiTag
 import dev.eireader.uikit.EiTextField
+import dev.eireader.uikit.LocalEiExtraColors
 import dev.eireader.uikit.SettingsPage
-import dev.eireader.uikit.compactTouchTarget
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import androidx.compose.foundation.layout.fillMaxSize
 
-// Touch box shared by every compact control in a rule line: the 24dp chip
-// face plus its 8dp ring, floored at 32dp.
-private val RuleControlTouch = compactTouchTarget(EiSize.Chip)
-// Filter chips carry a 32dp face now, so their ring comes from that surface.
-private val RuleChipTouch = compactTouchTarget(EiSize.RowCompact)
+internal enum class RegexRuleFilter { All, Off, Invalid, Auto }
+
+// Ready-made cleanup rules; added disabled so nothing changes until reviewed.
+internal enum class RegexRuleTemplate(val pattern: String, val replacement: String) {
+    CollapseSpaces("""[ \t]{2,}""", " "),
+    CollapseBlankLines("""\n{3,}""", "\n\n"),
+}
+
+// Term harvest labels auto candidates with a description starting "auto ".
+internal fun isAutoRule(rule: RegexRule): Boolean = rule.description.startsWith("auto ")
+
+internal fun ruleHasError(rule: RegexRule): Boolean =
+    rule.pattern.isNotBlank() && regexError(rule.pattern) != null
+
+internal fun isDuplicatePattern(rule: RegexRule, duplicates: Set<String>): Boolean =
+    rule.pattern.isNotBlank() && rule.pattern in duplicates
+
+internal fun duplicatePatternsOf(rules: List<RegexRule>): Set<String> =
+    rules.filter { it.pattern.isNotBlank() }
+        .groupingBy { it.pattern }
+        .eachCount()
+        .filterValues { it > 1 }
+        .keys
+
+internal fun ruleMatches(rule: RegexRule, query: String): Boolean {
+    val q = query.trim()
+    if (q.isEmpty()) return true
+    return rule.pattern.contains(q, ignoreCase = true) ||
+        rule.replacement.contains(q, ignoreCase = true) ||
+        rule.description.contains(q, ignoreCase = true)
+}
+
+internal fun ruleVisible(
+    rule: RegexRule,
+    query: String,
+    filter: RegexRuleFilter,
+    duplicates: Set<String>,
+): Boolean {
+    if (!ruleMatches(rule, query)) return false
+    return when (filter) {
+        RegexRuleFilter.All -> true
+        RegexRuleFilter.Off -> !rule.enabled
+        RegexRuleFilter.Invalid -> ruleHasError(rule) || isDuplicatePattern(rule, duplicates)
+        RegexRuleFilter.Auto -> isAutoRule(rule)
+    }
+}
+
+// Auto candidates only switch on once they have a replacement: an enabled rule
+// with an empty replacement would delete the term from every chapter.
+internal fun enableAutoRules(rules: List<RegexRule>): List<RegexRule> =
+    rules.map { rule ->
+        if (isAutoRule(rule) && rule.replacement.isNotBlank()) rule.copy(enabled = true) else rule
+    }
+
+// Moves one position inside the visible (search-filtered) order and swaps the
+// two neighbours in the full list, so hidden rules keep their place.
+internal fun moveRuleInList(
+    rules: List<RegexRule>,
+    visible: List<RegexRule>,
+    id: Long,
+    direction: Int,
+): List<RegexRule> {
+    val at = visible.indexOfFirst { it.id == id }
+    if (at < 0) return rules
+    val neighbor = visible.getOrNull(at + direction) ?: return rules
+    val from = rules.indexOfFirst { it.id == id }
+    val to = rules.indexOfFirst { it.id == neighbor.id }
+    if (from < 0 || to < 0) return rules
+    val swapped = rules.toMutableList()
+    val tmp = swapped[from]
+    swapped[from] = swapped[to]
+    swapped[to] = tmp
+    return swapped
+}
+
+// Master [W] is on only when every rule matches whole words; tapping it flips
+// the whole list in one direction.
+internal fun allRulesWholeWords(rules: List<RegexRule>): Boolean =
+    rules.isNotEmpty() && rules.all { it.wholeWords }
+
+internal fun toggleAllWholeWords(rules: List<RegexRule>): List<RegexRule> {
+    val next = !allRulesWholeWords(rules)
+    return rules.map { it.copy(wholeWords = next) }
+}
+
+// Preview mirrors the scope currently being edited, projected with its apply-to.
+internal fun previewRules(rules: List<RegexRule>, applyTo: RegexRuleScope): List<RegexRule> =
+    rules.map { it.copy(scope = applyTo) }
 
 // Regex cleanup: one compact screen for the global list and one novel's list.
-// Every rule is a single line (drag, switch, pattern, replacement, [W],
-// delete) and each field autosaves. Apply-to and whole words are list-level:
-// apply-to is a data property of the whole list, [W] is a batch toggle over it.
+// Each rule is two lines (pattern + replacement above; enabled, whole words,
+// move and delete below) and every field autosaves. Apply-to and whole words
+// are list-level: apply-to is a data property of the whole list, [W] is a
+// batch toggle over it.
 @Composable
 fun RegexRulesScreen(
     novelUrl: String?,
@@ -128,10 +217,13 @@ fun RegexRulesScreen(
     val wrapToolbar = LocalDensity.current.fontScale >= 1.5f
     var sample by remember { mutableStateOf(initialSample) }
     var query by rememberSaveable { mutableStateOf("") }
+    var filter by rememberSaveable { mutableStateOf(RegexRuleFilter.All) }
     // Opened from a book, the book's own list is the initial scope.
     var bookScope by rememberSaveable { mutableStateOf(novelUrl != null) }
     var previewOpen by remember { mutableStateOf(false) }
     var clearOpen by remember { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
+    var confirmDeleteAuto by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<RegexRule?>(null) }
     // Which row takes the caret, and in which field. One state so a seed and a
     // manual add cannot leave the other flag behind.
@@ -165,43 +257,32 @@ fun RegexRulesScreen(
 
     val rules = currentRules()
     val applyTo = s.regexApplyTo(scopedNovel)
+    // Book-scope rules can be linked to the saved glossary of that book. No
+    // default seeding here: an unsaved glossary simply shows no badge.
+    val glossaryTerms = scopedNovel
+        ?.let { AppSettings.novelGlossaries[glossaryStorageKey(it)] }
+        .orEmpty()
     val trimmedQuery = query.trim()
-    fun visibleOrder(list: List<RegexRule>): List<RegexRule> =
-        if (trimmedQuery.isEmpty()) {
-            list
-        } else {
-            list.filter {
-                it.pattern.contains(trimmedQuery, ignoreCase = true) ||
-                    it.replacement.contains(trimmedQuery, ignoreCase = true)
-            }
-        }
-    val shown = remember(rules, trimmedQuery) { visibleOrder(rules) }
-    val duplicatePatterns = remember(rules) {
-        rules
-            .filter { it.pattern.isNotBlank() }
-            .groupingBy { it.pattern }
-            .eachCount()
-            .filterValues { it > 1 }
-            .keys
+    val duplicatePatterns = remember(rules) { duplicatePatternsOf(rules) }
+    fun visibleOrder(list: List<RegexRule>): List<RegexRule> {
+        val duplicates = duplicatePatternsOf(list)
+        return list.filter { ruleVisible(it, trimmedQuery, filter, duplicates) }
     }
+    val shown = remember(rules, trimmedQuery, filter) { visibleOrder(rules) }
     val enabledCount = remember(rules) { rules.count { it.enabled } }
+    val autoRules = remember(rules) { rules.filter(::isAutoRule) }
+    val autoCanEnable = remember(autoRules) {
+        autoRules.any { it.replacement.isNotBlank() && !it.enabled }
+    }
     val scopeLabel = stringResource(if (scopedNovel == null) R.string.st_rx_global else R.string.st_rx_book)
     val applyLabel = applyToLabel(applyTo)
 
-    // Moves one position inside the visible (search-filtered) order and swaps
-    // the two neighbours in the full list, so hidden rules keep their place.
     // The order comes from the store, not from this composition: one drag can
     // cross several thresholds before the next frame.
     fun move(id: Long, direction: Int) {
-        val list = currentRules().toMutableList()
-        val visible = visibleOrder(list)
-        val at = visible.indexOfFirst { it.id == id }
-        val neighbor = visible.getOrNull(at + direction) ?: return
-        val from = list.indexOfFirst { it.id == id }
-        val to = list.indexOfFirst { it.id == neighbor.id }
-        if (from < 0 || to < 0) return
-        list.add(to, list.removeAt(from))
-        store(list)
+        val list = currentRules()
+        val moved = moveRuleInList(list, visibleOrder(list), id, direction)
+        if (moved !== list) store(moved)
     }
 
     fun addRule() {
@@ -210,7 +291,26 @@ fun RegexRulesScreen(
         val wholeWords = list.isEmpty() || list.any { it.wholeWords }
         store(list + RegexRule(id, "", "", "", true, wholeWords, applyTo))
         query = ""
+        filter = RegexRuleFilter.All
         autoFocus = RuleFocus(id, replacement = false)
+    }
+
+    fun addTemplate(template: RegexRuleTemplate) {
+        val list = currentRules()
+        val id = s.newRuleId()
+        store(
+            list + RegexRule(
+                id = id,
+                pattern = template.pattern,
+                replacement = template.replacement,
+                description = "",
+                enabled = false,
+                wholeWords = false,
+                scope = applyTo,
+            ),
+        )
+        query = ""
+        filter = RegexRuleFilter.All
     }
 
     // A term carried in from the reader selection menu: seed a literal,
@@ -237,6 +337,7 @@ fun RegexRulesScreen(
             autoFocus = RuleFocus(existing.id, replacement = true)
         }
         query = ""
+        filter = RegexRuleFilter.All
     }
 
     val exportLauncher = rememberLauncherForActivityResult(
@@ -269,11 +370,11 @@ fun RegexRulesScreen(
         coroutines.launch {
             val imported = withContext(Dispatchers.IO) {
                 try {
-                    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    val text = context.contentResolver.openInputStream(uri)
+                        ?.use { readUtf8Text(it, MaxRegexRulesFileChars) }
                         ?: error("No input stream")
-                    require(bytes.size <= MaxRegexRulesFileChars) { "Rules file is too large" }
                     importRegexRules(
-                        text = bytes.toString(Charsets.UTF_8),
+                        text = text,
                         existingPatterns = existingPatterns,
                         newId = s::newRuleId,
                     )
@@ -319,30 +420,23 @@ fun RegexRulesScreen(
     ) {
         item(key = "regex") {
             EiCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
-                // Scope switcher, live counter, batch IO.
+                // Scope switcher, live counter, batch IO + templates.
                 val scopeItems: @Composable () -> Unit = {
                     if (novelUrl != null) {
                         EiFilterChip(
                             selected = !bookScope,
                             onClick = { bookScope = false },
                             label = stringResource(R.string.st_rx_global),
-                            touchTarget = RuleChipTouch,
                         )
                         EiFilterChip(
                             selected = bookScope,
                             onClick = { bookScope = true },
                             label = stringResource(R.string.st_rx_book),
-                            touchTarget = RuleChipTouch,
                         )
                     } else {
-                        // The global settings entry has no book scope, but the
-                        // list still names its scope like the per-book screen.
-                        EiFilterChip(
-                            selected = true,
-                            onClick = {},
-                            label = stringResource(R.string.st_rx_global),
-                            touchTarget = RuleChipTouch,
-                        )
+                        // The global settings entry has no book scope, so its
+                        // label is a plain tag, never a clickable chip.
+                        EiTag(label = stringResource(R.string.st_rx_global))
                     }
                     if (rules.isNotEmpty()) {
                         Text(
@@ -354,182 +448,289 @@ fun RegexRulesScreen(
                     }
                 }
                 val ioItems: @Composable () -> Unit = {
-                    EiFilterChip(
-                        selected = false,
-                        onClick = {
-                            importLauncher.launch(arrayOf("application/json", "text/plain"))
-                        },
-                        label = stringResource(R.string.st_rx_import),
-                        touchTarget = RuleChipTouch,
-                    )
-                    EiFilterChip(
-                        selected = false,
-                        onClick = { exportLauncher.launch("regex-rules.json") },
-                        label = stringResource(R.string.st_rx_export),
-                        touchTarget = RuleChipTouch,
-                    )
-                    EiFilterChip(
-                        selected = false,
-                        onClick = { clearOpen = true },
-                        label = stringResource(R.string.st_rx_clear),
-                        touchTarget = RuleChipTouch,
-                    )
-                }
-                if (wrapToolbar) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(EiSpace.Xs),
-                        verticalArrangement = Arrangement.spacedBy(EiSpace.Xxs),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = EiSpace.S, vertical = EiSpace.Xs),
-                    ) {
-                        scopeItems()
-                        ioItems()
-                    }
-                } else {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(EiSpace.Xs),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = EiSpace.S, vertical = EiSpace.Xs),
-                    ) {
-                        scopeItems()
-                        Spacer(Modifier.weight(1f))
-                        ioItems()
-                    }
-                }
-                RuleDivider()
-                // Search + on-demand preview.
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(EiSpace.S),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = EiSpace.S, vertical = EiSpace.Xs),
-                ) {
-                    EiSearchBar(
-                        value = query,
-                        onValueChange = { query = it },
-                        placeholder = stringResource(R.string.st_rx_search),
-                        onClear = { query = "" },
-                        modifier = Modifier.weight(1f),
-                        plate = false,
-                    )
-                    EiFilterChip(
-                        selected = false,
-                        onClick = { previewOpen = true },
-                        label = stringResource(R.string.st_rx_preview),
-                        touchTarget = RuleChipTouch,
-                    )
-                }
-                RuleDivider()
-                // List-level settings: where the rules apply and the [W] batch.
-                val applyItems: @Composable () -> Unit = {
-                    Text(
-                        text = stringResource(R.string.st_rx_scope),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = extra.muted,
-                    )
-                    listOf(RegexRuleScope.Both, RegexRuleScope.Original, RegexRuleScope.Translation)
-                        .forEach { target ->
-                            EiFilterChip(
-                                selected = applyTo == target,
-                                onClick = { setApplyTo(target) },
-                                label = applyToChipLabel(target),
-                                touchTarget = RuleChipTouch,
-                            )
-                        }
-                }
-                val wholeWordsMaster: @Composable () -> Unit = {
-                    if (rules.isNotEmpty()) {
-                        WholeWordsMaster(
-                            active = rules.any { it.wholeWords },
-                            onClick = {
-                                val next = !rules.all { it.wholeWords }
-                                store(currentRules().map { it.copy(wholeWords = next) })
-                            },
+                    Box {
+                        EiIconButton(
+                            icon = Icons.Filled.MoreVert,
+                            contentDescription = stringResource(R.string.st_rx_more),
+                            onClick = { menuOpen = true },
                         )
-                    }
-                }
-                if (wrapToolbar) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(EiSpace.Xs),
-                        verticalArrangement = Arrangement.spacedBy(EiSpace.Xxs),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = EiSpace.S, vertical = EiSpace.Xs),
-                    ) {
-                        applyItems()
-                        wholeWordsMaster()
-                    }
-                } else {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(EiSpace.Xs),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = EiSpace.S, vertical = EiSpace.Xs),
-                    ) {
-                        applyItems()
-                        Spacer(Modifier.weight(1f))
-                        wholeWordsMaster()
-                    }
-                }
-                RuleDivider()
-                if (shown.isEmpty()) {
-                    Text(
-                        text = stringResource(
-                            if (rules.isEmpty()) R.string.st_rx_empty else R.string.st_rx_no_match,
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = extra.muted,
-                        modifier = Modifier.padding(
-                            horizontal = EiSpace.S,
-                            vertical = EiSpace.L,
-                        ),
-                    )
-                } else {
-                    Column(modifier = Modifier.padding(vertical = EiSpace.Xxs)) {
-                        shown.forEach { rule ->
-                            key(rule.id) {
-                                RegexRuleLine(
-                                    rule = rule,
-                                    autoFocus = autoFocus?.id == rule.id,
-                                    focusReplacement = autoFocus?.replacement == true,
-                                    onAutoFocusConsumed = { autoFocus = null },
-                                    onMove = { direction -> move(rule.id, direction) },
-                                    onToggleEnabled = { edit(rule.id) { it.copy(enabled = !it.enabled) } },
-                                    onPatternChange = { text -> edit(rule.id) { it.copy(pattern = text) } },
-                                    onReplacementChange = { text ->
-                                        edit(rule.id) {
-                                            it.copy(
-                                                replacement = text,
-                                                // The seeded term rule switches
-                                                // itself on with its first
-                                                // replacement.
-                                                enabled = if (rule.id == seededRuleId) {
-                                                    text.isNotBlank()
-                                                } else {
-                                                    it.enabled
+                        EiDropdownMenu(
+                            expanded = menuOpen,
+                            onDismissRequest = { menuOpen = false },
+                        ) {
+                            EiDropdownMenuItem(
+                                text = { Text(stringResource(R.string.st_rx_import)) },
+                                onClick = {
+                                    menuOpen = false
+                                    importLauncher.launch(arrayOf("application/json", "text/plain"))
+                                },
+                            )
+                            EiDropdownMenuItem(
+                                text = { Text(stringResource(R.string.st_rx_export)) },
+                                onClick = {
+                                    menuOpen = false
+                                    exportLauncher.launch("regex-rules.json")
+                                },
+                            )
+                            EiDropdownMenuItem(
+                                text = { Text(stringResource(R.string.st_rx_clear)) },
+                                enabled = rules.isNotEmpty(),
+                                onClick = {
+                                    menuOpen = false
+                                    clearOpen = true
+                                },
+                            )
+                            RegexRuleTemplate.entries.forEach { template ->
+                                EiDropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            stringResource(
+                                                when (template) {
+                                                    RegexRuleTemplate.CollapseSpaces -> R.string.st_rx_template_spaces
+                                                    RegexRuleTemplate.CollapseBlankLines -> R.string.st_rx_template_blank_lines
                                                 },
-                                            )
-                                        }
+                                            ),
+                                        )
                                     },
-                                    onToggleWholeWords = {
-                                        edit(rule.id) { it.copy(wholeWords = !it.wholeWords) }
+                                    onClick = {
+                                        menuOpen = false
+                                        addTemplate(template)
                                     },
-                                    patternError = rule.pattern.isNotBlank() && (
-                                        regexError(rule.pattern) != null ||
-                                            rule.pattern in duplicatePatterns
-                                        ),
-                                    onDelete = { pendingDelete = rule },
                                 )
                             }
                         }
                     }
                 }
+                if (wrapToolbar) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(EiSpace.Xs),
+                        verticalArrangement = Arrangement.spacedBy(EiSpace.Xxs),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = EiSpace.S, vertical = EiSpace.Xs),
+                    ) {
+                        scopeItems()
+                        ioItems()
+                    }
+                } else {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(EiSpace.Xs),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = EiSpace.S, vertical = EiSpace.Xs),
+                    ) {
+                        scopeItems()
+                        Spacer(Modifier.weight(1f))
+                        ioItems()
+                    }
+                }
                 RuleDivider()
+                if (rules.isEmpty()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = EiSpace.S, vertical = EiSpace.S),
+                    ) {
+                        EiEmptyState(
+                            title = stringResource(R.string.st_rx_empty),
+                            description = stringResource(R.string.st_rx_empty_desc),
+                            actionLabel = stringResource(R.string.st_rx_add),
+                            onAction = { addRule() },
+                        )
+                        EiCompactButton(
+                            label = stringResource(R.string.st_rx_import),
+                            onClick = {
+                                importLauncher.launch(arrayOf("application/json", "text/plain"))
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = EiSpace.Xs),
+                        )
+                    }
+                } else {
+                    // Search + on-demand preview.
+                    val search: @Composable () -> Unit = {
+                        EiSearchBar(
+                            value = query,
+                            onValueChange = { query = it },
+                            placeholder = stringResource(R.string.st_rx_search),
+                            onClear = { query = "" },
+                            modifier = Modifier.fillMaxWidth(),
+                            plate = false,
+                        )
+                    }
+                    val previewAction: @Composable () -> Unit = {
+                        EiButton(
+                            onClick = { previewOpen = true },
+                            style = EiButtonStyle.Secondary,
+                            leadingIcon = Icons.Filled.Visibility,
+                        ) {
+                            Text(stringResource(R.string.st_rx_preview))
+                        }
+                    }
+                    if (wrapToolbar) {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(EiSpace.Xs),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = EiSpace.S, vertical = EiSpace.Xs),
+                        ) {
+                            search()
+                            Box(modifier = Modifier.align(Alignment.End)) { previewAction() }
+                        }
+                    } else {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(EiSpace.S),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = EiSpace.S, vertical = EiSpace.Xs),
+                        ) {
+                            Box(modifier = Modifier.weight(1f)) { search() }
+                            previewAction()
+                        }
+                    }
+                    // Search + filter chips narrow the visible list; move keeps
+                    // working on this same visible order.
+                    EiChipFlow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = EiSpace.S)
+                            .padding(bottom = EiSpace.Xs),
+                    ) {
+                        RegexRuleFilter.entries.forEach { option ->
+                            EiFilterChip(
+                                selected = filter == option,
+                                onClick = { filter = option },
+                                label = stringResource(
+                                    when (option) {
+                                        RegexRuleFilter.All -> R.string.st_rx_filter_all
+                                        RegexRuleFilter.Off -> R.string.st_off
+                                        RegexRuleFilter.Invalid -> R.string.st_rx_filter_invalid
+                                        RegexRuleFilter.Auto -> R.string.st_rx_auto_badge
+                                    },
+                                ),
+                            )
+                        }
+                    }
+                    RuleDivider()
+                    // List-level settings: where the rules apply and the [W] batch.
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = EiSpace.S, vertical = EiSpace.Xs),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.st_rx_scope),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = extra.muted,
+                        )
+                        EiChipFlow(modifier = Modifier.padding(top = EiSpace.Xxs)) {
+                            listOf(RegexRuleScope.Both, RegexRuleScope.Original, RegexRuleScope.Translation)
+                                .forEach { target ->
+                                    EiFilterChip(
+                                        selected = applyTo == target,
+                                        onClick = { setApplyTo(target) },
+                                        label = applyToChipLabel(target),
+                                    )
+                                }
+                            WholeWordsMaster(
+                                active = allRulesWholeWords(rules),
+                                onClick = { store(toggleAllWholeWords(currentRules())) },
+                            )
+                        }
+                        Text(
+                            text = stringResource(R.string.st_rx_scope_hint),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = extra.muted,
+                            modifier = Modifier.padding(top = EiSpace.Xxs),
+                        )
+                        Text(
+                            text = stringResource(R.string.st_rx_whole_words_hint),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = extra.muted,
+                            modifier = Modifier.padding(top = EiSpace.Xxs),
+                        )
+                    }
+                    RuleDivider()
+                    if (autoRules.isNotEmpty()) {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(EiSpace.Xs),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = EiSpace.S, vertical = EiSpace.Xs),
+                        ) {
+                            EiCompactButton(
+                                label = stringResource(R.string.st_rx_enable_auto),
+                                enabled = autoCanEnable,
+                                onClick = { store(enableAutoRules(currentRules())) },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            EiCompactButton(
+                                label = stringResource(R.string.st_rx_delete_auto),
+                                onClick = { confirmDeleteAuto = true },
+                                ink = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                        RuleDivider()
+                    }
+                    if (shown.isEmpty()) {
+                        EiEmptyState(
+                            title = stringResource(R.string.st_rx_no_match),
+                            description = stringResource(R.string.st_rx_no_match_desc),
+                            actionLabel = stringResource(R.string.st_rx_clear_filters),
+                            onAction = {
+                                query = ""
+                                filter = RegexRuleFilter.All
+                            },
+                            modifier = Modifier.padding(EiSpace.S),
+                        )
+                    } else {
+                        Column(modifier = Modifier.padding(vertical = EiSpace.Xxs)) {
+                            shown.forEachIndexed { index, rule ->
+                                key(rule.id) {
+                                    RegexRuleLine(
+                                        rule = rule,
+                                        autoFocus = autoFocus?.id == rule.id,
+                                        focusReplacement = autoFocus?.replacement == true,
+                                        stackFields = wrapToolbar,
+                                        onAutoFocusConsumed = { autoFocus = null },
+                                        canMoveUp = index > 0,
+                                        canMoveDown = index < shown.lastIndex,
+                                        onMove = { direction -> move(rule.id, direction) },
+                                        onToggleEnabled = { edit(rule.id) { it.copy(enabled = !it.enabled) } },
+                                        onPatternChange = { text -> edit(rule.id) { it.copy(pattern = text) } },
+                                        onReplacementChange = { text ->
+                                            edit(rule.id) {
+                                                it.copy(
+                                                    replacement = text,
+                                                    // The seeded term rule switches
+                                                    // itself on with its first
+                                                    // replacement.
+                                                    enabled = if (rule.id == seededRuleId) {
+                                                        text.isNotBlank()
+                                                    } else {
+                                                        it.enabled
+                                                    },
+                                                )
+                                            }
+                                        },
+                                        onToggleWholeWords = {
+                                            edit(rule.id) { it.copy(wholeWords = !it.wholeWords) }
+                                        },
+                                        syntaxError = regexError(rule.pattern),
+                                        duplicate = isDuplicatePattern(rule, duplicatePatterns),
+                                        glossaryTerm = glossaryTermForRule(rule, glossaryTerms),
+                                        onDelete = { pendingDelete = rule },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    RuleDivider()
+                }
             }
         }
     }
@@ -552,9 +753,9 @@ fun RegexRulesScreen(
     }
 
     if (previewOpen) {
-        // The preview shows what the reader will actually get: global rules,
-        // then the book's own, each already projected with its apply-to.
-        val effective = s.effectiveRules(novelUrl)
+        // The preview mirrors the list being edited, projected with the active
+        // list's apply-to, so its label and output stay in sync.
+        val effective = previewRules(rules, applyTo)
         val effectiveEnabled = effective.count { it.enabled }
         val original = applyRulesFor(effective, sample, RegexRuleTarget.Original)
         val translation = applyRulesFor(effective, sample, RegexRuleTarget.Translation)
@@ -637,6 +838,20 @@ fun RegexRulesScreen(
             )
         }
     }
+
+    if (confirmDeleteAuto) {
+        EiConfirmDialog(
+            title = stringResource(R.string.st_rx_delete_auto_title),
+            message = stringResource(R.string.st_rx_delete_auto_desc_fmt, autoRules.size),
+            confirmLabel = stringResource(R.string.st_delete),
+            cancelLabel = stringResource(R.string.st_cancel),
+            onConfirm = {
+                store(currentRules().filterNot(::isAutoRule))
+                confirmDeleteAuto = false
+            },
+            onDismiss = { confirmDeleteAuto = false },
+        )
+    }
 }
 
 @Composable
@@ -688,8 +903,8 @@ private fun RegexBottomBar(
     }
 }
 
-// One horizontal rule line: drag dots, compact switch, pattern, replacement,
-// [W] and delete. Every part of the row is reachable at >= 32dp.
+// One rule: pattern + replacement above, controls below. Every control sits on
+// a 48dp touch target and the fields stack when the system font is large.
 private data class RuleFocus(val id: Long, val replacement: Boolean)
 
 @Composable
@@ -698,13 +913,18 @@ private fun RegexRuleLine(
     autoFocus: Boolean,
     /** A seeded term already has its pattern; put the caret in replacement. */
     focusReplacement: Boolean = false,
+    stackFields: Boolean,
     onAutoFocusConsumed: () -> Unit,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
     onMove: (Int) -> Unit,
     onToggleEnabled: () -> Unit,
     onPatternChange: (String) -> Unit,
     onReplacementChange: (String) -> Unit,
     onToggleWholeWords: () -> Unit,
-    patternError: Boolean,
+    syntaxError: String?,
+    duplicate: Boolean,
+    glossaryTerm: GlossaryTerm?,
     onDelete: () -> Unit,
 ) {
     val extra = LocalEiExtraColors.current
@@ -731,52 +951,146 @@ private fun RegexRuleLine(
         }
     }
     val ink = if (rule.enabled) MaterialTheme.colorScheme.onSurface else extra.muted
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(EiSpace.Xs),
-        modifier = Modifier
-            .fillMaxWidth()
-            .bringIntoViewRequester(requester)
-            .defaultMinSize(minHeight = EiSize.RowDense)
-            .padding(horizontal = EiSpace.S, vertical = EiSpace.Xs),
-    ) {
-        DragHandle(
-            onMove = onMove,
-            contentDescription = stringResource(R.string.st_rx_reorder),
-        )
-        MiniSwitch(
-            checked = rule.enabled,
-            contentDescription = stringResource(R.string.st_rx_enabled),
-            onCheckedChange = { onToggleEnabled() },
-        )
+    val auto = isAutoRule(rule)
+    val enabledDescription = stringResource(R.string.st_rx_enabled)
+    val wholeWordsDescription = stringResource(R.string.st_rx_whole_words)
+    val moveUpDescription = stringResource(R.string.st_rx_move_up)
+    val moveDownDescription = stringResource(R.string.st_rx_move_down)
+    val deleteDescription = stringResource(R.string.st_delete)
+    val patternField: @Composable (Modifier) -> Unit = { fieldModifier ->
         RuleField(
             value = rule.pattern,
             onValueChange = onPatternChange,
             placeholder = stringResource(R.string.st_rx_pattern),
             description = stringResource(R.string.st_rx_pattern),
             ink = ink,
-            isError = patternError,
-            modifier = Modifier.weight(1f),
+            isError = syntaxError != null || duplicate,
+            modifier = fieldModifier,
             focusRequester = patternFocus,
         )
+    }
+    val replacementField: @Composable (Modifier) -> Unit = { fieldModifier ->
         RuleField(
             value = rule.replacement,
             onValueChange = onReplacementChange,
             placeholder = stringResource(R.string.st_rx_replacement_empty),
             description = stringResource(R.string.st_rx_replacement),
             ink = ink,
-            modifier = Modifier.weight(1f),
+            modifier = fieldModifier,
             focusRequester = replacementFocus,
         )
-        WholeWordsBadge(
-            active = rule.wholeWords,
-            contentDescription = stringResource(R.string.st_rx_whole_words),
-            onClick = onToggleWholeWords,
-        )
-        DeleteRuleButton(
-            contentDescription = stringResource(R.string.st_delete),
-            onClick = onDelete,
-        )
+    }
+    Column(
+        verticalArrangement = Arrangement.spacedBy(EiSpace.Xs),
+        modifier = Modifier
+            .fillMaxWidth()
+            .bringIntoViewRequester(requester)
+            .defaultMinSize(minHeight = EiSize.RowDense)
+            .padding(horizontal = EiSpace.S, vertical = EiSpace.S),
+    ) {
+        if (stackFields) {
+            Column(verticalArrangement = Arrangement.spacedBy(EiSpace.Xs)) {
+                patternField(Modifier.fillMaxWidth())
+                replacementField(Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(EiSpace.Xs)) {
+                patternField(Modifier.weight(1f))
+                replacementField(Modifier.weight(1f))
+            }
+        }
+        if (auto || rule.description.isNotBlank()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(EiSpace.Xs),
+            ) {
+                if (auto) {
+                    EiTag(
+                        label = stringResource(R.string.st_rx_auto_badge),
+                        emphasized = true,
+                    )
+                }
+                Text(
+                    // Auto candidates come from TermHarvest with an internal
+                    // English note; show the localized hint instead.
+                    text = if (auto) stringResource(R.string.st_rx_auto_desc) else rule.description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = extra.muted,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        if (syntaxError != null) {
+            Text(
+                text = "${stringResource(R.string.st_rx_error_syntax)}: $syntaxError",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        if (duplicate) {
+            Text(
+                text = stringResource(R.string.st_rx_error_duplicate),
+                style = MaterialTheme.typography.bodySmall,
+                color = extra.accent,
+            )
+        }
+        if (glossaryTerm != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(EiSpace.Xs),
+            ) {
+                EiTag(
+                    label = stringResource(R.string.st_rx_glossary_badge),
+                    emphasized = true,
+                )
+                if (glossaryRuleConflicts(rule, glossaryTerm)) {
+                    Text(
+                        text = stringResource(
+                            R.string.st_rx_glossary_conflict_fmt,
+                            glossaryTerm.target.trim(),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = extra.accent,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(EiSpace.Xxs),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            EiSwitch(
+                checked = rule.enabled,
+                onCheckedChange = { onToggleEnabled() },
+                modifier = Modifier.semantics { contentDescription = enabledDescription },
+            )
+            WholeWordsBadge(
+                active = rule.wholeWords,
+                contentDescription = wholeWordsDescription,
+                onClick = onToggleWholeWords,
+            )
+            Spacer(Modifier.weight(1f))
+            EiIconButton(
+                icon = Icons.Filled.KeyboardArrowUp,
+                contentDescription = moveUpDescription,
+                onClick = { onMove(-1) },
+                enabled = canMoveUp,
+            )
+            EiIconButton(
+                icon = Icons.Filled.KeyboardArrowDown,
+                contentDescription = moveDownDescription,
+                onClick = { onMove(1) },
+                enabled = canMoveDown,
+            )
+            EiIconButton(
+                icon = Icons.Filled.Delete,
+                contentDescription = deleteDescription,
+                onClick = onDelete,
+                tint = MaterialTheme.colorScheme.error,
+            )
+        }
     }
 }
 
@@ -805,51 +1119,8 @@ private fun RuleField(
     )
 }
 
-// 28x16 track, 12dp thumb: the enabled state of a rule in one small control.
-@Composable
-private fun MiniSwitch(
-    checked: Boolean,
-    contentDescription: String,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    val extra = LocalEiExtraColors.current
-    val density = LocalDensity.current
-    val trackWidth = EiSize.ControlCompact
-    val trackHeight = EiSize.Chip - EiSpace.S
-    val thumbSize = EiSize.Chip / 2
-    val travel = trackWidth - thumbSize - EiSpace.Xxs * 2
-    val offset by animateDpAsState(
-        targetValue = if (checked) travel else 0.dp,
-        label = "rule-switch",
-    )
-    Box(
-        modifier = Modifier
-            .size(RuleControlTouch)
-            .clip(CircleShape)
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-            .semantics { this.contentDescription = contentDescription },
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(trackWidth, trackHeight)
-                .clip(CircleShape)
-                .background(if (checked) extra.accent else extra.muted.copy(alpha = 0.35f)),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            Box(
-                modifier = Modifier
-                    .padding(horizontal = EiSpace.Xxs)
-                    .offset { IntOffset(with(density) { offset.roundToPx() }, 0) }
-                    .size(thumbSize)
-                    .clip(CircleShape)
-                    .background(if (checked) extra.onAccent else extra.muted),
-            )
-        }
-    }
-}
-
-// The [W] legend made interactive: whole-word matching for one rule.
+// The [W] legend made interactive: whole-word matching for one rule. A switch
+// target so TalkBack announces the on/off state instead of a fake "selected".
 @Composable
 private fun WholeWordsBadge(
     active: Boolean,
@@ -860,13 +1131,10 @@ private fun WholeWordsBadge(
     val shape = RoundedCornerShape(EiRadius.Badge)
     Box(
         modifier = Modifier
-            .size(RuleControlTouch)
+            .size(EiSize.Touch)
             .clip(shape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics {
-                this.contentDescription = contentDescription
-                selected = active
-            },
+            .toggleable(value = active, role = Role.Switch, onValueChange = { onClick() })
+            .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -891,131 +1159,46 @@ private fun WholeWordsBadge(
 }
 
 // Same [W] face in the settings bar, with its label. Tapping flips every rule
-// in the list; the active state means at least one rule matches whole words.
+// in the list; the active state means every rule matches whole words.
 @Composable
 private fun WholeWordsMaster(active: Boolean, onClick: () -> Unit) {
     val extra = LocalEiExtraColors.current
     val shape = RoundedCornerShape(EiRadius.Chip)
-    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides RuleControlTouch) {
-        Box(
-            modifier = Modifier
-                .clip(shape)
-                .clickable(role = Role.Button, onClick = onClick)
-                .minimumInteractiveComponentSize(),
-            contentAlignment = Alignment.Center,
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(EiSpace.Xs),
-                modifier = Modifier
-                    .clip(shape)
-                    .background(if (active) extra.accent.copy(alpha = 0.12f) else Color.Transparent)
-                    .border(
-                        EiSize.Stroke,
-                        if (active) extra.accent.copy(alpha = 0.65f) else MaterialTheme.colorScheme.outline,
-                        shape,
-                    )
-                    .padding(horizontal = EiSpace.S, vertical = EiSpace.Xs),
-            ) {
-                Text(
-                    text = "W",
-                    style = EiMonoType.Label,
-                    color = if (active) extra.onAccent else extra.muted,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(EiRadius.Badge))
-                        .background(
-                            if (active) {
-                                extra.accent
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerLow
-                            },
-                        )
-                        .padding(horizontal = EiSpace.Xs, vertical = EiSpace.Xxs),
-                )
-                Text(
-                    text = stringResource(R.string.st_rx_whole_words),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (active) MaterialTheme.colorScheme.onSurface else extra.muted,
-                )
-            }
-        }
-    }
-}
-
-// Drag handle: a vertical drag of half a row moves the rule one position. The
-// handle is its own node, so it never takes focus from the fields.
-@Composable
-private fun DragHandle(onMove: (Int) -> Unit, contentDescription: String) {
-    val extra = LocalEiExtraColors.current
-    val current = rememberUpdatedState(onMove)
-    val step = with(LocalDensity.current) { EiSize.RowDense.toPx() / 2f }
-    Box(
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(EiSpace.Xs),
         modifier = Modifier
-            .size(RuleControlTouch)
-            .clip(CircleShape)
-            .pointerInput(Unit) {
-                var accumulated = 0f
-                detectDragGestures(
-                    onDragEnd = { accumulated = 0f },
-                    onDragCancel = { accumulated = 0f },
-                ) { change, drag ->
-                    change.consume()
-                    accumulated += drag.y
-                    while (accumulated >= step) {
-                        accumulated -= step
-                        current.value(1)
-                    }
-                    while (accumulated <= -step) {
-                        accumulated += step
-                        current.value(-1)
-                    }
-                }
-            }
-            .semantics { this.contentDescription = contentDescription },
-        contentAlignment = Alignment.Center,
-    ) {
-        Canvas(modifier = Modifier.size(EiSpace.M, EiSize.Chip)) {
-            val radius = EiSpace.Xxs.toPx()
-            listOf(0.22f, 0.5f, 0.78f).forEach { fy ->
-                listOf(0.3f, 0.7f).forEach { fx ->
-                    drawCircle(
-                        color = extra.muted,
-                        radius = radius,
-                        center = Offset(size.width * fx, size.height * fy),
-                    )
-                }
-            }
-        }
-    }
-}
-
-// A minus in a circle, as the spec's compact delete.
-@Composable
-private fun DeleteRuleButton(contentDescription: String, onClick: () -> Unit) {
-    val extra = LocalEiExtraColors.current
-    Box(
-        modifier = Modifier
-            .size(RuleControlTouch)
-            .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { this.contentDescription = contentDescription },
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(EiSize.Chip)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.04f))
-                .border(EiSize.Stroke, MaterialTheme.colorScheme.outline, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(
-                modifier = Modifier
-                    .width(EiSpace.M)
-                    .height(EiSize.Stroke)
-                    .background(extra.muted),
+            .defaultMinSize(minHeight = EiSize.Touch)
+            .clip(shape)
+            .background(if (active) extra.accent.copy(alpha = 0.12f) else Color.Transparent)
+            .border(
+                EiSize.Stroke,
+                if (active) extra.accent.copy(alpha = 0.65f) else MaterialTheme.colorScheme.outline,
+                shape,
             )
-        }
+            .toggleable(value = active, role = Role.Switch, onValueChange = { onClick() })
+            .padding(horizontal = EiSpace.S, vertical = EiSpace.Xs),
+    ) {
+        Text(
+            text = "W",
+            style = EiMonoType.Label,
+            color = if (active) extra.onAccent else extra.muted,
+            modifier = Modifier
+                .clip(RoundedCornerShape(EiRadius.Badge))
+                .background(
+                    if (active) {
+                        extra.accent
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerLow
+                    },
+                )
+                .padding(horizontal = EiSpace.Xs, vertical = EiSpace.Xxs),
+        )
+        Text(
+            text = stringResource(R.string.st_rx_whole_words),
+            style = MaterialTheme.typography.labelSmall,
+            color = if (active) MaterialTheme.colorScheme.onSurface else extra.muted,
+        )
     }
 }
 

@@ -16,6 +16,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,18 +24,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.eireader.app.R
 import dev.eireader.uikit.LocalEiExtraColors
 import dev.eireader.uikit.EiSpace
+import dev.eireader.uikit.EiChipFlow
 import dev.eireader.uikit.AppBottomSheet
 import dev.eireader.uikit.ChipOption
 import dev.eireader.uikit.ChipRow
 
 import dev.eireader.uikit.EiRowDivider
+import dev.eireader.uikit.EiCard
 import dev.eireader.uikit.EiSectionCard
 import dev.eireader.uikit.SettingsPage
-import dev.eireader.uikit.SettingsRadioRow
+import dev.eireader.uikit.SettingsHint
 import dev.eireader.uikit.SettingsSliderRow
 import dev.eireader.uikit.SettingsSwitchRow
 import dev.eireader.uikit.SettingsValueRow
@@ -48,6 +54,7 @@ import dev.eireader.app.features.manga.MangaFeature
 import dev.eireader.app.features.settings.data.AppSettings
 import dev.eireader.app.features.translation.data.providerKeyCount
 import dev.eireader.app.features.translation.data.providerKeysCount
+import dev.eireader.data.library.LibraryRepository
 import dev.eireader.uikit.EiTextField
 import dev.eireader.uikit.EiButton
 import dev.eireader.uikit.EiButtonStyle
@@ -66,9 +73,11 @@ private enum class PromptSheetTarget { System, Manga }
 fun TranslationSettingsScreen(
     contentPadding: PaddingValues,
     onOpen: (route: String) -> Unit,
+    library: LibraryRepository,
 ) {
     val s = AppSettings
     var promptTarget by remember { mutableStateOf<PromptSheetTarget?>(null) }
+    var providerPickerOpen by remember { mutableStateOf(false) }
     val providerOption = TranslationProviderOption.from(s.provider)
     val isLlm = providerOption.isLlm
     // The global switch is only meaningful with a resolved pair: both sides
@@ -91,6 +100,7 @@ fun TranslationSettingsScreen(
                     title = stringResource(R.string.st_tr_global_switch),
                     subtitle = stringResource(
                         when {
+                            !hasGlobalPair && s.globalSource.isBlank() -> R.string.st_tr_global_needs_source
                             !hasGlobalPair -> R.string.st_tr_global_needs_pair
                             sameGlobalPair -> R.string.st_pt_pair_same
                             else -> R.string.st_tr_global_switch_desc
@@ -125,50 +135,40 @@ fun TranslationSettingsScreen(
                         sectionTitle = stringResource(R.string.st_tr_pair),
                     )
                 }
+                SettingsHint(stringResource(R.string.st_tr_scope_hint))
             }
         }
         item(key = "provider") {
             EiSectionCard(
                 title = stringResource(R.string.st_tr_provider),
-                description = stringResource(R.string.st_tr_provider_desc),
                 contentPadding = PaddingValues(0.dp),
             ) {
-                TranslationProviderOption.entries.forEachIndexed { index, option ->
-                    if (index > 0) EiRowDivider()
-                    // Inset the selected wash so it reads as its own pill and
-                    // never runs into the full-width dividers between rows.
-                    SettingsRadioRow(
-                        title = stringResource(option.label),
-                        subtitle = stringResource(option.description),
-                        selected = s.provider == option.key,
-                        modifier = Modifier.padding(horizontal = EiSpace.S),
-                        onClick = {
-                            s.provider = option.key
-                            // Yandex PA caps concurrency lower than the rest.
-                            s.chunkConcurrency = s.chunkConcurrency.coerceAtMost(option.maxChunkConcurrency)
-                        },
-                        trailing = if (option.hasSettings) {
-                            {
-                                EiIconButton(
-                                    icon = Icons.Filled.Edit,
-                                    contentDescription = stringResource(R.string.st_edit),
-                                    style = EiIconButtonStyle.Plate,
-                                    tint = extra.accent,
-                                    modifier = Modifier.padding(end = EiSpace.S),
-                                    onClick = {
-                                        s.provider = option.key
-                                        s.chunkConcurrency = s.chunkConcurrency.coerceAtMost(
-                                            option.maxChunkConcurrency,
-                                        )
-                                        onOpen(SettingsRoutes.providerDetail(option.key))
-                                    },
-                                )
-                            }
-                        } else {
-                            null
-                        },
-                    )
-                }
+                // Compact summary: tapping opens the provider picker sheet,
+                // the Edit plate opens the active provider's own page.
+                SettingsValueRow(
+                    title = stringResource(providerOption.label),
+                    subtitle = stringResource(providerOption.description),
+                    value = stringResource(R.string.st_tr_provider_change),
+                    onClick = { providerPickerOpen = true },
+                    trailing = if (providerOption.hasSettings) {
+                        {
+                            EiIconButton(
+                                icon = Icons.Filled.Edit,
+                                contentDescription = stringResource(R.string.st_edit),
+                                style = EiIconButtonStyle.Plate,
+                                tint = extra.accent,
+                                modifier = Modifier.padding(end = EiSpace.S),
+                                onClick = {
+                                    onOpen(SettingsRoutes.providerDetail(providerOption.key))
+                                },
+                            )
+                        }
+                    } else {
+                        null
+                    },
+                )
+                EiRowDivider()
+                TranslationTestRow(providerKey = providerOption.key)
                 EiRowDivider()
                 SettingsValueRow(
                     title = stringResource(R.string.st_keys_title),
@@ -182,6 +182,47 @@ fun TranslationSettingsScreen(
                 )
             }
         }
+        item(key = "cache") {
+            TranslationCacheCard(library = library)
+        }
+        item(key = "display") {
+            EiSectionCard(
+                title = stringResource(R.string.st_tr_display),
+                description = stringResource(R.string.st_tr_display_desc),
+                contentPadding = PaddingValues(0.dp),
+            ) {
+                // NoveLA semantics: off / translation first / original first.
+                // One horizontally scrolling chip line, never a wrapping row.
+                ChipRow(
+                    options = listOf(
+                        ChipOption("off", stringResource(R.string.st_off)),
+                        ChipOption("translation", stringResource(R.string.st_tr_order_translation)),
+                        ChipOption("original", stringResource(R.string.st_tr_order_original)),
+                    ),
+                    selectedIds = setOf(
+                        when {
+                            !s.parallelEnabled -> "off"
+                            s.parallelOrder == "TRANSLATION_FIRST" -> "translation"
+                            else -> "original"
+                        },
+                    ),
+                    onToggle = { id ->
+                        when (id) {
+                            "off" -> s.parallelEnabled = false
+                            "translation" -> {
+                                s.parallelEnabled = true
+                                s.parallelOrder = "TRANSLATION_FIRST"
+                            }
+                            else -> {
+                                s.parallelEnabled = true
+                                s.parallelOrder = "ORIGINAL_FIRST"
+                            }
+                        }
+                    },
+                    contentPadding = PaddingValues(EiSpace.L),
+                )
+            }
+        }
         if (mangaAvailable) {
             item(key = "manga") {
                 EiSectionCard(
@@ -190,6 +231,89 @@ fun TranslationSettingsScreen(
                     contentPadding = PaddingValues(0.dp),
                 ) {
                     MangaTranslationSection(showPerformance = true)
+                }
+            }
+        }
+        item(key = "novels") {
+            // Per-novel overrides sit next to the global pair they inherit
+            // from; the per-plugin overrides follow below.
+            EiSectionCard(
+                title = stringResource(R.string.st_tr_novels),
+                description = stringResource(R.string.st_tr_novels_desc),
+                contentPadding = PaddingValues(0.dp),
+            ) {
+                SettingsValueRow(
+                    title = stringResource(R.string.st_tr_novels_open),
+                    value = stringResource(
+                        R.string.st_tr_novels_enabled_fmt,
+                        s.novelTranslation.values.count { it.enabled },
+                    ),
+                    onClick = { onOpen(SettingsRoutes.NovelTranslation) },
+                )
+            }
+        }
+        item(key = "plugins") {
+            EiSectionCard(
+                title = stringResource(R.string.st_tr_plugins),
+                description = stringResource(R.string.st_tr_plugins_desc),
+                contentPadding = PaddingValues(0.dp),
+            ) {
+                SettingsValueRow(
+                    title = stringResource(R.string.st_tr_plugins_open),
+                    value = stringResource(
+                        R.string.st_tr_plugins_enabled_fmt,
+                        s.pluginTranslation.values.count { it.enabled },
+                    ),
+                    onClick = { onOpen(SettingsRoutes.PluginTranslation) },
+                )
+            }
+        }
+        item(key = "search") {
+            EiCard(contentPadding = PaddingValues(0.dp)) {
+                SettingsValueRow(
+                    title = stringResource(R.string.st_ts_title),
+                    subtitle = stringResource(R.string.st_ts_row_desc),
+                    value = "",
+                    onClick = { onOpen(SettingsRoutes.TranslationSearch) },
+                )
+            }
+        }
+        if (isLlm) {
+            item(key = "prompts") {
+                EiSectionCard(
+                    title = stringResource(R.string.st_tr_prompts),
+                    description = stringResource(R.string.st_tr_prompts_desc),
+                    contentPadding = PaddingValues(0.dp),
+                ) {
+                    SettingsValueRow(
+                        title = stringResource(R.string.st_tr_system_prompt),
+                        value = if (s.activePrompt.isBlank()) {
+                            stringResource(R.string.st_tr_prompt_default)
+                        } else {
+                            stringResource(R.string.st_tr_prompt_custom)
+                        },
+                        onClick = { promptTarget = PromptSheetTarget.System },
+                    )
+                    if (mangaAvailable) {
+                        EiRowDivider()
+                        SettingsValueRow(
+                            title = stringResource(R.string.st_tr_manga_prompt),
+                            subtitle = stringResource(R.string.st_tr_manga_prompt_desc),
+                            value = if (s.mangaPrompt.isBlank()) {
+                                stringResource(R.string.st_tr_prompt_default)
+                            } else {
+                                stringResource(R.string.st_tr_prompt_custom)
+                            },
+                            onClick = { promptTarget = PromptSheetTarget.Manga },
+                        )
+                    }
+                    EiRowDivider()
+                    SettingsValueRow(
+                        title = stringResource(R.string.st_tr_novel_prompts),
+                        subtitle = stringResource(R.string.st_tr_novel_prompts_desc),
+                        value = stringResource(R.string.st_tr_novel_prompts_count_fmt, s.novelPrompts.size),
+                        onClick = { onOpen(SettingsRoutes.NovelPrompts) },
+                    )
                 }
             }
         }
@@ -275,124 +399,6 @@ fun TranslationSettingsScreen(
                 }
             }
         }
-        if (isLlm) {
-            item(key = "prompts") {
-                EiSectionCard(
-                    title = stringResource(R.string.st_tr_prompts),
-                    description = stringResource(R.string.st_tr_prompts_desc),
-                    contentPadding = PaddingValues(0.dp),
-                ) {
-                    SettingsValueRow(
-                        title = stringResource(R.string.st_tr_system_prompt),
-                        value = if (s.activePrompt.isBlank()) {
-                            stringResource(R.string.st_tr_prompt_default)
-                        } else {
-                            stringResource(R.string.st_tr_prompt_custom)
-                        },
-                        onClick = { promptTarget = PromptSheetTarget.System },
-                    )
-                    if (mangaAvailable) {
-                        EiRowDivider()
-                        SettingsValueRow(
-                            title = stringResource(R.string.st_tr_manga_prompt),
-                            subtitle = stringResource(R.string.st_tr_manga_prompt_desc),
-                            value = if (s.mangaPrompt.isBlank()) {
-                                stringResource(R.string.st_tr_prompt_default)
-                            } else {
-                                stringResource(R.string.st_tr_prompt_custom)
-                            },
-                            onClick = { promptTarget = PromptSheetTarget.Manga },
-                        )
-                    }
-                    EiRowDivider()
-                    SettingsValueRow(
-                        title = stringResource(R.string.st_tr_novel_prompts),
-                        subtitle = stringResource(R.string.st_tr_novel_prompts_desc),
-                        value = stringResource(R.string.st_tr_novel_prompts_count_fmt, s.novelPrompts.size),
-                        onClick = { onOpen(SettingsRoutes.NovelPrompts) },
-                    )
-                    EiRowDivider()
-                    SettingsValueRow(
-                        title = stringResource(R.string.st_ts_title),
-                        subtitle = stringResource(R.string.st_ts_row_desc),
-                        value = "",
-                        onClick = { onOpen(SettingsRoutes.TranslationSearch) },
-                    )
-                }
-            }
-        }
-        item(key = "display") {
-            EiSectionCard(
-                title = stringResource(R.string.st_tr_display),
-                description = stringResource(R.string.st_tr_display_desc),
-                contentPadding = PaddingValues(0.dp),
-            ) {
-                // NoveLA semantics: off / translation first / original first.
-                // One horizontally scrolling chip line, never a wrapping row.
-                ChipRow(
-                    options = listOf(
-                        ChipOption("off", stringResource(R.string.st_off)),
-                        ChipOption("translation", stringResource(R.string.st_tr_order_translation)),
-                        ChipOption("original", stringResource(R.string.st_tr_order_original)),
-                    ),
-                    selectedIds = setOf(
-                        when {
-                            !s.parallelEnabled -> "off"
-                            s.parallelOrder == "TRANSLATION_FIRST" -> "translation"
-                            else -> "original"
-                        },
-                    ),
-                    onToggle = { id ->
-                        when (id) {
-                            "off" -> s.parallelEnabled = false
-                            "translation" -> {
-                                s.parallelEnabled = true
-                                s.parallelOrder = "TRANSLATION_FIRST"
-                            }
-                            else -> {
-                                s.parallelEnabled = true
-                                s.parallelOrder = "ORIGINAL_FIRST"
-                            }
-                        }
-                    },
-                    contentPadding = PaddingValues(EiSpace.L),
-                )
-            }
-        }
-        item(key = "novels") {
-            // Per-novel overrides sit next to the global pair they inherit
-            // from; the per-plugin overrides follow below.
-            EiSectionCard(
-                title = stringResource(R.string.st_tr_novels),
-                description = stringResource(R.string.st_tr_novels_desc),
-                contentPadding = PaddingValues(0.dp),
-            ) {
-                SettingsValueRow(
-                    title = stringResource(R.string.st_tr_novels_open),
-                    value = stringResource(
-                        R.string.st_tr_novels_enabled_fmt,
-                        s.novelTranslation.values.count { it.enabled },
-                    ),
-                    onClick = { onOpen(SettingsRoutes.NovelTranslation) },
-                )
-            }
-        }
-        item(key = "plugins") {
-            EiSectionCard(
-                title = stringResource(R.string.st_tr_plugins),
-                description = stringResource(R.string.st_tr_plugins_desc),
-                contentPadding = PaddingValues(0.dp),
-            ) {
-                SettingsValueRow(
-                    title = stringResource(R.string.st_tr_plugins_open),
-                    value = stringResource(
-                        R.string.st_tr_plugins_enabled_fmt,
-                        s.pluginTranslation.values.count { it.enabled },
-                    ),
-                    onClick = { onOpen(SettingsRoutes.PluginTranslation) },
-                )
-            }
-        }
     }
 
     when (promptTarget) {
@@ -406,7 +412,35 @@ fun TranslationSettingsScreen(
         )
         null -> Unit
     }
+
+    if (providerPickerOpen) {
+        TranslationProviderSheet(
+            activeKey = TranslationProviderOption.from(s.provider).key,
+            onClose = { providerPickerOpen = false },
+            onEdit = { option ->
+                providerPickerOpen = false
+                onOpen(SettingsRoutes.providerDetail(option.key))
+            },
+        )
+    }
 }
+
+// Back/scrim/swipe guard for the prompt sheet: while there are unsaved edits
+// every dismiss attempt is vetoed and only surfaces the inline discard panel.
+// The sheet closes only via Apply or the explicit Discard button, so a second
+// Back/scrim while the panel is already open is still vetoed.
+internal fun promptDismissIsBlocked(dirty: Boolean): Boolean = dirty
+
+// What a Close/Back/scrim attempt should do: dirty edits surface the inline
+// discard panel and keep the sheet open; a clean sheet closes right away.
+internal data class PromptDismissDecision(val blocked: Boolean, val showDiscard: Boolean)
+
+internal fun promptDismissDecision(dirty: Boolean): PromptDismissDecision =
+    if (promptDismissIsBlocked(dirty)) {
+        PromptDismissDecision(blocked = true, showDiscard = true)
+    } else {
+        PromptDismissDecision(blocked = false, showDiscard = false)
+    }
 
 // The LLM system prompt: editor with the two placeholders, saved presets
 // (tap loads, cross deletes), "save as preset" by name, and the locale switch
@@ -420,17 +454,59 @@ fun PromptManagerSheet(
     onSaveText: (String) -> Unit = { AppSettings.activePrompt = it },
 ) {
     val s = AppSettings
-    var text by remember(initialText) { mutableStateOf(initialText) }
+    var textField by remember(initialText) { mutableStateOf(TextFieldValue(initialText)) }
     var englishNames by remember { mutableStateOf(s.promptEnglishLocale) }
     var presetName by remember { mutableStateOf("") }
     var pendingPresetDelete by remember { mutableStateOf<String?>(null) }
+    var pendingPresetOverwrite by remember { mutableStateOf<String?>(null) }
+    var pendingDiscard by remember { mutableStateOf(false) }
     val extra = LocalEiExtraColors.current
+    val text = textField.text
     val clean = presetName.trim()
+    val dirty = text != initialText || englishNames != s.promptEnglishLocale
+    LaunchedEffect(dirty) { if (!dirty) pendingDiscard = false }
+    val showDiscardWarning = dirty && pendingDiscard
+    val sourceName = s.globalSource.takeIf { it.isNotBlank() }?.let { promptLanguageName(it, englishNames) }
+    val targetName = s.globalTarget.takeIf { it.isNotBlank() }?.let { promptLanguageName(it, englishNames) }
+    val preview = promptPreview(text, sourceName, targetName)
+
+    fun insertPlaceholder(token: String) {
+        val value = textField
+        val start = if (value.selection.start >= 0) {
+            value.selection.start.coerceIn(0, value.text.length)
+        } else {
+            value.text.length
+        }
+        val end = if (value.selection.end >= 0) {
+            value.selection.end.coerceIn(0, value.text.length)
+        } else {
+            start
+        }
+        val from = minOf(start, end)
+        val to = maxOf(start, end)
+        val next = value.text.replaceRange(from, to, token)
+        textField = TextFieldValue(next, TextRange(from + token.length))
+    }
+
+    fun savePreset(name: String) {
+        s.promptPresets.removeAll { it.first.equals(name, ignoreCase = true) }
+        s.promptPresets.add(0, name to text)
+        presetName = ""
+        pendingPresetOverwrite = null
+    }
 
     AppBottomSheet(
         title = stringResource(titleRes),
         description = stringResource(descriptionRes),
-        onClose = onClose,
+        onClose = {
+            val decision = promptDismissDecision(dirty)
+            if (decision.showDiscard) pendingDiscard = true else onClose()
+        },
+        onDismissAttempt = {
+            val decision = promptDismissDecision(dirty)
+            if (decision.showDiscard) pendingDiscard = true
+            decision.blocked
+        },
         doneLabel = stringResource(R.string.st_apply),
         onDone = {
             onSaveText(text)
@@ -442,13 +518,23 @@ fun PromptManagerSheet(
             SheetHeaderAction(
                 label = stringResource(R.string.st_tr_prompt_reset),
                 enabled = text.isNotEmpty(),
-                onClick = { text = "" },
+                onClick = { textField = TextFieldValue("") },
             )
+        },
+        stickyHeader = if (showDiscardWarning) {
+            {
+                DiscardChangesInline(
+                    onDiscard = onClose,
+                    onKeepEditing = { pendingDiscard = false },
+                )
+            }
+        } else {
+            null
         },
     ) {
         EiTextField(
-            value = text,
-            onValueChange = { text = it },
+            value = textField,
+            onValueChange = { textField = it },
             label = stringResource(R.string.st_tr_prompt_label),
             placeholder = stringResource(R.string.st_tr_prompt_placeholder),
             singleLine = false,
@@ -456,13 +542,57 @@ fun PromptManagerSheet(
             maxLines = 10,
             modifier = Modifier.fillMaxWidth(),
         )
+        if (dirty) {
+            Text(
+                text = stringResource(R.string.st_tr_prompt_unsaved),
+                style = MaterialTheme.typography.labelSmall,
+                color = extra.accent,
+                modifier = Modifier.padding(top = EiSpace.Xs),
+            )
+        }
         Text(
             text = stringResource(R.string.st_tr_prompt_placeholders),
             style = MaterialTheme.typography.bodySmall,
             color = extra.muted,
             modifier = Modifier.padding(top = EiSpace.Xs),
         )
-        SheetSection(title = stringResource(R.string.st_tr_presets)) {
+        EiChipFlow(modifier = Modifier.padding(top = EiSpace.S)) {
+            listOf("{source_language}", "{target_language}").forEach { token ->
+                // Insert actions, not toggle chips: no selected state for
+                // TalkBack to announce.
+                EiButton(
+                    style = EiButtonStyle.Secondary,
+                    onClick = { insertPlaceholder(token) },
+                ) {
+                    Text(text = token)
+                }
+            }
+        }
+        Column(modifier = Modifier.padding(top = EiSpace.M)) {
+            Text(
+                text = stringResource(R.string.st_tr_prompt_preview),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(modifier = Modifier.height(EiSpace.Xs))
+            EiCard(contentPadding = PaddingValues(EiSpace.M)) {
+                Text(
+                    text = if (text.isBlank()) {
+                        stringResource(R.string.st_tr_prompt_preview_empty)
+                    } else {
+                        preview
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (text.isBlank()) extra.muted else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 6,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        SheetSection(
+            title = stringResource(R.string.st_tr_presets),
+            modifier = Modifier.padding(top = EiSpace.M),
+        ) {
             if (s.promptPresets.isEmpty()) {
                 Text(
                     text = stringResource(R.string.st_tr_presets_empty),
@@ -472,7 +602,7 @@ fun PromptManagerSheet(
             }
             s.promptPresets.toList().forEach { (name, prompt) ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    EiButton(style = EiButtonStyle.Secondary, onClick = { text = prompt }, modifier = Modifier.weight(1f)) {
+                    EiButton(style = EiButtonStyle.Secondary, onClick = { textField = TextFieldValue(prompt) }, modifier = Modifier.weight(1f)) {
                         Text(
                             text = name,
                             style = MaterialTheme.typography.labelLarge,
@@ -524,7 +654,10 @@ fun PromptManagerSheet(
             }
             EiTextField(
                 value = presetName,
-                onValueChange = { presetName = it.take(32) },
+                onValueChange = {
+                    presetName = it.take(32)
+                    pendingPresetOverwrite = null
+                },
                 label = stringResource(R.string.st_tr_preset_name),
                 singleLine = true,
                 modifier = Modifier
@@ -532,11 +665,42 @@ fun PromptManagerSheet(
                     .padding(top = EiSpace.S),
             )
             EiButton(style = EiButtonStyle.Secondary, leadingIcon = Icons.Filled.Add, onClick = {
-                    s.promptPresets.removeAll { it.first.equals(clean, ignoreCase = true) }
-                    s.promptPresets.add(0, clean to text)
-                    presetName = ""
+                    val existingPreset = s.promptPresets.firstOrNull {
+                        it.first.equals(clean, ignoreCase = true)
+                    }
+                    if (existingPreset != null) {
+                        pendingPresetOverwrite = existingPreset.first
+                    } else {
+                        savePreset(clean)
+                    }
                 }, enabled = clean.isNotEmpty() && text.isNotBlank()) {
                 Text(text = stringResource(R.string.st_tr_preset_save))
+            }
+            val nameToOverwrite = pendingPresetOverwrite
+            if (nameToOverwrite != null) {
+                Spacer(modifier = Modifier.height(EiSpace.S))
+                Column(verticalArrangement = Arrangement.spacedBy(EiSpace.Xs)) {
+                    Text(
+                        text = stringResource(R.string.st_tr_preset_overwrite_title),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    Text(
+                        text = stringResource(R.string.st_tr_preset_overwrite_message, nameToOverwrite),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = extra.muted,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(EiSpace.S)) {
+                        EiButton(
+                            style = EiButtonStyle.Text,
+                            onClick = { pendingPresetOverwrite = null },
+                        ) { Text(stringResource(R.string.st_cancel)) }
+                        EiButton(
+                            style = EiButtonStyle.Destructive,
+                            onClick = { savePreset(clean) },
+                        ) { Text(stringResource(R.string.st_tr_preset_overwrite_confirm)) }
+                    }
+                }
             }
         }
         SettingsSwitchRow(
@@ -546,5 +710,51 @@ fun PromptManagerSheet(
             onChange = { englishNames = it },
         )
     }
-
 }
+
+@Composable
+internal fun DiscardChangesInline(
+    onDiscard: () -> Unit,
+    onKeepEditing: () -> Unit,
+    descriptionRes: Int = R.string.st_tr_prompt_discard_desc,
+) {
+    val extra = LocalEiExtraColors.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = EiSpace.S),
+        verticalArrangement = Arrangement.spacedBy(EiSpace.Xs),
+    ) {
+        Text(
+            text = stringResource(R.string.st_tr_prompt_unsaved),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.error,
+        )
+        Text(
+            text = stringResource(descriptionRes),
+            style = MaterialTheme.typography.bodySmall,
+            color = extra.muted,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(EiSpace.S)) {
+            EiButton(
+                style = EiButtonStyle.Text,
+                onClick = onKeepEditing,
+            ) { Text(stringResource(R.string.st_tr_prompt_keep_editing)) }
+            EiButton(
+                style = EiButtonStyle.Destructive,
+                onClick = onDiscard,
+            ) { Text(stringResource(R.string.st_tr_prompt_discard_confirm)) }
+        }
+    }
+}
+
+internal fun promptPreview(template: String, sourceName: String?, targetName: String?): String {
+    val source = sourceName?.takeIf { it.isNotBlank() }
+    val target = targetName?.takeIf { it.isNotBlank() }
+    return template
+        .let { if (source != null) it.replace("{source_language}", source) else it }
+        .let { if (target != null) it.replace("{target_language}", target) else it }
+}
+
+internal fun promptLanguageName(code: String, englishNames: Boolean): String =
+    uiLanguageName(code, if (englishNames) java.util.Locale.ENGLISH else uiLocale())

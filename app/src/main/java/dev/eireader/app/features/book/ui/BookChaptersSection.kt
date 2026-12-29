@@ -2,7 +2,6 @@ package dev.eireader.app.features.book.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,9 +30,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.RemoveDone
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Translate
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -97,6 +93,34 @@ internal fun chapterJumpPosition(visible: List<BookChapter>, chapterIndex: Int):
 // Toggle helper: add/remove one index (pure, no composable state).
 internal fun toggleIn(set: Set<Int>, index: Int): Set<Int> =
     if (index in set) set - index else set + index
+
+
+// The chapter toolbar's "download next 100" is pointless once every chapter
+// already lives on the device; the button disables and names that state.
+internal fun allChaptersDownloaded(
+    chapters: List<BookChapter>,
+    isVideoBook: Boolean,
+    videoDownloads: Map<Int, VideoDownloadItem>,
+): Boolean = chapters.isNotEmpty() && chapters.all { chapter ->
+    if (isVideoBook) {
+        videoDownloads[chapter.index]?.state == VideoDownloadState.Completed
+    } else {
+        chapter.downloaded || chapter.offline
+    }
+}
+
+// Chapters the latest successful refresh added that the previous list did not
+// have. No baseline (first load) marks nothing as new.
+internal fun newChapterIndexes(
+    previous: List<BookChapter>,
+    fresh: List<BookChapter>,
+): Set<Int> {
+    if (previous.isEmpty()) return emptySet()
+    val known = previous.mapTo(mutableSetOf()) { it.index }
+    return fresh.mapNotNullTo(mutableSetOf()) { chapter ->
+        chapter.index.takeIf { it !in known }
+    }
+}
 
 // A bulk pass that is still running. The bar is disabled and shows the
 // matching label until the enqueue/translate call returns.
@@ -241,6 +265,7 @@ internal fun ChapterRow(
     chapter: BookChapter,
     title: String,
     isLastRead: Boolean,
+    isNew: Boolean = false,
     translationStatus: ChapterTranslationStatus?,
     videoDownload: VideoDownloadItem?,
     isVideoBook: Boolean,
@@ -303,6 +328,7 @@ internal fun ChapterRow(
         null
     }
     val meta = buildList {
+        if (isNew && !isLastRead) add(stringResource(R.string.book_ch_new_badge))
         if (!isLastRead && chapter.isLast) add(stringResource(R.string.book_ch_last_chapter_badge))
         if (!isLastRead && chapter.isRead) add(stringResource(R.string.book_ch_read_badge))
         if (queueLabel != null) add(queueLabel)
@@ -389,14 +415,14 @@ internal fun ChapterRow(
                     if (canExpand) {
                         Box(
                             modifier = Modifier
-                                .compactTouchTarget(EiSize.Control)
-                                .size(EiSize.Control)
                                 .clip(RoundedCornerShape(EiRadius.Split))
                                 .clickable(
                                     role = Role.Button,
                                     onClickLabel = stringResource(R.string.book_ch_expand_title),
                                     onClick = { expanded = !expanded },
-                                ),
+                                )
+                                .compactTouchTarget(EiSize.Touch)
+                                .size(EiSize.Control),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
@@ -405,7 +431,7 @@ internal fun ChapterRow(
                                 } else {
                                     Icons.Filled.ExpandMore
                                 },
-                                contentDescription = stringResource(R.string.book_ch_expand_title),
+                                contentDescription = null,
                                 tint = extra.muted,
                                 modifier = Modifier.size(EiSize.IconSmall),
                             )
@@ -480,21 +506,15 @@ internal fun ChapterRow(
                     translationStatus == ChapterTranslationStatus.Failed ||
                     chapter.translationState.equals("FAILED", ignoreCase = true)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .compactTouchTarget(EiSize.Control)
-                            .size(EiSize.Control)
-                            .clip(RoundedCornerShape(EiRadius.Split))
-                            .clickable(role = Role.Button, onClick = onRetryTranslation),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Refresh,
-                            contentDescription = stringResource(R.string.book_ch_retry_translation),
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(14.dp),
-                        )
-                    }
+                    val retryLabel = stringResource(R.string.book_ch_retry_translation)
+                    EiIconButton(
+                        icon = Icons.Filled.Refresh,
+                        contentDescription = retryLabel,
+                        tint = MaterialTheme.colorScheme.error,
+                        iconSize = EiSize.IconCompact,
+                        contentAlignment = Alignment.CenterEnd,
+                        onClick = onRetryTranslation,
+                    )
                 } else if (chapter.translated ||
                     translationStatus == ChapterTranslationStatus.Ready
                 ) {
@@ -534,19 +554,6 @@ internal fun ChapterRow(
     }
 }
 
-// "4.5" / "5" from a float, no trailing zeros (stat strip).
-internal fun formatRating(value: Float, locale: Locale): String = eiDecimal(value, 1, locale)
-
-// Honest sub-percent progress: 5/1432 must read 0.35%, not 0%.
-internal fun formatPercent(read: Int, total: Int, locale: Locale): String {
-    if (read <= 0 || total <= 0) return eiDecimal(0, 0, locale)
-    val value = read * 100.0 / total
-    return when {
-        value < 1.0 -> String.format(locale, "%.2f", value)
-        value < 10.0 -> String.format(locale, "%.1f", value)
-        else -> String.format(locale, "%.0f", value)
-    }
-}
 
 // Compact chapter size for the row's secondary line: B under 1 KiB, one
 // decimal below 10 KB/MB, whole numbers above. 0/unknown returns an empty

@@ -213,4 +213,8 @@
     <string name="rd_reset_default">Varsayılana sıfırla</string>
     <string name="rd_expanded">Genişletildi</string>
     <string name="rd_collapsed">Daraltıldı</string>
+    <string name="rd_chapters">Bölümler</string>
+    <string name="rd_chapter_current">Geçerli</string>
+    <string name="rd_open_web_desc">Bu bölümü kaynak sitede açar</string>
+    <string name="rd_retranslate_desc">Bu bölümü baştan yeniden çevir</string>
 </resources>

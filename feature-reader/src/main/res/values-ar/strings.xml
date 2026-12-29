@@ -213,4 +213,8 @@
     <string name="rd_reset_default">إعادة إلى الافتراضي</string>
     <string name="rd_expanded">موسّع</string>
     <string name="rd_collapsed">مطويّ</string>
+    <string name="rd_chapters">الفصول</string>
+    <string name="rd_chapter_current">الحالي</string>
+    <string name="rd_open_web_desc">يفتح هذا الفصل على موقع المصدر</string>
+    <string name="rd_retranslate_desc">ترجم هذا الفصل مرة أخرى من الصفر</string>
 </resources>

@@ -260,7 +260,12 @@ class TranslationControllerTest {
     @Test
     fun `auth failure carries a one-line cause for the reader`() = runTest {
         val engine = FakeEngine {
-            Outcome.Err(TranslationError.Auth(ProviderId.OPENAI_COMPATIBLE, "invalid key"))
+            Outcome.Err(
+                TranslationError.Auth(
+                    ProviderId.OPENAI_COMPATIBLE,
+                    "invalid key sk-secret at https://internal.example/v1",
+                ),
+            )
         }
         val controller = TranslationController(engine, this)
 
@@ -269,7 +274,9 @@ class TranslationControllerTest {
 
         val entry = controller.state.value[CHAPTER_URL]
         assertEquals(ChapterTranslationStatus.Failed, entry?.status)
-        assertEquals("auth invalid key", entry?.failureDetail)
+        assertEquals("auth", entry?.failureDetail)
+        assertFalse(entry?.failureDetail.orEmpty().contains("sk-secret"))
+        assertFalse(entry?.failureDetail.orEmpty().contains("internal.example"))
     }
 
     @Test
@@ -302,7 +309,7 @@ class TranslationControllerTest {
 
         val entry = controller.state.value[CHAPTER_URL]
         assertEquals(ChapterTranslationStatus.Failed, entry?.status)
-        assertTrue(entry?.failureDetail?.contains("source language") == true)
+        assertEquals("untranslated 1/1", entry?.failureDetail)
     }
 
     @Test
@@ -351,9 +358,7 @@ class TranslationControllerTest {
 
         assertEquals(ChapterTranslationStatus.Failed, controller.state.value[CHAPTER_URL]?.status)
         assertEquals(ChapterTranslationStatus.Ready, controller.state.value[nextUrl]?.status)
-        assertTrue(
-            controller.state.value[CHAPTER_URL]?.failureDetail?.startsWith("timeout") == true,
-        )
+        assertEquals("timeout", controller.state.value[CHAPTER_URL]?.failureDetail)
         assertEquals(2, engine.requests.size)
         assertEquals(1, cache.failures)
         // The timed-out queue key was released, so the chapter can be retried.

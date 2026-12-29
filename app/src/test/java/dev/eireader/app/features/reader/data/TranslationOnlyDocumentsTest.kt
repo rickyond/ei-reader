@@ -1,6 +1,8 @@
 package dev.eireader.app.features.reader.data
 
 import dev.eireader.app.features.reader.document.BlockKind
+import dev.eireader.app.features.reader.document.InlineStyleSpan
+import dev.eireader.app.features.reader.document.SentenceSplitter
 import dev.eireader.app.features.settings.data.AppSettings
 import dev.eireader.core.text.RegexRule
 import dev.eireader.core.text.RegexRuleScope
@@ -48,9 +50,64 @@ class TranslationOnlyDocumentsTest {
     }
 
     @Test
+    fun `cached translated markup becomes plain text with inline spans`() {
+        val document = translationOnlyDocument(
+            bookUrl = "book",
+            chapterIndex = 1,
+            chapterUrl = "book#chapter=1",
+            title = "One",
+            blocks = listOf(block(0, "<b>Bold</b> and <i>soft</i> <div>tag</div>")),
+        )
+
+        val readerBlock = requireNotNull(document).blocks.single()
+        assertEquals("Bold and soft <div>tag</div>", readerBlock.original)
+        assertEquals(
+            listOf(
+                InlineStyleSpan(0, 4, bold = true),
+                InlineStyleSpan(9, 13, italic = true),
+            ),
+            readerBlock.inlineSpans,
+        )
+        assertEquals(SentenceSplitter.spans(readerBlock.original), readerBlock.sentences)
+
+        val escaped = translationOnlyDocument(
+            bookUrl = "book",
+            chapterIndex = 1,
+            chapterUrl = "book#chapter=1",
+            title = "One",
+            blocks = listOf(block(0, "a &lt; b")),
+        )
+        assertEquals("a < b", requireNotNull(escaped).blocks.single().original)
+    }
+
+    @Test
     fun `language codes keep the region and normalize case`() {
         assertEquals("en" to "ru-RU", normalizedPair("EN", "ru-RU"))
         assertEquals("en" to "ru", normalizedPair("en", "RU"))
+    }
+
+    @Test
+    fun `markup-only cached blocks are skipped`() {
+        val document = translationOnlyDocument(
+            bookUrl = "book",
+            chapterIndex = 1,
+            chapterUrl = "book#chapter=1",
+            title = "One",
+            blocks = listOf(block(0, "<b></b>"), block(1, "<b>Real</b>")),
+        )
+
+        val readerBlock = requireNotNull(document).blocks.single()
+        assertEquals(1, readerBlock.id.index)
+        assertEquals("Real", readerBlock.original)
+        assertNull(
+            translationOnlyDocument(
+                bookUrl = "book",
+                chapterIndex = 1,
+                chapterUrl = "book#chapter=1",
+                title = "One",
+                blocks = listOf(block(0, "<b></b>")),
+            ),
+        )
     }
 
     @Test
@@ -58,6 +115,18 @@ class TranslationOnlyDocumentsTest {
         withRules(rule(RegexRuleScope.Translation, "AD"), applyTo = RegexRuleScope.Translation) {
             val cleaned = cleanTranslationOnlyBlocks("book", listOf(block(0, "AD TITLE")))
             assertEquals(" TITLE", cleaned.single().translatedText)
+        }
+    }
+
+    @Test
+    fun `translation-only cleanup matches across tags without touching tags`() = runTest {
+        withRules(rule(RegexRuleScope.Translation, "Halo dunia"), applyTo = RegexRuleScope.Translation) {
+            val cleaned = cleanTranslationOnlyBlocks("book", listOf(block(0, "<b>Halo</b> dunia")))
+            assertEquals("", cleaned.single().translatedText)
+        }
+        withRules(rule(RegexRuleScope.Translation, "<b>"), applyTo = RegexRuleScope.Translation) {
+            val cleaned = cleanTranslationOnlyBlocks("book", listOf(block(0, "<b>Halo</b> dunia")))
+            assertEquals("<b>Halo</b> dunia", cleaned.single().translatedText)
         }
     }
 

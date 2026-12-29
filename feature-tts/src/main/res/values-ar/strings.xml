@@ -121,7 +121,7 @@
     <string name="rd_tts_speed">السرعة</string>
     <string name="rd_tts_pitch">طبقة الصوت</string>
     <string name="rd_tts_speed_value">%1$.2f×</string>
-    <string name="rd_tts_pitch_value">%1$.2f</string>
+    <string name="rd_tts_pitch_value">%1$.2f×</string>
     <string name="rd_tts_test">اختبار الصوت</string>
     <string name="rd_tts_test_text">هذا اختبار للصوت المحدد.</string>
     <string name="rd_tts_reset">إعادة تعيين</string>
@@ -172,4 +172,14 @@
     <string name="tts_hl_taupe">بني رمادي</string>
     <string name="tts_hl_violet">بنفسجي</string>
     <string name="tts_hl_sand">رملي</string>
+    <string name="rd_tts_action_resume">متابعة</string>
+    <string name="rd_tts_voice_same_as_original">مثل الأصل</string>
+    <string name="rd_tts_playback">سلوك التشغيل</string>
+    <string name="rd_tts_player_display">عرض المشغّل</string>
+    <string name="rd_tts_reset_confirm_title">إعادة تعيين إعدادات TTS؟</string>
+    <string name="rd_tts_reset_confirm_desc">تعود إعدادات الصوت والسرعة والنبرة والتشغيل والعرض والاختبار إلى الافتراضي. تُحفظ الأصوات المحفوظة ومؤقت النوم، ويُعاد تشغيل التشغيل النشط بالإعدادات الافتراضية.</string>
+    <string name="rd_tts_overlay_status_allowed">مسموح</string>
+    <string name="rd_tts_overlay_status_needed">يتطلب إذنًا</string>
+    <string name="rd_tts_saved_count_fmt">%1$d محفوظة</string>
+    <string name="rd_tts_floating_tune_hint">استخدم %1$s في المشغّل العائم لضبط الشفافية والعرض والتوهج والنص.</string>
 </resources>

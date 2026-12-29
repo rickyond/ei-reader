@@ -135,9 +135,12 @@ object EiFileLogger {
         return builder.toString()
     }
 
-    /** Best-effort secret scrubbing; applied to messages and stack traces. */
+    /** Best-effort secret and path scrubbing; applied to messages and stack traces. */
     fun redact(text: String): String {
-        var out = BEARER.replace(text) { match ->
+        var out = CONTENT_URI.replace(text, "[REDACTED]")
+        out = FILE_URI.replace(out, "[REDACTED]")
+        out = STORAGE_PATH.replace(out, "[REDACTED]")
+        out = BEARER.replace(out) { match ->
             "${match.groupValues[1]} [REDACTED]"
         }
         out = KEY_VALUE.replace(out) { match ->
@@ -249,5 +252,16 @@ object EiFileLogger {
     )
     private val QUERY_SECRET = Regex(
         """(?i)([?&](?:token|access_token|api_key|apikey|key|password|secret|sig|signature|auth)=)[^&\s#]+""",
+    )
+    // SAF document URIs and local storage paths can identify the user's folders;
+    // support exports never need them.
+    private val CONTENT_URI = Regex(
+        """(?i)\bcontent://[^\s"'<>()\[\],;]+""",
+    )
+    private val FILE_URI = Regex(
+        """(?i)\bfile://[^\s"'<>()\[\],;]+""",
+    )
+    private val STORAGE_PATH = Regex(
+        """(?i)(?<![\w:/])/(?:storage|sdcard|data/user|data/media)/[^\s"'<>()\[\],;]*""",
     )
 }

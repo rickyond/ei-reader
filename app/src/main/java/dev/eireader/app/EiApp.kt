@@ -111,6 +111,7 @@ import dev.eireader.imageloader.ImageMemoryTrimPolicy
 import dev.eireader.imageloader.MemoryTrim
 import dev.eireader.imageloader.buildImageLoader
 import java.io.File
+import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -713,6 +714,9 @@ class EiApp : Application(), SingletonImageLoader.Factory {
                 videoDownloadManager.removeOrphaned(
                     libraryRepository.libraryBookUrls().toSet(),
                 )
+                if (result.missing.isNotEmpty()) {
+                    throw IOException("purge incomplete")
+                }
             },
             filesDir = filesDir,
         )

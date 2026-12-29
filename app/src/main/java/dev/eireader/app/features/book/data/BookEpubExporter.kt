@@ -1,6 +1,8 @@
 package dev.eireader.app.features.book.data
 
 import dev.eireader.app.features.reader.document.BlockKind
+import dev.eireader.app.features.reader.document.InlineMarkup
+import dev.eireader.app.features.reader.document.ReaderBlock
 import dev.eireader.app.features.translation.data.ChapterTranslationConfig
 import dev.eireader.app.features.translation.data.ChapterTranslationPlanner
 import dev.eireader.app.features.translation.data.TranslationMode
@@ -11,7 +13,6 @@ import dev.eireader.core.reader.html.ReaderHtmlParser
 import dev.eireader.core.text.RegexRule
 import dev.eireader.core.text.RegexRuleTarget
 import dev.eireader.core.text.applyRulesFor
-import dev.eireader.core.text.normalizeAngles
 import dev.eireader.translator.PromptSpec
 import java.io.File
 import java.io.OutputStream
@@ -20,6 +21,9 @@ import java.util.Locale
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+/** What an EPUB export writes: source only, cached translation, or both. */
+enum class EpubTranslationMode { Original, Translated, Bilingual }
 
 /** Outcome of one EPUB export; [Failure.message] is diagnostic only. */
 sealed interface EpubExportResult {
@@ -63,7 +67,7 @@ class BookEpubExporter(
      */
     suspend fun export(
         bookUrl: String,
-        includeTranslation: Boolean,
+        mode: EpubTranslationMode,
         outputStream: OutputStream,
         onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
         title: String? = null,
@@ -99,27 +103,11 @@ class BookEpubExporter(
         // the original src is kept, exactly like a failed download.
         val remoteImageDeadline = System.currentTimeMillis() + REMOTE_IMAGE_BUDGET_MS
 
-        // Cleanup rules are applied per chapter here: to the chapter title and
-        // to the paragraph text the core writer has already stripped and
-        // entity-decoded, which is the same input the reader rules see.
+        // Cleanup rules run per block in renderChapterXhtml: Original rules on
+        // the source text, Translation rules on the plain translated text.
         val rules = rulesFor(bookUrl)
-        val rulesActive = rules.any { it.enabled && it.pattern.isNotBlank() }
-        val originalTransform: (String) -> String = if (rulesActive) {
-            // Same normalization the reader's parser applies before the rules:
-            // angles folded, then space runs collapsed and trimmed per line.
-            { text ->
-                applyRulesFor(
-                    rules,
-                    normalizeAngles(text)
-                        .lines()
-                        .joinToString("\n") { SpaceRuns.replace(it, " ").trim() }
-                        .trim(),
-                    RegexRuleTarget.Original,
-                )
-            }
-        } else {
-            { text -> text }
-        }
+        val sourceLanguage = languageTag(details.originLanguage)?.lowercase(Locale.US)
+        val targetLanguage = languageTag(language)?.lowercase(Locale.US)
 
         var written = 0
         var missing = 0
@@ -151,9 +139,16 @@ class BookEpubExporter(
                         return@mapNotNull null
                     }
                     val chapterUrl = chapter.url ?: "$bookUrl#chapter=${chapter.index}"
-                    val sourceHtml = resolveImageSources(sourceText, chapterUrl)
-                    val html = if (includeTranslation) {
-                        val translations = try {
+                    val blocks = ReaderHtmlParser.parseDocument(
+                        resolveImageSources(sourceText, chapterUrl),
+                        chapterUrl,
+                    )
+                    // Original mode never even touches the translation cache:
+                    // export stays read-only and offline in every mode.
+                    val translations: Map<Int, String> = if (mode == EpubTranslationMode.Original) {
+                        emptyMap()
+                    } else {
+                        try {
                             // The resolver keys the cache off the ORIGINAL html:
                             // ReaderScreen stores sourceHash from this exact text,
                             // not from the image-resolved copy. The planner
@@ -163,14 +158,16 @@ class BookEpubExporter(
                             throw e
                         } catch (_: Exception) {
                             null
-                        }
-                        // A chapter without a cached translation still gets the
-                        // Original-stage cleanup: the fallback branch inside
-                        // translatedChapterHtml applies it.
-                        translatedChapterHtml(sourceText, chapterUrl, translations.orEmpty(), rules)
-                    } else {
-                        sourceHtml
+                        }.orEmpty()
                     }
+                    val html = renderChapterXhtml(
+                        blocks = blocks,
+                        translations = translations,
+                        rules = rules,
+                        mode = mode,
+                        sourceLanguage = sourceLanguage,
+                        targetLanguage = targetLanguage,
+                    )
                     val title = applyRulesFor(rules, chapter.title, RegexRuleTarget.Original)
                         .ifBlank { "Chapter ${chapter.index}" }
                     title to html
@@ -225,14 +222,11 @@ class BookEpubExporter(
                     written = done
                     onProgress(done, total)
                 },
-                // Every block is already rule-clean in translated mode (and
-                // untranslated chapters are cleaned there too): the core
-                // transform stays identity so rules never hit translated text.
-                textTransform = if (includeTranslation) {
-                    { text -> text }
-                } else {
-                    originalTransform
-                },
+                // Every block is already rule-clean and pre-rendered as escaped
+                // XHTML (spans/b/i, bilingual pairs): the core writer only
+                // embeds images, never strips or transforms the body again.
+                textTransform = { text -> text },
+                xhtmlBodies = true,
             )
             if (missing > 0) {
                 EiLog.event(
@@ -268,6 +262,102 @@ class BookEpubExporter(
 }
 
 /**
+ * Block-based chapter XHTML shared by every export mode. Source blocks keep
+ * their inline spans (`<b>`/`<i>`) and receive Original rules; cached
+ * translations are parsed as tiny inline markup, receive Translation rules on
+ * their plain text, and lose spans when a rule rewrites the text. Images appear
+ * once in every mode (with Original-rule-cleaned alt text).
+ */
+internal fun renderChapterXhtml(
+    blocks: List<ReaderBlock>,
+    translations: Map<Int, String>,
+    rules: List<RegexRule>,
+    mode: EpubTranslationMode,
+    sourceLanguage: String? = null,
+    targetLanguage: String? = null,
+): String = buildString {
+    for (block in blocks) {
+        when (block.kind) {
+            BlockKind.Heading, BlockKind.Paragraph -> {
+                val heading = block.kind == BlockKind.Heading
+                val src = sourceXhtml(block, rules)
+                val translated = if (mode == EpubTranslationMode.Original) {
+                    null
+                } else {
+                    translations[block.id.index]
+                        ?.takeIf { it.isNotBlank() }
+                        ?.let { translationXhtml(it, rules) }
+                }
+                when (mode) {
+                    EpubTranslationMode.Original ->
+                        appendBlock(heading, cssClass = null, lang = null, content = src)
+                    EpubTranslationMode.Translated ->
+                        appendBlock(heading, cssClass = null, lang = null, content = translated ?: src)
+                    EpubTranslationMode.Bilingual -> {
+                        appendBlock(
+                            heading,
+                            cssClass = "ei-src",
+                            lang = if (heading) null else sourceLanguage,
+                            content = src,
+                        )
+                        if (translated != null) {
+                            appendBlock(
+                                heading,
+                                cssClass = "ei-tr",
+                                lang = if (heading) null else targetLanguage,
+                                content = translated,
+                            )
+                        }
+                    }
+                }
+            }
+            BlockKind.Image -> block.imageRef?.takeIf { it.isNotBlank() }?.let { src ->
+                val alt = applyRulesFor(rules, block.original, RegexRuleTarget.Original)
+                if (isNotEmpty()) appendLine()
+                append("<p><img src=\"").append(htmlEscape(src))
+                    .append("\" alt=\"").append(htmlEscape(alt)).append("\"/></p>")
+            }
+            BlockKind.Divider -> Unit
+        }
+    }
+}
+
+private fun sourceXhtml(block: ReaderBlock, rules: List<RegexRule>): String {
+    val original = block.original
+    val text = applyRulesFor(rules, original, RegexRuleTarget.Original)
+    return if (text == original) {
+        InlineMarkup.toXhtml(text, block.inlineSpans, ::htmlEscape)
+    } else {
+        // Rules changed the text: stored span offsets no longer match.
+        htmlEscape(text)
+    }
+}
+
+private fun translationXhtml(raw: String, rules: List<RegexRule>): String {
+    val parsed = InlineMarkup.parse(raw)
+    val text = applyRulesFor(rules, parsed.text, RegexRuleTarget.Translation)
+    return if (text == parsed.text) {
+        InlineMarkup.toXhtml(text, parsed.spans, ::htmlEscape)
+    } else {
+        htmlEscape(text)
+    }
+}
+
+private fun StringBuilder.appendBlock(
+    heading: Boolean,
+    cssClass: String?,
+    lang: String?,
+    content: String,
+) {
+    if (isNotEmpty()) appendLine()
+    val tag = if (heading) "h2" else "p"
+    append('<').append(tag)
+    if (cssClass != null) append(" class=\"").append(cssClass).append('"')
+    if (lang != null) append(" lang=\"").append(htmlEscape(lang)).append('"')
+    append('>').append(content).append("</").append(tag).append('>')
+}
+
+/**
  * Swaps text blocks for ready translations while preserving every image block
  * in its original position. Block indices are exactly the ones the reader's
  * TranslationController uses (ReaderHtmlParser.parseDocument), so only cached
@@ -287,31 +377,7 @@ internal fun translatedChapterHtml(
     // resolveImageUrl handles http(s) chapter URLs only.
     val blocks = ReaderHtmlParser.parseDocument(resolveImageSources(html, chapterUrl), chapterUrl)
     if (blocks.isEmpty()) return html
-    val body = buildString {
-        for (block in blocks) {
-            val translated = translations[block.id.index]?.takeIf { it.isNotBlank() }
-            // parseDocument hands out cleaned text, so the Original rules run
-            // on the same input as in the reader; the translated side gets only
-            // Translation-stage rules.
-            val text = if (translated != null) {
-                applyRulesFor(rules, translated, RegexRuleTarget.Translation)
-            } else {
-                applyRulesFor(rules, block.original, RegexRuleTarget.Original)
-            }
-            when (block.kind) {
-                BlockKind.Heading ->
-                    append("<h2>").append(htmlEscape(text)).append("</h2>")
-                BlockKind.Paragraph ->
-                    append("<p>").append(htmlEscape(text)).append("</p>")
-                BlockKind.Image -> block.imageRef?.takeIf { it.isNotBlank() }?.let { src ->
-                    val alt = applyRulesFor(rules, block.original, RegexRuleTarget.Original)
-                    append("<p><img src=\"").append(htmlEscape(src))
-                        .append("\" alt=\"").append(htmlEscape(alt)).append("\"/></p>")
-                }
-                BlockKind.Divider -> Unit
-            }
-        }
-    }
+    val body = renderChapterXhtml(blocks, translations, rules, EpubTranslationMode.Translated)
     return body.ifBlank { html }
 }
 
@@ -348,10 +414,6 @@ internal fun readFileUrlBytes(src: String): ByteArray? {
 
 private const val MAX_EXPORT_IMAGE_BYTES = 32L * 1024 * 1024
 
-// Same whitespace run the reader's parser collapses inside a block, so rules
-// match the reader's text and not the raw markup spacing.
-private val SpaceRuns = Regex("[ \\t\\u00A0]+")
-
 // Whole-export budget for remote chapter images (not per image).
 private const val REMOTE_IMAGE_BUDGET_MS = 60_000L
 
@@ -381,14 +443,14 @@ internal fun resolveImageSources(html: String, chapterUrl: String): String {
 }
 
 /**
- * Human-safe EPUB file name: "<title>[<LANG> Translated|Original].epub" with
- * path/reserved chars cut. The language tag keeps the original and the
- * translated export of one book apart instead of overwriting each other.
+ * Human-safe EPUB file name: "<title>[<LANG> Original|Translated|Bilingual].epub"
+ * with path/reserved chars cut. The language tag keeps each export mode of one
+ * book apart instead of overwriting the others.
  */
 internal fun epubFileName(
     title: String,
     languageCode: String? = null,
-    translated: Boolean = false,
+    mode: EpubTranslationMode = EpubTranslationMode.Original,
 ): String {
     val base = title.trim()
         .replace(Regex("""[\\/:*?"<>|\u0000-\u001F]"""), "_")
@@ -396,24 +458,30 @@ internal fun epubFileName(
         .trim(' ', '.')
         .take(120)
         .ifBlank { "book" }
-    return "$base${epubLanguageTag(languageCode, translated)}.epub"
+    return "$base${epubLanguageTag(languageCode, mode)}.epub"
 }
 
 /**
  * Display title carried into the EPUB metadata, so a local reader shows
- * "Shadow Slave[RU Translated]" instead of a bare title that hides whether the
- * file is the original or a translation.
+ * "Shadow Slave[RU Translated]" instead of a bare title that hides which
+ * mode the file is.
  */
 internal fun epubDisplayTitle(
     title: String,
     languageCode: String? = null,
-    translated: Boolean = false,
-): String = title.trim().ifBlank { "book" } + epubLanguageTag(languageCode, translated)
+    mode: EpubTranslationMode = EpubTranslationMode.Original,
+): String = title.trim().ifBlank { "book" } + epubLanguageTag(languageCode, mode)
 
-private fun epubLanguageTag(languageCode: String?, translated: Boolean): String =
-    languageCode?.trim()?.takeIf { it.isNotEmpty() }
-        ?.let { "[${it.uppercase(Locale.US)} ${if (translated) "Translated" else "Original"}]" }
+private fun epubLanguageTag(languageCode: String?, mode: EpubTranslationMode): String {
+    val label = when (mode) {
+        EpubTranslationMode.Original -> "Original"
+        EpubTranslationMode.Translated -> "Translated"
+        EpubTranslationMode.Bilingual -> "Bilingual"
+    }
+    return languageCode?.trim()?.takeIf { it.isNotEmpty() }
+        ?.let { "[${it.uppercase(Locale.US)} $label]" }
         .orEmpty()
+}
 
 /**
  * ISO code for the language a book or a translation mode reports. Plugins send
@@ -439,13 +507,20 @@ private val IsoLanguageCodes: Map<String, String> by lazy {
     }
 }
 
-private fun htmlEscape(text: String): String = buildString(text.length) {
+internal fun htmlEscape(text: String): String = buildString(text.length) {
     for (c in text) {
         when (c) {
             '&' -> append("&amp;")
             '<' -> append("&lt;")
             '>' -> append("&gt;")
             '"' -> append("&quot;")
+            // XML 1.0 forbids these controls/noncharacters in XHTML text.
+            '\u0000', '\u0001', '\u0002', '\u0003', '\u0004', '\u0005', '\u0006',
+            '\u0007', '\u0008', '\u000B', '\u000C', '\u000E', '\u000F', '\u0010',
+            '\u0011', '\u0012', '\u0013', '\u0014', '\u0015', '\u0016', '\u0017',
+            '\u0018', '\u0019', '\u001A', '\u001B', '\u001C', '\u001D', '\u001E',
+            '\u001F', '\uFFFE', '\uFFFF',
+            -> append(' ')
             else -> append(c)
         }
     }

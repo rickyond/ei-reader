@@ -2,6 +2,7 @@ package dev.eireader.app.features.translation.data
 
 import dev.eireader.data.library.bookKeyUrl
 import dev.eireader.app.features.reader.document.BlockKind
+import dev.eireader.app.features.reader.document.InlineMarkup
 import dev.eireader.app.features.reader.document.ReaderBlock
 import dev.eireader.app.features.reader.document.ReaderDocument
 import dev.eireader.app.features.settings.data.AppSettings
@@ -15,6 +16,7 @@ import dev.eireader.translator.ProviderId
 import dev.eireader.translator.TranslationRevision
 import dev.eireader.translator.TranslationUnit
 import dev.eireader.translator.internal.defaultTranslationPromptTemplate
+import dev.eireader.translator.usesLlmPrompt
 
 /** One resolved translation mode + the prompt the reader/book page uses. */
 data class ChapterTranslationConfig(
@@ -168,16 +170,30 @@ object ChapterTranslationPlanner {
         val provider = ProviderId.from(mode.provider) ?: return null
         val target = runCatching { LanguageCode.parse(mode.target) }.getOrNull() ?: return null
         val source = runCatching { LanguageCode.parse(mode.source) }.getOrNull()
+        val prompt = config.prompt
         val units = blocks
             .filter { it.kind == BlockKind.Heading || it.kind == BlockKind.Paragraph }
             .mapNotNull { block ->
-                block.original.trim().takeIf { it.isNotEmpty() }?.let {
-                    TranslationUnit(id = block.id.index.toString(), text = it)
+                val original = block.original
+                val start = original.indexOfFirst { !it.isWhitespace() }
+                if (start < 0) return@mapNotNull null
+                val end = original.indexOfLast { !it.isWhitespace() } + 1
+                val plain = original.substring(start, end)
+                val text = if (provider.usesLlmPrompt && block.inlineSpans.isNotEmpty()) {
+                    val spans = block.inlineSpans.mapNotNull { span ->
+                        val clippedStart = (span.start - start).coerceIn(0, plain.length)
+                        val clippedEnd = (span.end - start).coerceIn(0, plain.length)
+                        if (clippedStart >= clippedEnd) null
+                        else span.copy(start = clippedStart, end = clippedEnd)
+                    }
+                    InlineMarkup.wrap(plain, spans)
+                } else {
+                    plain
                 }
+                TranslationUnit(id = block.id.index.toString(), text = text)
             }
         if (units.isEmpty()) return null
 
-        val prompt = config.prompt
         return TranslationRequest(
             bookId = bookUrl.hashCode().toLong(),
             bookUrl = bookUrl,

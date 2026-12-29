@@ -123,6 +123,88 @@ class TranslationSearchTest {
         }
     }
 
+    @Test
+    fun `search matches plain text across markup tags and entities`() = runTest {
+        val db = buildLibraryDatabase(libraryDatabaseBuilder(File(tempDir(), "markup.db")))
+        try {
+            val repository = LibraryRepository(db.libraryDao())
+            val bookId = repository.saveBook(searchBook("https://search.test/m", "M"))
+            val chapterId = repository.replaceChapters(
+                bookId,
+                listOf(ChapterSeed(1, "https://search.test/m/1", "One")),
+                at = 1L,
+            ).single().chapterId
+            repository.saveChapterTranslationWithBlocks(
+                searchTranslation(chapterId),
+                listOf(
+                    searchBlock(0, "<b>Halo</b> dunia"),
+                    searchBlock(1, "a &lt; b &amp; c"),
+                    searchBlock(2, "x <B>Y</B> z"),
+                ),
+            )
+
+            assertEquals(
+                listOf("<b>Halo</b> dunia"),
+                repository.searchTranslationBlocks("Halo dunia").map { it.translatedText },
+            )
+            assertEquals(
+                listOf("a &lt; b &amp; c"),
+                repository.searchTranslationBlocks("a < b & c").map { it.translatedText },
+            )
+            assertEquals(
+                listOf("x <B>Y</B> z"),
+                repository.searchTranslationBlocks("x Y z").map { it.translatedText },
+            )
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun `search matches decoded quotes and whitespace runs like the snippet`() = runTest {
+        val db = buildLibraryDatabase(libraryDatabaseBuilder(File(tempDir(), "normalized.db")))
+        try {
+            val repository = LibraryRepository(db.libraryDao())
+            val bookId = repository.saveBook(searchBook("https://search.test/n", "N"))
+            val chapterId = repository.replaceChapters(
+                bookId,
+                listOf(ChapterSeed(1, "https://search.test/n/1", "One")),
+                at = 1L,
+            ).single().chapterId
+            repository.saveChapterTranslationWithBlocks(
+                searchTranslation(chapterId),
+                listOf(
+                    searchBlock(0, "He said &quot;hello&quot; softly."),
+                    searchBlock(1, "first\n\nsecond  third"),
+                    searchBlock(2, "It&apos;s <i>fine</i> now"),
+                ),
+            )
+
+            assertEquals(
+                listOf("He said &quot;hello&quot; softly."),
+                repository.searchTranslationBlocks("\"hello\"").map { it.translatedText },
+            )
+            assertEquals(
+                listOf("It&apos;s <i>fine</i> now"),
+                repository.searchTranslationBlocks("it's fine").map { it.translatedText },
+            )
+            assertEquals(
+                listOf("first\n\nsecond  third"),
+                repository.searchTranslationBlocks("second third").map { it.translatedText },
+            )
+            assertEquals(
+                listOf("first\n\nsecond  third"),
+                repository.searchTranslationBlocks("  first\n\nsecond ").map { it.translatedText },
+            )
+            assertEquals(
+                emptyList<String>(),
+                repository.searchTranslationBlocks("100%").map { it.translatedText },
+            )
+        } finally {
+            db.close()
+        }
+    }
+
     private fun tempDir(): File =
         Files.createTempDirectory("eireader-translation-search").toFile().also { tempDirs += it }
 }

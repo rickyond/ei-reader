@@ -43,6 +43,10 @@ internal fun mangaPreloadIndices(
 internal fun mangaScrubberPage(value: Float, pageCount: Int): Int =
     if (pageCount <= 0) 0 else value.roundToInt().coerceIn(0, pageCount - 1)
 
+// Inverse of [mangaScrubberPage] for the slider position: 1-based page value.
+internal fun mangaScrubberValue(page: Int, pageCount: Int): Float =
+    if (pageCount <= 0) 1f else (page.coerceIn(0, pageCount - 1) + 1).toFloat()
+
 /**
  * Resolves the visible webtoon item by its stable key (`MangaFeedPage.id`) rather than positional
  * index, so prepending a previous chapter or pruning a far one never resolves the wrong page.

@@ -24,7 +24,7 @@ Fork aktif dari MiruTime v1.0.9. Paket, modul, simbol, dan berkas data memakai n
 Update upstream diambil manual lewat `tools/upstream-sync.ps1` (lihat `CONTRIBUTING.md`);
 prosedur rilis ada di `RELEASE.md`.
 
-Rilis terbaru adalah `v1.3.0`, rilis yang memuat format miring/tebal pada terjemahan, ekspor EPUB 3 mode (Original / Translated / Bilingual), tombol retranslate di bar atas reader, serta perbaikan audit reviewer.
+Rilis terbaru adalah `v1.3.1`, rilis yang menjadikan switch master glossary opt-in (off di install baru, nilai lama dipertahankan) sambil tetap mengumpulkan istilah terdeteksi ke glossary per buku di background, plus penyempurnaan aktivasi/stale check dan copy switch di 11 locale.
 Fokus fork: konsistensi terjemahan per-buku (glossary), backup yang sadar kunci API, dan
 kredensial OPDS terenkripsi. Tema Material 3 "EI Atelier" (parchment, ink, aksen emas,
 Alegreya/Noto) bisa diganti ke tema lama di Settings > Appearance.
